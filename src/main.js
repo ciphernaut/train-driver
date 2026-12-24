@@ -123,11 +123,12 @@ for (const st of stops) scene.add(st.object);
 // --- the train ---------------------------------------------------------------
 // Each entry is a list of pack ids to try in order, ending in a built-in placeholder.
 async function vehicle(ids, fallback) {
+  const weigh = v => { v.userData.weightT = trailingT(v.userData.meta?.id, v.userData.length); return v; };   // so a train knows its load as wagons come and go
   for (const id of ids) {
-    try { return await loadPackVehicle(id); }
+    try { return weigh(await loadPackVehicle(id)); }
     catch (e) { console.warn(`${e.message}; trying the next choice`); }
   }
-  return fallback();
+  return weigh(fallback());
 }
 const freight = params.get('service') === 'freight';
 const WAGONS = ['train-wagon-van', 'train-wagon-open', 'train-wagon-tank', 'train-wagon-flat-timber',
@@ -150,6 +151,17 @@ async function makeTrain({ locos, rake, service, at, label = 'start', name, lead
   t.trailT = vehicles.slice(1).reduce((sum, v) => sum + trailingT(v.userData.meta?.id, v.userData.length), 0);
   t.name = t.engine.name;
   t.duty = name || (service === 'freight' ? 'goods' : service);
+  // A goods train makes a trip to the yard after every third call at a depot, if the yard will
+  // have it: it keeps to the outer line round to the reception road, where the pilot takes
+  // wagons off its tail and puts others on (src/shunt.js).
+  if (service === 'freight' && shunt) {
+    t.usual = service;
+    let calls = 0;
+    t.onCall = stop => {
+      if (stop.type === 'yard') shunt.receive(t);
+      else if (t.auto && ++calls % 3 === 0 && shunt.book(t)) t.service = 'trip';
+    };
+  }
   t.place(locate(track, label));
   t.s = at ?? t.length / 2;                     // by default, standing with its middle at the label
   scene.add(t.group);
@@ -200,11 +212,11 @@ if (yard) {
     } catch (e) { console.warn(`shed: ${e.message}`); }
   }
 }
-// The shunting yard's pilot and three cuts of wagons for it to sort.
+// The shunting yard's pilot and four cuts of wagons for it to sort.
 if (shunt) {
   try {
     shunt.addEngine(await vehicle(['train-loco-saddle'], placeholderLoco));
-    for (const cut of [[0, 1, 2], [3, 4], [5, 6, 7]]) shunt.addCut(await Promise.all(cut.map(i => vehicle([WAGONS[i]], () => placeholderCoach(0x7a2230)))));
+    for (const cut of [[0, 1, 2], [3, 4], [5, 6, 7], [4, 0]]) shunt.addCut(await Promise.all(cut.map(i => vehicle([WAGONS[i]], () => placeholderCoach(0x7a2230)))));
   } catch (e) { console.warn(`shunting yard: ${e.message}`); }
 }
 // Wagons left standing in sidings (layout `standing`). They are scenery on rails: they hold no
@@ -490,7 +502,7 @@ renderer.setAnimationLoop(() => {
   if (frames % 6 === 0) hud();
   if (skyReady && ++frames === Number(params.get('frames') || 20) && params.get('shot')) {
     gap();
-    const state = { render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawMs: +cost.toFixed(2) }, closestM: Math.round(closest), clashes, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), duty: t.duty, status: t.status, express: t.express, derailed: !!t.derailed, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
+    const state = { yard: shunt?.engine && { pilot: shunt.engine.status, booked: shunt.booked?.name || null, roads: shunt.net.sidings.map(i => shunt.net.roads[i].cut?.vehicles.length || 0) }, render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawMs: +cost.toFixed(2) }, closestM: Math.round(closest), clashes, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), duty: t.duty, status: t.status, express: t.express, derailed: !!t.derailed, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
     renderer.domElement.toBlob(async png => {   // same tick as the render, so the buffer is still valid
       await fetch(`/scratch/shots/${params.get('shot')}.png`, { method: 'PUT', body: png });
       await fetch(`/scratch/shots/${params.get('shot')}.done`, { method: 'PUT', body: JSON.stringify(state) });

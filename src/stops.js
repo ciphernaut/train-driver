@@ -17,6 +17,7 @@ function box(w, h, d, color, x, y, z, parent) {
 
 function placeholder(type) {
   const g = new THREE.Group();
+  if (type === 'yard') return g;     // a place to stand among the sidings: nothing is built
   if (type === 'depot') {            // loading dock and shed on the left (+X)
     box(5, 1.45, 80, 0x8a8378, 4.25, 0.375, 0, g);
     box(12, 7, 30, 0x6b4a32, 13, 3.15, -10, g);
@@ -37,6 +38,7 @@ function placeholder(type) {
 export async function buildStop(track, def) {
   let object, meta = null;
   try {
+    if (!def.id) throw new Error('no pack');
     const url = `./packs/${def.id}`;
     const res = await fetch(`${url}/manifest.json`);
     if (!res.ok) throw new Error('no pack');

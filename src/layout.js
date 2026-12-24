@@ -14,9 +14,12 @@
 //                                  (see yard.js). Engines come on shed by one and go off by the other
 //     standing: [ { at: 'label', alongM, rake: [pack ids] } ]   wagons left standing with their
 //                                  front that far beyond a label (in a siding: they block nothing)
-//     shunt: { root: 'label' }     a shunting yard (see shunt.js): the labelled piece begins its
-//                                  headshunt, and every siding beyond is one of its roads.
-//                                  Its track holds no blocks and has no signals
+//     shunt: { root: 'label' }     a shunting yard (see shunt.js): everything beyond the labelled
+//                                  piece, through facing points, is its track: sidings that end at
+//                                  buffers, and a reception road if one runs through to points that
+//                                  trail back into the line (where the yard ends). A stop on the
+//                                  reception road that serves 'trip' is where goods trains exchange
+//                                  wagons. Yard track holds no blocks and has no signals
 //     high: { points: [ 'label', ... ], service } }   points whose diverging routes lead onto a
 //                                  line of its own (the high line): a train of that service takes
 //                                  them after every other station call
@@ -235,7 +238,10 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     root.at.seg.yard = true;
     while (todo.length) {
       const [seg, end] = todo.pop();
-      for (const c of seg.ends[end]) if (!c.seg.yard) { c.seg.yard = true; if (c.seg.sw) c.seg.sw.yard = true; todo.push([c.seg, 1 - c.end]); }
+      for (const c of seg.ends[end]) {
+        if (c.seg.yard || (c.seg.sw && c.end === 1)) continue;      // points met heel first are the line again
+        c.seg.yard = true; if (c.seg.sw) c.seg.sw.yard = true; todo.push([c.seg, 1 - c.end]);
+      }
     }
   }
   const count = {};
@@ -285,7 +291,7 @@ export const DEFAULT_LAYOUT = {
       'SW144L@branch:goodsJoin S16*24 S16:millbrook S16*25 SW144R:goodsLeave S16*36', outer,
       'S16*15 SW600L@straight:fastJoin S16*15 SW144L:highIn S16*173 SW600R:fastLeave S16*15', outer,
       'S16*20 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*8', outer,
-      'S16*115 SW144L:yardIn S16*117', outer, 'S16*23',
+      'S16*115 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*47', outer, 'S16*23',
     ].join(' ') },
     // The works siding, outside the outer line: home of the breakdown crane.
     { from: 'worksIn.branch', pieces: 'RS144R S16*24 S16:works S16*25 RS144L@b' },
@@ -295,15 +301,16 @@ export const DEFAULT_LAYOUT = {
     // 48 studs from where they cross, for a 96-stud table (to 0.06 of a stud).
     { from: 'shedIn.branch', pieces: 'R104AL R104L S16*3 S8 S2 S1 TTE:shedArr' },
     { from: 'shedOut.branch', pieces: 'R104AR R104R S16*3 S8 S2 S1 TTE:shedDep' },
-    // Ashby yard: two sidings outside the outer line, ending at buffer stops. Nothing runs
-    // into them by itself; the player can, with the lever. (The shunting yard beside them,
-    // `shunt` below, has rails of its own.)
-    { from: 'yardIn.branch', pieces: 'RS144R S16*3 SW144L:yardFan S16*50 BUF' },
-      // The shunting yard: the second siding is its first road, and its stem the headshunt.
-    // The ladder runs straight on through right-hand points set toe to heel on the diagonal
-    // (19.19 degrees, the angle SW144 diverges at): each road leaves by a branch, which turns it
-    // back parallel, 48 sin 19.19 = 15.78 studs from the last.
-    { from: 'yardFan.branch', pieces: 'RS144R S16:shuntRoot S16*11 SW144L:shunt1 S16*31 BUF' },
+    // Ashby yard, outside the outer line. A loop off it is the reception road: a goods train
+    // on a trip runs in at `yardIn`, stands at `yardRoad` while the pilot takes wagons off its
+    // tail and puts others on, and leaves at `yardOut`. The 69 m before `yardFan` is the neck the
+    // pilot draws back into (a cut of 37 m and the engine, clear of the outer line).
+    { from: 'yardIn.branch', pieces: 'RS144R:yardStem S16*12 SW144L:yardFan S16*20 S16:yardRoad S16*25 RS144L@b' },
+    // The sidings: a lead of 69 m, where the pilot waits, then a ladder running straight on
+    // through right-hand points set toe to heel on the diagonal (19.19 degrees, the angle SW144
+    // diverges at): each road leaves by a branch, which turns it back parallel,
+    // 48 sin 19.19 = 15.78 studs from the last.
+    { from: 'yardFan.branch', pieces: 'RS144R S16*12 SW144L:shunt1 S16*31 BUF' },
     { from: 'shunt1.branch', pieces: 'SW144R:shunt2 SW144R:shunt3 SW144R:shunt4 RS144R S16*19 BUF' },
     { from: 'shunt2.branch', pieces: 'S16*28 BUF' },
     { from: 'shunt3.branch', pieces: 'S16*25 BUF' },
@@ -318,10 +325,8 @@ export const DEFAULT_LAYOUT = {
   high: { points: ['fastIn', 'highIn'], service: 'freight' },
   // The engine shed beyond the works: a turntable where the two shed roads meet, and six shed roads (src/yard.js).
   yard: { arrive: 'shedArr', depart: 'shedDep', stalls: 6 },
-  // Ashby yard: wagons standing at the far end of the first siding, and the shunting yard
-  // (src/shunt.js) outside the two sidings, its first road 64 studs from the main line.
-  standing: [{ at: 'yardFan', alongM: 236, rake: ['train-wagon-open', 'train-wagon-van', 'train-wagon-tank', 'train-wagon-open', 'train-wagon-flat-timber'] }],
-  shunt: { root: 'shuntRoot' },
+  // Ashby yard (src/shunt.js): the reception road and five sidings, all beyond `yardStem`.
+  shunt: { root: 'yardStem' },
   fast: ['fastIn'],
   rejoin: ['goodsLeave', 'fastLeave'],
   stops: [
@@ -329,5 +334,7 @@ export const DEFAULT_LAYOUT = {
     { id: 'stop-goods-depot', name: 'Millbrook Goods', type: 'depot', serves: ['freight'], at: 'millbrook' },
     { id: 'stop-steampunk-station', name: 'Thornfield', type: 'station', serves: ['passenger'], at: 'thornfield', clearM: 190 },
     { id: 'stop-engine-works', name: 'Ashby Works', type: 'depot', serves: ['breakdown'], at: 'works' },
+    // No building: the place on the reception road where a goods train on a trip stands.
+    { name: 'Ashby Yard', type: 'yard', serves: ['trip'], at: 'yardRoad', clearM: 40 },
   ],
 };

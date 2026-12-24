@@ -13,14 +13,16 @@ const id='scene-ashby-vale';
 const input='Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections. '+
   'A quiet English lake and a farm pond in early summer, and broadleaf-and-conifer woodland beside a steam railway. At the water’s edge: clumps of reeds and bulrushes, a short weathered wooden jetty, a willow leaning over the water. On the water: a small wooden rowing boat at rest, a few ducks, a pair of swans, lily pads. In the woods: fallen logs, tree stumps, ferns and bracken, a stack of cut timber. '+
   'Thornfield, about 1880: a cobbled high street from the station forecourt to a market square with a stone cross and horse trough. Brick terraces with slate roofs, sash windows and chimney pots, painted baker, ironmonger, chemist and draper shops with striped awnings, a pub with a hanging sign, town hall with clock turret and airship mast, chapel, workers’ cottages, foundry with tall chimney, brass-banded boiler and copper pipes, gas holder, gas lamps, red pillar box, horse cart, barrels, crates, garden walls, street trees and bandstand park. Brass gear weathervane, copper downpipes and a clockwork street-sweeper. Stationary engines powering the buildings: a mill engine and boiler, line shafts and steam mains, a beam pump, a flame-heated Stirling engine and a sun-and-planet foundry hoist. One of each engine around town with steam pipes to adjacent buildings, gauges, valves and occasional steam venting from cracks. People in the village: Victorian townsfolk at the shops, market, gardens and works.';
-const {runs,stops,fast,rejoin,high,yard,standing,shunt}=DEFAULT_LAYOUT;
-const layout={runs,stops,fast,rejoin,high,yard,standing,shunt};
+const {runs,stops,fast,rejoin,high,yard,shunt}=DEFAULT_LAYOUT;
+const layout={runs,stops,fast,rejoin,high,yard,shunt};
 const net=compile(layout);
 assert(!net.open.length&&!net.misses.length);
 assert.equal(net.labels.start.at.seg,net.segments[0]);
 const stopBounds=stops.map(({id,at,type})=>{
   assert(net.labels[at],at);
   const {seg,d,dir}=locate(net,at);
+  // A stop with no pack (a place to stand in a yard) builds nothing.
+  if(!id)return {...pose(seg,d),dir,min:[0,0,0],max:[0,0,0]};
   const pack=JSON.parse(readFileSync(new URL('../packs/'+id+'/manifest.json',import.meta.url)));
   assert.equal(pack.kind,'stop');
   assert.equal(pack.stop.type,type);

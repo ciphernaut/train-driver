@@ -25,7 +25,7 @@
         },
         {
           "from": "goodsIn.branch",
-          "pieces": "SW144L@branch:goodsJoin S16*24 S16:millbrook S16*25 SW144R:goodsLeave S16*36 R160R*8 S16*15 SW600L@straight:fastJoin S16*15 SW144L:highIn S16*173 SW600R:fastLeave S16*15 R160R*8 S16*20 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*8 R160R*8 S16*115 SW144L:yardIn S16*117 R160R*8 S16*23"
+          "pieces": "SW144L@branch:goodsJoin S16*24 S16:millbrook S16*25 SW144R:goodsLeave S16*36 R160R*8 S16*15 SW600L@straight:fastJoin S16*15 SW144L:highIn S16*173 SW600R:fastLeave S16*15 R160R*8 S16*20 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*8 R160R*8 S16*115 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*47 R160R*8 S16*23"
         },
         {
           "from": "worksIn.branch",
@@ -41,11 +41,11 @@
         },
         {
           "from": "yardIn.branch",
-          "pieces": "RS144R S16*3 SW144L:yardFan S16*50 BUF"
+          "pieces": "RS144R:yardStem S16*12 SW144L:yardFan S16*20 S16:yardRoad S16*25 RS144L@b"
         },
         {
           "from": "yardFan.branch",
-          "pieces": "RS144R S16:shuntRoot S16*11 SW144L:shunt1 S16*31 BUF"
+          "pieces": "RS144R S16*12 SW144L:shunt1 S16*31 BUF"
         },
         {
           "from": "shunt1.branch",
@@ -105,6 +105,15 @@
             "breakdown"
           ],
           "at": "works"
+        },
+        {
+          "name": "Ashby Yard",
+          "type": "yard",
+          "serves": [
+            "trip"
+          ],
+          "at": "yardRoad",
+          "clearM": 40
         }
       ],
       "fast": [
@@ -126,21 +135,8 @@
         "depart": "shedDep",
         "stalls": 6
       },
-      "standing": [
-        {
-          "at": "yardFan",
-          "alongM": 236,
-          "rake": [
-            "train-wagon-open",
-            "train-wagon-van",
-            "train-wagon-tank",
-            "train-wagon-open",
-            "train-wagon-flat-timber"
-          ]
-        }
-      ],
       "shunt": {
-        "root": "shuntRoot"
+        "root": "yardStem"
       }
     },
     "terrain": {

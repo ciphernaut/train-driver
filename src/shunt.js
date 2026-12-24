@@ -1,43 +1,48 @@
-// The shunting yard: a headshunt, a ladder of points and a fan of sidings ending at buffer
-// stops, where a tank engine sorts cuts of wagons from one road to another. Its track is part
-// of the layout, joined to the line like any siding, but holds no blocks (the compiler marks
-// it `yard`), so the shunting touches neither the signalling nor the trains out on the line.
+// The shunting yard: sidings ending at buffer stops, reached over a ladder of points, where a
+// tank engine (the pilot) sorts cuts of wagons from one road to another; and, if the layout has
+// one, a reception road running through the yard, where a goods train on a trip stands while
+// the pilot takes wagons off its tail and puts others on. The yard's track is part of the
+// layout but holds no blocks (the compiler marks it `yard`), so the shunting touches neither
+// the signalling nor the trains out on the line.
 //
-// A layout asks for one with  shunt: { root: 'label' }: the labelled piece is where the
-// headshunt begins (the track before the first points, where cuts are drawn back to). Every
-// way on from there is a road, and must end at buffers; road 0 is straight on through all the
-// points.
-// Coupling is by standing buffer to buffer: a cut moves when the engine moves.
+// A layout asks for one with  shunt: { root: 'label' }: the labelled piece is where the yard
+// begins. Every way on from there through facing points is a road: a siding if it ends at
+// buffers, the reception road if it ends at points trailing back into the line. Where anything
+// stands is its distance `u` from the root (the yard is a tree, so one number does).
+//
+// The pilot moves a cut by standing buffer to buffer with it; wagons taken off a goods train
+// or put on one are really uncoupled and coupled (Train.split and Train.join).
 import * as THREE from 'three';
 import { Train } from './train.js';
 
-const PACE = 4.5;          // m/s: shunting speed
+const PACE = 5.5;          // m/s: shunting speed with wagons
+const LIGHT = 8.5;           // m/s: the pilot running by itself
 const GAP = 0.6;           // buffers to buffers
+const CUT_MAX = 37;        // the longest cut the pilot handles, m: it and the engine must fit the neck
 
 /** Find the yard in the track network: its roads, and how to set the points for one. */
 export function shuntNet(track, def) {
-  const net = { track, switches: track.switches };
-  // How far each end of every segment is from the root: the yard is a tree, so that one
-  // number, `u`, says where anything is and which way is further in.
+  const net = { track, switches: track.switches.filter(x => x.yard) };
   const at = track.labels[def.root].at, root = at.seg, far = at.dir > 0 ? 1 : 0;
   root.u = far ? [0, root.len] : [root.len, 0];
   const todo = [[root, far]];
   while (todo.length) {
     const [seg, end] = todo.pop();
     for (const c of seg.ends[end]) {
-      if (c.seg.u) continue;
+      if (c.seg.u || !c.seg.yard) continue;
       c.seg.u = c.end === 0 ? [seg.u[end], seg.u[end] + c.seg.len] : [seg.u[end] + c.seg.len, seg.u[end]];
       todo.push([c.seg, 1 - c.end]);
     }
   }
-  // The roads: every way through the points to a set of buffers, the straight way first.
+  // The roads: every way through the points, the straight way first.
   net.roads = [];
   const walk = (seg, end, segs, set) => {
     for (;;) {
-      const on = seg.ends[end];
+      const on = seg.ends[end].filter(c => c.seg.yard);
       if (!on.length) {
-        if (seg.piece !== 'BUF') throw new Error('shunt: a road does not end at buffers');
-        net.roads.push({ set, segs, end: Math.max(...seg.u), cut: null });
+        const through = seg.ends[end].length > 0;          // it runs on into the line
+        if (!through && seg.piece !== 'BUF') throw new Error('shunt: a road ends neither at buffers nor in the line');
+        net.roads.push({ set, segs, end: Math.max(...seg.u), through, cut: null });
         return;
       }
       if (on.length > 1) {
@@ -51,7 +56,16 @@ export function shuntNet(track, def) {
     }
   };
   walk(root, far, [root], []);
-  net.toe = Math.min(...track.switches.filter(x => x.yard).map(x => Math.min(...x.legs.straight[0].u)));
+  net.sidings = net.roads.map((r, i) => i).filter(i => !net.roads[i].through);
+  net.reception = net.roads.findIndex(r => r.through);
+  const toe = sw => Math.min(...sw.legs.straight[0].u);
+  /** How far from the root roads a and b part: the toe of the points where they do. */
+  net.div = (a, b) => {
+    const A = net.roads[a].set, B = net.roads[b].set;
+    for (let i = 0; i < Math.min(A.length, B.length); i++) if (A[i][1] !== B[i][1]) return toe(A[i][0]);
+    throw new Error('shunt: the two roads are one');
+  };
+  net.clear = root.len + 1;                      // nothing stands nearer the root than this: it would foul the line
   net.setRoad = r => { for (const [sw, leg] of net.roads[r].set) sw.mode = sw.state = leg; };
   /** Where on road r a point u metres from the root is: { seg, d, dir } facing further in. */
   net.spot = (r, u) => {
@@ -64,14 +78,21 @@ export function shuntNet(track, def) {
 
 export function buildShunt(net) {
   const group = new THREE.Group();
+  const S = net.sidings, R = net.reception;
+  // The pilot waits on the lead to the sidings, short of the first of their points; the neck
+  // is the track before the reception road leaves, where it draws back with a goods train's wagons.
+  const lead = S.length > 1 ? net.div(S[0], S[1]) : net.roads[S[0]].end - 60;
+  const neck = R >= 0 ? net.div(R, S[0]) : 0;
 
   const front = t => {                             // a train's front, as distance from the root
     const e = t.path[t._at(t.s)], d = THREE.MathUtils.clamp(t.s - e.s0, 0, e.seg.len), along = e.dir > 0 ? d : e.seg.len - d;
     return e.seg.u[0] + (e.seg.u[1] - e.seg.u[0]) * along / e.seg.len;
   };
+  const rear = t => front(t) - t.length;
+  const inYard = t => { const a = t.path[t._at(t.s)].seg, b = t.path[t._at(t.s - t.length)].seg; return !!(a.yard || b.yard); };
   const stand = (vehicles, r, u, extra) => {       // put vehicles on road r with their front at u
     const t = new Train(net.track, vehicles, []);
-    Object.assign(t, { auto: false, accidents: false, ...extra });
+    Object.assign(t, { auto: false, accidents: false, unsignalled: true, service: 'wagons', ...extra });
     net.setRoad(r);
     t.place(net.spot(r, u));
     t.update(0);
@@ -80,64 +101,127 @@ export function buildShunt(net) {
   };
   let engine = null;
   const cuts = [];
-  /** Stand a cut of wagons on the next road that is free (one road is always left empty). */
+  /** Stand a cut of wagons on the next siding that is free (one is always left empty). */
   function addCut(vehicles) {
-    const r = net.roads.map((_, i) => i).slice(1).find(i => !net.roads[i].cut);
-    if (r === undefined || cuts.length >= net.roads.length - 1) return false;
-    const road = net.roads[r], t = stand(vehicles, r, road.end - 4 - 6 * r, { name: 'wagons', status: 'standing' });
+    const r = S.find(i => !net.roads[i].cut);
+    if (r === undefined || cuts.length >= S.length - 1) return false;
+    const road = net.roads[r], t = stand(vehicles, r, road.end - 4 - 6 * cuts.length, { name: 'wagons', status: 'standing' });
+    if (t.length > CUT_MAX) { t.group.removeFromParent(); return false; }
     road.cut = t; t.road = r;
     cuts.push(t);
     return true;
   }
-  /** The shunting engine, standing in the headshunt. False if it and a cut would not fit there. */
+  /** The pilot, waiting on the lead. False if it and a cut would not fit there. */
   function addEngine(vehicle, smoke = null) {
-    if (engine || vehicle.userData.length + 36 > net.toe) return false;
-    engine = stand([vehicle], 0, 3 + vehicle.userData.length, { smoke, name: 'Yard pilot', duty: 'shunting', status: 'waiting in the headshunt' });
+    const room = lead - (R >= 0 ? neck + 16 : 0);
+    if (engine || vehicle.userData.length + CUT_MAX + 4 > room) return false;
+    engine = stand([vehicle], S[0], lead - 3, { smoke, name: 'Yard pilot', duty: 'shunting', status: 'waiting on the lead' });
     return true;
   }
 
-  let job = null, wait = 8;
   // Run these trains together until `left` metres (forwards positive) are made up; true once there.
-  const run = (movers, left, dt) => {
-    const lead = movers[0], want = Math.sign(left) * Math.min(PACE, Math.sqrt(2 * 0.3 * Math.abs(left)) + 0.05);
-    const v = Math.abs(left) < 0.05 ? 0 : THREE.MathUtils.clamp(want, lead.speed - 0.6 * dt, lead.speed + 0.35 * dt);
+  const run = (movers, left, dt, pace = PACE) => {
+    const head = movers[0], want = Math.sign(left) * Math.min(pace, Math.sqrt(2 * 0.3 * Math.abs(left)) + 0.05);
+    const v = Math.abs(left) < 0.05 ? 0 : THREE.MathUtils.clamp(want, head.speed - 0.6 * dt, head.speed + 0.35 * dt);
     // The regulator is shut while the train is moved (so every vehicle moves alike) and shown open after.
     for (const t of movers) { const say = t.status; t.dir = v < 0 ? -1 : 1; t.speed = v; t.throttle = 0; t.brake = v === 0 ? 1 : 0; t.update(dt); t.speed = v; t.status = say; }
     engine.throttle = v === 0 ? 0 : 0.35;
-    return v === 0;
+    return Math.abs(left) < 0.05;
   };
+  // A job is a list of steps, each a function of the time step that answers true once done.
+  const say = text => () => { engine.status = text; return true; };
+  const light = to => dt => run([engine], to() - front(engine), dt, LIGHT);          // the engine by itself, its front to `to`
+  const move = (cut, to) => dt => run([engine, cut], to() - front(cut), dt);         // engine and cut, the cut's front to `to`
+  const route = (r, ...also) => () => { net.setRoad(r); engine.reroute(); for (const t of also) t.reroute(); return true; };
+  const onto = cut => light(() => rear(cut) - GAP);                                   // buffer up behind a cut
+  const freeSidings = () => S.filter(i => !net.roads[i].cut);
+  const park = (cut, r) => () => { net.roads[r].cut = cut; cut.road = r; cut.status = 'standing'; if (!cuts.includes(cut)) cuts.push(cut); return true; };
+  const take = cut => () => { net.roads[cut.road].cut = null; cut.road = null; return true; };
+  const spotIn = r => net.roads[r].end - 3 - Math.random() * 12;
+
+  let job = null, wait = 8, clock = 0;
+  let booked = null, bookedAt = 0, pending = null;     // the goods train expected, and the one standing ready
+  /** Sort: a cut from one siding to another. */
+  function sort() {
+    const cut = cuts[Math.floor(Math.random() * cuts.length)], free = freeSidings();
+    if (!cut || !free.length) return null;
+    const from = cut.road, to = free[Math.floor(Math.random() * free.length)], aim = spotIn(to);
+    return { cut, from, to, steps: [
+      route(from), say(`fetching wagons from road ${S.indexOf(from) + 1}`), onto(cut),
+      say('drawing back along the lead'), move(cut, () => net.div(from, to) - 2), take(cut),
+      route(to, cut), say(`propelling wagons into road ${S.indexOf(to) + 1}`), move(cut, () => aim), park(cut, to),
+      say('running back to the lead'), light(() => lead - 3), say('waiting on the lead'),
+    ] };
+  }
+  /** Exchange: wagons off the tail of the goods train on the reception road into a siding, and a cut from another siding on to it. */
+  function exchange(train) {
+    // As many of its last wagons as make a cut the pilot can handle, three at most, and never its last one.
+    let n = 0, len = -GAP;
+    while (n < 3 && n < train.vehicles.length - 2 && len + GAP + train.vehicles.at(-1 - n).userData.length <= CUT_MAX) len += GAP + train.vehicles.at(-1 - n++).userData.length;
+    const free = freeSidings(), pick = cuts[Math.floor(Math.random() * cuts.length)];
+    if (!n || !free.length || !pick) return null;
+    const to = free[0], from = pick.road, aim = spotIn(to), name = train.served?.name || 'the yard';
+    let drop = null;
+    return { cut: pick, from, to, train, steps: [
+      () => { drop = train.split(n); Object.assign(drop, { name: 'wagons', status: 'standing' }); group.add(drop.group); drop.update(0); train.update(0); return true; },
+      say('running round to the goods train'), light(() => neck - 2), route(R),
+      dt => onto(drop)(dt),
+      say('drawing wagons off the goods train'), dt => move(drop, () => neck - 2)(dt),
+      () => route(to, drop)(), say(`propelling them into road ${S.indexOf(to) + 1}`), dt => move(drop, () => aim)(dt), () => park(drop, to)(),
+      say(`fetching wagons for the goods train from road ${S.indexOf(from) + 1}`), light(() => net.div(to, from) - 2), route(from), onto(pick),
+      say('drawing them back into the neck'), move(pick, () => neck - 2), take(pick),
+      route(R, pick), say('propelling them on to the goods train'), move(pick, () => rear(train) - GAP),
+      () => {                                      // coupled up: the train is whole again and may go
+        cuts.splice(cuts.indexOf(pick), 1);
+        train.join(pick);
+        release(train);
+        return true;
+      },
+      say('running back to the lead'), light(() => neck - 2), route(S[0]), light(() => lead - 3), say('waiting on the lead'),
+    ] };
+  }
+  function release(train) {
+    train.held = null;
+    if (train.service === 'trip') train.service = train.usual || 'freight';
+    if (pending === train) pending = null;
+    train.reroute();
+  }
+  /** A goods train asks to come for an exchange: true if the yard will take it (one at a time). */
+  function book(train) {
+    if (booked || !engine || R < 0 || !cuts.length) return false;
+    booked = train; bookedAt = clock;
+    return true;
+  }
+  /** The booked train has come to a stand on the reception road. */
+  function receive(train) {
+    if (train !== booked || !engine) return release(train);
+    train.held = `exchanging wagons at ${train.served?.name || 'the yard'}`;
+    pending = train;
+  }
+
   function update(dt) {
+    clock += dt;
     if (!engine) return;
-    if (!job) {
-      engine.speed = 0; engine.update(dt); engine.status = 'waiting in the headshunt';
-      if ((wait -= dt) > 0 || !cuts.length) return;
-      const cut = cuts[Math.floor(Math.random() * cuts.length)];
-      const free = net.roads.map((_, i) => i).filter(i => !net.roads[i].cut);
-      job = { cut, from: cut.road, to: free[Math.floor(Math.random() * free.length)], step: 'fetch' };
-      net.setRoad(job.from);
-      engine.reroute();
-      engine.status = `fetching wagons from road ${job.from + 1}`;
+    // The booking lapses once the train has gone on its way (or never came).
+    if (booked && !pending && !booked.held && !inYard(booked) && (booked.service !== 'trip' || clock - bookedAt > 1500)) {
+      if (booked.service === 'trip') release(booked);
+      booked = null;
     }
-    const { cut } = job;
-    if (job.step === 'fetch') {
-      if (run([engine], front(cut) - cut.length - GAP - front(engine), dt)) { job.step = 'draw'; engine.status = 'drawing back into the headshunt'; }
-    } else if (job.step === 'draw') {
-      if (run([engine, cut], net.toe - 2 - front(cut), dt)) {
-        net.roads[job.from].cut = null;
-        net.setRoad(job.to);
-        engine.reroute(); cut.reroute();
-        job.step = 'push'; job.aim = net.roads[job.to].end - 3 - Math.random() * 12;
-        engine.status = `propelling wagons into road ${job.to + 1}`;
-      }
-    } else if (job.step === 'push') {
-      if (run([engine, cut], job.aim - front(cut), dt)) {
-        net.roads[job.to].cut = cut; cut.road = job.to;
-        job.step = 'back'; engine.status = 'running back to the headshunt';
-      }
-    } else if (run([engine], 3 + engine.length - front(engine), dt)) {
-      engine.status = 'waiting in the headshunt';
-      job = null; wait = 15 + Math.random() * 25;
+    if (!job) {
+      engine.speed = 0; engine.throttle = 0; engine.update(dt);
+      if (pending) {
+        job = exchange(pending);
+        if (!job) release(pending);
+      } else if ((wait -= dt) <= 0 && !(booked && inYard(booked))) job = sort();    // nothing new while a train is running in
+      if (!job) return;
+      job.i = 0;
+    }
+    while (job.steps[job.i](dt)) {
+      dt = 0;                                      // the time has been used: later steps only begin
+      if (++job.i >= job.steps.length) { job = null; wait = 15 + Math.random() * 25; break; }
     }
   }
-  return { group, net, cuts, update, addCut, addEngine, get engine() { return engine; }, get job() { return job; }, hurry() { wait = 0; }, front };
+  return { group, net, cuts, update, addCut, addEngine, book, receive, front, rear,
+    get engine() { return engine; }, get job() { return job; }, get booked() { return booked; }, get pending() { return pending; },
+    hurry() { wait = 0; } };
 }

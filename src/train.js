@@ -230,13 +230,8 @@ export class Train {
     this.served = null;  // the stop we last called at, ignored until we have left it
     this.servedS = 0;    // where on our route we called at it
     this.status = '';
-    let off = 0;
-    for (const v of vehicles) {
-      v.userData.offset = off + v.userData.length / 2; // centre, measured back from the front
-      off += v.userData.length + COUPLING_GAP;
-      this.group.add(v);
-    }
-    this.length = off - COUPLING_GAP;
+    this.trailT = 0;           // weight of everything behind the engine, tonnes
+    this._measure();
     this._a = {}; this._b = {};
     this._m = new THREE.Matrix4(); this._x = new THREE.Vector3(); this._z = new THREE.Vector3(); this._y = new THREE.Vector3();
     this._p = new THREE.Vector3(); this._q = new THREE.Vector3();
@@ -250,7 +245,9 @@ export class Train {
     this.toShed = false;       // a light engine making for the turntable (see yard.js)
     this.home = false;         // stays at its stop until sent on an errand
     this.engine = null;        // the leading engine's figures (src/roster.js); null runs a middling default
-    this.trailT = 0;           // weight of everything behind the engine, tonnes
+    this.unsignalled = false;  // yard stock: it neither asks for blocks nor holds any (src/shunt.js)
+    this.held = null;          // set to a status line, the train stays at the stop it is calling at (a yard at work on it)
+    this.onCall = null;        // stop => {...}: told when the train comes to a stand at a stop
     this.overdrive = false;    // the player has the engine working beyond its figures
     this.groundY = null;       // (x, z) => height of the land, so a derailed train can lie on it
     this.errand = null;        // { train, pos, stop, arrived }: go and stand abeam of a train in trouble
@@ -262,6 +259,37 @@ export class Train {
     this.stood = 20;     // seconds at a stand: long enough and the cylinders want draining
     this.drains = 0;     // metres still to run with the drain cocks open
     this._was = 0;       // last frame's speed, to tell working hard from coasting
+  }
+
+  /** Work out where each vehicle rides behind the front, the length over all, and the weight hauled (where vehicles say theirs). */
+  _measure() {
+    let off = 0;
+    for (const v of this.vehicles) {
+      v.userData.offset = off + v.userData.length / 2; // centre, measured back from the front
+      off += v.userData.length + COUPLING_GAP;
+      if (v.parent !== this.group) this.group.add(v);
+    }
+    this.length = off - COUPLING_GAP;
+    const hauled = this.vehicles.slice(1);
+    if (hauled.length && hauled.every(v => v.userData.weightT)) this.trailT = hauled.reduce((sum, v) => sum + v.userData.weightT, 0);
+    else if (!hauled.length) this.trailT = 0;
+  }
+
+  /** Uncouple: the last n vehicles become a train of their own, standing where they are. */
+  split(n) {
+    const whole = this.length, cut = new Train(this.track, this.vehicles.splice(-n), []);
+    this._measure();
+    Object.assign(cut, { auto: false, accidents: false, unsignalled: true, service: 'wagons', path: this.path.map(e => ({ ...e })), s: this.s - (whole - cut.length) });
+    return cut;
+  }
+
+  /** Couple: a train standing buffer to buffer behind this one becomes part of it. */
+  join(other) {
+    this.vehicles.push(...other.vehicles);
+    other.vehicles = [];
+    other.group.removeFromParent();
+    this._measure();
+    this._extend();
   }
 
   /** Put the front of the train at a place on the line: { seg, d, dir } (see layout.js `locate`). */
@@ -285,7 +313,7 @@ export class Train {
     else if (ahead && this.errand && !this.errand.arrived) leg = this._errandLeg(conns);
     else if (ahead && sw.high && !this.express && !this.outer && this.highTurn && this.service === sw.high) leg = 'branch';
     else if (ahead && sw.fast) leg = this.express || this.outer ? 'branch' : 'straight';
-    else if (ahead && sw.rejoin) leg = this.express || this.outer ? 'straight' : 'branch';
+    else if (ahead && sw.rejoin) leg = this.express || this.outer || this.service === 'trip' ? 'straight' : 'branch';   // a trip to the yard stays on the outer line
     else if (ahead) {
       let best = Infinity;
       leg = 'straight';
@@ -343,14 +371,15 @@ export class Train {
     return best;
   }
 
-  /** Distance to the first stop this train serves going on through a connection, following points as set. */
-  _stopBeyond(conn, reach = 1200) {
-    let { seg, end } = conn, gone = 0;
+  /** Distance to the first stop this train serves going on through a connection, by whichever way at further points is nearer. */
+  _stopBeyond(conn, reach = 1200, gone = 0, depth = 0) {
+    let { seg, end } = conn;
     while (gone < reach) {
       for (const st of seg.stops) if (st.serves.includes(this.service)) return gone + (end === 0 ? st.d : seg.len - st.d);
       gone += seg.len;
       const on = seg.ends[end === 0 ? 1 : 0];
       if (!on.length) break;
+      if (on.length > 1 && depth < 4) return Math.min(...on.map(c => this._stopBeyond(c, reach, gone, depth + 1)));
       ({ seg, end } = on.find(c => c.seg.leg === c.seg.sw?.state) || on[0]);
     }
     return Infinity;
@@ -496,6 +525,7 @@ export class Train {
         if (b.kind === 'points') {
           for (let j = i; j < path.length; j++) {
             const nb = path[j].seg.block;
+            if (!nb) break;                            // track with no blocks beyond (a yard): the points alone
             if (into.has(nb)) continue;
             into.set(nb, j);
             if (nb.owner !== this) want.push(nb);
@@ -638,6 +668,11 @@ export class Train {
       this.status = `in steam at ${this.served.name}`;
       return;
     }
+    if (this.dwell > 0 && this.held) {            // a yard is at work on the train: it stays
+      this.dwell = Math.max(this.dwell, 2); this.speed = 0; this.throttle = 0; this.brake = 1;
+      this.status = this.held;
+      return;
+    }
     if (this.dwell > 0) {
       this.dwell -= dt;
       this.speed = 0;
@@ -651,7 +686,7 @@ export class Train {
       if (d < 0.4 && Math.abs(this.speed) < 0.4) {
         this.speed = 0;
         if (this.errand) this.errand.arrived = true;
-        else { this.dwell = DWELL; this.served = next.stop; this.servedS = this.s; this.highTurn = !this.highTurn; this.reroute(); }   // the high line after every other call
+        else { this.dwell = DWELL; this.served = next.stop; this.servedS = this.s; this.highTurn = !this.highTurn; this.onCall?.(next.stop); this.reroute(); }   // the high line after every other call
         return;
       }
       want = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * Math.max(d, 0)) + 0.25);
@@ -672,8 +707,8 @@ export class Train {
 
   update(dt) {
     this._extend();
-    this._hold();
-    this._red = this._signals();
+    if (!this.unsignalled) this._hold();
+    this._red = this.unsignalled ? Infinity : this._signals();
     const was = this.waiting;
     this.waiting = this._red < 14 && Math.abs(this.speed) < 0.3 && !this.derailed;
     // Flat out on the regulator asks for the fast line; easing well off gives it up again.
@@ -705,7 +740,7 @@ export class Train {
       }
       sw.state = seg.leg;
     }
-    this._hold();
+    if (!this.unsignalled) this._hold();
     if (this.accidents && !this.derailed) {
       const out = this._tooFast();
       if (out) this.derail(out);
