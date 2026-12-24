@@ -3,3 +3,4 @@
 - [Memory lives in the repo](memory-lives-in-repo.md) — memory/ is shared with all agents and committed; no secrets in it
 - [Track is L-gauge](track-is-l-gauge.md) — pieces in studs, invent new ones freely, may be 3D printed later
 - [User plays over the LAN](user-plays-over-lan.md) — Debian laptop, Chrome, plain http by network address: no secure context, 3D mouse is on the laptop
+- [Dispatching is not signalling](dispatching-not-signalling.md) — no dispatch gameplay, but signals, gantries and block working are wanted

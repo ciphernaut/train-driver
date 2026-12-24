@@ -2,7 +2,8 @@
 
 A relaxing 3D train-watching game for the browser (Android tablet later). The player watches
 trains run through countryside, switches cameras, and can drive. There is deliberately no
-dispatching, economy, upgrade tree, timers or monetisation.
+dispatching gameplay, economy, upgrade tree, timers or monetisation. (Real railway signalling
+and block working are welcome: see `memory/dispatching-not-signalling.md`.)
 
 Content is generated: a text description (later a photo or sketch) goes to a generator agent,
 which returns an **asset pack** the engine loads with no engine change.
