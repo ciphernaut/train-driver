@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "1.1.0",
+  "id": "train-wagon-slag",
+  "kind": "train",
+  "displayName": "Molten slag pot wagon",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "wagon",
+    "service": "freight",
+    "gaugeM": 1.435,
+    "lengthM": 8,
+    "widthM": 2.98,
+    "heightM": 3.975,
+    "railheadYM": 0,
+    "bogieCentresZM": [
+      -2,
+      2
+    ],
+    "restsOnZM": [
+      2,
+      -2
+    ],
+    "exhausts": [
+      {
+        "type": "wisp",
+        "positionM": [
+          0,
+          3.91,
+          0
+        ]
+      }
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": -2,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_2",
+        "zM": 2,
+        "radiusM": 0.45
+      }
+    ],
+    "animation": "wheels",
+    "scaleSource": "authored"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-wagon-slag.mjs",
+    "input": "An original molten slag pot wagon, about 8 m over buffers, two axles: a heavy plate frame carrying a thick conical cast-iron pot on trunnions between two A-frame stands, with a toothed tipping quadrant and a worm-gear housing on one side and heat shields over the axles. The pot is full of molten slag: a dark crust split by glowing orange cracks, and a glowing spill down the lip. Rusty, soot-streaked iron. No lettering, numbers or logos."
+  }
+}

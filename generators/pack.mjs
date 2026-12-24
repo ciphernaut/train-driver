@@ -97,8 +97,11 @@ function encode(){
     for(const [m,{data,indices}] of batches){
       if(!used.has(m)){
         const [name,metallicFactor,roughnessFactor]=finishes[m];
+        if(m===5)doc.extensionsUsed=['KHR_materials_emissive_strength'];
         used.set(m,doc.materials.push({name,pbrMetallicRoughness:{metallicFactor,roughnessFactor},
-          ...(m===4?{emissiveFactor:[.42,.26,.1]}:m===5?{emissiveFactor:[1,.45,.08]}:{})})-1);
+          ...(m===4?{emissiveFactor:[.42,.26,.1]}:m===5?{
+            emissiveFactor:[1,.32,.04],extensions:{KHR_materials_emissive_strength:{emissiveStrength:1.5}}
+          }:{})})-1);
       }
       const count=data.length/9,attributes={};
       for(const [j,key] of ['POSITION','NORMAL','COLOR_0'].entries()){
