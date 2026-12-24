@@ -4,7 +4,8 @@
 // facing +Z the right-hand side is -X.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RAIL_TOP, frameAt } from './world.js';
+import { RAIL_TOP, segFrame } from './world.js';
+import { locate } from './layout.js';
 
 function box(w, h, d, color, x, y, z, parent) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.9 }));
@@ -32,7 +33,7 @@ function placeholder(type) {
   return g;
 }
 
-/** def: { id, name, type: 'station'|'depot', serves: [...], s } -> stop with .object placed on the line */
+/** def: { id, name, type: 'station'|'depot', serves: [...], at: <layout label> } -> stop with .object placed on the line */
 export async function buildStop(track, def) {
   let object, meta = null;
   try {
@@ -47,7 +48,8 @@ export async function buildStop(track, def) {
     if (e.message !== 'no pack') console.warn(`stop pack ${def.id} failed, using placeholder:`, e.message);
     object = placeholder(def.type);
   }
-  const f = frameAt(track, def.s);
+  const loc = locate(track, def.at, def.offsetM || 0);
+  const f = segFrame(loc.seg, loc.d, loc.dir);
   const z = f.tan.clone().setY(0).normalize();
   const y = THREE.Object3D.DEFAULT_UP;
   const x = new THREE.Vector3().crossVectors(y, z);
@@ -55,11 +57,14 @@ export async function buildStop(track, def) {
   holder.add(object);
   holder.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
   holder.position.copy(f.pos).y += RAIL_TOP;
-  return {
+  const stop = {
     ...def,
     type: meta?.stop?.type || def.type,
     serves: meta?.stop?.serves || def.serves,
     pos: f.pos.clone(),
+    seg: loc.seg, d: loc.d,              // where a train's middle stands when it calls here
     object: holder,
   };
+  loc.seg.stops.push(stop);              // the track knows its stops, so a train can find them on its route
+  return stop;
 }

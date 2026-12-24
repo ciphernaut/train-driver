@@ -3,7 +3,7 @@
 // centred along its length. `userData.length` is its length over buffers in metres.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { GAUGE, RAIL_TOP, frameAt } from './world.js';
+import { GAUGE, RAIL_TOP, segFrame } from './world.js';
 
 const COUPLING_GAP = 0.6;
 
@@ -117,6 +117,10 @@ function moveRod(r) {
 const CRUISE = 22;        // m/s, about 80 km/h
 const DWELL = 14;         // seconds standing at a stop
 const SERVICE_BRAKE = 0.45;
+const AHEAD = 1500;       // how far ahead of the engine the route is worked out, metres
+const BEHIND = 60;        // and how far behind the last vehicle
+const CURVE_PUSH = 2.0;   // sideways acceleration the auto-driver allows on a curve, m/s^2
+const curveLimit = seg => (seg.k ? Math.sqrt(CURVE_PUSH / Math.abs(seg.k)) : Infinity);
 
 export class Train {
   constructor(track, vehicles, stops = []) {
@@ -125,7 +129,10 @@ export class Train {
     this.stops = stops;
     this.service = vehicles[0].userData.meta?.train?.service || 'passenger';
     this.group = new THREE.Group();
-    this.s = 0;          // distance of the front of the train along the line
+    // The train remembers the stretch of line it is on as a list of segments, `path`, and `s`
+    // is how far its front has come along that list (it only has meaning against the path).
+    this.path = [];
+    this.s = 0;
     this.speed = 0;      // m/s, negative when reversing
     this.auto = true;    // the auto-driver runs the timetable; manual hands over the regulator
     this.throttle = 0;   // manual: 0..1
@@ -145,18 +152,130 @@ export class Train {
     this._m = new THREE.Matrix4(); this._x = new THREE.Vector3(); this._z = new THREE.Vector3(); this._y = new THREE.Vector3();
   }
 
-  /** The next stop this kind of train calls at, and how far its stopping point is ahead. */
+  /** Put the front of the train at a place on the line: { seg, d, dir } (see layout.js `locate`). */
+  place(loc) {
+    this.path = [{ seg: loc.seg, dir: loc.dir, s0: -(loc.dir > 0 ? loc.d : loc.seg.len - loc.d) }];
+    this.s = 0;
+  }
+
+  /** Which way to go where the line divides. Points on "auto" are set for a stop this train serves. */
+  _pick(conns, ahead) {
+    if (conns.length === 1) return conns[0];
+    const sw = conns[0].seg.sw;
+    if (sw.mode !== 'auto') sw.state = sw.mode;
+    else if (ahead) {
+      let best = Infinity;
+      sw.state = 'straight';
+      for (const c of conns) {
+        const d = this._stopBeyond(c);
+        if (d < best - 1) { best = d; sw.state = c.seg.leg; }
+      }
+    }
+    return conns.find(c => c.seg.leg === sw.state) || conns[0];
+  }
+
+  /** Distance to the first stop this train serves going on through a connection, following points as set. */
+  _stopBeyond(conn, reach = 1200) {
+    let { seg, end } = conn, gone = 0;
+    while (gone < reach) {
+      for (const st of seg.stops) if (st.serves.includes(this.service)) return gone + (end === 0 ? st.d : seg.len - st.d);
+      gone += seg.len;
+      const on = seg.ends[end === 0 ? 1 : 0];
+      if (!on.length) break;
+      ({ seg, end } = on.find(c => c.seg.leg === c.seg.sw?.state) || on[0]);
+    }
+    return Infinity;
+  }
+
+  /** Keep the path covering from behind the train to well ahead of it. */
+  _extend() {
+    const path = this.path, front = this.s + AHEAD, back = this.s - this.length - BEHIND;
+    for (let e = path.at(-1); e.s0 + e.seg.len < front; e = path.at(-1)) {
+      const conns = e.seg.ends[e.dir > 0 ? 1 : 0];
+      if (!conns.length) break;                                  // end of the line
+      const c = this._pick(conns, true);
+      path.push({ seg: c.seg, dir: c.end === 0 ? 1 : -1, s0: e.s0 + e.seg.len });
+    }
+    for (let e = path[0]; e.s0 > back; e = path[0]) {
+      const conns = e.seg.ends[e.dir > 0 ? 0 : 1];
+      if (!conns.length) break;
+      const c = this._pick(conns, false);
+      path.unshift({ seg: c.seg, dir: c.end === 1 ? 1 : -1, s0: e.s0 - c.seg.len });
+    }
+    while (path.length > 1 && path[0].s0 + path[0].seg.len < back - 200) path.shift();
+    while (path.length > 1 && path.at(-1).s0 > front + 400) path.pop();
+  }
+
+  /** Index of the path entry holding distance s (the nearest entry if s is off either end). */
+  _at(s) {
+    const path = this.path;
+    let lo = 0, hi = path.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (path[mid].s0 <= s) lo = mid; else hi = mid - 1;
+    }
+    return lo;
+  }
+
+  /** Position and orientation on the train's own route at distance s (the front is at this.s). */
+  frameAt(s, out = {}) {
+    const e = this.path[this._at(s)];
+    const d = THREE.MathUtils.clamp(s - e.s0, 0, e.seg.len);
+    return segFrame(e.seg, e.dir > 0 ? d : e.seg.len - d, e.dir, out);
+  }
+
+  /** Is any part of the train standing on these points? */
+  occupies(sw) {
+    for (let i = this._at(this.s - this.length); i < this.path.length && this.path[i].s0 <= this.s; i++) {
+      if (this.path[i].seg.sw === sw) return true;
+    }
+    return false;
+  }
+
+  /** The next points the train will meet toe-first, and how far ahead they are. */
+  nextPoints() {
+    for (let i = this._at(this.s); i < this.path.length; i++) {
+      const e = this.path[i], conns = e.seg.ends[e.dir > 0 ? 1 : 0];
+      if (conns.length > 1) return { sw: conns[0].seg.sw, distance: e.s0 + e.seg.len - this.s };
+    }
+    return null;
+  }
+
+  /** Forget the route worked out beyond the train, after points have been changed. */
+  reroute() {
+    this.path = this.path.filter(e => e.s0 <= this.s && e.s0 + e.seg.len >= this.s - this.length);
+    this._extend();
+  }
+
+  /** The next stop this kind of train calls at on its route, and how far its stopping point is ahead. */
   nextStop() {
-    const L = this.track.length, mid = this.s - this.length / 2;
+    const mid = this.s - this.length / 2;
     let best = null;
-    for (const stop of this.stops) {
-      if (!stop.serves.includes(this.service)) continue;
-      let d = (((stop.s - mid) % L) + L) % L;
-      if (stop === this.served) { if (d > L - 80) continue; this.served = null; }
-      if (L - d < 1.5) d -= L;               // a touch past the mark still counts as here
-      if (!best || d < best.distance) best = { stop, distance: d };
+    for (let i = this._at(mid); i < this.path.length; i++) {
+      const e = this.path[i];
+      if (best && e.s0 - mid > best.distance) break;
+      for (const stop of e.seg.stops) {
+        if (!stop.serves.includes(this.service)) continue;
+        const d = e.s0 + (e.dir > 0 ? stop.d : e.seg.len - stop.d) - mid;
+        if (d < -1.5) continue;                 // a touch past the mark still counts as here
+        if (stop === this.served && d < 80) continue;
+        if (!best || d < best.distance) best = { stop, distance: d };
+      }
     }
     return best;
+  }
+
+  /** The fastest the auto-driver may go now so as to be slow enough for every curve ahead. */
+  _limit() {
+    let limit = CRUISE;
+    for (let i = this._at(this.s - this.length); i < this.path.length; i++) {
+      const e = this.path[i], d = Math.max(0, e.s0 - this.s);
+      if (d > 800) break;
+      if (e.seg.k) limit = Math.min(limit, Math.sqrt(curveLimit(e.seg) ** 2 + 2 * SERVICE_BRAKE * 0.8 * d));
+    }
+    const last = this.path.at(-1), room = last.s0 + last.seg.len - this.s;
+    if (room < AHEAD - 1) limit = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * 0.8 * Math.max(room - 4, 0)));
+    return limit;
   }
 
   _drive(dt) {
@@ -175,30 +294,41 @@ export class Train {
       this.status = `standing at ${this.served.name} (${Math.ceil(this.dwell)} s)`;
       return;
     }
-    let want = CRUISE;
+    const limit = this._limit();
+    let want = limit;
     if (next) {
       const d = next.distance;
       if (d < 0.4 && Math.abs(this.speed) < 0.4) {
         this.speed = 0; this.dwell = DWELL; this.served = next.stop;
         return;
       }
-      want = Math.min(CRUISE, Math.sqrt(2 * SERVICE_BRAKE * Math.max(d, 0)) + 0.25);
+      want = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * Math.max(d, 0)) + 0.25);
       this.status = `next: ${next.stop.name} ${Math.max(0, d).toFixed(0)} m`;
-    } else this.status = 'non-stop';
+    } else this.status = limit === 0 ? 'end of the line' : 'non-stop';
     const dv = THREE.MathUtils.clamp(want - this.speed, -0.9 * dt, 0.32 * dt);
     this.speed += dv;
   }
 
   update(dt) {
+    this._extend();
     this._drive(dt);
-    const ds = this.speed * dt;
-    this.s += ds;
+    // Never run off either end of the line.
+    const first = this.path[0], last = this.path.at(-1);
+    const to = THREE.MathUtils.clamp(this.s + this.speed * dt, first.s0 + this.length + 0.5, last.s0 + last.seg.len - 0.5);
+    const ds = to - this.s;
+    if (Math.abs(ds - this.speed * dt) > 1e-9) this.speed = 0;
+    this.s = to;
+    // Points under the train lie the way the train is standing on them.
+    for (let i = this._at(this.s - this.length); i < this.path.length && this.path[i].s0 <= this.s; i++) {
+      const seg = this.path[i].seg;
+      if (seg.sw) seg.sw.state = seg.leg;
+    }
     for (const v of this.vehicles) {
       // Each vehicle rides on two points a bogie-spacing apart, like the real thing,
       // so long coaches cut the inside of curves correctly.
       const half = v.userData.length * 0.36;
       const sc = this.s - v.userData.offset;
-      const a = frameAt(this.track, sc + half, this._a), b = frameAt(this.track, sc - half, this._b);
+      const a = this.frameAt(sc + half, this._a), b = this.frameAt(sc - half, this._b);
       this._x.subVectors(a.pos, b.pos).normalize();
       this._z.crossVectors(this._x, THREE.Object3D.DEFAULT_UP).normalize();
       this._y.crossVectors(this._z, this._x);

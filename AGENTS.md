@@ -51,8 +51,10 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | Path | What it is |
 |---|---|
 | `index.html`, `src/` | The engine: three.js, plain ES modules, no build step |
-| `src/world.js` | Track loop, rails, terrain |
-| `src/train.js` | Pack loading, placeholder vehicles, driving, wheel and rod animation |
+| `src/pieces.js` | L-gauge track pieces, in studs: straights, curves, points. No engine dependency |
+| `src/layout.js` | The layout format, the default line, and the compiler from pieces to the track network |
+| `src/world.js` | Draws the track network; terrain |
+| `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation |
 | `src/stops.js` | Stations and depots placed on the line |
 | `src/cameras.js`, `src/input.js` | Camera modes; keyboard, gamepad and 3D-mouse input |
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
@@ -76,11 +78,13 @@ When serving the network, other machines are read-only and get 403 for dot-files
 must allow the port; that needs root.
 
 Useful URLs: `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
-`/?loco=<pack>&consist=<pack>,<pack>`.
+`/?loco=<pack>&consist=<pack>,<pack>`, `/?points=ashbyIn:straight` (set points by hand).
 
 ## Checking your work
 
-There are no automated tests yet. Verify visually:
+There are no automated tests yet, apart from `node tools/check-layout.mjs`, which compiles the
+default layout and fails if any track end is left open or nearly meets another. Run it after
+changing `src/pieces.js` or a layout. Otherwise verify visually:
 
 ```
 tools/shot.sh <name> 'cam=side&warp=30'     # needs the dev server on :8123
@@ -93,6 +97,20 @@ Screenshots are stills: say so when motion or interaction has not been watched.
 
 WebGL works in headless Chrome here with `--use-angle=vulkan --enable-features=Vulkan`.
 Do not use `--virtual-time-budget` for screenshots: model and texture loads do not finish under it.
+
+## Track
+
+The line is laid out from L-gauge track pieces (see `memory/track-is-l-gauge.md`). Piece geometry
+lives in `src/pieces.js` in studs, apart from how it is drawn, because the pieces may later be
+exported for 3D printing: keep it exact and keep three.js out of that file. A layout
+(`src/layout.js`) is a list of pieces; ends that meet are joined automatically. The game scales
+1 stud to 0.287 m so the 5-stud gauge is standard gauge, and the whole line is level.
+
+Record where a piece's numbers come from in a comment beside it, and mark invented pieces
+`invented: true`. Do not guess a commercial piece's dimensions: look them up.
+
+Trains follow the points. Points left on "auto" are set by the approaching train for a stop it
+serves; the player can override them (P, or the Points button).
 
 ## Asset packs
 
@@ -128,6 +146,9 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
 ## Known gaps
 
 - A pack is one rigid vehicle, so a locomotive's tender cannot articulate on curves.
-- Scenery is a built-in procedural loop, not packs; photo-to-scenery is not started.
+- Scenery is built-in and procedural, not packs; photo-to-scenery is not started.
+- Points are drawn as two overlapping tracks with a lamp, with no blades or frog. Crossings are
+  not in the piece table. One train only: nothing stops two trains meeting.
+- Full-size 20 m coaches look toy-like on R104/R120 curves (about 30 m radius at game scale).
 - Nothing has been run on a tablet. The 3D-mouse code is untested on hardware.
 - `train-br01` (CC-BY, 29 MB) and `train-cc0-transit-01` are early import tests, not defaults.

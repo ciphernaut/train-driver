@@ -22,14 +22,19 @@ user has tried it on real hardware (agents can only check stills and keyboard/ga
 
 ## Sprint 2: Piece-based track with points
 
-- [ ] Replace the single closed loop in `src/world.js` with a line laid out from track pieces:
+- [x] Replace the single closed loop in `src/world.js` with a line laid out from track pieces:
       straights, fixed-angle curves and points, joined into a network of sections
-- [ ] Add switch tracks (points), so the line can branch: at least one passing loop or branch,
-      with a way to set the route
-- [ ] Make the train, stops, terrain clearing and cameras work on any section, not just distance
+- [x] Add switch tracks (points), so the line can branch: two passing loops (Ashby Vale station,
+      Millbrook Goods), with the route set by the train or by the player (P / Points button)
+- [x] Make the train, stops, terrain clearing and cameras work on any section, not just distance
       `s` round one loop
-- [ ] Add LEGO train track support (L-gauge): the pieces follow
+- [x] Add LEGO train track support (L-gauge): the pieces follow
       https://l-gauge.org/wiki/index.php?title=Track_Geometry
+- [ ] Draw points properly (blades, frog, one set of sleepers); today they are two overlapping
+      tracks and a lamp
+- [ ] Decide on wider invented curves: 20 m coaches swing visibly on R120 corners
+- [ ] Not watched live by an agent: the train crossing points and the Points button. Checked
+      from stills, the train's reported state and a 15-minute simulated run
 
 L-gauge facts to build from (from that page): straight 16 studs; standard curve radius 40 studs,
 22.5 degrees per piece (16 to a circle); wider curves R56 to R120 at 22.5 or 11.25 degrees; points
@@ -41,17 +46,17 @@ true L-gauge geometry, and we are free to invent new pieces where the standard o
 job (for example wide curves so a long locomotive looks right; true R40 is about 11.5 m radius at
 standard gauge). The pieces may later be exported and 3D printed, so:
 
-- [ ] Default to the wide third-party radii, which the user finds more realistic: R104 and R120
-      curves (11.25 degrees per piece) and the matching wide-radius switches, with R40 and the
-      standard 32-stud points kept in the piece table for tight or toy-like layouts. The page
-      above gives the curve figures but not the wide switch geometry (length, diverging angle,
-      track spacing after the return curve): look those up from the makers' published dimensions
-      at the start of the sprint, do not guess them
-- [ ] Keep each piece's geometry exact and in studs (8 mm), separate from how the engine draws
+- [x] Default to the wide third-party radii, which the user finds more realistic: R120 corners
+      and R104 points. Looked up, not guessed: the wide points (Fx Bricks P40, maker-published;
+      BrickTracks R104 by retailer and community figures) are 40 studs long with an R104
+      diverging arc of atan(5/12) = 22.62 degrees ending 8 studs to the side; an 11.37 degree
+      R104 "siding" curve plus one R104 brings the loop parallel exactly 16 studs away.
+      No maker-published dimensions were found for an R120 switch (TrixBrix sells one)
+- [x] Keep each piece's geometry exact and in studs (8 mm), separate from how the engine draws
       it; the engine scales studs to metres (5 studs = 1.435 m gauge, so 1 stud = 0.287 m)
-- [ ] Invented pieces must still join up with standard ones: same gauge, ends that meet standard
+- [ ] (standing rule, nothing invented yet) Invented pieces must still join up with standard ones: same gauge, ends that meet standard
       pieces, and layouts that close on the 16-stud grid where practical
-- [ ] Give every piece an id and its parameters (length, radius, angle, handedness) in one piece
+- [x] Give every piece an id and its parameters (length, radius, angle, handedness) in one piece
       table, so an export-for-printing tool can be added later without reworking the layout format
 
 Not in this sprint: the print export itself, rail profile and connector detail. No brick look,

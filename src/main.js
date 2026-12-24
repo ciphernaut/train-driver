@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { buildTrack, buildTrackMesh, buildTerrain } from './world.js';
+import { buildTrack, buildTrackMesh, buildTerrain, updatePoints } from './world.js';
+import { locate } from './layout.js';
 import { Train, placeholderLoco, placeholderCoach, loadPackVehicle } from './train.js';
 import { buildStop } from './stops.js';
 import { CameraRig, MODES } from './cameras.js';
@@ -12,7 +13,8 @@ import * as input from './input.js';
 //   ?coach=<pack id>&n=4      coach pack and how many (default train-coach-teak)
 //   ?consist=<id>,<id>,...    exact list of vehicles behind the locomotive
 //   ?service=passenger|freight  freight runs a goods train that calls at depots, not stations
-//   ?s=<metres>               where on the line the train starts
+//   ?s=<metres>               how far along the line from its start the train begins
+//   ?points=<name>:<straight|branch>,...  set points by hand (names are labels in the layout)
 //   ?speed=<m/s>              start already moving
 //   ?pan=<yaw>,<pitch>,<zoom> swing a follow camera round from its home position (degrees, degrees, distance factor)
 //   ?puck=debug               show the 3D mouse's raw axes, for checking a device
@@ -60,11 +62,7 @@ const SUN_DIR = new THREE.Vector3(0.55, 0.62, 0.35).normalize();
 
 // --- the line and what stands on it ------------------------------------------
 const track = buildTrack();
-const stops = await Promise.all([
-  { id: 'stop-country-station', name: 'Ashby Vale', type: 'station', serves: ['passenger'], s: track.anchorS[0] },
-  { id: 'stop-goods-depot', name: 'Millbrook Goods', type: 'depot', serves: ['freight'], s: track.anchorS[1] },
-  { id: 'stop-country-station', name: 'Thornfield', type: 'station', serves: ['passenger'], s: track.anchorS[2] },
-].map(def => buildStop(track, def)));
+const stops = await Promise.all(track.layout.stops.map(def => buildStop(track, def)));
 scene.add(buildTrackMesh(track), buildTerrain(track, stops.map(st => ({ pos: st.pos, radius: 70 }))));
 for (const st of stops) scene.add(st.object);
 
@@ -89,7 +87,13 @@ for (const [i, id] of rake.entries()) {
 }
 const train = new Train(track, vehicles, stops);
 if (params.get('service')) train.service = params.get('service');
-train.s = Number(params.get('s') || 300);
+for (const pair of (params.get('points') || '').split(',').filter(Boolean)) {
+  const [name, mode] = pair.split(':'), sw = track.switches.find(x => x.id === name);
+  if (sw && ['straight', 'branch'].includes(mode)) sw.mode = mode;
+  else console.warn(`?points: cannot set "${pair}"`);
+}
+train.place(locate(track, 'start'));
+train.s = Number(params.get('s') || 60);
 train.speed = Number(params.get('speed') || 0);
 scene.add(train.group);
 
@@ -110,6 +114,13 @@ const actions = {
   brake: on => { train.auto = false; train.brake = on ? 1 : 0; if (on) train.throttle = 0; },
   reverse: () => { if (Math.abs(train.speed) < 0.5) { train.auto = false; train.dir *= -1; } },
   attach: () => rig.toggleAttached(),
+  // Cycle the next points ahead: chosen by the train, straight on, diverging.
+  points: () => {
+    const sw = train.nextPoints()?.sw;
+    if (!sw || train.occupies(sw)) return;
+    sw.mode = { auto: 'straight', straight: 'branch', branch: 'auto' }[sw.mode];
+    train.reroute();
+  },
   puck: async () => {
     try { $('puck').textContent = (await input.connectSpaceMouse()) || 'Connect 3D mouse'; }
     catch (e) { $('puck').textContent = `3D mouse: ${e.message || 'failed'}`; console.warn(e); }
@@ -126,6 +137,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyR') actions.reverse();
   else if (e.code === 'KeyM') actions.auto();
   else if (e.code === 'KeyT') actions.attach();
+  else if (e.code === 'KeyP') actions.points();
   else if (e.code === 'BracketLeft') actions.camPrev();
   else if (e.code === 'BracketRight') actions.camNext();
 });
@@ -151,6 +163,10 @@ function hud() {
   $('attach').hidden = rig.mode !== 'free';
   $('speed').textContent = `${Math.abs(train.speed * 3.6).toFixed(0)} km/h`;
   $('auto').textContent = train.auto ? 'Auto' : 'Manual';
+  const pts = train.nextPoints();
+  $('points').hidden = !pts;
+  if (pts) $('points').textContent = `Points ${pts.sw.id} in ${pts.distance.toFixed(0)} m: ${pts.sw.state === 'straight' ? 'straight on' : 'diverging'}${pts.sw.mode === 'auto' ? ' (auto)' : ''}`;
+  updatePoints(track);
   if (params.get('puck') === 'debug') $('help').textContent = input.spaceMouseDebug();
 }
 
@@ -172,7 +188,7 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
   if (frames % 6 === 0) hud();
   if (skyReady && ++frames === 20 && params.get('shot')) {
-    const state = { spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
+    const state = { points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
     renderer.domElement.toBlob(async png => {   // same tick as the render, so the buffer is still valid
       await fetch(`/scratch/shots/${params.get('shot')}.png`, { method: 'PUT', body: png });
       await fetch(`/scratch/shots/${params.get('shot')}.done`, { method: 'PUT', body: JSON.stringify(state) });

@@ -3,7 +3,6 @@
 // mode again recentres it. "orbit" is a follow mode with no home position; "free" flies
 // anywhere, and can be attached so it is carried along with the train.
 import * as THREE from 'three';
-import { frameAt } from './world.js';
 import * as input from './input.js';
 
 export const MODES = [
@@ -175,14 +174,14 @@ export class CameraRig {
       }
       case 'circle': {                               // drifts slowly round the whole train
         this.circle += dt * 0.11;
-        frameAt(this.track, train.s - train.length / 2, f);
+        train.frameAt(train.s - train.length / 2, f);
         const r = Math.max(42, train.length * 0.55), a = heading + this.circle;
         look.copy(f.pos).add(v3(0, 2.5, 0));
         want.copy(look).add(v3(Math.sin(a) * r, r * 0.3, Math.cos(a) * r));
         break;
       }
       case 'side':
-        frameAt(this.track, train.s - train.length * 0.3, f);
+        train.frameAt(train.s - train.length * 0.3, f);
         want.copy(f.pos).addScaledVector(f.side, 34).add(v3(0, 5, 0));
         look.copy(f.pos).add(v3(0, 2.5, 0));
         break;
@@ -207,7 +206,7 @@ export class CameraRig {
         // Stand beside the line ahead of the train and watch it pass; move on once it has gone.
         if (!this.spot || train.s - train.length - this.spot.s > 120 || this.spot.s - train.s > 400) {
           const s = train.s + 150;
-          frameAt(this.track, s, f);
+          train.frameAt(s, f);
           const sgn = Math.sin(s * 0.013) > 0 ? 1 : -1;
           this.spot = { s, pos: f.pos.clone().addScaledVector(f.side, sgn * 13).add(v3(0, 2.2, 0)) };
           this.snap = true;

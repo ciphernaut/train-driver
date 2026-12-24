@@ -1,0 +1,100 @@
+// L-gauge track pieces. Everything here is in studs (1 stud = 8 mm) and has no engine or
+// three.js dependency, so the same table can later drive an export for 3D printing.
+//
+// A piece is drawn in its own flat frame: it starts at port `a` at (0, 0) heading along +x,
+// with +y to the LEFT of that heading. Each path runs from port `a` to another port and is a
+// list of primitives: { len } is a straight, { r, deg, turn } an arc of radius r (to the track
+// centreline) through deg degrees, turning left (+1) or right (-1).
+//
+// Standard pieces follow https://l-gauge.org/wiki/index.php?title=Track_Geometry and the makers'
+// published dimensions. Pieces we invented are marked `invented: true`; they must still join
+// standard pieces (same gauge, ends that meet them).
+
+export const STUD_MM = 8;
+export const GAUGE_STUDS = 5;      // nominal, rail centre to rail centre
+export const GRID_STUDS = 16;      // most pieces align to this grid; parallel tracks sit one apart
+
+const rad = deg => deg * Math.PI / 180;
+
+/** Pose after running a primitive from pose p = { x, y, th }. */
+export function advance(p, prim) {
+  if (prim.len !== undefined) {
+    return { x: p.x + prim.len * Math.cos(p.th), y: p.y + prim.len * Math.sin(p.th), th: p.th };
+  }
+  const k = prim.turn / prim.r, th = p.th + prim.turn * rad(prim.deg);
+  return { x: p.x + (Math.sin(th) - Math.sin(p.th)) / k, y: p.y - (Math.cos(th) - Math.cos(p.th)) / k, th };
+}
+
+export const primLength = prim => (prim.len !== undefined ? prim.len : prim.r * rad(prim.deg));
+
+function piece(id, def) {
+  const ports = { a: { x: 0, y: 0, th: 0 } };
+  for (const path of def.paths) ports[path.to] = path.prims.reduce(advance, ports.a);
+  return { id, ...def, ports };
+}
+
+const table = {};
+const add = (id, def) => { table[id] = piece(id, def); };
+
+// Straights. S16 is the standard one; the shorter ones are sold by third parties as fillers.
+for (const len of [16, 8, 4, 2, 1]) add(`S${len}`, { kind: 'straight', paths: [{ to: 'b', prims: [{ len }] }] });
+
+// Curves, named R<radius><L|R>. R40 is the standard curve; the wider ones are third-party.
+const CURVES = { 40: 22.5, 56: 22.5, 72: 22.5, 88: 11.25, 104: 11.25, 120: 11.25 };
+for (const [r, deg] of Object.entries(CURVES)) {
+  for (const [hand, turn] of [['L', 1], ['R', -1]]) {
+    add(`R${r}${hand}`, { kind: 'curve', paths: [{ to: 'b', prims: [{ r: Number(r), deg, turn }] }] });
+  }
+}
+
+// The wide points diverge through atan(5/12) = 22.62 degrees, not 22.5, so two matching curves
+// go with them (both third-party pieces, sold with the points):
+//   R104B "siding" curve, 11.37 degrees: with one R104 it turns the diverging route back parallel
+//   R104A "turnout" curve, 11.13 degrees: with the points it makes up 33.75 degrees, three R104s
+const VEE = Math.atan(5 / 12) * 180 / Math.PI;
+for (const [suffix, deg] of [['A', 33.75 - VEE], ['B', VEE - 11.25]]) {
+  for (const [hand, turn] of [['L', 1], ['R', -1]]) {
+    add(`R104${suffix}${hand}`, { kind: 'curve', paths: [{ to: 'b', prims: [{ r: 104, deg, turn }] }] });
+  }
+}
+
+// Points (switches), named SW<radius><L|R> by the side the diverging route leaves on.
+// Ports: `a` is the toe, `straight` and `branch` the two heels.
+//
+// SW104: wide-radius points, the shape shared by the Fx Bricks P40 (maker-published: 40 studs
+//   long, diverging end 8 studs to the side at 22.62 degrees, equivalent radius 104) and, as far
+//   as retailer and community figures show, the BrickTracks R104 switch. Modelled as a plain
+//   R104 arc from the toe: a 5-12-13 triangle puts its end at exactly (40, 8). Add R104B + R104
+//   turned the other way and the loop runs parallel exactly 16 studs away, 80 studs on.
+// SW40: the standard points, 32 studs long with a 22.5 degree diverging route. The page above
+//   does not give the diverging radius; R40 is assumed, and the piece is unused so far.
+export const SWITCHES = {
+  104: { straight: 40, r: 104, deg: VEE },
+  40: { straight: 32, r: 40, deg: 22.5 },
+};
+for (const [name, sw] of Object.entries(SWITCHES)) {
+  for (const [hand, turn] of [['L', 1], ['R', -1]]) {
+    add(`SW${name}${hand}`, {
+      kind: 'switch',
+      paths: [
+        { to: 'straight', prims: [{ len: sw.straight }] },
+        { to: 'branch', prims: [{ r: sw.r, deg: sw.deg, turn }] },
+      ],
+    });
+  }
+}
+
+/** Add a piece that is not in the table yet (for layouts that invent their own). */
+export function definePiece(id, def) {
+  if (table[id]) throw new Error(`piece ${id} already exists`);
+  add(id, def);
+  return table[id];
+}
+
+export function getPiece(id) {
+  const p = table[id];
+  if (!p) throw new Error(`unknown track piece "${id}"`);
+  return p;
+}
+
+export const pieceIds = () => Object.keys(table);

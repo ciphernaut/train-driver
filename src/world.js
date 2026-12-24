@@ -1,10 +1,12 @@
-// Procedural stand-in world: a closed loop of track through rolling ground.
-// All units are metres. Generated scenery packs will replace the ground later;
+// Procedural stand-in world: the line (laid out from L-gauge pieces, see layout.js) through
+// rolling ground. All units are metres. Generated scenery packs will replace the ground later;
 // the track and the way things ride on it stay.
 import * as THREE from 'three';
+import { compile, pose, DEFAULT_LAYOUT } from './layout.js';
 
 export const GAUGE = 1.435;
 export const RAIL_TOP = 0.35; // rail head height above the track centreline
+export const TRACK_Y = 6;     // the whole line is level, like a layout on a table
 
 function hills(x, z) {
   return 28 * Math.sin(x * 0.0041 + 1.3) * Math.cos(z * 0.0037 - 0.4)
@@ -12,69 +14,41 @@ function hills(x, z) {
        + 4 * Math.sin(x * 0.031 + 2.0) * Math.sin(z * 0.027);
 }
 
-export function buildTrack() {
-  // A rounded rectangle: long level straights (where stations and depots sit) joined by
-  // sweeping curves. Four collinear control points give an exactly straight stretch.
-  const W = 1500, H = 1100, R = 320, a = W / 2 - R, b = H / 2 - R;
-  const sides = [
-    { from: [-a, -H / 2], to: [a, -H / 2], y: 6, corner: [a, -b], a0: -90 },
-    { from: [W / 2, -b], to: [W / 2, b], y: 9, corner: [a, b], a0: 0 },
-    { from: [a, H / 2], to: [-a, H / 2], y: 5, corner: [-a, b], a0: 90 },
-    { from: [-W / 2, b], to: [-W / 2, -b], y: 3, corner: [-a, -b], a0: 180 },
-  ];
-  const pts = [], anchors = [];
-  sides.forEach((sd, k) => {
-    for (let i = 0; i < 5; i++) {
-      const t = i / 4;
-      pts.push(new THREE.Vector3(sd.from[0] + (sd.to[0] - sd.from[0]) * t, sd.y, sd.from[1] + (sd.to[1] - sd.from[1]) * t));
-    }
-    anchors.push(pts[pts.length - 3].clone()); // middle of the straight
-    const next = sides[(k + 1) % 4];
-    for (const f of [1 / 3, 2 / 3]) {
-      const ang = THREE.MathUtils.degToRad(sd.a0 + 90 * f);
-      pts.push(new THREE.Vector3(sd.corner[0] + R * Math.cos(ang), THREE.MathUtils.lerp(sd.y, next.y, f), sd.corner[1] + R * Math.sin(ang)));
-    }
-  });
-  const curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal');
-  curve.arcLengthDivisions = 4000;
-  const track = { curve, length: curve.getLength() };
-  track.anchorS = anchors.map(p => nearestS(track, p));
-  return track;
-}
-
-/** Distance along the line of the point on it closest to p. */
-export function nearestS(track, p) {
-  let best = Infinity, bu = 0;
-  const q = new THREE.Vector3();
-  for (let i = 0; i < 4000; i++) {
-    const d = track.curve.getPointAt(i / 4000, q).distanceToSquared(p);
-    if (d < best) { best = d; bu = i / 4000; }
+/** Compile a layout into the network of segments and points that trains run on. */
+export function buildTrack(layout = DEFAULT_LAYOUT) {
+  const net = compile(layout);
+  for (const problem of [...net.open.map(e => `open end at ${e.seg.piece}`), ...net.misses.map(m => `${m.a.seg.piece} and ${m.b.seg.piece} miss by ${m.gapStuds.toFixed(2)} studs`)]) {
+    console.warn(`layout: ${problem}`);
   }
-  return bu * track.length;
+  net.layout = layout;
+  return net;
 }
 
-/** Position and orientation on the line at distance s (metres), wrapping round the loop. */
-export function frameAt(track, s, out = {}) {
-  const u = (((s / track.length) % 1) + 1) % 1;
-  out.pos = track.curve.getPointAt(u, out.pos || new THREE.Vector3());
-  out.tan = track.curve.getTangentAt(u, out.tan || new THREE.Vector3());
+const _p = {};
+/** Position and orientation at distance d along a segment; dir -1 faces the other way along it. */
+export function segFrame(seg, d, dir = 1, out = {}) {
+  pose(seg, d, _p);
+  out.pos = (out.pos || new THREE.Vector3()).set(_p.x, TRACK_Y, -_p.y);
+  out.tan = (out.tan || new THREE.Vector3()).set(Math.cos(_p.th) * dir, 0, -Math.sin(_p.th) * dir);
   out.side = (out.side || new THREE.Vector3()).crossVectors(out.tan, THREE.Object3D.DEFAULT_UP).normalize();
   return out;
 }
 
-function ribbon(track, offsets, y, step = 4) {
-  // A strip following the track, with a cross-section given by lateral offsets.
-  const count = Math.ceil(track.length / step);
+function ribbon(net, offsets, y, step = 4) {
+  // Strips following every segment, with a cross-section given by lateral offsets.
   const pos = [], idx = [];
-  const f = {};
-  for (let i = 0; i <= count; i++) {
-    frameAt(track, (i / count) * track.length, f);
-    for (const o of offsets) pos.push(f.pos.x + f.side.x * o, f.pos.y + y, f.pos.z + f.side.z * o);
-  }
-  const w = offsets.length;
-  for (let i = 0; i < count; i++) for (let j = 0; j < w - 1; j++) {
-    const a = i * w + j, b = a + 1, c = a + w, d = c + 1;
-    idx.push(a, c, b, b, c, d);
+  const f = {}, w = offsets.length;
+  for (const seg of net.segments) {
+    const count = seg.k === 0 ? 1 : Math.max(2, Math.ceil(seg.len / step));
+    const base = pos.length / 3;
+    for (let i = 0; i <= count; i++) {
+      segFrame(seg, (i / count) * seg.len, 1, f);
+      for (const o of offsets) pos.push(f.pos.x + f.side.x * o, f.pos.y + y, f.pos.z + f.side.z * o);
+    }
+    for (let i = 0; i < count; i++) for (let j = 0; j < w - 1; j++) {
+      const a = base + i * w + j, b = a + 1, c = a + w, d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -83,10 +57,10 @@ function ribbon(track, offsets, y, step = 4) {
   return g;
 }
 
-export function buildTrackMesh(track) {
+export function buildTrackMesh(net) {
   const group = new THREE.Group();
   const ballast = new THREE.Mesh(
-    ribbon(track, [-2.6, -1.5, 1.5, 2.6], 0),
+    ribbon(net, [-2.6, -1.5, 1.5, 2.6], 0, 2),
     new THREE.MeshStandardMaterial({ color: 0x8d8478, roughness: 1, side: THREE.DoubleSide }));
   ballast.geometry.translate(0, 0.12, 0);
   ballast.receiveShadow = true;
@@ -95,38 +69,71 @@ export function buildTrackMesh(track) {
   const railMat = new THREE.MeshStandardMaterial({ color: 0x5a5350, metalness: 0.7, roughness: 0.45, side: THREE.DoubleSide });
   for (const sgn of [-1, 1]) {
     const c = sgn * GAUGE / 2;
-    const rail = new THREE.Mesh(ribbon(track, [c - 0.04, c - 0.035, c + 0.035, c + 0.04], 0, 2), railMat);
-    // lift the two middle verts by building a flat head: simple and reads fine at distance
+    const rail = new THREE.Mesh(ribbon(net, [c - 0.04, c - 0.035, c + 0.035, c + 0.04], 0, 1), railMat);
     rail.geometry.translate(0, RAIL_TOP, 0);
     group.add(rail);
-    const web = new THREE.Mesh(ribbon(track, [c, c + 0.001], 0, 2), railMat);
+    const web = new THREE.Mesh(ribbon(net, [c, c + 0.001], 0, 1), railMat);
     group.add(web);
   }
 
   const spacing = 0.65;
-  const count = Math.floor(track.length / spacing);
+  const counts = net.segments.map(seg => Math.max(1, Math.round(seg.len / spacing)));
   const sleepers = new THREE.InstancedMesh(
     new THREE.BoxGeometry(0.26, 0.14, 2.5),
-    new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 1 }), count);
+    new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 1 }), counts.reduce((a, b) => a + b, 0));
   const m = new THREE.Matrix4(), f = {}, q = new THREE.Quaternion(), look = new THREE.Matrix4();
   const one = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
-  for (let i = 0; i < count; i++) {
-    frameAt(track, i * spacing, f);
-    look.makeBasis(f.tan, THREE.Object3D.DEFAULT_UP, f.side);
-    q.setFromRotationMatrix(look);
-    p.copy(f.pos).y += 0.2;
-    sleepers.setMatrixAt(i, m.compose(p, q, one));
-  }
+  let n = 0;
+  net.segments.forEach((seg, k) => {
+    for (let i = 0; i < counts[k]; i++) {
+      segFrame(seg, ((i + 0.5) / counts[k]) * seg.len, 1, f);
+      look.makeBasis(f.tan, THREE.Object3D.DEFAULT_UP, f.side);
+      q.setFromRotationMatrix(look);
+      p.copy(f.pos).y += 0.2;
+      sleepers.setMatrixAt(n++, m.compose(p, q, one));
+    }
+  });
   group.add(sleepers);
+
+  // A lamp beside each set of points shows the route that is set: white for straight on,
+  // amber for the diverging route.
+  const post = new THREE.CylinderGeometry(0.06, 0.06, 1.6, 8).translate(0, 0.8, 0);
+  const lens = new THREE.SphereGeometry(0.24, 12, 8).translate(0, 1.7, 0);
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2c, roughness: 0.7 });
+  for (const sw of net.switches) {
+    const branch = sw.legs.branch[0];
+    const awayFromBranch = branch.k > 0 ? 1 : -1;      // stand on the side the branch does not use
+    segFrame(sw.legs.straight[0], 0, 1, f);
+    sw.lamp = new THREE.Mesh(lens, new THREE.MeshStandardMaterial({ roughness: 0.3 }));
+    const stand = new THREE.Group();
+    stand.add(new THREE.Mesh(post, postMat), sw.lamp);
+    stand.position.copy(f.pos).addScaledVector(f.side, awayFromBranch * 2.3).y += 0.2;
+    group.add(stand);
+  }
+  updatePoints(net);
   return group;
+}
+
+/** Make each set of points' lamp show its current state. */
+export function updatePoints(net) {
+  for (const sw of net.switches) {
+    if (sw.shown === sw.state || !sw.lamp) continue;
+    const colour = sw.state === 'straight' ? 0xf4f4ee : 0xffa51f;
+    sw.lamp.material.color.set(colour);
+    sw.lamp.material.emissive.set(colour);
+    sw.lamp.material.emissiveIntensity = 0.7;
+    sw.shown = sw.state;
+  }
 }
 
 export function buildTerrain(track, clearings = [], size = 2600, seg = 260) {
   // clearings: [{ pos: Vector3, radius }] level, tree-free ground for stations and depots
   // Sample the line once, then pull the ground level with it inside the corridor.
-  const samples = [];
-  const ns = 700;
-  for (let i = 0; i < ns; i++) samples.push(track.curve.getPointAt(i / ns));
+  const samples = [], f = {};
+  for (const seg of track.segments) {
+    const n = Math.max(1, Math.round(seg.len / 9));
+    for (let i = 0; i < n; i++) samples.push(segFrame(seg, (i / n) * seg.len, 1, f).pos.clone());
+  }
 
   const geo = new THREE.PlaneGeometry(size, size, seg, seg);
   geo.rotateX(-Math.PI / 2);
