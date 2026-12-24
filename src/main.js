@@ -10,6 +10,7 @@ import * as input from './input.js';
 import { Smoke } from './smoke.js';
 import { buildConsole } from './console.js';
 import { Sound } from './sound.js';
+import { loadVoices } from './voices.js';
 import { engineFor, trailingT } from './roster.js';
 import { buildCard } from './card.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
@@ -234,6 +235,10 @@ if (params.get('pan')) {
 // taps or presses a key, so it is started from the first of those.
 const sound = new Sound();
 sound.setCountry(ground);
+// Measured voices of real engines (voices/): each of ours takes the nearest. Until they have
+// loaded, and if they never do, every engine has the plain voice.
+const voices = [];
+loadVoices().then(list => { voices.push(...list); sound.setCatalogue(voices); });
 if (params.get('sound') === 'off') sound.on = false;
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.start(), { capture: true });
 // What is on screen over the 3D view: the plain buttons ('hud'), the driver's desk ('console'),

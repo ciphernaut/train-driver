@@ -197,3 +197,65 @@ export function voiceLine(voice) {
   if (generic.length) bits.push(`${list(generic)} generic`);
   return `Voice: ${bits.join('; ')}`;
 }
+
+// --- what the synthesiser plays ------------------------------------------------------------
+// Each plan is the plain voice (what src/sound.js played before there were voices: tone from
+// the engine's size `big` and its name's hash `kind`, both 0..1) unless the voice has that part.
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+
+/**
+ * The bursts of noise that make one exhaust beat: [{ freq, q, gain, attack, decay | tau }], the
+ * arguments of Sound._burst. `rate` is beats a second, `working` how hard the engine is working,
+ * `beat` the count of beats so far (one in each turn of the wheels is the strongest).
+ */
+export function exhaustBursts(voice, { rate, working, beat, big, kind }) {
+  const first = Math.abs(beat) % voice.rhythm.beatsPerTurn === 0, ex = voice.exhaust;
+  if (!ex) {
+    const tone = (520 - 260 * big + 120 * kind) * (1 + 0.1 * first);      // one beat a turn a touch sharper
+    return [
+      { freq: tone, q: 0.9, gain: 2.2 * working, attack: 0.006, decay: clamp(0.45 / rate, 0.045, 0.26) },
+      { freq: tone * 4.5, q: 0.5, gain: 0.55 * working, decay: clamp(0.3 / rate, 0.03, 0.16) },
+    ];
+  }
+  // `decayS` is the fall of 20 dB at `atBeatsPerS`; faster beats are shorter in proportion.
+  const tau = clamp(ex.decayS * ex.atBeatsPerS / rate, 0.03, 0.4) / Math.LN10;
+  return ex.bands.map(b => ({ freq: b.hz, q: b.q, gain: 2.2 * working * b.level * (first ? 1 + ex.unevenness : 1), attack: ex.attackS, tau }));
+}
+
+/**
+ * A whistle: { wave, level, partials: [{ hz, level }], rampS, riseS, riseCents, sagCents, breath: { hz, q, level } }.
+ * It opens to `level` in a straight line over `rampS`; each tone starts `riseCents` flat, is in
+ * tune after `riseS`, and sags `sagCents` as it shuts. `breath` is noise through a band.
+ */
+export function whistlePlan(voice, { big, kind, sampleRate = 44100 }) {
+  const w = voice.whistle;
+  if (!w) {
+    const root = 330 - 120 * big + 80 * kind, off = 1 + (kind - 0.5) * 0.01;
+    return {
+      wave: 'triangle', level: 0.5, rampS: 0.09, riseS: 0.16, riseCents: -1200 * Math.log2(0.93), sagCents: -1200 * Math.log2(0.95),
+      partials: [[1, 0.5], [1.26, 0.38], [1.5, 0.32], [2.52, 0.08]].map(([ratio, level]) => ({ hz: root * ratio * off, level })),
+      breath: { hz: root * 3, q: 0.8, level: 0.22 },
+    };
+  }
+  // `breathLevel` is the noise's share of the whole (root mean square). The tones' level is
+  // known; white noise of level 1/sqrt(3) through a band of width hz/q keeps (pi/2)(hz/q) of
+  // its sampleRate/2 of bandwidth: from those, the gain that gives the breath its share.
+  const TONES = 0.25;                                                       // the tones together, as loud as the plain whistle's
+  const level = TONES / Math.sqrt(w.partials.reduce((sum, p) => sum + p.level ** 2, 0) / 2);
+  const hz = 3 * Math.min(...w.partials.map(p => p.hz)), q = 0.8, share = clamp(w.breathLevel, 0, 0.95);
+  const through = Math.sqrt(1 / 3) * Math.sqrt(Math.min(1, Math.PI * hz / (q * sampleRate)));
+  const ramp = w.openS / 0.8;                                               // a straight rise takes openS to go from 10% to 90%
+  return {
+    wave: 'sine', level, rampS: ramp, riseS: ramp, riseCents: w.riseCents, sagCents: -1200 * Math.log2(0.95),
+    partials: w.partials.map(p => ({ hz: p.hz, level: p.level })),
+    breath: { hz, q, level: TONES * share / Math.sqrt(1 - share ** 2) / through / level },
+  };
+}
+
+/** The filter that makes standing steam out of noise: { type, freq, q }. */
+export function hissPlan(voice) {
+  const h = voice.hiss;
+  if (!h) return { type: 'highpass', freq: 5200, q: 0.6 };
+  const freq = Math.sqrt(h.lowHz * h.highHz);
+  return { type: 'bandpass', freq, q: freq / (h.highHz - h.lowHz) };
+}

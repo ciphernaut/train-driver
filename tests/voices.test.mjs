@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LIMITS, countNumbers, validateEntry, loadVoices, hash, rhythmFor, matchPart, voiceFor, voiceLine } from '../src/voices.js';
+import { LIMITS, countNumbers, validateEntry, loadVoices, hash, rhythmFor, matchPart, voiceFor, voiceLine, exhaustBursts, whistlePlan, hissPlan } from '../src/voices.js';
 import { ROSTER, engineFor } from '../src/roster.js';
 
 const fixture = name => JSON.parse(readFileSync(new URL(`./fixtures/voices/${name}.json`, import.meta.url), 'utf8'));
@@ -160,4 +160,71 @@ test('engineFor carries the facts through, and an unknown pack has none', () => 
   assert.equal(engineFor('train-loco-pacific').kinId, 'drg-01');
   assert.equal(engineFor('no-such-pack').facts, undefined);
   assert.deepEqual(voiceFor(engineFor('no-such-pack'), [twoCyl]).rhythm, { beatsPerTurn: 4, units: 1 });
+});
+
+// --- what the synth plays ----------------------------------------------------------
+const plain = voiceFor(null, []);
+const own = voiceFor({ id: 'e', kinId: 'test-two', facts: twoCyl.facts }, [twoCyl]);
+const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} is not ${b}`);
+
+test('generic exhaust is exactly what sound.js played before voices', () => {
+  const b = exhaustBursts(plain, { rate: 5, working: 1, beat: 1, big: 0, kind: 0 });
+  assert.equal(b.length, 2);
+  assert.deepEqual([b[0].freq, b[0].q, b[0].gain, b[0].attack, b[0].decay], [520, 0.9, 2.2, 0.006, 0.09]);
+  assert.deepEqual([b[1].freq, b[1].q, b[1].gain, b[1].decay], [2340, 0.5, 0.55, 0.06]);
+  assert.equal(b[0].tau, undefined);
+  // a big engine is deeper, one beat in four a touch sharper, drifting is softer, and the decay is clamped
+  near(exhaustBursts(plain, { rate: 5, working: 1, beat: 1, big: 1, kind: 0.5 })[0].freq, 520 - 260 + 60);
+  near(exhaustBursts(plain, { rate: 5, working: 1, beat: 4, big: 0, kind: 0 })[0].freq, 572);
+  near(exhaustBursts(plain, { rate: 5, working: 1, beat: -4, big: 0, kind: 0 })[0].freq, 572);
+  near(exhaustBursts(plain, { rate: 5, working: 0.18, beat: 1, big: 0, kind: 0 })[0].gain, 2.2 * 0.18);
+  assert.equal(exhaustBursts(plain, { rate: 1, working: 1, beat: 1, big: 0, kind: 0 })[0].decay, 0.26);
+  assert.equal(exhaustBursts(plain, { rate: 50, working: 1, beat: 1, big: 0, kind: 0 })[1].decay, 0.03);
+});
+test('a measured exhaust plays its bands', () => {
+  const b = exhaustBursts(own, { rate: 5, working: 1, beat: 1, big: 0.7, kind: 0.3 });
+  assert.deepEqual(b.map(x => x.freq), [500, 2000]);
+  assert.deepEqual(b.map(x => x.q), [1.2, 0.8]);
+  near(b[0].tau, 0.08 / Math.LN10);                               // falls 20 dB in decayS at the measured rate
+  near(b[1].gain / b[0].gain, 0.4); assert.equal(b[0].attack, 0.006); assert.equal(b[0].decay, undefined);
+  near(b[0].gain, 2.2);
+});
+test('decay shortens as the beats come faster, within 0.03 to 0.4 s', () => {
+  const tau = rate => exhaustBursts(own, { rate, working: 1, beat: 1, big: 0, kind: 0 })[0].tau * Math.LN10;
+  near(tau(10), 0.04); near(tau(2.5), 0.16); near(tau(0.5), 0.4); near(tau(100), 0.03);
+});
+test('one beat a turn is stronger by the unevenness', () => {
+  const gain = beat => exhaustBursts(own, { rate: 5, working: 1, beat, big: 0, kind: 0 })[0].gain;
+  near(gain(0) / gain(1), 1.2); near(gain(4) / gain(3), 1.2); near(gain(-4) / gain(2), 1.2); near(gain(2) / gain(1), 1);
+  const three = voiceFor({ id: 't', kinId: 'test-two', facts: { ...twoCyl.facts, cylinders: 3 } }, [twoCyl]);
+  const g3 = beat => exhaustBursts(three, { rate: 5, working: 1, beat, big: 0, kind: 0 })[0].gain;
+  near(g3(6) / g3(4), 1.2); near(g3(4) / g3(1), 1);              // six beats to its turn, not four
+});
+test('generic whistle is the chord sound.js played before voices', () => {
+  const w = whistlePlan(plain, { big: 0, kind: 0.5 });
+  assert.deepEqual(w.partials.map(p => +p.hz.toFixed(6)), [370, 466.2, 555, 932.4]);
+  assert.deepEqual(w.partials.map(p => p.level), [0.5, 0.38, 0.32, 0.08]);
+  assert.equal(w.wave, 'triangle'); assert.equal(w.level, 0.5); assert.equal(w.rampS, 0.09); assert.equal(w.riseS, 0.16);
+  near(2 ** (-w.riseCents / 1200), 0.93); near(2 ** (-w.sagCents / 1200), 0.95);
+  assert.deepEqual(w.breath, { hz: 1110, q: 0.8, level: 0.22 });
+  near(whistlePlan(plain, { big: 1, kind: 0 }).partials[0].hz, 210 * 0.995);   // lower for a big engine; each engine a touch off
+});
+test('a measured whistle plays its partials', () => {
+  const w = whistlePlan(own, { big: 0.7, kind: 0.3 });
+  assert.deepEqual(w.partials, [{ hz: 600, level: 1 }, { hz: 756, level: 0.7 }, { hz: 900, level: 0.5 }]);
+  assert.equal(w.wave, 'sine');
+  near(w.level * Math.sqrt((1 + 0.49 + 0.25) / 2), 0.25);         // its tones together as loud as the plain whistle's
+  near(w.rampS, 0.1 / 0.8); near(w.riseS, 0.1 / 0.8);             // a straight rise takes openS to go from 10% to 90%
+  assert.equal(w.riseCents, 80);
+  assert.equal(w.breath.hz, 1800); assert.equal(w.breath.q, 0.8);
+  // So that a fifth of the whole is breath, at 44.1 kHz: the tones' level is 0.25, the breath's
+  // must be 0.25 * 0.2 / sqrt(1 - 0.04) = 0.051; noise through this band keeps 0.231 of its
+  // level, and all of it passes the whistle's own gain (w.level, 0.268).
+  near(w.breath.level, 0.051 / (0.2311 * 0.268), 0.01);
+  assert.ok(whistlePlan(own, { big: 0, kind: 0, sampleRate: 48000 }).breath.level > w.breath.level);
+});
+test('hiss', () => {
+  assert.deepEqual(hissPlan(plain), { type: 'highpass', freq: 5200, q: 0.6 });
+  const h = hissPlan(own);
+  assert.equal(h.type, 'bandpass'); near(h.freq, Math.sqrt(3000 * 9000)); near(h.q, Math.sqrt(3000 * 9000) / 6000);
 });

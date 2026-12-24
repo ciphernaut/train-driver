@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Usage: tools/shot.sh <name> '<query string>'   e.g. tools/shot.sh br01-side 'cam=side&s=300&pack=train-br01'
-# Needs the dev server on :8123. Saves scratch/shots/<name>.png after the scene has fully loaded:
+# Needs the dev server on :8123 (or on $PORT). Saves scratch/shots/<name>.png after the scene has fully loaded:
 # the 3D view alone. scratch/shots/<name>.page.png is the whole page, with buttons and panels.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -9,7 +9,7 @@ mkdir -p scratch/shots; rm -f "scratch/shots/$name.done" "scratch/shots/$name.pn
 google-chrome --headless=new --no-sandbox --enable-gpu --ignore-gpu-blocklist \
   --use-angle=vulkan --enable-features=Vulkan --user-data-dir="$PWD/scratch/chrome-shot" \
   --remote-debugging-port=0 --window-size=1280,720 --enable-logging=stderr \
-  "http://127.0.0.1:8123/?shot=$name&$q" >/dev/null 2>"scratch/shots/$name.log" &
+  "http://127.0.0.1:${PORT:-8123}/?shot=$name&$q" >/dev/null 2>"scratch/shots/$name.log" &
 pid=$!
 for _ in $(seq 120); do [ -f "scratch/shots/$name.done" ] && break; sleep 0.5; done
 [ -f "scratch/shots/$name.done" ] && { node tools/page-shot.mjs "scratch/shots/$name.log" "scratch/shots/$name.page.png" || echo "no page picture"; }
