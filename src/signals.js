@@ -56,15 +56,16 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
     blocks.push(b);
     return b;
   };
-  for (const sw of net.switches) block('points', Object.values(sw.legs).flat(), sw);
+  // Track marked `yard` (a shunting yard) holds no blocks: trains there are not signalled.
+  for (const sw of net.switches) if (!sw.yard) block('points', Object.values(sw.legs).flat(), sw);
   for (const first of net.segments) {
-    if (first.block) continue;
+    if (first.block || first.yard) continue;
     // Back to where this stretch of plain track begins, then forward to where it ends.
     let seg = first;
-    for (let prev = behind(seg)[0]?.seg; prev && !prev.sw && !prev.block && prev !== first; prev = behind(seg)[0]?.seg) seg = prev;
+    for (let prev = behind(seg)[0]?.seg; prev && !prev.sw && !prev.block && !prev.yard && prev !== first; prev = behind(seg)[0]?.seg) seg = prev;
     const chain = [seg];
     seg.block = true;
-    for (let next = ahead(seg)[0]?.seg; next && !next.sw && !next.block; next = ahead(next)[0]?.seg) { chain.push(next); next.block = true; }
+    for (let next = ahead(seg)[0]?.seg; next && !next.sw && !next.block && !next.yard; next = ahead(next)[0]?.seg) { chain.push(next); next.block = true; }
     const total = chain.reduce((n, s) => n + s.len, 0), parts = Math.max(1, Math.round(total / maxLen));
     // Cut it into equal sections of about maxLen. A cut that falls where no signal may stand
     // is put off to the next place one may, and what is left over is not cut off short.
@@ -82,7 +83,7 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
   const signals = [];
   for (const seg of net.segments) {
     const on = ahead(seg)[0];
-    if (!on || on.seg.block === seg.block) continue;
+    if (!on || !seg.block || !on.seg.block || on.seg.block === seg.block) continue;
     const into = on.seg.block;
     if (into.kind !== 'points' && seg.block.kind === 'points') continue;
     const d = seg.fwd > 0 ? Math.max(seg.len - SIGNAL_BACK, 0) : Math.min(SIGNAL_BACK, seg.len);

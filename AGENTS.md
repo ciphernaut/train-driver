@@ -56,7 +56,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/layout.js` | The layout format, the default line, and the compiler from pieces to the track network |
 | `src/world.js` | Draws the track network; terrain |
 | `src/viaduct.js` | The brick viaduct under raised track |
-| `src/shunt.js` | The shunting yard: a ladder of points and four roads with rails of its own, a pilot engine sorting cuts of wagons |
+| `src/shunt.js` | The shunting yard: the pilot engine sorting cuts of wagons over a ladder of sidings in the layout |
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse; engines going off shed for a lap of the line and coming back |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind), and the in-game card that changes them |
@@ -99,7 +99,7 @@ player's hand flat out just before the fast line), `/?s=1560&speed=54&drive=0.6&
 at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, `/?crane=off`, `/?yard=off`,
 `/?at=shedArr,10,-10,95,0,-89` (over the turntable), `/?at=start,545,-40,16,-20,-14` (Ashby yard),
 `/?s=1680&drive=1&points=yardIn:branch&trains=1` (flat out round to the siding and into the buffers).
-`?yard=off` leaves out both the engine shed and the shunting yard.
+`?yard=off` leaves out the engine shed and the shunting yard's engine and wagons (its rails stay).
 
 ## Checking your work
 
@@ -157,9 +157,11 @@ after Ashby Vale. A goods train takes it after every other call at Millbrook; it
 A siding ends at buffer stops: the `BUF` piece, whose far end is the only end a layout may
 leave unjoined. Points that lead only to buffers are `dead`: the auto-driver never takes them,
 even set by hand, but a driven train does, and it comes off if it meets the buffers at more
-than 4 m/s. Ashby yard, outside the outer line opposite Ashby Vale, has two such sidings
-(wagons stand on one: layout `standing`, scenery on rails that holds no block) and beside them
-the shunting yard (layout `shunt`), which has rails of its own.
+than 4 m/s. Ashby yard, outside the outer line opposite Ashby Vale, has a siding with wagons
+standing on it (layout `standing`: scenery on rails that holds no block) and, off the same
+points, the shunting yard (layout `shunt: { root, points }`): a 55 m headshunt and a ladder of
+four points fanning five roads. Yard track is `yard` in the network: it holds no blocks, has no
+signals and no levers, and the pilot sets its points.
 
 The engine shed's roads end at the turntable with the `TTE` piece (the other end a layout may
 leave unjoined). Points with one way leading to a turntable are `toShed`; a train with
@@ -252,8 +254,10 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
   signals, the shed (not the player) drives an engine while it is on them, only single
   engines that fit the 27.6 m table use it, and the pit is painted on level ground. Run
   headless (16 trips) and seen in stills only.
-- The shunting yard is not joined to the running lines: nothing is exchanged with it, its
-  engine cannot be followed or driven, and wagons are "coupled" by standing buffer to buffer.
+- The shunting yard's rails are joined to the outer line (through `yardIn` and `yardFan`), but
+  nothing is exchanged with it yet: no train sets wagons down or picks them up, its engine
+  cannot be followed or driven, and wagons are "coupled" by standing buffer to buffer. A driven
+  train taken into the yard passes through the pilot and the wagons (nothing collides).
   Run headless and seen in stills only.
 - Block working assumes every train runs the same way round. Nothing protects a train that is
   driven backwards.

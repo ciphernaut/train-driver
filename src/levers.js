@@ -23,6 +23,7 @@ export function buildLevers(net, style = 'real') {
   const room = p => { let best = Infinity; for (let i = 0; i < pts.length; i += 2) best = Math.min(best, (pts[i] - p.x) ** 2 + (pts[i + 1] - p.z) ** 2); return Math.sqrt(best); };
 
   for (const sw of net.switches) {
+    if (sw.yard) continue;                         // the shunter works the yard's own points
     const toe = segFrame(sw.legs.straight[0], 0, 1, {});
     // Beside the toe, on whichever side is further from any other rail.
     const spot = side => toe.pos.clone().addScaledVector(toe.side, side * 2.7).addScaledVector(toe.tan, -1);
@@ -47,7 +48,7 @@ export function buildLevers(net, style = 'real') {
     sw.lever = { arm, ball, hit, lean: 0, shown: null };
     group.add(g);
   }
-  group.userData.hits = net.switches.map(sw => sw.lever.hit);
+  group.userData.hits = net.switches.filter(sw => sw.lever).map(sw => sw.lever.hit);
   updateLevers(net, 1);
   return group;
 }

@@ -45,7 +45,23 @@
         },
         {
           "from": "yardFan.branch",
-          "pieces": "RS144R S16*44 BUF"
+          "pieces": "RS144R S16:shuntRoot S16*11 SW144L:shunt1 S16*31 BUF"
+        },
+        {
+          "from": "shunt1.branch",
+          "pieces": "RS144R SW144L:shunt2 S16*26 BUF"
+        },
+        {
+          "from": "shunt2.branch",
+          "pieces": "RS144R SW144L:shunt3 S16*20 BUF"
+        },
+        {
+          "from": "shunt3.branch",
+          "pieces": "RS144R SW144L:shunt4 S16*14 BUF"
+        },
+        {
+          "from": "shunt4.branch",
+          "pieces": "RS144R S16*11 BUF"
         },
         {
           "from": "highIn.branch",
@@ -124,9 +140,13 @@
         }
       ],
       "shunt": {
-        "at": "start",
-        "alongM": 566,
-        "offsetM": -18.37
+        "root": "shuntRoot",
+        "points": [
+          "shunt1",
+          "shunt2",
+          "shunt3",
+          "shunt4"
+        ]
       }
     },
     "terrain": {

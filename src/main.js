@@ -92,10 +92,7 @@ const stops = await Promise.all(track.layout.stops.map(def => buildStop(track, d
 const yardDef = params.get('yard') === 'off' ? null : track.layout.yard;
 const clearings = stops.map(st => ({ pos: st.pos, radius: st.clearM || 70 }));
 if (yardDef) clearings.push({ pos: yardPlace(track, yardDef).pos, radius: YARD_CLEAR });
-// The shunting yard (src/shunt.js) has a network of its own; the land is levelled under it as under the line.
-const shuntRails = params.get('yard') !== 'off' && track.layout.shunt ? shuntNet(track, track.layout.shunt) : null;
-const sideTrack = shuntRails ? shuntRails.segments : [];
-const ground = makeGround(track, clearings, scenePack?.terrain, sideTrack);
+const ground = makeGround(track, clearings, scenePack?.terrain);
 let trackStyle = TRACK_STYLES.includes(params.get('track')) ? params.get('track') : 'real';
 let trackMesh = buildTrackMesh(track, trackStyle);
 let levers = buildLevers(track, trackStyle);
@@ -108,7 +105,8 @@ const yard = yardDef ? buildYard(track, yardDef, trackStyle, {
   arrive: t => { const i = trains.indexOf(t); if (i >= 0) trains.splice(i, 1); },
 }) : null;
 if (yard) scene.add(yard.group);
-const shunt = shuntRails ? buildShunt(shuntRails, trackStyle) : null;
+// The shunting yard (src/shunt.js): its track is part of the layout; this is its pilot and wagons.
+const shunt = params.get('yard') !== 'off' && track.layout.shunt ? buildShunt(shuntNet(track, track.layout.shunt)) : null;
 if (shunt) scene.add(shunt.group);
 let scenery = null;
 if (scenePack) scene.add(scenery = buildScenery(scenePack, track, ground));
@@ -217,7 +215,7 @@ for (const t of trains) t.update(0);          // take up their blocks before any
 let train = trains[0];                          // the train the cameras follow and the controls drive
 train.speed = Number(params.get('speed') || 0);
 if (params.get('drive')) Object.assign(train, { auto: false, throttle: THREE.MathUtils.clamp(Number(params.get('drive')), 0, 1) });
-const signals = buildSignals(track, ground, [...sideTrack, ...(yard ? yard.roads.map(r => r.seg) : [])]);
+const signals = buildSignals(track, ground, yard ? yard.roads.map(r => r.seg) : []);
 scene.add(signals);
 const smoke = new Smoke();
 scene.add(smoke.object);
@@ -294,7 +292,6 @@ const actions = {
     scene.remove(levers);
     scene.add(levers = buildLevers(track, trackStyle));
     yard?.setStyle(trackStyle);
-    shunt?.setStyle(trackStyle);
   },
   // Cycle the next points ahead: chosen by the train, straight on, diverging.
   points: () => {
