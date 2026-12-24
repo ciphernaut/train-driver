@@ -92,7 +92,28 @@ logos or look taken from any existing game.
 - When a rod belongs to a truck (see below), `axleYM`/`axleZM` and the node positions are still
   given in pack space as built, on straight track.
 - `crosshead` (optional): a node (crosshead plus piston rod) translated along Z with the small end.
-- Valve gear may be modelled static.
+- Valve gear: **nothing may hang still in front of a turning wheel.** A return crank is part of
+  the wheel mesh, like a crank pin. The rod it drives (the eccentric rod) is a `rocking` rod, and
+  the link it swings (the expansion link) is its `link`:
+
+```json
+{ "type": "rocking", "node": "rod_eccentric_L", "wheelset": "wheelset_2", "link": "link_L",
+  "crankRadiusM": 0.26, "phaseRad": 0.4, "lengthM": 2.75, "axleYM": 1.0, "axleZM": 1.5 }
+```
+
+  - `crankRadiusM`/`phaseRad` describe the return-crank pin the same way as a crank pin. Its phase
+    is about a quarter turn from the main crank pin on the same side.
+  - The rod node's origin is the pin at the **link's foot**; its geometry runs from the origin
+    along local **-Z** for `lengthM` to the return-crank pin, with the built angle in `rotation.x`.
+  - The `link` node's origin is the link's fixed pivot; no rotation as built. The foot pin is
+    part of the link, at the rod node's origin.
+  - The engine keeps the rod on the return-crank pin and on the foot, swinging the link about its
+    pivot: it sets the rod node's Y, Z and `rotation.x = atan2(pinY - footY, footZ - pinZ)`, and
+    the link's `rotation.x` to the angle the foot has swung through. Choose lengths so the two
+    circles always meet (pin-to-pivot distance stays between `|lengthM - reach|` and
+    `lengthM + reach`, where reach is pivot to foot).
+  - Gear beyond the link (radius rod, combination lever, valve spindle, reach rod) may be static,
+    but must not be drawn attached to the crosshead or to anything else that moves.
 
 ### Parts that swing on curves (bogies, pony trucks, tenders)
 

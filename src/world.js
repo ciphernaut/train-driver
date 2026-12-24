@@ -76,23 +76,60 @@ export function buildTrackMesh(net) {
     group.add(web);
   }
 
-  const spacing = 0.65;
+  // Sleepers. Through a set of points the two routes share long timbers until they are far
+  // enough apart for a sleeper each, as on real track.
+  const spacing = 0.65, APART = 2.7;
   const counts = net.segments.map(seg => Math.max(1, Math.round(seg.len / spacing)));
   const sleepers = new THREE.InstancedMesh(
     new THREE.BoxGeometry(0.26, 0.14, 2.5),
     new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 1 }), counts.reduce((a, b) => a + b, 0));
   const m = new THREE.Matrix4(), f = {}, q = new THREE.Quaternion(), look = new THREE.Matrix4();
-  const one = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
+  const size = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3(), g = {};
+  // For each set of points: how far the diverging route is from the straight one (to its right
+  // is positive), by distance along the straight route.
+  for (const sw of net.switches) {
+    segFrame(sw.legs.straight[0], 0, 1, g);
+    const o = g.pos.clone(), along = g.tan.clone(), right = g.side.clone();
+    sw.spread = [];
+    for (const seg of sw.legs.branch) {
+      const n = Math.ceil(seg.len / 0.25);
+      for (let i = 0; i <= n; i++) {
+        p.copy(segFrame(seg, (i / n) * seg.len, 1, f).pos).sub(o);
+        sw.spread.push([p.dot(along), p.dot(right)]);
+      }
+    }
+    sw.offsetAt = u => {
+      const s = sw.spread;
+      let i = 1;
+      while (i < s.length - 1 && s[i][0] < u) i++;
+      const [u0, v0] = s[i - 1], [u1, v1] = s[i];
+      return u1 === u0 ? v1 : v0 + (v1 - v0) * THREE.MathUtils.clamp((u - u0) / (u1 - u0), 0, 1);
+    };
+    sw.frame = { o, along, right };
+  }
   let n = 0;
   net.segments.forEach((seg, k) => {
     for (let i = 0; i < counts[k]; i++) {
       segFrame(seg, ((i + 0.5) / counts[k]) * seg.len, 1, f);
+      p.copy(f.pos);
+      size.set(1, 1, 1);
+      if (seg.sw) {
+        const { o, along, right } = seg.sw.frame;
+        const u = g.pos.copy(f.pos).sub(o).dot(along), off = seg.sw.offsetAt(u);
+        const shared = Math.abs(off) < APART && u < seg.sw.spread.at(-1)[0];
+        if (seg.leg === 'branch') { if (shared) continue; }       // the straight route's timber covers it
+        else if (shared) {                                          // one long timber under both routes
+          size.z = (2.5 + Math.abs(off)) / 2.5;
+          p.addScaledVector(right, off / 2);
+        }
+      }
       look.makeBasis(f.tan, THREE.Object3D.DEFAULT_UP, f.side);
       q.setFromRotationMatrix(look);
-      p.copy(f.pos).y += 0.2;
-      sleepers.setMatrixAt(n++, m.compose(p, q, one));
+      p.y += 0.2;
+      sleepers.setMatrixAt(n++, m.compose(p, q, size));
     }
   });
+  sleepers.count = n;
   group.add(sleepers);
 
   // A lamp beside each set of points shows the route that is set: white for straight on,

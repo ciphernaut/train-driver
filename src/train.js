@@ -90,7 +90,9 @@ export async function loadPackVehicle(id) {
     const node = model.getObjectByName(r.node), wheel = v.userData.wheels.find(w => w.name === r.wheelset);
     if (!node || !wheel) return null;
     const crosshead = r.crosshead ? model.getObjectByName(r.crosshead) : null;
-    return { ...r, node, wheel, crosshead, rest: node.position.clone(), crossRest: crosshead?.position.clone() };
+    const link = r.link ? model.getObjectByName(r.link) : null;
+    if (r.type === 'rocking' && !link) return null;
+    return { ...r, node, wheel, crosshead, link, rest: node.position.clone(), crossRest: crosshead?.position.clone() };
   }).filter(Boolean);
   // Parts that follow the track by themselves (see "Parts that swing on curves" in the instructions).
   const t = meta.train || {};
@@ -122,6 +124,24 @@ function moveRod(r) {
     r.node.position.z = r.rest.z + (zc - zc0);
     r.node.rotation.x = Math.atan2(side * (pinY - r.rest.y), side * (zc - pinZ));
     if (r.crosshead) r.crosshead.position.z = r.crossRest.z + (zc - zc0);
+  } else if (r.type === 'rocking') {
+    // Valve gear: the rod runs from a pin on the wheel to the foot of a link that swings about
+    // its own pivot. The foot is where a circle round the pivot meets a circle round the pin.
+    const pinY = r.axleYM - R * Math.sin(a), pinZ = r.axleZM + R * Math.cos(a);
+    const P = r.link.position, alpha = (y, z) => Math.atan2(z - P.z, y - P.y);
+    if (r.reach === undefined) {     // worked out once, from the gear as built
+      const pin0Y = r.axleYM - R * Math.sin(p0), pin0Z = r.axleZM + R * Math.cos(p0);
+      r.reach = Math.hypot(r.rest.y - P.y, r.rest.z - P.z);
+      r.hand = Math.sign((pin0Y - P.y) * (r.rest.z - P.z) - (pin0Z - P.z) * (r.rest.y - P.y)) || 1;
+      r.alpha0 = alpha(r.rest.y, r.rest.z);
+    }
+    const dy = pinY - P.y, dz = pinZ - P.z, D = Math.hypot(dy, dz);
+    const along = (r.reach * r.reach - r.lengthM * r.lengthM + D * D) / (2 * D);
+    const out = r.hand * Math.sqrt(Math.max(r.reach * r.reach - along * along, 0));
+    const fy = P.y + (dy * along - dz * out) / D, fz = P.z + (dz * along + dy * out) / D;
+    r.node.position.y = fy; r.node.position.z = fz;
+    r.node.rotation.x = Math.atan2(pinY - fy, fz - pinZ);
+    r.link.rotation.x = alpha(fy, fz) - r.alpha0;
   } else {                           // coupling rod: stays level, carried round by the pins
     r.node.position.y = r.rest.y - R * (Math.sin(a) - Math.sin(p0));
     r.node.position.z = r.rest.z + R * (Math.cos(a) - Math.cos(p0));
