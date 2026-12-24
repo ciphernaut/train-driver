@@ -114,11 +114,13 @@ function moveRod(r) {
   if (r.type === 'connecting') {
     // Small end slides level with the crosshead; big end follows the crank pin.
     const pinY = r.axleYM - R * Math.sin(a), pinZ = r.axleZM + R * Math.cos(a);
-    const z = h => Math.sqrt(Math.max(r.lengthM * r.lengthM - h * h, 0));
+    // The cylinders, and so the crosshead, are ahead (+Z) of the axle unless the pack says "behind".
+    const side = r.cylinders === 'behind' ? -1 : 1;
+    const z = h => side * Math.sqrt(Math.max(r.lengthM * r.lengthM - h * h, 0));
     const zc = pinZ + z(pinY - r.rest.y);
     const zc0 = r.axleZM + R * Math.cos(p0) + z(r.axleYM - R * Math.sin(p0) - r.rest.y);
     r.node.position.z = r.rest.z + (zc - zc0);
-    r.node.rotation.x = Math.atan2(pinY - r.rest.y, zc - pinZ);
+    r.node.rotation.x = Math.atan2(side * (pinY - r.rest.y), side * (zc - pinZ));
     if (r.crosshead) r.crosshead.position.z = r.crossRest.z + (zc - zc0);
   } else {                           // coupling rod: stays level, carried round by the pins
     r.node.position.y = r.rest.y - R * (Math.sin(a) - Math.sin(p0));

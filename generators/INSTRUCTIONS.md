@@ -85,6 +85,12 @@ logos or look taken from any existing game.
   `rotation.x` as built must already point it at the pin. `axleYM`/`axleZM` locate the driven axle
   in pack space. The cylinders are ahead (+Z) of that axle. The engine slides the node along Z at
   its built height, and sets `rotation.x = atan2(pinY - nodeY, nodeZ - pinZ)`.
+- Cylinders behind the driven axle (the rear unit of an articulated engine): add
+  `"cylinders": "behind"` to the connecting rod. Then the crosshead is behind (-Z of) the pin, the
+  rod's geometry runs from the origin along local **+Z** to the big-end pin, and the engine sets
+  `rotation.x = atan2(nodeY - pinY, pinZ - nodeZ)`. Everything else is the same.
+- When a rod belongs to a truck (see below), `axleYM`/`axleZM` and the node positions are still
+  given in pack space as built, on straight track.
 - `crosshead` (optional): a node (crosshead plus piston rod) translated along Z with the small end.
 - Valve gear may be modelled static.
 
