@@ -22,7 +22,7 @@ const slide=driver+crank/Math.SQRT2;
 const phase=s=>s>0?-pi/4:-3*pi/4;
 const wheelsets=[pony,8.52,pivot,5.28,-5.28,-pivot,-8.52,-pony].map((zM,i)=>
   ({node:'wheelset_'+(i+1),zM,radiusM:Math.abs(zM)===pony?.42:driver}));
-const trucks=[],rods=[],exhausts=[{type:'steam',positionM:[0,4.49,5.38]}];
+const trucks=[],rods=[],exhausts=[{type:'steam',positionM:[0,4.49,5.38]},{type:'safety',positionM:[0,4.33,-2.94]}];
 
 // The lower girders stop short of the inside drivers. Only the raised deck
 // continues over them, with a circular bolster half on each side of the gap.

@@ -182,10 +182,21 @@ rails on them, so say which parts follow the track by themselves.
 `positionM` is where the smoke leaves, in pack space: the centre of the chimney top (or of a
 diesel's exhaust stack). The engine draws the smoke; never model it. The types are:
 
-- `steam`: puffs four times per turn of the first wheelset named in `rods`, or of the first
-  wheelset if there are no rods; with no wheelset it emits a steady stream.
+- `steam`: puffs twice per cylinder (four times for two cylinders: the engine's roster entry
+  says how many, and two is assumed without one) per turn of every wheelset that a `connecting`
+  rod turns, so the two engine units of a Garratt each beat for themselves; with no connecting
+  rod, of the first wheelset named in `rods` or else the first wheelset; with no wheelset it
+  emits a steady stream.
 - `diesel`: a dark stream.
 - `wisp`: a lazy plume at any speed, not tied to the wheels: fumes from a load, a hot slag pot.
+- `safety`: the top of the safety valves (one entry at the middle of a pair or row). The engine
+  blows a white jet straight up from it for a few seconds when the boiler blows off: after hard
+  work, and now and then at a stand. Model the valves; a steam locomotive should have this entry.
+
+Cylinder drain cocks need no entry: the engine finds each cylinder from its `connecting` rod's
+`crosshead` (the cylinder lies beyond the crosshead, away from the axle) and blows steam out
+low down beside it for the first 30 m after a long stand. So give every connecting rod its
+`crosshead`, with the crosshead node's origin on the piston rod's centre line.
 
 ### Cranes
 

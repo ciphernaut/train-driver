@@ -11,7 +11,7 @@ const axles=[1.75,0,-1.75], radius=.61, R=.23, L=2.79;
 const wheelsets=axles.map((zM,i)=>({node:'wheelset_'+(i+1),zM,radiusM:radius}));
 // Quarter the two cranks symmetrically about top centre. Both rods start level.
 const phase=s=>s>0?-pi/4:-3*pi/4, slide=radius+R/Math.SQRT2;
-const exhausts=[{type:'steam',positionM:[0,3.94,3.02]}];
+const exhausts=[{type:'steam',positionM:[0,3.94,3.02]},{type:'safety',positionM:[0,3.603,-.876]}];
 const green=0x115439,shade=0x0b382c,lip=0x267253,line=0xffe696,
   black=0x191d20,iron=0x30363a,edge=0x535b60,steel=0xaab4b9,bright=0xd5dbd9,
   red=0xc63226,oxide=0x80261f,brass=0xd5a456,copper=0xb26b40,soot=0x0e1115;

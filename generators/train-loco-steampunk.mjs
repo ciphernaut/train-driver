@@ -22,7 +22,7 @@ const trucks=[
   axleTruck('tender front bogie','tender_bogie_front',wheelsets[5],wheelsets[6]),
   axleTruck('tender rear bogie','tender_bogie_rear',wheelsets[7],wheelsets[8])
 ];
-const exhausts=[{type:'steam',positionM:[0,4.56,8.77]},{type:'steam',positionM:[0,4.23,7.48]}];
+const exhausts=[{type:'steam',positionM:[0,4.56,8.77]},{type:'steam',positionM:[0,4.23,7.48]},{type:'safety',positionM:[0,4.429,2.07]}];
 const iron=0x303237,soot=0x171b21,edge=0x58606a,steel=0xc2cdd0,
   wine=0x601529,red=0x962d36,copper=0xe5814a,bronze=0x994923,rose=0xffaa74,
   brass=0xf1b84e,gold=0xffdb82,ochre=0xb0772c,glass=0x245266,ivory=0xffefc0;
@@ -118,7 +118,7 @@ for(const s of sides){
   Y(x,2.29,2.39,10.13,.079,brass,3,12);
 }
 // Flared bells with rolled lips and dark mouths.
-for(const {positionM:[,top,z]} of exhausts){
+for(const {positionM:[,top,z]} of exhausts.filter(e=>e.type==='steam')){
   const r=z>8?.37:.244;
   Y(0,3.71,3.92,z,r*1.19,bronze,3,28,.64);
   Y(0,3.87,top-.19,z,r*.66,brass,3,28,.87);

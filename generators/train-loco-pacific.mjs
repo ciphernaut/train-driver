@@ -31,7 +31,7 @@ const trucks=[
   axleTruck('tender front bogie','tender_bogie_front',wheelsets[6],wheelsets[7]),
   axleTruck('tender rear bogie','tender_bogie_rear',wheelsets[8],wheelsets[9])
 ];
-const exhausts=[{type:'steam',positionM:[0,4.515,8.81]}];
+const exhausts=[{type:'steam',positionM:[0,4.515,8.81]},{type:'safety',positionM:[0,4.31,.35]}];
 const phase=s=>s>0?-pi/4:-3*pi/4;
 const pivotY=1.646,pivotZ=5.492,reach=.42,throwR=.143,eccentricL=2.94;
 const returnPhase=s=>phase(s)+pi/2;

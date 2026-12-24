@@ -46,6 +46,7 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //      from the line as a scene's `place` rule is (offset positive to the right), that high above the
 //      ground, turned from facing along the track (positive to the left) and tilted (negative is down).
 //      ?card=1 opens the engine card (G).
+//      ?blow=1 starts with every engine's safety valves lifting.
 //      ?shot=<name> saves one frame to scratch/shots/<name>.png once everything has loaded.
 //      ?frames=<n> waits that many frames first (default 20), to let smoke or motion develop.
 const params = new URLSearchParams(location.search);
@@ -220,10 +221,11 @@ for (const def of track.layout.standing || []) {
 for (const t of trains) t.update(0);          // take up their blocks before anything moves
 let train = trains[0];                          // the train the cameras follow and the controls drive
 train.speed = Number(params.get('speed') || 0);
+if (params.get('blow')) for (const t of trains) t.pressure = 1;
 if (params.get('drive')) Object.assign(train, { auto: false, throttle: THREE.MathUtils.clamp(Number(params.get('drive')), 0, 1) });
 const signals = buildSignals(track, ground, yard ? yard.roads.map(r => r.seg) : []);
 scene.add(signals);
-const smoke = new Smoke();
+const smoke = new Smoke(1100);
 scene.add(smoke.object);
 
 const followed = trains[Number(params.get('follow') || 1) - 1] || train;
@@ -344,10 +346,14 @@ addEventListener('keyup', e => { if (e.code === 'Space') actions.brake(false); }
 watchLevers(renderer.domElement, camera, () => levers, sw => {
   const on = trains.filter(t => t.occupies(sw));
   if (on.some(t => Math.abs(t.speed) < 1 || !t.accidents || t.derailed)) return;
-  sw.mode = sw.state === 'straight' ? 'branch' : 'straight';
-  sw.state = sw.mode;
+  // Thrown over, thrown back, and at the third pull left to the trains again (the ball goes white).
+  const was = sw.state;
+  if (sw.mode === 'auto') sw.first = sw.mode = was === 'straight' ? 'branch' : 'straight';
+  else if (sw.mode === sw.first) { sw.mode = sw.first === 'straight' ? 'branch' : 'straight'; sw.first = null; }
+  else sw.mode = 'auto';
+  if (sw.mode !== 'auto') sw.state = sw.mode;
   sound.clunk(sw.lever.hit.getWorldPosition(new THREE.Vector3()));
-  for (const t of on) t.derail(sw.mode === 'branch' ? 1 : -1);
+  if (sw.state !== was) for (const t of on) t.derail(sw.state === 'branch' ? 1 : -1);
   for (const t of trains) t.reroute();
 });
 const card = buildCard(engine => { for (const t of trains) if (t.engine === engine) t.name = engine.name; },

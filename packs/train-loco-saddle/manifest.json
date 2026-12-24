@@ -89,6 +89,14 @@
           3.94,
           3.02
         ]
+      },
+      {
+        "type": "safety",
+        "positionM": [
+          0,
+          3.603,
+          -0.876
+        ]
       }
     ],
     "scaleSource": "authored"

@@ -138,7 +138,18 @@ export async function loadPackVehicle(id) {
     const slew = model.getObjectByName(t.crane.slew), jib = model.getObjectByName(t.crane.jib);
     if (slew && jib) v.userData.crane = { slew, jib };
   }
-  v.userData.exhausts = (t.exhausts || []).map(e => ({ type: e.type || 'steam', at: new THREE.Vector3(...e.positionM), beat: 0, idle: 0 }));
+  v.userData.exhausts = (t.exhausts || []).map(e => ({ type: e.type || 'steam', at: new THREE.Vector3(...e.positionM), beat: [], idle: 0 }));
+  // One driving wheelset for each engine unit (those a connecting rod turns): each beats for itself.
+  const main = v.userData.rods.filter(r => r.type === 'connecting');
+  v.userData.drivers = [...new Set(main.map(r => r.wheel))];
+  // Cylinder drain cocks, under each end of every cylinder. A cylinder lies beyond its crosshead:
+  // the piston rod is a stroke and a gland long, so the covers are about one and three crank
+  // radii past the middle of the crosshead's travel.
+  v.userData.cocks = main.filter(r => r.crosshead).flatMap(r => {
+    const side = r.cylinders === 'behind' ? -1 : 1, R = r.crankRadiusM;
+    const mid = r.axleZM + side * Math.sqrt(Math.max(r.lengthM ** 2 - (r.axleYM - r.rest.y) ** 2, 0));
+    return [R + 0.5, 3 * R + 0.3].map(d => ({ rod: r, z: mid + side * d, side, out: Math.sign(r.crossRest.x) || 1 }));
+  });
   return v;
 }
 
@@ -156,7 +167,7 @@ function moveRod(r) {
     const zc0 = r.axleZM + R * Math.cos(p0) + z(r.axleYM - R * Math.sin(p0) - r.rest.y);
     r.node.position.z = r.rest.z + (zc - zc0);
     r.node.rotation.x = Math.atan2(side * (pinY - r.rest.y), side * (zc - pinZ));
-    if (r.crosshead) r.crosshead.position.z = r.crossRest.z + (zc - zc0);
+    if (r.crosshead) r.crosshead.position.z = r.crossZ = r.crossRest.z + (zc - zc0);
   } else if (r.type === 'rocking') {
     // Valve gear: the rod runs from a pin on the wheel to the foot of a link that swings about
     // its own pivot. The foot is where a circle round the pivot meets a circle round the pin.
@@ -245,6 +256,11 @@ export class Train {
     this.errand = null;        // { train, pos, stop, arrived }: go and stand abeam of a train in trouble
     this.accidents = true;     // whether too much speed on a curve derails this train
     this.smoke = null;   // a Smoke pool to draw exhaust into, if the scene has one
+    this.heat = 0;       // 0..1: how hard the engine has been worked lately (the fire stays hot after)
+    this.pressure = 0.3 + 0.6 * Math.random();   // 0..1 of what lifts the safety valves
+    this.blowing = false;                        // the safety valves are lifting
+    this.stood = 20;     // seconds at a stand: long enough and the cylinders want draining
+    this.drains = 0;     // metres still to run with the drain cocks open
     this._was = 0;       // last frame's speed, to tell working hard from coasting
   }
 
@@ -677,8 +693,17 @@ export class Train {
     this.s = to;
     // Points under the train lie the way the train is standing on them (a wreck no longer holds them).
     for (let i = this._at(this.s - this.length); !this.derailed && i < this.path.length && this.path[i].s0 <= this.s; i++) {
-      const seg = this.path[i].seg;
-      if (seg.sw) seg.sw.state = seg.leg;
+      const e = this.path[i], seg = e.seg, sw = seg.sw;
+      if (!sw) continue;
+      // Trailing through points set against it by hand, the train bursts them open: the lever is
+      // thrown over and left to the trains again. Under the player's hand, at more than a
+      // walking pace, that puts it on the ground (the auto-driver has them set right first).
+      if (sw.mode !== 'auto' && sw.mode !== seg.leg && e.dir * (this.speed < 0 ? -1 : 1) < 0) {
+        sw.mode = 'auto';
+        sw.burst = true;
+        if (!this.auto && Math.abs(this.speed) > 4 && this.accidents) { this.derail(seg.leg === 'branch' ? 1 : -1); break; }
+      }
+      sw.state = seg.leg;
     }
     this._hold();
     if (this.accidents && !this.derailed) {
@@ -687,6 +712,15 @@ export class Train {
     }
     const pull = dt > 0 ? (Math.abs(this.speed) - Math.abs(this._was)) / dt : 0;
     this._was = this.speed;
+    // The boiler: worked hard, the fire stays hot after the regulator is shut, the pressure climbs
+    // and the safety valves lift for a few seconds. Standing, it does so only now and then.
+    const working = Math.abs(this.speed) > 0.3 && !this.derailed ? this.throttle : 0;
+    this.heat += (working - this.heat) * Math.min(1, dt / 45);
+    this.pressure = THREE.MathUtils.clamp(this.pressure + (this.blowing ? -0.05 : working > 0.15 ? -0.03 * working : 0.002 + 0.05 * this.heat) * dt, 0, 1);
+    if (this.pressure >= 1) this.blowing = true; else if (this.pressure < 0.8) this.blowing = false;
+    // Starting after a long stand, the drain cocks are open for the first few lengths.
+    if (Math.abs(this.speed) < 0.2) this.stood += dt;
+    else { if (this.stood > 12) this.drains = 30; this.stood = 0; this.drains = Math.max(0, this.drains - Math.abs(ds)); }
     for (const v of this.vehicles) {
       // Each vehicle rides on two points like the real thing (its bogie centres, or a steam
       // engine's outer driving axles), so long vehicles cut the inside of curves correctly.
@@ -718,6 +752,7 @@ export class Train {
       if (u.trucks?.length || u.exhausts?.length) v.updateMatrixWorld(true);
       if (u.trucks && !this.derailed) for (const tr of u.trucks) this._swing(u.model, tr, sc);
       if (this.smoke && u.exhausts) for (const e of u.exhausts) this._puff(u, e, dt, pull);
+      if (this.smoke && this.drains > 0 && u.cocks?.length && !this.derailed) this._drain(u, dt);
     }
   }
 
@@ -737,11 +772,33 @@ export class Train {
     }
   }
 
+  /** Steam from the drain cocks under the cylinders: white jets low down, out to the side and ahead. */
+  _drain(u, dt) {
+    u.cockDue = (u.cockDue || 0) - dt * 9;
+    for (; u.cockDue < 0; u.cockDue += 1) for (const c of u.cocks) {
+      // The cock is fixed to the cylinder, which goes with its crosshead's node (a truck swings it).
+      const n = c.rod.crosshead, yaw = n.rotation.y, dz = c.z - (c.rod.crossZ ?? n.position.z), cs = Math.cos(yaw), sn = Math.sin(yaw);
+      const at = (x, y, z) => u.model.localToWorld(this._q.set(n.position.x + x * cs + z * sn, n.position.y + y, n.position.z - x * sn + z * cs));
+      const p = this._p.copy(at(0, -0.42, dz)), q = at(c.out * 1.0, -0.5, dz + 0.7 * Math.sign(this.speed || 1));
+      const sp = 3.5 + Math.random() * 2, j = () => (Math.random() - 0.5) * 0.5;
+      this.smoke.emit(p, { x: (q.x - p.x) * sp + j(), y: (q.y - p.y) * sp + 0.3, z: (q.z - p.z) * sp + j() }, 0.3, 2.6, 1.5, 0.42, 1);
+    }
+  }
+
   /** Exhaust from one outlet: steam beats in time with the wheels when moving (a wisp when
-   *  standing), diesel streams, and wisp is a lazy plume at any speed. */
+   *  standing), diesel streams, wisp is a lazy plume at any speed, and safety is the safety
+   *  valves, which roar straight up while the boiler blows off. */
   _puff(u, e, dt, pull) {
     const speed = Math.abs(this.speed), steam = e.type !== 'diesel';
     const out = u.model.localToWorld(this._p.copy(e.at));
+    if (e.type === 'safety') {
+      if (!this.blowing) return;
+      for (e.idle -= dt * 16; e.idle < 0; e.idle += 1) {
+        const j = () => (Math.random() - 0.5) * 0.9;
+        this.smoke.emit(out, { x: j(), y: 9 + Math.random() * 4, z: j() }, 0.25, 2.4, 1.5, 0.5, 1);
+      }
+      return;
+    }
     const fwd = this._q.set(1, 0, 0).applyQuaternion(u.model.parent.quaternion).multiplyScalar(this.speed);
     const work = THREE.MathUtils.clamp(0.35 + pull * 2.2, 0.2, 1) * (this.overdrive && !this.auto ? 1.7 : 1);   // harder when accelerating
     const shade = steam ? 1 - 0.14 * work * Math.random() : 0.22;
@@ -754,12 +811,14 @@ export class Train {
       if (e.idle > 0.3) { e.idle = 0; one(1.4, 0.6, 4, 0.3); }
       return;
     }
-    const driver = u.rods?.[0]?.wheel || u.wheels?.[0];
-    if (steam && driver) {                                                // four beats to a turn of the drivers
-      const beat = Math.floor(driver.angle / (Math.PI / 2));
-      if (beat === e.beat) return;
-      e.beat = beat;
-      for (let i = 0; i < 3; i++) one(2.5 + 3.5 * work + Math.random(), 0.8, 3 + 2.5 * work, 0.28 + 0.3 * work);
+    const drivers = u.drivers?.length ? u.drivers : [u.rods?.[0]?.wheel || u.wheels?.[0]].filter(Boolean);
+    if (steam && drivers.length) {
+      // Two beats to a turn for each cylinder (four for two cylinders, six for three), and each
+      // engine unit of a Garratt beating for itself, a little out of step with the other.
+      const step = Math.PI / (this.engine?.facts?.cylinders || 2);
+      let beats = 0;
+      drivers.forEach((d, k) => { const b = Math.floor(d.angle / step + k * 0.37); if (b !== e.beat[k]) { e.beat[k] = b; beats++; } });
+      for (let i = 0; i < beats * (drivers.length > 1 ? 2 : 3); i++) one(2.5 + 3.5 * work + Math.random(), 0.8, 3 + 2.5 * work, 0.28 + 0.3 * work);
     } else {
       e.idle += dt;
       if (e.idle > 0.08) { e.idle = 0; one(3 + 3 * work, 0.5, 2.5, 0.3 + 0.3 * work); }
