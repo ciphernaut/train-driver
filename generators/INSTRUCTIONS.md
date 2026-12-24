@@ -426,8 +426,11 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
 ## kind: "prop" (a third-party model stood in a scene)
 
 Not generated: a model imported with `tools/blend-to-glb.py`, its manifest written by hand
-(`"prop": { "lengthM", "widthM", "heightM" }`, and the licence under `provenance`). Origin on
-the ground at the middle of the footprint; every animation in the GLB is played in a loop.
+(`"prop": { "lengthM", "widthM", "heightM" }`: length along the model's X, width along Z,
+height the highest any part reaches while it moves; and the licence under `provenance`).
+Origin on the ground at the middle of the footprint, and the model stands exactly on the
+ground (it is not sunk 0.15 m as `place`d props are); every animation in the GLB is played
+in a loop.
 A scene stands copies about with `"packs": [ { "pack": <id>, "near", "alongM", "offsetM",
 "turnDeg", "scale" } ]`, set out as `place` is. They are drawn one by one, not instanced: a
 few copies only. A scene generator may list them but must not alter them.

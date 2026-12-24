@@ -1176,7 +1176,7 @@
       {
         "prop": "lime_tree",
         "near": "thornfield",
-        "alongM": 11,
+        "alongM": 11.55,
         "offsetM": 47.5,
         "turnDeg": 0
       },
@@ -1309,7 +1309,7 @@
       {
         "prop": "pillar_box",
         "near": "thornfield",
-        "alongM": 7,
+        "alongM": 1,
         "offsetM": 46,
         "turnDeg": 90
       },
@@ -1977,22 +1977,66 @@
         "alongM": 129.8,
         "offsetM": 55,
         "turnDeg": 90
+      },
+      {
+        "prop": "mill_supply",
+        "near": "thornfield",
+        "alongM": 47.545,
+        "offsetM": 63.88,
+        "turnDeg": -90
+      },
+      {
+        "prop": "pump_return",
+        "near": "thornfield",
+        "alongM": 122.905,
+        "offsetM": 89.485,
+        "turnDeg": -90
+      },
+      {
+        "prop": "hall_supply",
+        "near": "thornfield",
+        "alongM": 58.675,
+        "offsetM": 97.085,
+        "turnDeg": 180
+      },
+      {
+        "prop": "hoist_supply",
+        "near": "thornfield",
+        "alongM": 126.59,
+        "offsetM": 56.985,
+        "turnDeg": 180
+      },
+      {
+        "prop": "cottage_supply",
+        "near": "thornfield",
+        "alongM": 94.2,
+        "offsetM": 41.9,
+        "turnDeg": -90
+      },
+      {
+        "prop": "terrace_supply",
+        "near": "thornfield",
+        "alongM": 10.7885,
+        "offsetM": 49.085,
+        "turnDeg": -90
       }
     ],
     "packs": [
       {
         "pack": "prop-stirling-engine",
         "near": "thornfield",
-        "alongM": 47,
-        "offsetM": 99,
-        "turnDeg": 90
+        "alongM": 98,
+        "offsetM": 39,
+        "turnDeg": 90,
+        "scale": 1
       },
       {
         "pack": "prop-geared-steam-engine",
         "near": "thornfield",
-        "alongM": 131,
-        "offsetM": 42,
-        "turnDeg": 90
+        "alongM": 5.5,
+        "offsetM": 46.6,
+        "turnDeg": 90,
+        "scale": 0.82
       }
     ],
     "edges": [
@@ -2506,12 +2550,216 @@
             "phase": 0
           }
         ]
+      },
+      {
+        "node": "mill_supply",
+        "heightM": 12.56874,
+        "vents": [
+          {
+            "at": [
+              1.3649999999999995,
+              2.31,
+              0
+            ],
+            "dir": [
+              0,
+              1,
+              0
+            ],
+            "everyS": 23,
+            "sizeM": 0.32
+          },
+          {
+            "at": [
+              -0.6050000000000004,
+              1.72,
+              -0.27
+            ],
+            "dir": [
+              0,
+              0.25,
+              -1
+            ],
+            "everyS": 42,
+            "sizeM": 0.24
+          }
+        ]
+      },
+      {
+        "node": "pump_return",
+        "heightM": 3.99874,
+        "vents": [
+          {
+            "at": [
+              0.5049999999999966,
+              2.8,
+              -0.6850000000000023
+            ],
+            "dir": [
+              0,
+              1,
+              0
+            ],
+            "everyS": 29,
+            "sizeM": 0.32
+          },
+          {
+            "at": [
+              -1.4650000000000034,
+              2.21,
+              -0.9550000000000023
+            ],
+            "dir": [
+              0,
+              0.25,
+              -1
+            ],
+            "everyS": 48,
+            "sizeM": 0.24
+          }
+        ]
+      },
+      {
+        "node": "hall_supply",
+        "heightM": 4.71874,
+        "vents": [
+          {
+            "at": [
+              1.470000000000007,
+              2.2399999999999998,
+              0.9250000000000043
+            ],
+            "dir": [
+              0,
+              1,
+              0
+            ],
+            "everyS": 38,
+            "sizeM": 0.32
+          },
+          {
+            "at": [
+              -0.4999999999999929,
+              1.65,
+              0.6550000000000042
+            ],
+            "dir": [
+              0,
+              0.25,
+              -1
+            ],
+            "everyS": 57,
+            "sizeM": 0.24
+          }
+        ]
+      },
+      {
+        "node": "hoist_supply",
+        "heightM": 4.39874,
+        "vents": [
+          {
+            "at": [
+              1.0050000000000001,
+              2.27,
+              1.4099999999999966
+            ],
+            "dir": [
+              0,
+              1,
+              0
+            ],
+            "everyS": 21,
+            "sizeM": 0.32
+          },
+          {
+            "at": [
+              -0.9649999999999999,
+              1.68,
+              1.6799999999999966
+            ],
+            "dir": [
+              0,
+              0.25,
+              1
+            ],
+            "everyS": 40,
+            "sizeM": 0.24
+          }
+        ]
+      },
+      {
+        "node": "cottage_supply",
+        "heightM": 5.36874,
+        "vents": [
+          {
+            "at": [
+              0.9699999999999929,
+              2.19,
+              1.4500000000000028
+            ],
+            "dir": [
+              0,
+              1,
+              0
+            ],
+            "everyS": 35,
+            "sizeM": 0.32
+          },
+          {
+            "at": [
+              -1.000000000000007,
+              1.6,
+              1.1800000000000028
+            ],
+            "dir": [
+              0,
+              0.25,
+              -1
+            ],
+            "everyS": 54,
+            "sizeM": 0.24
+          }
+        ]
+      },
+      {
+        "node": "terrace_supply",
+        "heightM": 4.46874,
+        "vents": [
+          {
+            "at": [
+              0.6149999999999987,
+              2.7407999999999997,
+              2.365000000000002
+            ],
+            "dir": [
+              0,
+              1,
+              0
+            ],
+            "everyS": 41,
+            "sizeM": 0.32
+          },
+          {
+            "at": [
+              -1.3550000000000013,
+              2.1508,
+              2.095000000000002
+            ],
+            "dir": [
+              0,
+              0.25,
+              -1
+            ],
+            "everyS": 60,
+            "sizeM": 0.24
+          }
+        ]
       }
     ]
   },
   "provenance": {
     "sourceType": "generated",
     "generator": "generators/scene-ashby-vale.mjs",
-    "input": "Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections. A quiet English lake and a farm pond in early summer, and broadleaf-and-conifer woodland beside a steam railway. At the water’s edge: clumps of reeds and bulrushes, a short weathered wooden jetty, a willow leaning over the water. On the water: a small wooden rowing boat at rest, a few ducks, a pair of swans, lily pads. In the woods: fallen logs, tree stumps, ferns and bracken, a stack of cut timber. Thornfield, about 1880: a cobbled high street from the station forecourt to a market square with a stone cross and horse trough. Brick terraces with slate roofs, sash windows and chimney pots, painted baker, ironmonger, chemist and draper shops with striped awnings, a pub with a hanging sign, town hall with clock turret and airship mast, chapel, workers’ cottages, foundry with tall chimney, brass-banded boiler and copper pipes, gas holder, gas lamps, red pillar box, horse cart, barrels, crates, garden walls, street trees and bandstand park. Brass gear weathervane, copper downpipes and a clockwork street-sweeper. Stationary engines powering the buildings: a mill engine and boiler, line shafts and steam mains, a beam pump, a flame-heated Stirling engine and a sun-and-planet foundry hoist."
+    "input": "Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections. A quiet English lake and a farm pond in early summer, and broadleaf-and-conifer woodland beside a steam railway. At the water’s edge: clumps of reeds and bulrushes, a short weathered wooden jetty, a willow leaning over the water. On the water: a small wooden rowing boat at rest, a few ducks, a pair of swans, lily pads. In the woods: fallen logs, tree stumps, ferns and bracken, a stack of cut timber. Thornfield, about 1880: a cobbled high street from the station forecourt to a market square with a stone cross and horse trough. Brick terraces with slate roofs, sash windows and chimney pots, painted baker, ironmonger, chemist and draper shops with striped awnings, a pub with a hanging sign, town hall with clock turret and airship mast, chapel, workers’ cottages, foundry with tall chimney, brass-banded boiler and copper pipes, gas holder, gas lamps, red pillar box, horse cart, barrels, crates, garden walls, street trees and bandstand park. Brass gear weathervane, copper downpipes and a clockwork street-sweeper. Stationary engines powering the buildings: a mill engine and boiler, line shafts and steam mains, a beam pump, a flame-heated Stirling engine and a sun-and-planet foundry hoist. One of each engine around town with steam pipes to adjacent buildings, gauges, valves and occasional steam venting from cracks."
   }
 }

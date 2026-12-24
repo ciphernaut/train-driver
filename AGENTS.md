@@ -103,7 +103,9 @@ Useful URLs: `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `train-loco-steampunk`, `train-loco-saddle`),
 `/?loco=train-loco-saddle&consist=train-wagon-slag,train-wagon-schnabel&service=freight` (works train),
 `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,
-`/?trains=1..4` (one to four trains; default two), `/?view=console` (the driver's desk, C),
+`/?trains=1..4` (one to four trains; default two), `/?steam=off` (no chimney smoke or leaking
+steam from the scenery; V),
+`/?at=thornfield,58,78,6,-90,-4` (the market place and its hot-air engine), `/?view=console` (the driver's desk, C),
 `/?view=scenery` (nothing on screen but the view, H), `/?s=1680&drive=1` (start under the
 player's hand flat out just before the fast line), `/?s=1560&speed=54&drive=0.6&trains=1` (derail
 at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, `/?crane=off`, `/?yard=off`,
@@ -299,6 +301,9 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
 
 - A locomotive and its tender are one pack; tender, bogies, trailing axles and a Garratt's
   engine units swing as "trucks".
+- Thornfield's six stationary engines (four generated, two imported prop packs) and their
+  pipes, leaks and chimney smoke have been seen in stills and pairs of stills only. The
+  generated engines' linkages are faked with spin, rock and slide; they make no sound.
 - Scenery comes from a scene pack, which can also sink lakes and plant forests, but the hills
   themselves are still the engine's built-in ones. Photo-to-scenery is not started. The default
   scene draws about 1.2 million scenery triangles (the user found it looks good on a tablet).
