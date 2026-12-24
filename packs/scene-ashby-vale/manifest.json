@@ -49,19 +49,19 @@
         },
         {
           "from": "shunt1.branch",
-          "pieces": "RS144R SW144L:shunt2 S16*26 BUF"
+          "pieces": "SW144R:shunt2 SW144R:shunt3 SW144R:shunt4 RS144R S16*19 BUF"
         },
         {
           "from": "shunt2.branch",
-          "pieces": "RS144R SW144L:shunt3 S16*20 BUF"
+          "pieces": "S16*28 BUF"
         },
         {
           "from": "shunt3.branch",
-          "pieces": "RS144R SW144L:shunt4 S16*14 BUF"
+          "pieces": "S16*25 BUF"
         },
         {
           "from": "shunt4.branch",
-          "pieces": "RS144R S16*11 BUF"
+          "pieces": "S16*22 BUF"
         },
         {
           "from": "highIn.branch",
@@ -140,13 +140,7 @@
         }
       ],
       "shunt": {
-        "root": "shuntRoot",
-        "points": [
-          "shunt1",
-          "shunt2",
-          "shunt3",
-          "shunt4"
-        ]
+        "root": "shuntRoot"
       }
     },
     "terrain": {
