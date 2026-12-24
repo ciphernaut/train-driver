@@ -21,8 +21,17 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
   const f = {};
   const busy = seg => {                             // is the forward end of this segment inside a stop?
     const p = segFrame(seg, seg.fwd > 0 ? seg.len : 0, 1, f).pos;
-    return keepClear.some(k => Math.hypot(p.x - k.pos.x, p.z - k.pos.z) < k.radius);
+    if (keepClear.some(k => Math.hypot(p.x - k.pos.x, p.z - k.pos.z) < k.radius)) return true;
+    // Nor on a viaduct, nor under one: signals stand on the ground.
+    if (p.y > lowest + 0.2) return true;
+    return high.some(q => Math.hypot(p.x - q.x, p.z - q.z) < 60);
   };
+  const high = [];
+  let lowest = Infinity;
+  for (const seg of net.segments) {
+    lowest = Math.min(lowest, segFrame(seg, 0, 1, f).pos.y);
+    if (Math.max(seg.h0, seg.h1) > 3) high.push(segFrame(seg, seg.len / 2, 1, f).pos.clone());
+  }
   // Which way is forward along each segment: follow every route on from the start.
   const todo = [[start.seg, start.dir]];
   while (todo.length) {
@@ -51,13 +60,14 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
     seg.block = true;
     for (let next = ahead(seg)[0]?.seg; next && !next.sw && !next.block; next = ahead(next)[0]?.seg) { chain.push(next); next.block = true; }
     const total = chain.reduce((n, s) => n + s.len, 0), parts = Math.max(1, Math.round(total / maxLen));
-    // Cut it into equal sections of about maxLen.
-    let run = 0, from = 0, made = 0;
+    // Cut it into equal sections of about maxLen. A cut that falls where no signal may stand
+    // is put off to the next place one may, and what is left over is not cut off short.
+    let run = 0, since = 0, from = 0;
     chain.forEach((s, i) => {
-      run += s.len;
-      if (i < chain.length - 1 && (run < (total / parts) * (made + 1) - 1e-6 || busy(s))) return;
+      run += s.len; since += s.len;
+      if (i < chain.length - 1 && (since < total / parts - 1e-6 || total - run < (total / parts) * 0.4 || busy(s))) return;
       block('plain', chain.slice(from, i + 1));
-      from = i + 1; made++;
+      from = i + 1; since = 0;
     });
   }
 

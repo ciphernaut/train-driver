@@ -17,7 +17,7 @@
     "layout": {
       "runs": [
         {
-          "pieces": "S16:start S16*39 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*133 R144R*8 S16*20 SW144L:goodsIn S16*56 SW144R@straight:goodsOut S16*33 R144R*8 S16*8 SW600L:fastIn S16*102 S16:thornfield S16*102 SW600R@straight:fastOut S16*8 R144R*8 S16*115 R144R*8"
+          "pieces": "S16:start S16*39 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*15 SW144L@straight:highOut S16*115 R144R*8 S16*20 SW144L:goodsIn S16*56 SW144R@straight:goodsOut S16*33 R144R*8 S16*8 SW600L:fastIn S16*102 S16:thornfield S16*102 SW600R@straight:fastOut S16*8 R144R*8 S16*115 R144R*8"
         },
         {
           "from": "ashbyIn.branch",
@@ -25,11 +25,15 @@
         },
         {
           "from": "goodsIn.branch",
-          "pieces": "SW144L@branch:goodsJoin S16*24 S16:millbrook S16*25 SW144R:goodsLeave S16*36 R160R*8 S16*15 SW600L@straight:fastJoin S16*191 SW600R:fastLeave S16*15 R160R*8 S16*20 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*33 R160R*8 S16*235 R160R*8 S16*23"
+          "pieces": "SW144L@branch:goodsJoin S16*24 S16:millbrook S16*25 SW144R:goodsLeave S16*36 R160R*8 S16*15 SW600L@straight:fastJoin S16*15 SW144L:highIn S16*173 SW600R:fastLeave S16*15 R160R*8 S16*20 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*33 R160R*8 S16*235 R160R*8 S16*23"
         },
         {
           "from": "worksIn.branch",
           "pieces": "RS144R S16*24 S16:works S16*25 RS144L@b"
+        },
+        {
+          "from": "highIn.branch",
+          "pieces": "RS144R R144L*8 R144R*8 S16*70^26 S16*2 R144R*8 S16*52 S16*70^0 S16*12 R144R*8 S16*12 RS144R@b"
         }
       ],
       "stops": [
@@ -77,7 +81,14 @@
       "rejoin": [
         "goodsLeave",
         "fastLeave"
-      ]
+      ],
+      "high": {
+        "points": [
+          "fastIn",
+          "highIn"
+        ],
+        "service": "freight"
+      }
     },
     "terrain": {
       "reliefM": 24,
@@ -580,8 +591,8 @@
       {
         "prop": "windmill",
         "near": "thornfield",
-        "alongM": 102,
-        "offsetM": -68,
+        "alongM": 152,
+        "offsetM": -78,
         "turnDeg": -78
       },
       {
@@ -1238,7 +1249,7 @@
       {
         "prop": "gas_lamp",
         "near": "thornfield",
-        "alongM": 116,
+        "alongM": 120,
         "offsetM": 66,
         "turnDeg": 0
       },
@@ -1280,14 +1291,14 @@
       {
         "prop": "barrel",
         "near": "thornfield",
-        "alongM": 117,
+        "alongM": 121,
         "offsetM": 74,
         "turnDeg": 0
       },
       {
         "prop": "barrel",
         "near": "thornfield",
-        "alongM": 117,
+        "alongM": 121,
         "offsetM": 75,
         "turnDeg": 0
       },
@@ -1308,14 +1319,14 @@
       {
         "prop": "crate",
         "near": "thornfield",
-        "alongM": 117,
+        "alongM": 121,
         "offsetM": 71,
         "turnDeg": 0
       },
       {
         "prop": "crate",
         "near": "thornfield",
-        "alongM": 117,
+        "alongM": 121,
         "offsetM": 72,
         "turnDeg": 0
       },

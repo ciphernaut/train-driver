@@ -102,7 +102,9 @@ their wheels and rods moving.
 
 ## Later (asked for by the user, not scheduled)
 
-- [ ] Inclines and fly-overs: track that climbs and crosses over other track. Today the whole
+- [x] (first cut: heights in the layout with `^`, brick viaducts, gravity; see AGENTS.md. Not yet:
+      embankments, cuttings, tunnels, land that rises with the line)
+      Inclines and fly-overs: track that climbs and crosses over other track. Today the whole
       line is level (`TRACK_Y` in `src/world.js`), pieces have no height, and the terrain,
       trucks and smoke all assume flat track
 - [ ] Bogies "tend to float" (user, 2026-12-24, low priority: "don't stress too much about that
@@ -150,11 +152,12 @@ Asked for by the user on 2026-12-24, not started (their wording, then an agent's
       pack (shop street, market place, town hall, chapel, park, foundry, gas holder). Seen in
       stills only. Left over: setts are a flat grey close up; the paved patch is wider than
       the buildings; no people, no smoke from the foundry chimney, no village sounds.
-- [ ] "...and maybe have the rail fly over the
-      village like a Berlin S bahn (and maybe cross a freight line too)". The viaduct
-      over the village and the crossing of a freight line need track at different heights,
-      which is the "inclines and fly-overs" item above (rail height per segment, ground and
-      scenery that respect it, viaduct piers drawn under raised track, signals and cameras)
+- [x] "...and maybe have the rail fly over the
+      village like a Berlin S bahn (and maybe cross a freight line too)": the high line. Goods
+      trains climb out of the outer line, cross over both running lines beyond Thornfield
+      station on a girder span and run through the village on brick arches. Seen in stills,
+      and in a 4000 s simulation (six trips each by two goods trains, no clashes). Left over:
+      passenger trains never use it, nothing stops on it, flat-coloured brickwork.
 - [ ] "a generative world like minecraft to make a never ending journey. follow rivers, go
       through villages and deserts, etc.": the line and the land generated in chunks ahead of
       the train and dropped behind it, with biomes. Today everything assumes one closed layout

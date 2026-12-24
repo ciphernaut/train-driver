@@ -217,6 +217,7 @@ export class Train {
     this.dir = 1;        // manual: reverser, +1 / -1
     this.dwell = 0;
     this.served = null;  // the stop we last called at, ignored until we have left it
+    this.servedS = 0;    // where on our route we called at it
     this.status = '';
     let off = 0;
     for (const v of vehicles) {
@@ -231,6 +232,7 @@ export class Train {
     this.claims = new Set();   // blocks set for this train that it has yet to enter
     this.owned = new Set();    // every block this train holds, entered or not
     this.waiting = false;      // standing at a signal
+    this.highTurn = true;      // takes the high line next time round, if its service does (see layout `high`)
     this.express = false;      // driven flat out: takes a fast line where there is one
     this.derailed = null;      // after an accident (see _wreck)
     this.outer = false;        // keeps to the outer line when it has the choice (the breakdown crane)
@@ -262,6 +264,7 @@ export class Train {
     let leg = sw.state;
     if (sw.mode !== 'auto') leg = sw.mode;
     else if (ahead && this.errand && !this.errand.arrived) leg = this._errandLeg(conns);
+    else if (ahead && sw.high && !this.express && !this.outer && this.highTurn && this.service === sw.high) leg = 'branch';
     else if (ahead && sw.fast) leg = this.express || this.outer ? 'branch' : 'straight';
     else if (ahead && sw.rejoin) leg = this.express || this.outer ? 'straight' : 'branch';
     else if (ahead) {
@@ -422,7 +425,7 @@ export class Train {
         if (!stop.serves.includes(this.service)) continue;
         const d = e.s0 + (e.dir > 0 ? stop.d : e.seg.len - stop.d) - mid;
         if (d < -1.5) continue;                 // a touch past the mark still counts as here
-        if (stop === this.served && d < 80) continue;
+        if (stop === this.served && d < 80 && this.s - this.servedS < 200) continue;   // still standing at it, or just leaving (not: back again a lap later)
         if (!best || d < best.distance) best = { stop, distance: d };
       }
     }
@@ -573,13 +576,25 @@ export class Train {
     return force / (e.weightT + this.trailT) * THREE.MathUtils.clamp((top * 1.04 - v) / (top * 0.04), 0, 1);
   }
 
+  /** How steeply the line climbs under the train, front above back: rise over length. */
+  _slope() {
+    return (this.frameAt(this.s, this._a).pos.y - this.frameAt(this.s - this.length, this._b).pos.y) / Math.max(this.length, 1);
+  }
+
   _drive(dt) {
     if (this.derailed) { this.overdrive = false; return this._wreck(dt); }
     const next = this.nextStop();
     // What the line allows here, for the driver's desk as well as the auto-driver.
     const limit = this.permitted = this._limit();
+    // The gradient under the whole train: uphill takes speed off, downhill gives it.
+    const fall = 9.81 * this._slope() * Math.sign(this.speed || this.dir);         // m/s² against the way it is going
     if (!this.auto) {
-      this.speed += this.dir * this.throttle * this._pull(Math.abs(this.speed)) * dt;
+      const pull = this.throttle * this._pull(Math.abs(this.speed));
+      if (this.speed !== 0 || pull > fall) {
+        const was = this.speed;
+        this.speed += this.dir * pull * dt - Math.sign(this.speed || this.dir) * fall * dt;
+        if (was * this.speed < 0) this.speed = 0;      // a gradient stops a train; it does not send it back down
+      }
       // Rolling and air resistance: small, as on a real railway, so a train coasts a long way.
       const drag = (0.012 + this.brake * 1.1 + 0.00004 * this.speed * this.speed) * dt;
       this.speed -= Math.sign(this.speed) * Math.min(Math.abs(this.speed), drag);
@@ -617,18 +632,22 @@ export class Train {
       if (d < 0.4 && Math.abs(this.speed) < 0.4) {
         this.speed = 0;
         if (this.errand) this.errand.arrived = true;
-        else { this.dwell = DWELL; this.served = next.stop; }
+        else { this.dwell = DWELL; this.served = next.stop; this.servedS = this.s; this.highTurn = !this.highTurn; this.reroute(); }   // the high line after every other call
         return;
       }
       want = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * Math.max(d, 0)) + 0.25);
       this.status = `next: ${next.stop.name} ${Math.max(0, d).toFixed(0)} m`;
     } else this.status = limit === 0 ? 'end of the line' : 'non-stop';
     if (this.waiting) this.status = 'waiting at a red signal';
-    const push = Math.min(0.32, 0.85 * this._pull(Math.abs(this.speed)));   // the auto-driver never thrashes it
-    const dv = THREE.MathUtils.clamp(want - this.speed, -0.9 * dt, push * dt);
+    // The auto-driver never thrashes it, except up a bank, where it gives the engine everything
+    // and takes what speed that leaves (never less than a crawl).
+    const climbing = fall > 0.02;
+    const push = climbing ? Math.min(0.32, this._pull(Math.abs(this.speed)) - fall) : Math.min(0.32, 0.85 * this._pull(Math.abs(this.speed)));
+    let dv = THREE.MathUtils.clamp(want - this.speed, -0.9 * dt, push * dt);
+    if (push < 0 && this.speed + dv < 2.5 && want > 2.5) dv = Math.max(dv, Math.min(0, 2.5 - this.speed));
     this.speed += dv;
     // Show the auto-driver's hand on the controls: the levers on the desk follow these.
-    if (dt > 0) { this.throttle = Math.max(0, dv / (Math.max(push, 0.01) * dt)); this.brake = Math.max(0, -dv / (0.9 * dt)); }
+    if (dt > 0) { this.throttle = climbing && want > this.speed ? 1 : Math.max(0, dv / (Math.max(push, 0.01) * dt)); this.brake = climbing ? 0 : Math.max(0, -dv / (0.9 * dt)); }
     if (this.speed === 0 && want === 0) { this.throttle = 0; this.brake = 1; }
   }
 

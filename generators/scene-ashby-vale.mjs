@@ -12,8 +12,8 @@ const id='scene-ashby-vale';
 const input='Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections. '+
   'A quiet English lake and a farm pond in early summer, and broadleaf-and-conifer woodland beside a steam railway. At the water’s edge: clumps of reeds and bulrushes, a short weathered wooden jetty, a willow leaning over the water. On the water: a small wooden rowing boat at rest, a few ducks, a pair of swans, lily pads. In the woods: fallen logs, tree stumps, ferns and bracken, a stack of cut timber. '+
   'Thornfield, about 1880: a cobbled high street from the station forecourt to a market square with a stone cross and horse trough. Brick terraces with slate roofs, sash windows and chimney pots, painted baker, ironmonger, chemist and draper shops with striped awnings, a pub with a hanging sign, town hall with clock turret and airship mast, chapel, workers’ cottages, foundry with tall chimney, brass-banded boiler and copper pipes, gas holder, gas lamps, red pillar box, horse cart, barrels, crates, garden walls, street trees and bandstand park. Brass gear weathervane, copper downpipes and a clockwork street-sweeper.';
-const {runs,stops,fast,rejoin}=DEFAULT_LAYOUT;
-const layout={runs,stops,fast,rejoin};
+const {runs,stops,fast,rejoin,high}=DEFAULT_LAYOUT;
+const layout={runs,stops,fast,rejoin,high};
 const net=compile(layout);
 assert(!net.open.length&&!net.misses.length);
 assert.equal(net.labels.start.at.seg,net.segments[0]);
@@ -96,7 +96,7 @@ put('thornfield','farmhouse',15,-54,-90);
 put('thornfield','barn',39,-54,-90);
 put('thornfield','haystack',53,-51,0);
 put('thornfield','hayrick',58,-53,22);
-put('thornfield','windmill',102,-68,-78);
+put('thornfield','windmill',152,-78,-78);
 for(const a of [4,12,24,32,40,48,56])put('ashby',a%3?'wall':'wall_old',a,23,0);
 for(const a of [6,18,30,42,54])put('thornfield',a===30?'hedge_wild':'hedge',a,-64,0);
 for(const a of [6,30,42,54])put('thornfield','hedge_wild',a,-44,0);
@@ -140,13 +140,13 @@ for(const o of [103,109,115])street('garden_wall',108.3,o,90);
 for(const [a,o] of [[82,104],[86,114],[102,106],[103,114],[78,93],[47,48],[11,47.5],[87,77]])
   street('lime_tree',a,o);
 for(const [a,o] of [[-5,36],[5,36],[22,46],[42,46],[60,46],[72,46],[61,58],[71,70],
-  [56,77],[76,77],[56,97],[76,97],[91.5,55],[91.5,72],[81,110],[105,102],[116,66]])
+  [56,77],[76,77],[56,97],[76,97],[91.5,55],[91.5,72],[81,110],[105,102],[120,66]])
   street('gas_lamp',a,o);
 street('pillar_box',7,46,90);
 street('sweeper',61.8,67,90);
 street('horse_cart',72,83,90);
-for(const [a,o] of [[55,79],[55,80],[117,74],[117,75]])street('barrel',a,o);
-for(const [a,o] of [[55,82],[55,83],[117,71],[117,72]])street('crate',a,o);
+for(const [a,o] of [[55,79],[55,80],[121,74],[121,75]])street('barrel',a,o);
+for(const [a,o] of [[55,82],[55,83],[121,71],[121,72]])street('crate',a,o);
 
 // Follow the bend between the pale crop and pasture on the Thornfield straight.
 // These surveyed positions, like the mill and the plantations, depend on today's terrain.
@@ -177,7 +177,7 @@ function checkVillage(scene,costs){
   })),terrain);
   for(const town of ground.towns)for(const p of [...ground.lakes,...ground.forests])
     assert(Math.hypot(town.cx-p.cx,town.cz-p.cz)>1.3*(town.r+p.r));
-  const lots=[],report={triangles:0,points:0,track:Infinity,station:Infinity,lake:Infinity,maxTown:0};
+  const lots=[],report={triangles:0,points:0,track:Infinity,viaduct:Infinity,station:Infinity,lake:Infinity,maxTown:0};
   const [lake]=terrain.lakes;
   const landmarks=['town_hall','chapel','foundry','gasholder','bandstand'];
   const houses=['public_house','baker','chemist','draper','ironmonger'];
@@ -211,14 +211,17 @@ function checkVillage(scene,costs){
     report.lake=Math.min(report.lake,Math.hypot(gap(a,b,lake.alongM),gap(l,r,lake.offsetM)));
     // Bound continuous track clearance from below as in check().
     const p=position('thornfield',a,l),q=position('thornfield',b,r);
-    for(const t of samples)report.track=Math.min(report.track,Math.hypot(
-      gap(Math.min(p.x,q.x),Math.max(p.x,q.x),t.x),gap(Math.min(p.y,q.y),Math.max(p.y,q.y),t.y))-.5);
+    // The high line passes through the village on a viaduct: there only its 5.8 m deck must be cleared.
+    for(const t of samples){
+      const d=Math.hypot(gap(Math.min(p.x,q.x),Math.max(p.x,q.x),t.x),gap(Math.min(p.y,q.y),Math.max(p.y,q.y),t.y))-.5;
+      if(t.h>3)report.viaduct=Math.min(report.viaduct,d);else report.track=Math.min(report.track,d);
+    }
   }
   // Seven clear metres from the forecourt into Market Place, plus both lanes.
   for(const [a,b,l,r] of [[-3.5,3.5,34,44.5],[0,69.5,37.5,44.5],[62.5,69.5,41,82],
     [83.5,90.5,41,73],[107.5,114.5,48,97]])clear(a,b,l,r,'street');
   console.log('Thornfield',report);
-  assert(report.triangles<45000&&report.lake>=230&&report.track>=12&&report.station>=4);
+  assert(report.triangles<45000&&report.lake>=230&&report.track>=12&&report.viaduct>=3.4&&report.station>=4);
 }
 
 function position(label,alongM,offsetM){
@@ -250,7 +253,13 @@ function check({scene,meta,costs}){
   let clearance=Infinity;
   for(const {prop,near,alongM,offsetM} of meta.place){
     const p=position(near,alongM,offsetM),r=radii.get(prop);
-    for(const s of samples)clearance=Math.min(clearance,Math.hypot(s.x-p.x,s.y-p.y)-r-.5);
+    // Raised track is on a viaduct: keep clear of its deck only (checkVillage has done the village, by rectangles).
+    const inVillage=village.some(v=>v.prop===prop&&v.alongM===alongM&&v.offsetM===offsetM);
+    for(const s of samples){
+      const d=Math.hypot(s.x-p.x,s.y-p.y)-r-.5;
+      if(s.h>3){if(!inVillage)assert(d>=3.4,prop+' under the viaduct at '+near+' '+alongM+' '+offsetM);}
+      else clearance=Math.min(clearance,d);
+    }
     for(const {min,max,x,y,th,dir} of stopBounds){
       const lateral=dir*((p.y-y)*Math.cos(th)-(p.x-x)*Math.sin(th));
       const longitudinal=dir*((p.x-x)*Math.cos(th)+(p.y-y)*Math.sin(th));

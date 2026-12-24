@@ -313,7 +313,14 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
 - `layout`: the line, in the layout format documented at the top of `src/layout.js`, built from
   the pieces in `src/pieces.js`. It may list points as `fast` (see that file): their diverging
   route leads to an outer line that only a train driven flat out takes, and as `rejoin` the
-  points that lead back from it. Every end must join: check it by compiling the layout in your
+  points that lead back from it. A run may climb: `S16*70^26` rises over those 70 pieces to 26
+  studs above the main line and stays there until the next `^` (`^0` comes back down). The
+  engine carries raised track on a brick viaduct of its own, with a girder span over any track
+  it crosses, and the ground under it stays at the level of the main line: allow 6 m of
+  height (21 studs or more) to cross another track, keep points and stops on the level, and
+  keep `place`d props 3.4 m clear of raised track (12 m of track on the level, as below).
+  `high: { "points": [...], "service": "freight" }` names points that lead to a line of its
+  own, which trains of that service take after every other call. Every end must join: check it by compiling the layout in your
   generator (`import { compile } from '../src/layout.js'`) and failing if `open` or `misses` is
   not empty. The first piece must be labelled `start`; trains begin there. Each stop's `id` is a
   stop pack and `at` a label in the layout; put stations on a straight at least 140 m long.

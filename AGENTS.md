@@ -55,6 +55,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/pieces.js` | L-gauge track pieces, in studs: straights, curves, points. No engine dependency |
 | `src/layout.js` | The layout format, the default line, and the compiler from pieces to the track network |
 | `src/world.js` | Draws the track network; terrain |
+| `src/viaduct.js` | The brick viaduct under raised track |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind), and the in-game card that changes them |
 | `src/smoke.js` | Exhaust puffs |
@@ -121,7 +122,11 @@ The line is laid out from L-gauge track pieces (see `memory/track-is-l-gauge.md`
 lives in `src/pieces.js` in studs, apart from how it is drawn, because the pieces may later be
 exported for 3D printing: keep it exact and keep three.js out of that file. A layout
 (`src/layout.js`) is a list of pieces; ends that meet are joined automatically. The game scales
-1 stud to 0.287 m so the 5-stud gauge is standard gauge, and the whole line is level.
+1 stud to 0.287 m so the 5-stud gauge is standard gauge. The main line is level and so is the ground under every
+track; a run can climb above it (`S16*70^26`: up to 26 studs over 70 pieces), and raised track
+is carried on a brick viaduct that the engine works out by itself (`src/viaduct.js`: wall,
+arches, and an iron girder span where a pier would stand on another track). Gradients pull on a
+train (`_slope` in `src/train.js`). Points, stops and signals are always on the level.
 
 Record where a piece's numbers come from in a comment beside it, and mark invented pieces
 `invented: true`. Do not guess a commercial piece's dimensions: look them up.
@@ -138,6 +143,11 @@ A train claims no further than its next station call. No plain section ends, so 
 stands, within half a stop's length plus 20 m of it (stations may roof the track). Signals show red, yellow or green, and
 stand on a gantry where two roads run side by side. N or the Train button changes which train
 the cameras follow.
+
+The default line has a high line for goods trains (layout key `high`): it leaves the outer line
+before Thornfield, climbs a 320 m bank, crosses over both running lines beyond the station, runs
+through the village on arches 7.5 m up and comes down across the middle of the loop to rejoin
+after Ashby Vale. A goods train takes it after every other call at Millbrook; it is one block.
 
 The default line is double: an outer line runs right round, 16 studs outside the main line
 (R160 corners outside R144). A crossover is two sets of points, branch to branch. A layout names
@@ -220,6 +230,9 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
   also makes derailing speed hard to reach with another train close ahead).
 - The works (`stop-engine-works`) is buildings beside one siding: no shed roads, no turntable.
   `placeholderCrane` in `src/train.js` only shows if the crane pack fails to load.
+- Raised track is always on a viaduct: no embankments, cuttings, tunnels or bridges over water,
+  and the land itself never rises with the line. The viaduct is plain flat colour, and a train
+  that derails on it has not been watched (it should slide off and lie on the ground below).
 - Block working assumes every train runs the same way round. Nothing protects a train that is
   driven backwards, and a driven train is only braked for a red signal, not for buffer stops.
 - Full-size 20 m coaches still swing noticeably on the R144 corners (41 m radius at game scale).

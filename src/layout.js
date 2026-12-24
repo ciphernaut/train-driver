@@ -7,14 +7,21 @@
 //     stops: [ { at: 'label', clearM: 70, ... } ],   clearM: how far round the stop the ground is levelled
 //     fast: [ 'label', ... ],      points whose diverging route leads to the outer line: a train
 //                                  being driven flat out is turned onto it, others keep off
-//     rejoin: [ 'label', ... ] }   points on the outer line whose diverging route leads back to
+//     rejoin: [ 'label', ... ],    points on the outer line whose diverging route leads back to
 //                                  the main line: taken by everything but a train driven flat out
+//     high: { points: [ 'label', ... ], service } }   points whose diverging routes lead onto a
+//                                  line of its own (the high line): a train of that service takes
+//                                  them after every other station call
 // A run lays pieces end to end. The first run starts at the origin heading +x; later runs start
-// at a port of a labelled piece (`from`). Each token is  ID[*count][@port][:label] :
+// at a port of a labelled piece (`from`). Each token is  ID[*count][^height][@port][:label] :
 //   *count  repeat the piece
 //   @port   enter the piece by this port, not by `a` (for example  SW104L@straight  to run
 //           through points from the heel towards the toe)
 //   :label  name the piece, so runs can start from it, stops can stand at it, and points have a name
+//   ^height the line climbs (or falls) over these pieces to end `height` studs above the level
+//           of the main line, easing in and out of the gradient; pieces after it stay at that
+//           height until the next ^. Plain track only: points are always level. Track that is
+//           raised is carried on a viaduct (viaduct.js); ends only join at the same height.
 // Ends that meet (same place, opposite headings) are joined automatically, which is how a run
 // closes a loop or rejoins the main line.
 import { GAUGE_STUDS, advance, getPiece, primLength } from './pieces.js';
@@ -27,11 +34,12 @@ const inward = (piece, port) => (port === 'a' ? 0 : piece.ports[port].th + Math.
 
 function parseRun(text) {
   return text.trim().split(/\s+/).flatMap(tok => {
-    const m = /^([A-Za-z0-9]+)(?:\*(\d+))?(?:@(\w+))?(?::(\w+))?$/.exec(tok);
+    const m = /^([A-Za-z0-9]+)(?:\*(\d+))?(?:\^(-?[\d.]+))?(?:@(\w+))?(?::(\w+))?$/.exec(tok);
     if (!m) throw new Error(`cannot read layout token "${tok}"`);
-    const [, id, n = '1', port = 'a', label] = m;
+    const [, id, n = '1', to, port = 'a', label] = m;
     if (label && n !== '1') throw new Error(`"${tok}": a repeated piece cannot carry a label`);
-    return Array.from({ length: Number(n) }, () => ({ id, port, label }));
+    // A climb is shared out over the repeated pieces: `ramp` says which part of it this piece is.
+    return Array.from({ length: Number(n) }, (_, i) => ({ id, port, label, ramp: to === undefined ? null : { to: Number(to), i, n: Number(n) } }));
   });
 }
 
@@ -44,6 +52,8 @@ export function pose(seg, d, out = {}) {
     out.y = seg.y - (Math.cos(th) - Math.cos(seg.th)) / seg.k;
   }
   out.th = th;
+  out.h = seg.h0 + (seg.h1 - seg.h0) * (d / seg.len);          // height above the level of the main line, m
+  out.grade = (seg.h1 - seg.h0) / seg.len;
   return out;
 }
 
@@ -63,8 +73,18 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
       y: turtle.y + ((p.x - entry.x) * s + (p.y - entry.y) * c) * scale,
       th: p.th + phi,
     });
+    // Height: level, or this piece's share of a climb (eased, so the gradient comes on gently).
+    const ease = t => t * t * (3 - 2 * t);
+    let hIn = turtle.h || 0, hOut = hIn;
+    if (tok.ramp) {
+      if (piece.kind === 'switch') throw new Error(`${tok.id}: points cannot stand on a gradient`);
+      const { to, i, n } = tok.ramp, target = to * scale;
+      const from = i === 0 ? hIn : turtle.rampFrom;
+      hIn = from + (target - from) * ease(i / n); hOut = from + (target - from) * ease((i + 1) / n);
+      turtle.rampFrom = from;
+    }
     const item = { id: tok.id, kind: piece.kind, label: tok.label, ports: {}, paths: {} };
-    item.ports.a = { ...toWorld(piece.ports.a), th: phi + Math.PI };      // headings point out of the piece
+    item.ports.a = { ...toWorld(piece.ports.a), th: phi + Math.PI, h: tok.port === 'a' ? hIn : hOut };      // headings point out of the piece
     let sw = null;
     if (piece.kind === 'switch') {
       sw = { id: tok.label || `points${switches.length + 1}`, piece: tok.id, state: 'straight', mode: 'auto',
@@ -73,16 +93,20 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
       item.sw = sw;
     }
     for (const path of piece.paths) {
-      let p = piece.ports.a;
+      let p = piece.ports.a, gone = 0;
+      const whole = path.prims.reduce((n, prim) => n + primLength(prim), 0);
+      // Segments run from port a, so one entered by another port falls where the run climbs.
+      const [ha, hb] = tok.port === 'a' ? [hIn, hOut] : [hOut, hIn];
       const segs = path.prims.map(prim => {
-        const w = toWorld(p);
+        const w = toWorld(p), l = primLength(prim);
         const seg = {
-          i: segments.length, x: w.x, y: w.y, th: w.th, len: primLength(prim) * scale,
+          h0: ha + (hb - ha) * (gone / whole), h1: ha + (hb - ha) * ((gone + l) / whole),
+          i: segments.length, x: w.x, y: w.y, th: w.th, len: l * scale,
           k: prim.len !== undefined ? 0 : prim.turn / (prim.r * scale),
           ends: [[], []], piece: tok.id, sw, leg: sw ? path.to : null, stops: [],
         };
         segments.push(seg);
-        p = advance(p, prim);
+        p = advance(p, prim); gone += l;
         return seg;
       });
       for (let i = 1; i < segs.length; i++) {                 // primitives of one path follow on
@@ -90,7 +114,7 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
         segs[i].ends[0].push({ seg: segs[i - 1], end: 1 });
       }
       item.paths[path.to] = segs;
-      item.ports[path.to] = toWorld(piece.ports[path.to]);
+      item.ports[path.to] = { ...toWorld(piece.ports[path.to]), h: tok.port === 'a' ? hOut : hIn };
       if (sw) sw.legs[path.to] = segs;
     }
     // Where the run goes on: out of the far port, or out of the toe when entered by a heel.
@@ -104,7 +128,7 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
       labels[tok.label] = item;
     }
     placed.push(item);
-    return { ...item.ports[exit] };
+    return { ...item.ports[exit], h: hOut, rampFrom: turtle.rampFrom };
   }
 
   layout.runs.forEach((run, n) => {
@@ -123,11 +147,11 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
   for (const seg of segments) for (const end of [0, 1]) {
     if (seg.ends[end].length) continue;                       // inside a multi-primitive path
     const p = pose(seg, end ? seg.len : 0);
-    ends.push({ seg, end, x: p.x, y: p.y, th: end ? p.th : p.th + Math.PI });
+    ends.push({ seg, end, x: p.x, y: p.y, h: p.h, th: end ? p.th : p.th + Math.PI });
   }
   const near = [];
   for (let i = 0; i < ends.length; i++) for (let j = i + 1; j < ends.length; j++) {
-    const a = ends[i], b = ends[j], gap = Math.hypot(a.x - b.x, a.y - b.y);
+    const a = ends[i], b = ends[j], gap = Math.hypot(a.x - b.x, a.y - b.y, a.h - b.h);
     if (gap > NEAR_M) continue;
     const facing = Math.cos(a.th - b.th) < -0.9999;
     if (gap <= JOIN_M && facing) {
@@ -154,6 +178,11 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     const sw = switches.find(x => x.id === id);
     if (!sw) throw new Error(`${key}: no points called "${id}"`);
     sw[key] = true;
+  }
+  for (const id of layout.high?.points || []) {
+    const sw = switches.find(x => x.id === id);
+    if (!sw) throw new Error(`high: no points called "${id}"`);
+    sw.high = layout.high.service;
   }
   const count = {};
   for (const item of placed) count[item.id] = (count[item.id] || 0) + 1;
@@ -188,7 +217,7 @@ const corner = 'R144R*8', outer = 'R160R*8';
 export const DEFAULT_LAYOUT = {
   runs: [
     { pieces: [
-      'S16:start S16*39 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*133', corner,
+      'S16:start S16*39 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*15 SW144L@straight:highOut S16*115', corner,
       'S16*20 SW144L:goodsIn S16*56 SW144R@straight:goodsOut S16*33', corner,
       'S16*8 SW600L:fastIn S16*102 S16:thornfield S16*102 SW600R@straight:fastOut S16*8', corner,
       'S16*115', corner,
@@ -200,13 +229,20 @@ export const DEFAULT_LAYOUT = {
     // the main line's, and one on the outer line turned end for end.
     { from: 'goodsIn.branch', pieces: [
       'SW144L@branch:goodsJoin S16*24 S16:millbrook S16*25 SW144R:goodsLeave S16*36', outer,
-      'S16*15 SW600L@straight:fastJoin S16*191 SW600R:fastLeave S16*15', outer,
+      'S16*15 SW600L@straight:fastJoin S16*15 SW144L:highIn S16*173 SW600R:fastLeave S16*15', outer,
       'S16*20 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*33', outer,
       'S16*235', outer, 'S16*23',
     ].join(' ') },
     // The works siding, outside the outer line: home of the breakdown crane.
     { from: 'worksIn.branch', pieces: 'RS144R S16*24 S16:works S16*25 RS144L@b' },
+    // The high line, for goods trains: out from the outer line and up a 320 m bank beside it,
+    // round over both running lines 115 m beyond Thornfield station, through the village on
+    // arches 26 studs (7.5 m) up, down across the middle of the loop and back into the main
+    // line beyond Ashby Vale. The straights are counted so that the leg north stands 400 studs
+    // past the `thornfield` label, beside the village's works road.
+    { from: 'highIn.branch', pieces: 'RS144R R144L*8 R144R*8 S16*70^26 S16*2 R144R*8 S16*52 S16*70^0 S16*12 R144R*8 S16*12 RS144R@b' },
   ],
+  high: { points: ['fastIn', 'highIn'], service: 'freight' },
   fast: ['fastIn'],
   rejoin: ['goodsLeave', 'fastLeave'],
   stops: [

@@ -3,10 +3,11 @@
 // the track and the way things ride on it stay.
 import * as THREE from 'three';
 import { compile, pose, locate, DEFAULT_LAYOUT } from './layout.js';
+import { buildViaduct } from './viaduct.js';
 
 export const GAUGE = 1.435;
 export const RAIL_TOP = 0.35; // rail head height above the track centreline
-export const TRACK_Y = 6;     // the whole line is level, like a layout on a table
+export const TRACK_Y = 6;     // the level of the main line and of the ground under every track; raised track stands on a viaduct
 const WATER_DROP = 0.35;      // a lake's surface lies this far below the level of its banks
 
 function hills(x, z) {
@@ -29,8 +30,9 @@ const _p = {};
 /** Position and orientation at distance d along a segment; dir -1 faces the other way along it. */
 export function segFrame(seg, d, dir = 1, out = {}) {
   pose(seg, d, _p);
-  out.pos = (out.pos || new THREE.Vector3()).set(_p.x, TRACK_Y, -_p.y);
-  out.tan = (out.tan || new THREE.Vector3()).set(Math.cos(_p.th) * dir, 0, -Math.sin(_p.th) * dir);
+  out.pos = (out.pos || new THREE.Vector3()).set(_p.x, TRACK_Y + _p.h, -_p.y);
+  out.tan = (out.tan || new THREE.Vector3()).set(Math.cos(_p.th) * dir, _p.grade * dir, -Math.sin(_p.th) * dir).normalize();
+  out.h = _p.h;                // height above the level of the main line
   out.side = (out.side || new THREE.Vector3()).crossVectors(out.tan, THREE.Object3D.DEFAULT_UP).normalize();
   return out;
 }
@@ -48,7 +50,7 @@ const BLADE_GAP = 0.14;       // how far an open blade stands off its stock rail
  * is an extra sideways offset; profile: [[sideways, height], ...] with sideways positive to the
  * right. Each face of the profile gets its own vertices, so edges stay crisp.
  */
-function sweep(parts, profile, step = 2, closed = false) {
+export function sweep(parts, profile, step = 2, closed = false) {
   const pos = [], idx = [], f = {};
   const edges = profile.length - (closed ? 0 : 1);
   for (const { seg, d0 = 0, d1 = seg.len, shift } of parts) {
@@ -101,6 +103,7 @@ export function buildTrackMesh(net, style = 'real') {
   const group = new THREE.Group();
   const f = {}, g = {}, p = new THREE.Vector3();
   const all = net.segments.map(seg => ({ seg }));
+  group.add(buildViaduct(net, style));
 
   // What each set of points needs to know about its own shape.
   for (const sw of net.switches) {
