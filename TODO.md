@@ -35,6 +35,12 @@ true L-gauge geometry, and we are free to invent new pieces where the standard o
 job (for example wide curves so a long locomotive looks right; true R40 is about 11.5 m radius at
 standard gauge). The pieces may later be exported and 3D printed, so:
 
+- [ ] Default to the wide third-party radii, which the user finds more realistic: R104 and R120
+      curves (11.25 degrees per piece) and the matching wide-radius switches, with R40 and the
+      standard 32-stud points kept in the piece table for tight or toy-like layouts. The page
+      above gives the curve figures but not the wide switch geometry (length, diverging angle,
+      track spacing after the return curve): look those up from the makers' published dimensions
+      at the start of the sprint, do not guess them
 - [ ] Keep each piece's geometry exact and in studs (8 mm), separate from how the engine draws
       it; the engine scales studs to metres (5 studs = 1.435 m gauge, so 1 stud = 0.287 m)
 - [ ] Invented pieces must still join up with standard ones: same gauge, ends that meet standard
