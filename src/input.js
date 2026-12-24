@@ -1,6 +1,7 @@
-// Six-degrees-of-freedom input for the free camera: keyboard, gamepad and a 3D mouse.
+// Six-degrees-of-freedom input for the cameras: keyboard, gamepad and a 3D mouse.
 // `read()` returns motion in the camera's own frame, each axis roughly -1..1:
 //   x right, y up, z forward, yaw (left positive), pitch (up positive).
+// The free camera flies with it; the follow cameras use it to swing round the train.
 
 const keys = new Set();
 addEventListener('keydown', e => keys.add(e.code));
@@ -17,9 +18,26 @@ const FULL = 350; // counts at full deflection
 
 export const spaceMouseSupported = () => 'hid' in navigator;
 
+const FILTERS = [{ vendorId: 0x256f }, { vendorId: 0x046d, usagePage: 1, usage: 8 }];
+const isPuck = d => d.vendorId === 0x256f || (d.vendorId === 0x046d && d.collections.some(c => c.usagePage === 1 && c.usage === 8));
+
+/** Latest raw axes, for checking a device: `null` until one has reported. */
+export const spaceMouseState = () => (puck.at ? { ...puck, ageMs: Math.round(performance.now() - puck.at) } : null);
+
+/** Ask the player to pick a 3D mouse. Must be called from a click. */
 export async function connectSpaceMouse() {
-  const [dev] = await navigator.hid.requestDevice({ filters: [{ vendorId: 0x256f }, { vendorId: 0x046d, usagePage: 1, usage: 8 }] });
-  if (!dev) return null;
+  const [dev] = await navigator.hid.requestDevice({ filters: FILTERS });
+  return dev ? listen(dev) : null;
+}
+
+/** Reopen a 3D mouse the player allowed on an earlier visit; needs no click. */
+export async function reconnectSpaceMouse() {
+  if (!spaceMouseSupported()) return null;
+  const dev = (await navigator.hid.getDevices()).find(isPuck);
+  return dev ? listen(dev) : null;
+}
+
+async function listen(dev) {
   if (!dev.opened) await dev.open();
   dev.addEventListener('inputreport', ({ reportId, data }) => {
     const v = i => data.getInt16(i, true) / FULL;

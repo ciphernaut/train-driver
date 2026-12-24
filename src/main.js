@@ -14,6 +14,8 @@ import * as input from './input.js';
 //   ?service=passenger|freight  freight runs a goods train that calls at depots, not stations
 //   ?s=<metres>               where on the line the train starts
 //   ?speed=<m/s>              start already moving
+//   ?pan=<yaw>,<pitch>,<zoom> swing a follow camera round from its home position (degrees, degrees, distance factor)
+//   ?puck=debug               show the 3D mouse's raw axes, for checking a device
 // Dev: ?shot=<name> saves one frame to scratch/shots/<name>.png once everything has loaded.
 const params = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -93,6 +95,10 @@ scene.add(train.group);
 
 const rig = new CameraRig(camera, train, track, renderer.domElement);
 rig.setMode(params.get('cam') || 'chase');
+if (params.get('pan')) {
+  const [yaw = 0, pitch = 0, zoom = 1] = params.get('pan').split(',').map(Number);
+  Object.assign(rig.pan, { yaw: yaw * Math.PI / 180, pitch: pitch * Math.PI / 180, zoom });
+}
 
 // --- controls ----------------------------------------------------------------
 const actions = {
@@ -111,8 +117,9 @@ const actions = {
 };
 addEventListener('keydown', e => {
   if (e.repeat && e.code !== 'ArrowUp' && e.code !== 'ArrowDown') return;
-  const n = Number(e.key);
-  if (n >= 1 && n <= MODES.length) rig.setMode(MODES[n - 1].id);
+  const n = e.code.startsWith('Digit') ? (Number(e.code.slice(5)) + 9) % 10 : -1; // 1..9 then 0
+  if (n >= 0 && n < MODES.length) rig.setMode(MODES[n].id);
+  else if (e.code === 'KeyF') rig.setMode('free');
   else if (e.code === 'ArrowUp') actions.faster();
   else if (e.code === 'ArrowDown') actions.slower();
   else if (e.code === 'Space') { actions.brake(true); e.preventDefault(); }
@@ -131,6 +138,7 @@ for (const b of document.querySelectorAll('[data-act]')) {
   } else b.addEventListener('click', () => actions[act]());
 }
 if (!input.spaceMouseSupported()) $('puck').hidden = true;
+else input.reconnectSpaceMouse().then(name => { if (name) $('puck').textContent = name; }).catch(e => console.warn(e));
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
@@ -143,6 +151,11 @@ function hud() {
   $('attach').hidden = rig.mode !== 'free';
   $('speed').textContent = `${Math.abs(train.speed * 3.6).toFixed(0)} km/h`;
   $('auto').textContent = train.auto ? 'Auto' : 'Manual';
+  if (params.get('puck') === 'debug') {
+    const p = input.spaceMouseState();
+    $('help').textContent = p ? '3D mouse ' + ['tx', 'ty', 'tz', 'rx', 'ry', 'rz'].map(k => `${k} ${p[k].toFixed(2)}`).join('  ') + `  (${p.ageMs} ms ago)`
+      : '3D mouse: no reports yet';
+  }
   $('drive').textContent = train.auto ? train.status
     : `regulator ${Math.round(train.throttle * 100)}%${train.brake ? ', brake on' : ''}${train.dir < 0 ? ', reverse' : ''} · ${train.status}`;
 }

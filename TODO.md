@@ -5,11 +5,15 @@ local commit. Nothing here is an approved spec; details are settled at the start
 
 ## Sprint 1: Cameras and input
 
-- [ ] Add more follow camera modes, and the ability to pan around the train while it is running.
-      Started: the Orbit camera pans round the train by drag and pinch; not yet driven by the space mouse
+- [x] Add more follow camera modes, and the ability to pan around the train while it is running.
+      Added Head-on, Rear lookout and Circling; every follow camera can be swung round the train
+      by drag, pinch/scroll, WASD QE, gamepad or 3D mouse, and the cab view looks around.
+      Checked in stills only: dragging and motion have not been watched by an agent
 - [ ] Add space mouse support.
-      Started: `src/input.js` has a WebHID "Connect 3D mouse" path for the free camera, untested on hardware
-- [ ] Drive the Orbit camera (and any new follow mode) from the space mouse as well as Free
+      Wired: WebHID "Connect 3D mouse" drives Free, Orbit and every follow camera, and reconnects
+      on later visits. Still untested on hardware: the user needs to try it. `/?puck=debug` shows
+      the raw axes on screen; if an axis is reversed or dead, the mapping is in `read()` in
+      `src/input.js` and `_steer()` in `src/cameras.js`
 
 Done when: the new modes are in the camera list, the space mouse works in Orbit and Free, and the
 user has tried it on real hardware (agents can only check stills and keyboard/gamepad paths).

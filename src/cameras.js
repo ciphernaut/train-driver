@@ -1,16 +1,21 @@
-// Camera modes. Follow modes are tied to the train; "orbit" is steered by drag/pinch around it;
-// "free" flies anywhere, and can be attached so it is carried along with the train.
+// Camera modes. Follow modes are tied to the train, and every one of them can be panned round
+// its subject while the train runs (drag, pinch/scroll, keys, gamepad, 3D mouse); choosing the
+// mode again recentres it. "orbit" is a follow mode with no home position; "free" flies
+// anywhere, and can be attached so it is carried along with the train.
 import * as THREE from 'three';
 import { frameAt } from './world.js';
 import * as input from './input.js';
 
 export const MODES = [
   { id: 'chase', label: 'Chase' },
+  { id: 'front', label: 'Head-on' },
   { id: 'cab', label: 'Cab' },
+  { id: 'tail', label: 'Rear lookout' },
   { id: 'trackside', label: 'Trackside' },
   { id: 'side', label: 'Side-on' },
   { id: 'wheels', label: 'Wheels' },
   { id: 'heli', label: 'Helicopter' },
+  { id: 'circle', label: 'Circling' },
   { id: 'orbit', label: 'Orbit' },
   { id: 'free', label: 'Free' },
 ];
@@ -26,7 +31,9 @@ export class CameraRig {
     this.spot = null;                              // trackside position
     this.orbit = { yaw: 2.4, pitch: 0.28, dist: 38 }; // yaw is relative to the train's heading
     this.free = { pos: v3(), yaw: 0, pitch: 0, attached: false, lastPos: null, lastHeading: 0 };
-    this.want = v3(); this.look = v3(); this.lookNow = v3(); this.f = {};
+    this.pan = { yaw: 0, pitch: 0, zoom: 1 };      // the player's adjustment to a follow mode
+    this.circle = 0;                               // angle of the Circling camera
+    this.want = v3(); this.look = v3(); this.posNow = v3(); this.lookNow = v3(); this.f = {};
     this._pointers = new Map();
     this._pinch = 0;
     dom.style.touchAction = 'none';
@@ -46,6 +53,7 @@ export class CameraRig {
       this.free.pos.copy(this.camera.position);
     }
     this.mode = id; this.snap = true; this.spot = null;
+    Object.assign(this.pan, { yaw: 0, pitch: 0, zoom: 1 });
   }
 
   cycle(step) {
@@ -73,12 +81,47 @@ export class CameraRig {
     } else if (this.mode === 'free') {
       this.free.yaw -= dx * 0.004;
       this.free.pitch = THREE.MathUtils.clamp(this.free.pitch - dy * 0.004, -1.5, 1.5);
+    } else if (this.mode === 'cab') {              // look round from the footplate
+      this.pan.yaw -= dx * 0.004;
+      this.pan.pitch -= dy * 0.004;
+    } else if (this.mode !== 'trackside') {        // swing the camera round the train
+      this.pan.yaw -= dx * 0.006;
+      this.pan.pitch += dy * 0.005;
     }
+  }
+
+  /** Keys, gamepad and 3D mouse: push sideways or twist to swing round, up/tilt to rise, forward to close in. */
+  _steer(dt) {
+    const m = input.read(), k = (m.fast ? 2.5 : 1) * dt;
+    const yaw = (m.x - m.yaw) * 1.2 * k, pitch = (m.y - m.pitch) * 0.9 * k, zoom = Math.exp(-m.z * 1.2 * k);
+    if (this.mode === 'orbit') {
+      this.orbit.yaw += yaw;
+      this.orbit.pitch = THREE.MathUtils.clamp(this.orbit.pitch + pitch, -0.05, 1.45);
+    } else if (this.mode === 'cab') {
+      this.pan.yaw += (m.yaw - m.x) * 1.2 * k;
+      this.pan.pitch += (m.pitch + m.y) * 0.9 * k;
+    } else if (this.mode !== 'trackside') {
+      this.pan.yaw += yaw;
+      this.pan.pitch += pitch;
+    }
+    if (zoom !== 1) this._zoom(zoom);
+  }
+
+  /** Turn `v` (camera minus subject, or the reverse in the cab) by the player's pan, in place. */
+  _panned(v, minPitch, maxPitch) {
+    const p = this.pan, d = v.length();
+    const basePitch = Math.asin(THREE.MathUtils.clamp(v.y / d, -1, 1));
+    // Clamp the stored pan, not just the result, so the camera turns back as soon as the drag does.
+    p.pitch = THREE.MathUtils.clamp(p.pitch, Math.min(minPitch, basePitch) - basePitch, maxPitch - basePitch);
+    const yaw = Math.atan2(v.x, v.z) + p.yaw, pitch = basePitch + p.pitch;
+    return v.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(d * p.zoom);
   }
 
   _zoom(k) {
     if (this.mode === 'orbit') this.orbit.dist = THREE.MathUtils.clamp(this.orbit.dist * k, 6, 400);
-    else if (this.mode !== 'free') {
+    else if (this.mode !== 'free' && this.mode !== 'cab' && this.mode !== 'trackside') {
+      this.pan.zoom = THREE.MathUtils.clamp(this.pan.zoom * k, 0.25, 8);
+    } else if (this.mode !== 'free') {
       this.camera.fov = THREE.MathUtils.clamp(this.camera.fov * k, 12, 80);
       this.camera.updateProjectionMatrix();
     }
@@ -110,14 +153,34 @@ export class CameraRig {
     const side = v3(0, 0, 1).applyQuaternion(lead.quaternion);
     const heading = Math.atan2(fwd.x, fwd.z);
     if (this.mode === 'free') { this._free(dt, lead, heading); return; }
+    this._steer(dt);
 
     let ease = 1 - Math.exp(-dt * 3), lookEase = 1 - Math.exp(-dt * 6);
     switch (this.mode) {
       case 'cab':
         want.copy(lead.position).addScaledVector(fwd, len / 2 + 0.5).add(v3(0, 2.9, 0));
-        look.copy(want).addScaledVector(fwd, 60).add(v3(0, -4, 0));
+        look.copy(want).add(this._panned(v3().copy(fwd).multiplyScalar(60).add(v3(0, -4, 0)), -1, 1));
         ease = lookEase = 1;
         break;
+      case 'front':                                  // ahead of the engine, watching it come on
+        want.copy(lead.position).addScaledVector(fwd, len / 2 + 24).addScaledVector(side, 6).add(v3(0, 3, 0));
+        look.copy(lead.position).addScaledVector(fwd, len * 0.3).add(v3(0, 2.4, 0));
+        break;
+      case 'tail': {                                 // behind the last vehicle, looking up the train
+        const last = train.vehicles.at(-1), back = v3(-1, 0, 0).applyQuaternion(last.quaternion);
+        want.copy(last.position).addScaledVector(back, last.userData.length / 2 + 9)
+          .addScaledVector(v3(0, 0, 1).applyQuaternion(last.quaternion), 4.5).add(v3(0, 4.6, 0));
+        look.copy(last.position).addScaledVector(back, -train.length * 0.35).add(v3(0, 2.2, 0));
+        break;
+      }
+      case 'circle': {                               // drifts slowly round the whole train
+        this.circle += dt * 0.11;
+        frameAt(this.track, train.s - train.length / 2, f);
+        const r = Math.max(42, train.length * 0.55), a = heading + this.circle;
+        look.copy(f.pos).add(v3(0, 2.5, 0));
+        want.copy(look).add(v3(Math.sin(a) * r, r * 0.3, Math.cos(a) * r));
+        break;
+      }
       case 'side':
         frameAt(this.track, train.s - train.length * 0.3, f);
         want.copy(f.pos).addScaledVector(f.side, 34).add(v3(0, 5, 0));
@@ -156,8 +219,14 @@ export class CameraRig {
         want.copy(lead.position).addScaledVector(fwd, -len / 2 - 14).addScaledVector(side, 15).add(v3(0, 7, 0));
         look.copy(lead.position).addScaledVector(fwd, 12).add(v3(0, 2, 0));
     }
-    if (this.snap) { camera.position.copy(want); this.lookNow.copy(look); this.snap = false; }
-    else { camera.position.lerp(want, ease); this.lookNow.lerp(look, lookEase); }
+    if (this.snap) { this.posNow.copy(want); this.lookNow.copy(look); this.snap = false; }
+    else { this.posNow.lerp(want, ease); this.lookNow.lerp(look, lookEase); }
+    camera.position.copy(this.posNow);
+    // The follow motion is eased; the player's pan is applied on top so it responds at once.
+    if (!['cab', 'trackside', 'orbit'].includes(this.mode)) {
+      camera.position.sub(this.lookNow);
+      this._panned(camera.position, 0.03, 1.45).add(this.lookNow);
+    }
     camera.lookAt(this.lookNow);
   }
 }
