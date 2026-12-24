@@ -678,7 +678,8 @@ export class Train {
     }
   }
 
-  /** Exhaust from one outlet: beats in time with the wheels when moving, a wisp when standing. */
+  /** Exhaust from one outlet: steam beats in time with the wheels when moving (a wisp when
+   *  standing), diesel streams, and wisp is a lazy plume at any speed. */
   _puff(u, e, dt, pull) {
     const speed = Math.abs(this.speed), steam = e.type !== 'diesel';
     const out = u.model.localToWorld(this._p.copy(e.at));
@@ -689,7 +690,7 @@ export class Train {
       const j = () => (Math.random() - 0.5) * 1.6;
       this.smoke.emit(out, { x: fwd.x * 0.25 + j(), y: rise, z: fwd.z * 0.25 + j() }, size, size * (5 + 5 * work), life, alpha, shade);
     };
-    if (speed < 0.3) {                                                    // standing: a lazy wisp
+    if (e.type === 'wisp' || speed < 0.3) {                               // standing or wisp: a lazy plume
       e.idle += dt;
       if (e.idle > 0.3) { e.idle = 0; one(1.4, 0.6, 4, 0.3); }
       return;

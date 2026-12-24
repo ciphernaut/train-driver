@@ -25,6 +25,9 @@ logos or look taken from any existing game.
 - PBR materials (`MeshStandardMaterial`-compatible). No external files, no scripts.
 - Budgets: train vehicle 15k-80k triangles, a whole stop (station or depot) up to 60k, at most 8 materials,
   model.glb under 10 MB. Must stay usable on an Android tablet.
+- Finishes: generators that use `generators/pack.mjs` pick a finish by index: 0 Paint and masonry,
+  1 Iron, 2 Glass, 3 Bright metal, 4 Lamp glass (faint glow), 5 Molten (strong orange glow, for
+  molten slag or fire). Colour comes from vertex colours.
 
 ## kind: "train" (one vehicle per pack)
 
@@ -50,7 +53,7 @@ logos or look taken from any existing game.
     "bogieCentresZM": [-0.0, 0.0],
     "restsOnZM": [0.0, -0.0],
     "wheelsets": [ { "node": "wheelset_1", "zM": 0, "radiusM": 0 } ],
-    "animation": "rigid | wheels",
+    "animation": "rigid | wheels | rods",
     "scaleSource": "authored"
   },
   "provenance": { "sourceType": "generated", "generator": "generators/<id>.mjs", "input": "<the crude input>" }
@@ -145,9 +148,16 @@ rails on them, so say which parts follow the track by themselves.
 ]
 ```
 
-- A truck's `restsOnZM` is `[front, rear]` in pack space as built: a bogie's outer axles; the
-  same Z twice for a single axle (it then follows the track's direction at that point); a
-  tender's bogie centres. A tender's own bogies are separate trucks, listed like any other.
+- A truck's `restsOnZM` is `[front, rear]` in pack space as built, with `front >= rear`. For an
+  ordinary truck both numbers must be the Z of a wheelset: a bogie's outer axles; the same Z
+  twice for a single axle (it then follows the track's direction at that point); a tender's
+  bogie centres. An ordinary truck must own every wheelset whose Z lies in its span and no
+  others.
+- A truck whose two `restsOnZM` are different, and each equals (within 1e-6 m) the midpoint of
+  another truck's `restsOnZM` where that other truck owns at least one wheelset, is a carried
+  body (a tender, the span bolster of a multi-bogie wagon): it owns no wheelsets itself. Its
+  carrying trucks (a tender's own bogies, for example) are separate trucks, listed like any
+  other.
 - The engine moves every node of a truck by the same turn about a vertical axis plus a sideways
   shift, so that the truck's two points sit on the track. It never tilts or lifts anything.
 - Every node named in a truck must be a direct child of the scene root with no rotation and unit
@@ -170,8 +180,12 @@ rails on them, so say which parts follow the track by themselves.
 ```
 
 `positionM` is where the smoke leaves, in pack space: the centre of the chimney top (or of a
-diesel's exhaust stack, with `"type": "diesel"`). The engine draws the smoke; never model it.
-A steam locomotive puffs four times per turn of the first wheelset named in `rods`.
+diesel's exhaust stack). The engine draws the smoke; never model it. The types are:
+
+- `steam`: puffs four times per turn of the first wheelset named in `rods`, or of the first
+  wheelset if there are no rods; with no wheelset it emits a steady stream.
+- `diesel`: a dark stream.
+- `wisp`: a lazy plume at any speed, not tied to the wheels: fumes from a load, a hot slag pot.
 
 ### Cranes
 
@@ -193,6 +207,9 @@ A breakdown crane is a train pack with two more moving parts, named in `train.cr
   engine couples a wagon behind the crane, not in front).
 - The default line expects the id `train-crane-steam`, a self-propelled steam crane, with
   `"service": "breakdown"`.
+- The engine does not move exhausts with the slew: `exhausts` positions stay where they are as
+  built. Put the crane's chimney on or within about 0.5 m of the slewing centre so its smoke
+  stays near it whichever way the crane is turned.
 
 ## kind: "stop" (a station or depot the train halts at)
 
