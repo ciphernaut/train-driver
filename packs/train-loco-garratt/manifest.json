@@ -1,0 +1,282 @@
+{
+  "schemaVersion": "1.1.0",
+  "id": "train-loco-garratt",
+  "kind": "train",
+  "displayName": "Articulated Garratt freight locomotive",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "locomotive",
+    "service": "freight",
+    "gaugeM": 1.435,
+    "lengthM": 26,
+    "widthM": 3.006,
+    "heightM": 4.49,
+    "railheadYM": 0,
+    "bogieCentresZM": [
+      -6.9,
+      6.9
+    ],
+    "restsOnZM": [
+      6.9,
+      -6.9
+    ],
+    "trucks": [
+      {
+        "name": "front engine",
+        "restsOnZM": [
+          8.52,
+          5.28
+        ],
+        "nodes": [
+          "engine_front",
+          "wheelset_2",
+          "wheelset_3",
+          "wheelset_4",
+          "coupling_front_L",
+          "main_front_L",
+          "crosshead_front_L",
+          "eccentric_front_L",
+          "link_front_L",
+          "coupling_front_R",
+          "main_front_R",
+          "crosshead_front_R",
+          "eccentric_front_R",
+          "link_front_R"
+        ]
+      },
+      {
+        "name": "front carrying axle",
+        "restsOnZM": [
+          11.4,
+          11.4
+        ],
+        "nodes": [
+          "pony_front",
+          "wheelset_1"
+        ]
+      },
+      {
+        "name": "rear engine",
+        "restsOnZM": [
+          -5.28,
+          -8.52
+        ],
+        "nodes": [
+          "engine_rear",
+          "wheelset_5",
+          "wheelset_6",
+          "wheelset_7",
+          "coupling_rear_L",
+          "main_rear_L",
+          "crosshead_rear_L",
+          "eccentric_rear_L",
+          "link_rear_L",
+          "coupling_rear_R",
+          "main_rear_R",
+          "crosshead_rear_R",
+          "eccentric_rear_R",
+          "link_rear_R"
+        ]
+      },
+      {
+        "name": "rear carrying axle",
+        "restsOnZM": [
+          -11.4,
+          -11.4
+        ],
+        "nodes": [
+          "pony_rear",
+          "wheelset_8"
+        ]
+      }
+    ],
+    "exhausts": [
+      {
+        "type": "steam",
+        "positionM": [
+          0,
+          4.49,
+          5.38
+        ]
+      }
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": 11.4,
+        "radiusM": 0.42
+      },
+      {
+        "node": "wheelset_2",
+        "zM": 8.52,
+        "radiusM": 0.715
+      },
+      {
+        "node": "wheelset_3",
+        "zM": 6.9,
+        "radiusM": 0.715
+      },
+      {
+        "node": "wheelset_4",
+        "zM": 5.28,
+        "radiusM": 0.715
+      },
+      {
+        "node": "wheelset_5",
+        "zM": -5.28,
+        "radiusM": 0.715
+      },
+      {
+        "node": "wheelset_6",
+        "zM": -6.9,
+        "radiusM": 0.715
+      },
+      {
+        "node": "wheelset_7",
+        "zM": -8.52,
+        "radiusM": 0.715
+      },
+      {
+        "node": "wheelset_8",
+        "zM": -11.4,
+        "radiusM": 0.42
+      }
+    ],
+    "rods": [
+      {
+        "type": "coupling",
+        "node": "coupling_front_L",
+        "wheelset": "wheelset_3",
+        "crankRadiusM": 0.245,
+        "phaseRad": -0.7853981633974483
+      },
+      {
+        "type": "connecting",
+        "node": "main_front_L",
+        "wheelset": "wheelset_3",
+        "crankRadiusM": 0.245,
+        "phaseRad": -0.7853981633974483,
+        "axleYM": 0.715,
+        "axleZM": 6.9,
+        "lengthM": 2.65,
+        "crosshead": "crosshead_front_L"
+      },
+      {
+        "type": "rocking",
+        "node": "eccentric_front_L",
+        "wheelset": "wheelset_3",
+        "link": "link_front_L",
+        "axleYM": 0.715,
+        "axleZM": 6.9,
+        "phaseRad": 0.7853981633974483,
+        "crankRadiusM": 0.135,
+        "lengthM": 0.7945405845398161
+      },
+      {
+        "type": "coupling",
+        "node": "coupling_front_R",
+        "wheelset": "wheelset_3",
+        "crankRadiusM": 0.245,
+        "phaseRad": -2.356194490192345
+      },
+      {
+        "type": "connecting",
+        "node": "main_front_R",
+        "wheelset": "wheelset_3",
+        "crankRadiusM": 0.245,
+        "phaseRad": -2.356194490192345,
+        "axleYM": 0.715,
+        "axleZM": 6.9,
+        "lengthM": 2.65,
+        "crosshead": "crosshead_front_R"
+      },
+      {
+        "type": "rocking",
+        "node": "eccentric_front_R",
+        "wheelset": "wheelset_3",
+        "link": "link_front_R",
+        "axleYM": 0.715,
+        "axleZM": 6.9,
+        "phaseRad": -0.7853981633974483,
+        "crankRadiusM": 0.135,
+        "lengthM": 0.7945405845398161
+      },
+      {
+        "type": "coupling",
+        "node": "coupling_rear_L",
+        "wheelset": "wheelset_6",
+        "crankRadiusM": 0.245,
+        "phaseRad": -0.7853981633974483
+      },
+      {
+        "type": "connecting",
+        "node": "main_rear_L",
+        "wheelset": "wheelset_6",
+        "crankRadiusM": 0.245,
+        "phaseRad": -0.7853981633974483,
+        "axleYM": 0.715,
+        "axleZM": -6.9,
+        "lengthM": 2.65,
+        "crosshead": "crosshead_rear_L",
+        "cylinders": "behind"
+      },
+      {
+        "type": "rocking",
+        "node": "eccentric_rear_L",
+        "wheelset": "wheelset_6",
+        "link": "link_rear_L",
+        "axleYM": 0.715,
+        "axleZM": -6.9,
+        "phaseRad": 0.7853981633974483,
+        "crankRadiusM": 0.135,
+        "lengthM": 0.7945405845398161
+      },
+      {
+        "type": "coupling",
+        "node": "coupling_rear_R",
+        "wheelset": "wheelset_6",
+        "crankRadiusM": 0.245,
+        "phaseRad": -2.356194490192345
+      },
+      {
+        "type": "connecting",
+        "node": "main_rear_R",
+        "wheelset": "wheelset_6",
+        "crankRadiusM": 0.245,
+        "phaseRad": -2.356194490192345,
+        "axleYM": 0.715,
+        "axleZM": -6.9,
+        "lengthM": 2.65,
+        "crosshead": "crosshead_rear_R",
+        "cylinders": "behind"
+      },
+      {
+        "type": "rocking",
+        "node": "eccentric_rear_R",
+        "wheelset": "wheelset_6",
+        "link": "link_rear_R",
+        "axleYM": 0.715,
+        "axleZM": -6.9,
+        "phaseRad": -0.7853981633974483,
+        "crankRadiusM": 0.135,
+        "lengthM": 0.7945405845398161
+      }
+    ],
+    "animation": "rods",
+    "scaleSource": "authored"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-loco-garratt.mjs",
+    "input": "An original Garratt-type articulated steam freight locomotive, 2-6-0+0-6-2, about 26 m over buffers. A boiler and cab carried on a cradle frame slung between two separate engine units. The front engine unit carries a water tank, the rear engine unit carries a coal bunker and a second water tank. Each engine unit has its cylinders at its outer end, three coupled driving axles with coupling and connecting rods, and one carrying axle at the outer end. Dark green tanks and cab, black boiler, smokebox and frames, red buffer beams, brass dome, a short chimney."
+  }
+}

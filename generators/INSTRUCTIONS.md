@@ -32,6 +32,8 @@ logos or look taken from any existing game.
 - Nothing below Y = 0 except wheel flanges (at most 0.03 m).
 - Loading gauge: at most 3.1 m wide, 4.6 m high.
 - Wheels must sit on the rails (tread centres at X = +-0.7175 +- 0.05).
+- Something that should turn with the wheels but is not a rail wheel (a flywheel, a gear) is
+  built into the mesh of a wheelset node, on that axle. There is no separate spinning-node type.
 - If you can, make each wheelset a separate named node `wheelset_<n>` whose local origin is on
   its axle centre, so the engine can spin it; list them in the manifest. Otherwise use "rigid".
 
@@ -61,7 +63,8 @@ logos or look taken from any existing game.
 
 - Every `wheelset_<n>` node, and every rod or crosshead node, must be a **direct child of the
   scene root with no rotation and unit scale**, so its local axes are the pack axes. The one
-  exception is a connecting rod, which carries its built angle in `rotation.x` (nothing else).
+  exception is a connecting or rocking rod, which carries its built angle in `rotation.x`
+  (nothing else).
 - The engine sets `wheelset.rotation.x = a`, with `a = distance travelled / radiusM` (0 as built).
   A point on the wheel at (y, z) = (0, r) from the axle moves to (-r sin a, r cos a).
 - Steam locomotives: add `"rods"` to the `train` block and set `"animation": "rods"`.
@@ -112,6 +115,8 @@ logos or look taken from any existing game.
     the link's `rotation.x` to the angle the foot has swung through. Choose lengths so the two
     circles always meet (pin-to-pivot distance stays between `|lengthM - reach|` and
     `lengthM + reach`, where reach is pivot to foot).
+  - The link may be ahead of or behind the return crank; the rod always runs from the foot
+    along local -Z to the pin as built, so build it pointing the right way.
   - Gear beyond the link (radius rod, combination lever, valve spindle, reach rod) may be static,
     but must not be drawn attached to the crosshead or to anything else that moves.
 
@@ -123,7 +128,10 @@ rails on them, so say which parts follow the track by themselves.
 - `"restsOnZM": [front, rear]` (in `train`): the two Z positions where the **main body** is
   carried on the track. The engine puts exactly those two points on the track centreline.
   A bogie vehicle rests on its bogie centres. A steam locomotive rests on its first and last
-  **coupled (driving) axles**, so the drivers stay on the rails. If omitted the engine guesses.
+  **coupled (driving) axles**, so the drivers stay on the rails. An articulated locomotive whose
+  drivers are all in separate engine units (a Garratt) rests on the two pivot centres, and each
+  engine unit is a truck resting on its own first and last coupled axles. If omitted the engine
+  guesses.
 - `"trucks"` (in `train`): each entry is a group of nodes that moves as one rigid piece, apart
   from the main body, riding on the track at its own two points:
 
@@ -143,7 +151,8 @@ rails on them, so say which parts follow the track by themselves.
 - The engine moves every node of a truck by the same turn about a vertical axis plus a sideways
   shift, so that the truck's two points sit on the track. It never tilts or lifts anything.
 - Every node named in a truck must be a direct child of the scene root with no rotation and unit
-  scale (the same rule as wheelsets and rods). A node belongs to at most one truck. Nodes in no
+  scale (the same rule as wheelsets and rods, with the same exception for the built angle of a
+  connecting or rocking rod). A node belongs to at most one truck. Nodes in no
   truck are the main body. Wheelsets and rods that belong to a truck are listed in it and still
   spin and move as described above. A wheelset goes in the truck whose own axles it is: the
   wheels under a tender belong to the tender's bogies, not to the tender body that spans them.

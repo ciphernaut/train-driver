@@ -33,6 +33,16 @@ const trucks=[
 ];
 const exhausts=[{type:'steam',positionM:[0,4.515,8.81]}];
 const phase=s=>s>0?-pi/4:-3*pi/4;
+const pivotY=1.646,pivotZ=5.492,reach=.42,throwR=.143,eccentricL=2.94;
+const returnPhase=s=>phase(s)+pi/2;
+
+// Lower intersection of the pivot and crank-pin circles, in the YZ plane.
+function footAt(y,z,dy,dz,r,length){
+  const d=Math.hypot(dy,dz),along=(r*r-length*length+d*d)/(2*d);
+  assert(Math.abs(along)<r,'Expansion link cannot reach the eccentric rod');
+  const out=sqrt(r*r-along*along);
+  return [y+(dy*along+dz*out)/d,z+(dz*along-dy*out)/d];
+}
 
 // Deep plate frames, ashpan, drawbar and smokebox saddle.
 // Step the underside up over the pony truck and leading bogie. The short
@@ -276,29 +286,29 @@ for(const s of sides){
   Z(s*1.285,1.235,7.159,8.606,.023,copper,1,8);
   box(s*.958,1.533,5.731,.075,.956,.152,red,1);
   box(s*1.054,1.466,5.731,.253,.073,.164,ox,1);
-  // Reversing reach rod, bell crank, expansion link, combination lever and valve spindle.
+  // Fixed reversing gear. Keep the radius rod and spindle inboard of the
+  // swinging link, supported at the trunnion and entering the valve chest.
   beam([s*1.268,1.884,-.745],[s*1.268,1.837,4.055],.049,.066,rim,1);
-  for(const z of [.215,2.235,4.043,5.543]){
+  for(const z of [.215,2.235,4.043]){
     box(s*1.254,1.919,z,.117,.252,.135,ox,1);
     X(s*1.295,1.837,z,.132,.064,edge);
   }
-  // Pivot hanger and fixed return crank stand clear of the moving big end.
-  beam([s*1.252,1.977,5.543],[s*1.252,1.644,5.492],.073,.105,iron,1);
-  beam([s*1.291,1.236,2.667],[s*1.291,1,2.56],.087,.083,nickel,1);
-  X(s*1.271,1,2.56,.072,.095,iron,1,16);
-  X(s*1.32,1,2.56,.052,.061,nickel,3,8);
-  const gear=[[4.041,1.832],[4.308,1.537],[5.492,1.646],[6.847,1.776],[7.244,1.743]];
+  box(s*1.174,1.94,5.543,.117,.252,.135,ox,1);
+  beam([s*1.174,1.977,5.543],[s*1.174,pivotY,pivotZ],.073,.105,iron,1);
+  X(s*1.2,pivotY,pivotZ,.11,.077,iron);
+  const gear=[[4.041,1.832],[4.308,1.537],[pivotZ,pivotY],[6.847,1.776],[7.244,1.776]];
   for(let i=1;i<gear.length;i++){
     const [a,b]=gear[i-1],[c,d]=gear[i];
-    beam([s*1.321,b,a],[s*1.321,d,c],.055,.057,nickel,1);
+    const x=s*(i===1?1.321:1.21);
+    beam([x,b,a],[x,d,c],.055,.057,nickel,1);
   }
-  for(const [a,b,c,d] of [[5.54,1.897,5.415,1.254],[6.866,1.887,6.677,1.158],[6.677,1.158,6.276,1.237],
-    [4.31,1.537,4.078,1.947],[5.415,1.254,2.667,1.236]])
-    beam([s*1.291,b,a],[s*1.291,d,c],.061,.087,edge,1);
-  for(const [z,y] of [...gear.slice(0,4),[5.415,1.254],[6.677,1.158],[2.667,1.236]]){
-    X(s*1.326,y,z,.107,.077,iron);
+  beam([s*1.291,1.537,4.31],[s*1.291,1.947,4.078],.061,.087,edge,1);
+  for(const [z,y] of gear.slice(0,2)){
+    X(s*1.282,y,z,.195,.077,iron);
     X(s*1.388,y,z,.033,.037,steel,3,8);
   }
+  X(s*1.238,1.776,6.847,.107,.077,iron);
+  X(s*1.3,1.776,6.847,.033,.037,steel,3,8);
 }
 
 node('tender');
@@ -419,6 +429,14 @@ for(const {node:name,radiusM:r,zM} of wheelsets){
     X(s*.802,y,z,.132,.143,scarlet,1,20);
     const end=zM===drivers[1]?1.204:1.009;
     X(s*(.853+end)/2,y,z,end-.853,.081,steel,3,16);
+    if(zM===drivers[1]){
+      // The heel seats flush on the main rod's outer pin cap at |X|=1.2305.
+      const [ey,ez]=polar(returnPhase(s)+pi/2,throwR);
+      X(s*1.2655,y,z,.07,.061,iron);
+      beam([s*1.285,y,z],[s*1.285,ey,ez],.06,.083,nickel,1);
+      X(s*1.285,y,z,.065,.082,edge,1,16);
+      X(s*1.35,ey,ez,.15,.041,steel,3,16);
+    }
     // Crescent counterweight opposite the pin, with inset fasteners.
     const arc=Array.from({length:17},(_,i)=>polar(a+pi+(i-8)*.096,.925));
     section(s,.763,.118,arc,ox);
@@ -430,7 +448,7 @@ for(const {node:name,radiusM:r,zM} of wheelsets){
   }
 }
 
-const rods=[];
+const rods=[],builtAngles=new Map();
 for(const s of sides){
   const side=s>0?'L':'R',p=phase(s),dz=R*cos(p),z=drivers[1]+dz;
   const common={wheelset:'wheelset_4',crankRadiusM:R,phaseRad:p};
@@ -465,6 +483,23 @@ for(const s of sides){
   X(-s*.042,0,0,.168,.071,steel,3,16);
   Z(0,0,.115,1.336,.055,steel,3,16);
   Z(0,0,.156,.291,.091,rim,1,12);
+
+  const eccentric='rod_eccentric_'+side,link='link_'+side,q=returnPhase(s);
+  const py=1-throwR*sin(q),pz=drivers[1]+throwR*cos(q);
+  const [fy,fz]=footAt(pivotY,pivotZ,py-pivotY,pz-pivotZ,reach,eccentricL);
+  rods.push({type:'rocking',node:eccentric,wheelset:common.wheelset,link,
+    crankRadiusM:throwR,phaseRad:q,lengthM:eccentricL,axleYM:1,axleZM:drivers[1]});
+  node(link,[s*1.29,pivotY,pivotZ]);
+  const h=fy-pivotY,u=fz-pivotZ;
+  beam([0,h,u],[0,-.57*h,-.57*u],.061,.087,edge,1);
+  X(0,0,0,.07,.077,iron);
+  X(s*.047,0,0,.033,.037,steel,3,8);
+  X(0,h,u,.07,.075,nickel);
+  X(s*.07,h,u,.13,.041,steel,3,16);
+  node(eccentric,[s*1.37,fy,fz]);
+  builtAngles.set(eccentric,Math.atan2(py-fy,fz-pz));
+  box(0,0,-eccentricL/2,.061,.087,eccentricL-.08,edge,1);
+  for(const end of [0,-eccentricL])X(0,0,end,.078,.077,iron,1,16);
 }
 await save(id,'Pacific express steam locomotive with tender',input,
   {role:'locomotive',service:'passenger',gaugeM:1.435,lengthM:23.5,widthM:3,heightM:4.515,
@@ -476,6 +511,11 @@ const dir=new URL('../packs/'+id+'/',import.meta.url),file=new URL('model.glb',d
 function compact(){
   const raw=readFileSync(file),end=20+raw.readUInt32LE(12);
   const doc=JSON.parse(raw.subarray(20,end)),bin=raw.subarray(end+8);
+  // pack.mjs writes translation only. Store the eccentric rods' built X rotations here.
+  for(const n of doc.nodes)if(builtAngles.has(n.name)){
+    const half=builtAngles.get(n.name)/2;
+    n.rotation=[sin(half),0,0,cos(half)];
+  }
   const chunks=[],views=[];
   const colorsUsed=new Set(doc.meshes.flatMap(m=>m.primitives.map(p=>doc.accessors[p.attributes.COLOR_0])));
   let size=0;
@@ -516,13 +556,14 @@ async function verify(){
   assert.equal(parser.json.buffers.length,1);
   assert(!parser.json.buffers[0].uri&&!parser.json.images);
   assert(scene.matrixWorld.equals(scene.matrixWorld.clone().identity()));
-  const points=new Map(),parts=new Map();
+  const points=new Map(),parts=new Map(),fixedFaces=[];
   let triangles=0;
   for(const part of scene.children){
     const vertices=[];
     assert(!parts.has(part.name));
     parts.set(part.name,part);points.set(part,vertices);
-    assert.equal(part.rotation.x,0);assert.equal(part.rotation.y,0);assert.equal(part.rotation.z,0);
+    assert(Math.abs(part.rotation.x-(builtAngles.get(part.name)??0))<1e-8);
+    assert.equal(part.rotation.y,0);assert.equal(part.rotation.z,0);
     assert.deepEqual(part.scale.toArray(),[1,1,1]);
     part.traverse(o=>{
       if(!o.isMesh)return;
@@ -530,16 +571,24 @@ async function verify(){
       triangles+=g.index.count/3;
       assert(g.index.array.every(i=>i<p.count));
       assert.equal(g.attributes.color.count,p.count);
+      const start=vertices.length;
       for(let i=0;i<p.count;i++){
         const v=new Vector3().fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);
         assert(Number.isFinite(v.lengthSq()));
         if(v.y< -1e-6)assert(part.name.startsWith('wheelset_')&&v.y>=-.030001&&Math.abs(Math.abs(v.x)-.65)<.025);
-        vertices.push(v.sub(part.position));
+        vertices.push(part.worldToLocal(v));
+      }
+      if(part.name==='fixed'){
+        const at=i=>vertices[start+g.index.getX(i)];
+        for(let i=0;i<g.index.count;i+=3)
+          fixedFaces.push(new Box3().setFromPoints([at(i),at(i+1),at(i+2)]));
       }
     });
   }
   checkTrucks(scene,meta);
-  assert.equal(parts.size,1+meta.trucks.length+meta.wheelsets.length+meta.rods.length+2);
+  const rocking=meta.rods.filter(r=>r.type==='rocking');
+  assert.equal(rocking.length,2);
+  assert.equal(parts.size,1+meta.trucks.length+meta.wheelsets.length+meta.rods.length+2+rocking.length);
   assert(triangles>=15000&&triangles<=80000&&materials<=8&&raw.length<3000000);
   assert(bounds.min.x>=-1.55&&bounds.max.x<=1.55&&bounds.max.y<=4.6);
   assert(bounds.min.distanceTo(new Vector3(-meta.widthM/2,-.025,-meta.lengthM/2))<1e-5);
@@ -569,12 +618,13 @@ async function verify(){
     error=Math.max(error,Math.hypot(a.y-b.y,a.z-b.z));
     assert(error<=.002);
   }
-  function include(o){
+  function include(o,box=sweep,vs=points.get(o)){
     o.updateMatrixWorld(true);
-    for(const v of points.get(o))sweep.expandByPoint(world(o,v));
+    for(const v of vs)box.expandByPoint(world(o,v));
   }
   const steps=1440;
   for(const r of meta.rods){
+    if(r.type==='rocking')continue;
     const o=parts.get(r.node),rest=o.position.clone(),s=Math.sign(rest.x);
     const cross=parts.get(r.crosshead),crossRest=cross?.position.clone();
     const wheel=parts.get(r.wheelset),p=r.phaseRad,R=r.crankRadiusM;
@@ -604,6 +654,52 @@ async function verify(){
         driving.forEach((w,j)=>compare(world(o,eyes[j]),world(w,pins[j])));
       }
     }
+  }
+  // Check swept volumes separately. X never changes under rotation about an
+  // axle. The only contacts allowed here are flush faces at the main pin
+  // cap and fixed trunnion. The fixed triangles include frames and guides.
+  const runningGear=sweep.clone();
+  for(const r of rocking){
+    const wheel=parts.get(r.wheelset),o=parts.get(r.node),link=parts.get(r.link);
+    assert.equal(wheel,driving[1]);
+    const rest=o.position.clone(),P=link.position,s=Math.sign(rest.x);
+    const pin=centre(wheel,s*1.425,0,.3),foot=centre(link,s*.135,0,.6);
+    const near=centre(o,s*.039,0,.1),far=centre(o,s*.039,-r.lengthM,.1);
+    const crank=points.get(wheel).filter(v=>s*v.x>1.21);
+    const boxes=[new Box3(),new Box3(),new Box3()];
+    const radius=Math.hypot(rest.y-P.y,rest.z-P.z),D=Math.hypot(r.axleYM-P.y,r.axleZM-P.z);
+    assert(D-r.crankRadiusM>Math.abs(r.lengthM-radius)&&D+r.crankRadiusM<r.lengthM+radius);
+    const tilt=(y,z)=>Math.atan2(P.z-z,P.y-y);
+    const initial=tilt(rest.y,rest.z);
+    let low=Infinity,high=-Infinity;
+    compare(rest,world(link,foot));
+    compare(rest,world(o,near));
+    wheel.rotation.x=0;wheel.updateMatrixWorld(true);
+    compare(world(o,far),world(wheel,pin));
+    for(let i=0;i<=steps;i++){
+      const angle=2*pi*i/steps,a=angle+r.phaseRad;
+      const py=r.axleYM-r.crankRadiusM*sin(a),pz=r.axleZM+r.crankRadiusM*cos(a);
+      const [fy,fz]=footAt(P.y,P.z,py-P.y,pz-P.z,radius,r.lengthM);
+      const t=tilt(fy,fz);
+      low=Math.min(low,t);high=Math.max(high,t);
+      wheel.rotation.x=angle;
+      link.rotation.x=t-initial;
+      o.position.set(rest.x,fy,fz);
+      o.rotation.x=Math.atan2(py-fy,fz-pz);
+      include(wheel,boxes[0],crank);include(link,boxes[1]);include(o,boxes[2]);
+      compare(world(o,far),world(wheel,pin));
+      compare(o.position,world(link,foot));
+      compare(o.position,world(o,near));
+    }
+    for(const box of boxes){
+      sweep.union(box);
+      const interior=box.clone().expandByScalar(-1e-6);
+      assert(!interior.intersectsBox(runningGear),r.node+' overlaps main running gear');
+      assert(!fixedFaces.some(b=>interior.intersectsBox(b)),r.node+' overlaps fixed gear');
+    }
+    const degrees=[low,high].map(t=>t*180/pi);
+    assert(degrees[0]<-15&&degrees[0]>-25&&degrees[1]>15&&degrees[1]<25);
+    console.log(r.link,'swing from vertical (degrees)',degrees);
   }
   assert(sweep.min.y>=.03&&sweep.max.y<=4.6&&sweep.min.x>=-1.55&&sweep.max.x<=1.55);
   console.log('Final GLB',{bytes:raw.length,triangles,materials,bounds,wheels:wheels.length,

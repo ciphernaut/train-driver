@@ -1,0 +1,224 @@
+{
+  "schemaVersion": "1.1.0",
+  "id": "train-loco-steampunk",
+  "kind": "train",
+  "displayName": "Copper Kestrel • 4-4-2 express",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "locomotive",
+    "service": "passenger",
+    "gaugeM": 1.435,
+    "lengthM": 22,
+    "widthM": 3.087,
+    "heightM": 4.56,
+    "railheadYM": 0,
+    "bogieCentresZM": [
+      -7.29,
+      8.45
+    ],
+    "restsOnZM": [
+      3.45,
+      0.85
+    ],
+    "trucks": [
+      {
+        "name": "leading bogie",
+        "restsOnZM": [
+          9.27,
+          7.63
+        ],
+        "nodes": [
+          "bogie_front",
+          "wheelset_1",
+          "wheelset_2"
+        ]
+      },
+      {
+        "name": "trailing axle",
+        "restsOnZM": [
+          -1.48,
+          -1.48
+        ],
+        "nodes": [
+          "truck_trailing",
+          "wheelset_5"
+        ]
+      },
+      {
+        "name": "tender",
+        "restsOnZM": [
+          -5.53,
+          -9.05
+        ],
+        "nodes": [
+          "tender"
+        ]
+      },
+      {
+        "name": "tender front bogie",
+        "restsOnZM": [
+          -4.87,
+          -6.19
+        ],
+        "nodes": [
+          "tender_bogie_front",
+          "wheelset_6",
+          "wheelset_7"
+        ]
+      },
+      {
+        "name": "tender rear bogie",
+        "restsOnZM": [
+          -8.39,
+          -9.71
+        ],
+        "nodes": [
+          "tender_bogie_rear",
+          "wheelset_8",
+          "wheelset_9"
+        ]
+      }
+    ],
+    "exhausts": [
+      {
+        "type": "steam",
+        "positionM": [
+          0,
+          4.56,
+          8.77
+        ]
+      },
+      {
+        "type": "steam",
+        "positionM": [
+          0,
+          4.23,
+          7.48
+        ]
+      }
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": 9.27,
+        "radiusM": 0.435
+      },
+      {
+        "node": "wheelset_2",
+        "zM": 7.63,
+        "radiusM": 0.435
+      },
+      {
+        "node": "wheelset_3",
+        "zM": 3.45,
+        "radiusM": 1.12
+      },
+      {
+        "node": "wheelset_4",
+        "zM": 0.85,
+        "radiusM": 1.12
+      },
+      {
+        "node": "wheelset_5",
+        "zM": -1.48,
+        "radiusM": 0.565
+      },
+      {
+        "node": "wheelset_6",
+        "zM": -4.87,
+        "radiusM": 0.46
+      },
+      {
+        "node": "wheelset_7",
+        "zM": -6.19,
+        "radiusM": 0.46
+      },
+      {
+        "node": "wheelset_8",
+        "zM": -8.39,
+        "radiusM": 0.46
+      },
+      {
+        "node": "wheelset_9",
+        "zM": -9.71,
+        "radiusM": 0.46
+      }
+    ],
+    "rods": [
+      {
+        "type": "coupling",
+        "node": "rod_coupling_R",
+        "wheelset": "wheelset_3",
+        "crankRadiusM": 0.4,
+        "phaseRad": -2.356194490192345
+      },
+      {
+        "type": "connecting",
+        "node": "rod_main_R",
+        "wheelset": "wheelset_3",
+        "crankRadiusM": 0.4,
+        "phaseRad": -2.356194490192345,
+        "lengthM": 2.65,
+        "axleYM": 1.12,
+        "axleZM": 3.45,
+        "crosshead": "crosshead_R"
+      },
+      {
+        "type": "rocking",
+        "node": "rod_eccentric_R",
+        "wheelset": "wheelset_3",
+        "crankRadiusM": 0.2,
+        "phaseRad": -0.7853981633974483,
+        "lengthM": 1.74,
+        "axleYM": 1.12,
+        "axleZM": 3.45,
+        "link": "link_R"
+      },
+      {
+        "type": "coupling",
+        "node": "rod_coupling_L",
+        "wheelset": "wheelset_3",
+        "crankRadiusM": 0.4,
+        "phaseRad": -0.7853981633974483
+      },
+      {
+        "type": "connecting",
+        "node": "rod_main_L",
+        "wheelset": "wheelset_3",
+        "crankRadiusM": 0.4,
+        "phaseRad": -0.7853981633974483,
+        "lengthM": 2.65,
+        "axleYM": 1.12,
+        "axleZM": 3.45,
+        "crosshead": "crosshead_L"
+      },
+      {
+        "type": "rocking",
+        "node": "rod_eccentric_L",
+        "wheelset": "wheelset_3",
+        "crankRadiusM": 0.2,
+        "phaseRad": 0.7853981633974483,
+        "lengthM": 1.74,
+        "axleYM": 1.12,
+        "axleZM": 3.45,
+        "link": "link_L"
+      }
+    ],
+    "animation": "rods",
+    "scaleSource": "authored"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-loco-steampunk.mjs",
+    "input": "A cool-looking original steampunk express steam locomotive with tender, about 22 m over buffers. Polished copper boiler cladding with riveted brass bands, a tall flared brass chimney and a second smaller stack, an oversized brass dome, exposed copper pipework and pressure gauges along the boiler, a row of brass safety valves, big spoked driving wheels (4-4-2: a leading bogie, two large coupled axles, a trailing axle) with heavy rods, a large exposed flywheel or gear wheel on each side that turns with the drivers, a pointed riveted smokebox prow, a dark oxblood cab with round porthole windows and a ribbed roof, and a short tender in dark oxblood with copper tank fittings. Dark iron frames."
+  }
+}

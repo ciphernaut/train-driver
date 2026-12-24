@@ -79,7 +79,8 @@ When serving the network, other machines are read-only and get 403 for dot-files
 must allow the port; that needs root.
 
 Useful URLs: `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
-`/?loco=<pack>&consist=<pack>,<pack>`, `/?points=ashbyIn:straight` (set points by hand).
+`/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
+`train-loco-steampunk`), `/?points=ashbyIn:straight` (set points by hand).
 
 ## Checking your work
 
@@ -147,8 +148,8 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
 
 ## Known gaps
 
-- A locomotive and its tender are one pack. The tender, bogies and trailing axle swing as
-  "trucks", but a Garratt-style engine with powered units that carry their own rods is untried.
+- A locomotive and its tender are one pack; tender, bogies, trailing axles and a Garratt's
+  engine units swing as "trucks".
 - Scenery is built-in and procedural, not packs; photo-to-scenery is not started.
 - Points are drawn as two overlapping tracks with a lamp, with no blades or frog. Crossings are
   not in the piece table. One train only: nothing stops two trains meeting.

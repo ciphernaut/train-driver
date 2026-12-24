@@ -170,6 +170,17 @@
         "crosshead": "crosshead_R"
       },
       {
+        "type": "rocking",
+        "node": "rod_eccentric_R",
+        "wheelset": "wheelset_4",
+        "link": "link_R",
+        "crankRadiusM": 0.143,
+        "phaseRad": -0.7853981633974483,
+        "lengthM": 2.94,
+        "axleYM": 1,
+        "axleZM": 2.56
+      },
+      {
         "type": "coupling",
         "node": "rod_coupling_L",
         "wheelset": "wheelset_4",
@@ -186,6 +197,17 @@
         "axleYM": 1,
         "axleZM": 2.56,
         "crosshead": "crosshead_L"
+      },
+      {
+        "type": "rocking",
+        "node": "rod_eccentric_L",
+        "wheelset": "wheelset_4",
+        "link": "link_L",
+        "crankRadiusM": 0.143,
+        "phaseRad": 0.7853981633974483,
+        "lengthM": 2.94,
+        "axleYM": 1,
+        "axleZM": 2.56
       }
     ],
     "animation": "rods",
