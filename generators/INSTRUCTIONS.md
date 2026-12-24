@@ -321,13 +321,17 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   keep `place`d props 3.4 m clear of raised track (12 m of track on the level, as below).
   A siding ends with the piece `BUF` (buffer stops), the one end that need not join.
   `standing: [{ "at": <label>, "alongM", "rake": [pack ids] }]` leaves wagons standing there, and
-  `shunt: { "at": <label>, "alongM", "offsetM" }` asks for a shunting yard (four roads 16 studs
-  apart fanning to the left over 195 m, built by the engine): keep 4.6 m between its first road
-  and any other track, and the strip clear of stops, lakes, forests and props.
-  `yard: { "at": <label>, "alongM", "offsetM", "stalls" }` asks for an engine shed (a turntable
-  and that many shed roads; the engine builds it and levels 61 m of ground round its middle; two approach roads slant
-  back towards the line and end 39 m nearer it than the middle):
-  keep its middle 48 m or more from any track and clear of stops, lakes, forests and props.
+  `shunt: { "root": <label> }` makes a shunting yard of sidings you
+  lay yourself: `root` labels the first piece of the headshunt (55 m or more of plain track
+  before the first points), and every road beyond must end
+  in `BUF`. Track from the root on carries no blocks or signals; the engine supplies the
+  pilot and wagons.
+  `yard: { "arrive": <label>, "depart": <label>, "stalls" }` asks for an engine shed: the labels
+  are two `TTE` pieces, the ends of a road on shed (off facing points) and a road off shed
+  (into trailing points). The turntable stands where their lines cross, which must be 48 studs
+  beyond each end; the engine builds it and that many shed roads fanned away from the line, and
+  levels 56 m of ground round its middle. See the default layout in `src/layout.js` for the
+  R104 arrangement that does this, and keep the shed clear of stops, lakes, forests and props.
   `high: { "points": [...], "service": "freight" }` names points that lead to a line of its
   own, which trains of that service take after every other call. Every end must join: check it by compiling the layout in your
   generator (`import { compile } from '../src/layout.js'`) and failing if `open` or `misses` is
@@ -360,6 +364,38 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
 - `props`: every prop node in the GLB, with its height (top to lowest point, including any
   part below ground). Nothing else in the GLB. The bounding-box check in "Before you hand back"
   means this height for a scene pack.
+  **Moving parts and smoke** (for `place`d props only, and no more than a dozen copies of
+  each): a prop's entry may add `"moving"` and `"smoke"`:
+
+  ```json
+  { "node": "mill_engine", "heightM": 7.2,
+    "moving": [ { "node": "mill_engine_flywheel", "kind": "spin", "axis": "x", "perMin": 45 },
+                { "node": "mill_engine_beam", "kind": "rock", "axis": "x", "perMin": 45, "swing": 12, "phase": 90 },
+                { "node": "mill_engine_piston", "kind": "slide", "axis": "y", "perMin": 45, "swing": 0.5 } ],
+    "smoke": [ { "at": [2.0, 14.5, -3.0], "perSecond": 1.5, "sizeM": 1.2, "shade": 0.3 } ] }
+  ```
+
+  - A moving node is a named descendant of the prop node (any depth), with no rotation and
+    unit scale, its origin at the pivot (an axle centre, a beam's trunnion) or, for a slide,
+    anywhere. Everything under it moves with it. A moving node may not be inside another.
+    Node names are unique in the GLB, so prefix them with the prop's name.
+  - With `p = 2π × perMin/60 × seconds + phase°`: `spin` turns the node by `p` about `axis`
+    (`"x"`, `"y"` or `"z"`, the prop's own axes; right-handed, negative `perMin` for the other
+    way); `rock` turns it by `swing` degrees × sin `p`; `slide` moves it `swing` metres × sin `p`
+    along the axis. Parts of one machine share `perMin`, and `phase` sets them against each
+    other: with a crank drawn at its node's +Z and spun about X, the crank pin is at height
+    `−r sin p`, so a vertical rod on that pin slides on Y with `swing = −r` and the same
+    phase. There are no linkages: a connecting rod can only spin, rock or slide, so hide what
+    cannot be faked (a cased crank, a rod that rocks a little while its end is out of sight).
+  - `smoke`: a chimney top, `at` in the prop's own coordinates (metres). `perSecond` puffs
+    (2 or fewer), each starting `sizeM` across and drifting up and downwind; `shade` runs
+    from 0 (black) to 1 (white steam). Six chimneys in a scene at most.
+  - `"vents": [ { "at": [x, y, z], "dir": [x, y, z], "everyS": 30, "sizeM": 0.3 } ]`: a leak (a
+    cracked pipe, a weeping joint, a safety valve). About every `everyS` seconds (15 or more;
+    the engine varies it) it blows white steam for two seconds or so from `at`, along `dir`
+    (the prop's own axes; up if left out), each puff starting `sizeM` across. Twenty vents in
+    a scene at most, counting every copy of the prop. The player can turn chimneys and vents
+    off (V), so nothing may depend on them.
 - `scatter`: strew props over the country. `count` copies, each picked at random from `props` (so the split between them is only roughly
   even: budget triangles for the dearest), sunk 0.25 m into the ground, each
   turned at random and scaled within `scale`, no nearer the track than `fromTrackM[0]` and no
@@ -386,6 +422,15 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   track (positive turns it to the left, anticlockwise seen from above). Keep every part of a placed prop at least 12 m from any track, and clear of the stop itself
   (read the stop pack's `extentM`; the country station reaches about 18.5 m from the track on
   its platform side).
+
+## kind: "prop" (a third-party model stood in a scene)
+
+Not generated: a model imported with `tools/blend-to-glb.py`, its manifest written by hand
+(`"prop": { "lengthM", "widthM", "heightM" }`, and the licence under `provenance`). Origin on
+the ground at the middle of the footprint; every animation in the GLB is played in a loop.
+A scene stands copies about with `"packs": [ { "pack": <id>, "near", "alongM", "offsetM",
+"turnDeg", "scale" } ]`, set out as `place` is. They are drawn one by one, not instanced: a
+few copies only. A scene generator may list them but must not alter them.
 
 ## Before you hand back
 

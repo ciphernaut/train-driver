@@ -236,6 +236,7 @@ export class Train {
     this.express = false;      // driven flat out: takes a fast line where there is one
     this.derailed = null;      // after an accident (see _wreck)
     this.outer = false;        // keeps to the outer line when it has the choice (the breakdown crane)
+    this.toShed = false;       // a light engine making for the turntable (see yard.js)
     this.home = false;         // stays at its stop until sent on an errand
     this.engine = null;        // the leading engine's figures (src/roster.js); null runs a middling default
     this.trailT = 0;           // weight of everything behind the engine, tonnes
@@ -262,6 +263,7 @@ export class Train {
     if (conns.length === 1) return conns[0];
     const sw = conns[0].seg.sw;
     let leg = sw.state;
+    if (ahead && this.toShed && sw.toShed) return conns.find(c => c.seg.leg === sw.toShed) || conns[0];   // going on shed
     // Set by hand: but the auto-driver will not be sent up a siding to stand at the buffers for ever.
     if (sw.mode !== 'auto') leg = sw.dead === sw.mode && this.auto && ahead ? (sw.mode === 'branch' ? 'straight' : 'branch') : sw.mode;
     else if (ahead && this.errand && !this.errand.arrived) leg = this._errandLeg(conns);
@@ -464,11 +466,11 @@ export class Train {
       if (this.dwell > 0) need = 0;
       else if (call) need = Math.min(need, call.distance + this.length / 2 + 2);
     }
+    // (Track with no blocks is not signalled: a yard, a turntable. Coming off it, the first block ahead is asked for.)
     let i = this._at(this.s), cur = path[i].seg.block;
-    if (!cur) return Infinity;                       // no signalling on this line
     for (i++; i < path.length; i++) {
       const e = path[i], b = e.seg.block;
-      if (b === cur) continue;
+      if (!b || b === cur) continue;
       const d = e.s0 - this.s;
       if (b.owner !== this) {
         if (d > need) return Infinity;

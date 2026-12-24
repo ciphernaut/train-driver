@@ -37,6 +37,7 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //   ?sound=off                start silent (U or the Sound button turns it on)
 //   ?voices=off               every engine keeps the plain voice: nothing from the measured voices of real
 //                             engines (voices/). For hearing the two against each other
+//   ?steam=off                no smoke from the scenery's chimneys or steam from its leaks (V or the Steam button)
 //   ?speed=<m/s>              start already moving
 //   ?drive=<0..1>             start under the player's hand with the regulator this far open
 //   ?pan=<yaw>,<pitch>,<zoom> swing a follow camera round from its home position (degrees, degrees, distance factor)
@@ -96,22 +97,25 @@ const stops = await Promise.all(track.layout.stops.map(def => buildStop(track, d
 const yardDef = params.get('yard') === 'off' ? null : track.layout.yard;
 const clearings = stops.map(st => ({ pos: st.pos, radius: st.clearM || 70 }));
 if (yardDef) clearings.push({ pos: yardPlace(track, yardDef).pos, radius: YARD_CLEAR });
-// The shunting yard (src/shunt.js) has a network of its own; the land is levelled under it as under the line.
-const shuntRails = params.get('yard') !== 'off' && track.layout.shunt ? shuntNet(track, track.layout.shunt) : null;
-const sideTrack = shuntRails ? shuntRails.segments : [];
-const ground = makeGround(track, clearings, scenePack?.terrain, sideTrack);
+const ground = makeGround(track, clearings, scenePack?.terrain);
 let trackStyle = TRACK_STYLES.includes(params.get('track')) ? params.get('track') : 'real';
 let trackMesh = buildTrackMesh(track, trackStyle);
 let levers = buildLevers(track, trackStyle);
 scene.add(levers);
 const terrain = buildTerrain(ground, { trees: !scenePack });
 scene.add(trackMesh, terrain);
-const yard = yardDef ? buildYard(track, yardDef, trackStyle) : null;
+// An engine off shed is one more train on the line until it is back on the turntable.
+const yard = yardDef ? buildYard(track, yardDef, trackStyle, {
+  leave: t => { if (!trains.includes(t)) trains.push(t); },
+  arrive: t => { const i = trains.indexOf(t); if (i >= 0) trains.splice(i, 1); },
+}) : null;
 if (yard) scene.add(yard.group);
-const shunt = shuntRails ? buildShunt(shuntRails, trackStyle) : null;
+// The shunting yard (src/shunt.js): its track is part of the layout; this is its pilot and wagons.
+const shunt = params.get('yard') !== 'off' && track.layout.shunt ? buildShunt(shuntNet(track, track.layout.shunt)) : null;
 if (shunt) scene.add(shunt.group);
 let scenery = null;
 if (scenePack) scene.add(scenery = buildScenery(scenePack, track, ground));
+if (scenery && params.get('steam') === 'off') scenery.userData.steam = false;
 for (const st of stops) scene.add(st.object);
 
 // --- the train ---------------------------------------------------------------
@@ -186,7 +190,12 @@ if (yard) {
   const spare = ['train-loco-steampunk', 'train-loco-saddle', 'train-loco-pacific', 'train-loco-garratt'].filter(id => !out.has(id));
   for (const id of [...spare, 'train-loco-saddle', 'train-loco-pacific']) {
     if (yard.engines.length >= 2) break;
-    try { yard.addEngine(await loadPackVehicle(id)); } catch (e) { console.warn(`shed: ${e.message}`); }
+    try {
+      const t = yard.addEngine(await loadPackVehicle(id));
+      if (!t) continue;
+      t.engine = engineFor(id); t.name = t.engine.name;
+      t.groundY = (x, z) => ground.at(x, z).y;
+    } catch (e) { console.warn(`shed: ${e.message}`); }
   }
 }
 // The shunting yard's pilot and three cuts of wagons for it to sort.
@@ -212,7 +221,7 @@ for (const t of trains) t.update(0);          // take up their blocks before any
 let train = trains[0];                          // the train the cameras follow and the controls drive
 train.speed = Number(params.get('speed') || 0);
 if (params.get('drive')) Object.assign(train, { auto: false, throttle: THREE.MathUtils.clamp(Number(params.get('drive')), 0, 1) });
-const signals = buildSignals(track, ground, sideTrack);
+const signals = buildSignals(track, ground, yard ? yard.roads.map(r => r.seg) : []);
 scene.add(signals);
 const smoke = new Smoke();
 scene.add(smoke.object);
@@ -263,6 +272,7 @@ function setView(v) {
 }
 const actions = {
   sound: () => sound.toggle(),
+  steam: () => { if (scenery) scenery.userData.steam = !scenery.userData.steam; },
   // Overdrive: the engine gives far more than it was built for, as long as the player is driving.
   overdrive: () => { train.overdrive = !train.overdrive; if (train.overdrive) { train.auto = false; train.brake = 0; } },
   card: () => (card.open ? card.hide() : card.show(train.engine)),
@@ -291,7 +301,6 @@ const actions = {
     scene.remove(levers);
     scene.add(levers = buildLevers(track, trackStyle));
     yard?.setStyle(trackStyle);
-    shunt?.setStyle(trackStyle);
   },
   // Cycle the next points ahead: chosen by the train, straight on, diverging.
   points: () => {
@@ -324,6 +333,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyO') actions.overdrive();
   else if (e.code === 'KeyG') actions.card();
   else if (e.code === 'KeyU') actions.sound();
+  else if (e.code === 'KeyV') actions.steam();
   else if (e.code === 'KeyH') actions.scenery();
   else if (e.code === 'BracketLeft') actions.camPrev();
   else if (e.code === 'BracketRight') actions.camNext();
@@ -373,6 +383,8 @@ function hud() {
   $('speed').textContent = `${Math.abs(train.speed * 3.6).toFixed(0)} km/h`;
   $('auto').textContent = train.auto ? 'Auto' : 'Manual';
   $('snd').textContent = sound.on ? 'Sound on' : 'Sound off';
+  $('steam').hidden = !scenery?.userData.tick;
+  $('steam').textContent = scenery?.userData.steam ? 'Steam on' : 'Steam off';
   $('drive').textContent = train.status;
   const pts = train.nextPoints();
   $('points').hidden = !pts;
@@ -456,6 +468,7 @@ renderer.setAnimationLoop(() => {
   if (view === 'console') desk.update(train, { name: train.name, points: pointsText, several: trains.length > 1 }, dt);
   smoke.update(dt, renderer);
   terrain.userData.tick?.(dt);   // ripples on the water
+  scenery?.userData.tick?.(dt, smoke);   // flywheels turning and chimneys smoking
   sun.target.position.copy(train.lead.position);   // keep the shadow box centred on the train
   sun.position.copy(train.lead.position).addScaledVector(SUN_DIR, 200);
   renderer.render(scene, camera);

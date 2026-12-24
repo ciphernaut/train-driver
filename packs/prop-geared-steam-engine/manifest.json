@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "prop-geared-steam-engine",
+  "kind": "prop",
+  "displayName": "Geared steam engine",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 7.81,
+    "widthM": 3.69,
+    "heightM": 4.68,
+    "cycleS": 2,
+    "scaleSource": "invented: enlarged 1.5 times"
+  },
+  "provenance": {
+    "sourceType": "third-party",
+    "licence": "CC-BY-3.0, marked Fan Art by Blend Swap: no commercial use",
+    "author": "Pb2",
+    "source": "https://blendswap.com/blend/16867",
+    "changes": "lights and backdrop removed, valve rod motion rebuilt, motion baked to keyframes, plain materials, lighter meshes, enlarged"
+  }
+}

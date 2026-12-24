@@ -5,6 +5,8 @@
 | `assets/sky/kloofendal_48d_partly_cloudy_puresky_2k.hdr` | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | Poly Haven | CC0 |
 | `packs/train-cc0-transit-01/model.glb` | https://github.com/ToxSam/cc0-models-Polygonal-Mind/tree/main/projects/transit (`Train_01_Art.glb`, rescaled) | Polygonal Mind | CC0 |
 | `packs/train-br01/model.glb` | https://sketchfab.com/3d-models/br-01-german-steam-locomotive-cdf7e415aa75441897c0b5dfb384302f (display track and plinth removed, rescaled) | Tom Zimmermann (tomm8) | CC BY 4.0 |
+| `packs/prop-stirling-engine/model.glb` | https://blendswap.com/blend/31971 ("A Stirling 60"; motion baked to keyframes, plain materials in place of the textures, enlarged 55 times) | WayneC2e | CC BY 4.0 |
+| `packs/prop-geared-steam-engine/model.glb` | https://blendswap.com/blend/16867 ("Geared Steam Engine"; lights and backdrop removed, valve rod motion rebuilt, motion baked to keyframes, plain materials, lighter meshes, enlarged 1.5 times) | Pb2 | CC BY 4.0 on the page; the licence file in the download says CC BY 3.0 and, as Blend Swap "Fan Art", **no commercial use**. Remove before any commercial use. |
 
 ## Recordings that were measured, not used
 

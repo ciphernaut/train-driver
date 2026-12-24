@@ -125,6 +125,11 @@ for (const [r, long] of [[120, 48], [144, 48], [600, 112]]) {
 // which is the one end in a layout that need not join anything. (`BUF@b` begins a run with one.)
 add('BUF', { kind: 'buffer', invented: true, paths: [{ to: 'b', prims: [{ len: 4 }] }] });
 
+// Where a road meets a turntable: 4 studs of track whose far end stands at the edge of the pit
+// and joins nothing in the layout (the table itself moves: see src/yard.js). Invented, like the
+// turntable: 96 studs long, with shed roads of 112 studs set 15 degrees apart.
+add('TTE', { kind: 'tableEnd', invented: true, paths: [{ to: 'b', prims: [{ len: 4 }] }] });
+
 /** Add a piece that is not in the table yet (for layouts that invent their own). */
 export function definePiece(id, def) {
   if (table[id]) throw new Error(`piece ${id} already exists`);

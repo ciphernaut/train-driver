@@ -15,7 +15,17 @@ export async function loadScene(id) {
     if (meta.kind !== 'scene') throw new Error('not a scene pack');
     if (String(meta.schemaVersion || '1').split('.')[0] !== '1') throw new Error(`unsupported schema ${meta.schemaVersion}`);
     const gltf = await new GLTFLoader().loadAsync(`${url}/${meta.files.model}`);
-    return { id, ...meta.scene, props3d: gltf.scene };
+    // Prop packs the scene stands about (`packs`): a model each, with any animation it carries.
+    const models = {};
+    for (const pid of new Set((meta.scene.packs || []).map(p => p.pack))) {
+      try {
+        const pm = await (await fetch(`./packs/${pid}/manifest.json`)).json();
+        if (pm.kind !== 'prop') throw new Error('not a prop pack');
+        const g = await new GLTFLoader().loadAsync(`./packs/${pid}/${pm.files.model}`);
+        models[pid] = { scene: g.scene, clips: g.animations };
+      } catch (e) { console.warn(`scene ${id}: prop pack ${pid}: ${e.message}`); }
+    }
+    return { id, ...meta.scene, props3d: gltf.scene, models };
   } catch (e) {
     console.warn(`scene ${id}: ${e.message}; using the built-in world`);
     return null;
@@ -108,8 +118,46 @@ export function buildScenery(scene, track, ground, size = 2600) {
   }
 
   // One instanced mesh per mesh of each prop, so thousands of copies cost a handful of draw calls.
+  // Prop packs: one copy of the pack's model at each spot, its animation playing round and round.
+  const mixers = [];
+  let extra = 0;
+  for (const item of scene.packs || []) {
+    const model = scene.models?.[item.pack];
+    if (!model) continue;
+    try {
+      const loc = locate(track, item.near, item.alongM || 0);
+      segFrame(loc.seg, loc.d, loc.dir, f);
+      const off = item.offsetM || 0, x = f.pos.x + f.side.x * off, z = f.pos.z + f.side.z * off;
+      if (ground.at(x, z, g).dist < 3.5) continue;
+      const copy = model.scene.clone(true);
+      copy.position.set(x, g.y, z);
+      copy.rotation.y = Math.atan2(f.tan.x, f.tan.z) + THREE.MathUtils.degToRad(item.turnDeg || 0);
+      copy.scale.setScalar(item.scale || 1);
+      copy.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; extra += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
+      group.add(copy);
+      if (model.clips.length) {
+        const mixer = new THREE.AnimationMixer(copy);
+        for (const clip of model.clips) mixer.clipAction(clip).play();
+        mixers.push(mixer);
+      }
+    } catch (e) { console.warn(`scene ${scene.id}: cannot place ${item.pack}: ${e.message}`); }
+  }
+
+  // A prop may have moving parts (a flywheel, a rocking beam) and chimneys that smoke: see
+  // "Moving parts and smoke" in generators/INSTRUCTIONS.md. Each moving node's meshes are
+  // instanced apart from the rest of the prop and their matrices rewritten every frame.
   let copies = 0, triangles = 0;
+  const movers = [], stacks = [], vents = [];
+  const turned = new THREE.Matrix3();
+  const AXES = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
   for (const [name, list] of spots) {
+    const spec = (scene.props || []).find(x => x.node === name);
+    for (const vent of spec?.vents || []) for (const mat of list) {
+      vents.push({ ...vent, pos: new THREE.Vector3(...vent.at).applyMatrix4(mat),
+        dir: new THREE.Vector3(...(vent.dir || [0, 1, 0])).applyMatrix3(turned.setFromMatrix4(mat)).normalize(),
+        wait: (vent.everyS || 30) * Math.random(), left: 0, due: 0 });
+    }
+    for (const sm of spec?.smoke || []) for (const mat of list) stacks.push({ ...sm, pos: new THREE.Vector3(...sm.at).applyMatrix4(mat), due: Math.random() });
     const node = scene.props3d.getObjectByName(name);
     if (!node) { console.warn(`scene ${scene.id}: no prop called ${name}`); continue; }
     node.position.set(0, 0, 0);
@@ -118,6 +166,13 @@ export function buildScenery(scene, track, ground, size = 2600) {
       if (!o.isMesh) return;
       const mesh = new THREE.InstancedMesh(o.geometry, o.material, list.length);
       list.forEach((mat, i) => mesh.setMatrixAt(i, m.multiplyMatrices(mat, o.matrixWorld)));
+      let part = null, how = null;
+      for (let a = o; a && a !== node && !how; a = a.parent) { how = spec?.moving?.find(x => x.node === a.name); part = a; }
+      if (how && AXES[how.axis]) {
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        mesh.frustumCulled = false;                 // its bounds move
+        movers.push({ mesh, list, how, base: part.matrixWorld.clone(), rest: part.matrixWorld.clone().invert().multiply(o.matrixWorld) });
+      }
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.computeBoundingSphere();
@@ -126,6 +181,41 @@ export function buildScenery(scene, track, ground, size = 2600) {
     });
     copies += list.length;
   }
-  group.userData = { copies, triangles: Math.round(triangles) };
+  group.userData = { copies, triangles: Math.round(triangles + extra), moving: movers.length, chimneys: stacks.length, vents: vents.length, models: mixers.length, steam: true };
+  let clock = 0;
+  const turn = new THREE.Matrix4(), a = new THREE.Matrix4(), v = new THREE.Vector3();
+  if (movers.length || stacks.length || vents.length || mixers.length) group.userData.tick = (dt, smoke) => {
+    clock += dt;
+    for (const mixer of mixers) mixer.update(dt);
+    for (const { mesh, list, how, base, rest } of movers) {
+      const angle = clock * (how.perMin || 0) * Math.PI / 30 + THREE.MathUtils.degToRad(how.phase || 0), axis = AXES[how.axis];
+      if (how.kind === 'spin') turn.makeRotationAxis(axis, angle);
+      else if (how.kind === 'rock') turn.makeRotationAxis(axis, THREE.MathUtils.degToRad(how.swing || 0) * Math.sin(angle));
+      else turn.makeTranslation(v.copy(axis).multiplyScalar((how.swing || 0) * Math.sin(angle)));
+      a.multiplyMatrices(base, turn).multiply(rest);
+      list.forEach((mat, i) => mesh.setMatrixAt(i, m.multiplyMatrices(mat, a)));
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    if (!group.userData.steam) return;          // chimneys and leaks can be turned off to save work
+    // A leak: now and then a jet of white steam for a couple of seconds.
+    if (smoke) for (const vent of vents) {
+      if (vent.left <= 0) {
+        if ((vent.wait -= dt) > 0) continue;
+        vent.wait = (vent.everyS || 30) * (0.5 + Math.random());
+        vent.left = 1.2 + Math.random() * 1.6;
+      }
+      vent.left -= dt;
+      for (vent.due -= dt * 14; vent.due < 0; vent.due += 1) {
+        const size = vent.sizeM || 0.3, sp = 3 + Math.random() * 2, j = () => (Math.random() - 0.5) * 0.7;
+        smoke.emit(vent.pos, { x: vent.dir.x * sp + j(), y: vent.dir.y * sp + j(), z: vent.dir.z * sp + j() }, size, size * 6, 1.8, 0.4, 1);
+      }
+    }
+    if (smoke) for (const st of stacks) {
+      if ((st.due -= dt * (st.perSecond || 1)) > 0) continue;
+      st.due += 1;
+      const size = st.sizeM || 1, j = () => (Math.random() - 0.5) * 0.8;
+      smoke.emit(st.pos, { x: j(), y: 1.6 + Math.random(), z: j() }, size, size * 6, 7, 0.34, st.shade ?? 0.3);
+    }
+  };
   return group;
 }

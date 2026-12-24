@@ -1,9 +1,10 @@
-// Original scenery library. All colour changes are vertex colours on one matte finish.
+// Original scenery library. Vertex colours, with metal and fire finishes on the machinery.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { Worker, isMainThread } from 'node:worker_threads';
 import { once } from 'node:events';
 import { Box3, IcosahedronGeometry, Vector3 } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeGround, TRACK_Y } from '../src/world.js';
 import { DEFAULT_LAYOUT, compile, locate, pose } from '../src/layout.js';
 import { node, box, prism, rod, beam, face, sides, pi, save } from './pack.mjs';
@@ -11,7 +12,7 @@ import { node, box, prism, rod, beam, face, sides, pi, save } from './pack.mjs';
 const id='scene-ashby-vale';
 const input='Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections. '+
   'A quiet English lake and a farm pond in early summer, and broadleaf-and-conifer woodland beside a steam railway. At the water’s edge: clumps of reeds and bulrushes, a short weathered wooden jetty, a willow leaning over the water. On the water: a small wooden rowing boat at rest, a few ducks, a pair of swans, lily pads. In the woods: fallen logs, tree stumps, ferns and bracken, a stack of cut timber. '+
-  'Thornfield, about 1880: a cobbled high street from the station forecourt to a market square with a stone cross and horse trough. Brick terraces with slate roofs, sash windows and chimney pots, painted baker, ironmonger, chemist and draper shops with striped awnings, a pub with a hanging sign, town hall with clock turret and airship mast, chapel, workers’ cottages, foundry with tall chimney, brass-banded boiler and copper pipes, gas holder, gas lamps, red pillar box, horse cart, barrels, crates, garden walls, street trees and bandstand park. Brass gear weathervane, copper downpipes and a clockwork street-sweeper.';
+  'Thornfield, about 1880: a cobbled high street from the station forecourt to a market square with a stone cross and horse trough. Brick terraces with slate roofs, sash windows and chimney pots, painted baker, ironmonger, chemist and draper shops with striped awnings, a pub with a hanging sign, town hall with clock turret and airship mast, chapel, workers’ cottages, foundry with tall chimney, brass-banded boiler and copper pipes, gas holder, gas lamps, red pillar box, horse cart, barrels, crates, garden walls, street trees and bandstand park. Brass gear weathervane, copper downpipes and a clockwork street-sweeper. Stationary engines powering the buildings: a mill engine and boiler, line shafts and steam mains, a beam pump, a flame-heated Stirling engine and a sun-and-planet foundry hoist.';
 const {runs,stops,fast,rejoin,high,yard,standing,shunt}=DEFAULT_LAYOUT;
 const layout={runs,stops,fast,rejoin,high,yard,standing,shunt};
 const net=compile(layout);
@@ -126,7 +127,7 @@ for(let i=0;i<6;i++){
 }
 street('garden_wall',102.7,81);
 street('foundry',129,71,180);
-street('gasholder',129,94,180);
+street('gasholder',131.3,94,180);
 
 // A walled public garden behind the chapel, open towards the square.
 street('bandstand',94,110,180);
@@ -196,7 +197,7 @@ function checkVillage(scene,costs){
   for(const {prop,alongM,offsetM,turnDeg} of village){
     const cost=costs.get(prop);
     const house=houses.includes(prop)||/^(terrace|cottage)_/.test(prop);
-    assert(cost<(landmarks.includes(prop)?900:house?450:120),prop+' '+cost);
+    assert(machines.has(prop)?cost<=6000:cost<(landmarks.includes(prop)?900:house?450:120),prop+' '+cost);
     report.triangles+=cost;
     const {min,max}=new Box3().setFromObject(scene.getObjectByName(prop),true);
     assert(turnDeg%90===0);
@@ -732,6 +733,10 @@ for(const [name,wall,paint,roof,hand] of [
   if(!low){
     box(0,3.17,4,6,.18,.21,dressed);
     box(hand*1.56,2.83,4.2,2,.19,.79,roof,0,[.19]);
+    if(name==='terrace_rose'){
+      // Supply and condensate sockets behind the mill row.
+      for(const [x,y,r] of [[.5,3.47,.33],[1.22,2.6,.19]])spindle(x,y,-4,-4.32,r,brass,8);
+    }
   }
 }
 for(const [name,paint,stripe] of [['baker',0x96392a,0xde7639],['chemist',0x195c53,0x329678],
@@ -772,6 +777,7 @@ for(const [name,paint,stripe] of [['baker',0x96392a,0xde7639],['chemist',0x195c5
     // Trade emblems on the fascia: loaf, apothecary cross, cloth bolts, hammer.
     if(name==='baker')face([[-.59,3.08,4.29],[.59,3.08,4.29],[.42,3.33,4.29],[0,3.39,4.29],[-.42,3.33,4.29]],cream);
     if(name==='chemist'){
+      spindle(2.27,5.35,-4,-4.32,.32,iron,10);
       panel(0,3.21,4.29,.13,.4,cream);
       panel(0,3.21,4.3,.41,.13,cream);
     }
@@ -784,6 +790,15 @@ for(const [name,paint,stripe] of [['baker',0x96392a,0xde7639],['chemist',0x195c5
 }
 
 node('town_hall');
+// End journals reach the outer faces of the porch and works eaves.
+function journal(x,y,z,length,r,n,axis='z'){
+  const ring=d=>Array.from({length:n},(_,i)=>{
+    const a=i*2*pi/n,u=r*Math.cos(a),v=r*Math.sin(a);
+    return axis==='z'?[x+u,y+v,z+d]:[x+d,y+u,z+v];
+  });
+  band(ring(0),ring(length),brass);
+}
+journal(3,4.5,7.38,.54,.31,5);
 gable(0,0,16,11,8.6,3.2,0xa34d38,slate);
 for(const s of sides){
   for(const x of [-6,-3,0,3,6]){
@@ -836,6 +851,7 @@ box(0,16.27,6.7,.14,1.54,.14,brass);
 box(0,16.52,6.7,.93,.14,.14,brass);
 
 node('foundry');
+journal(-9.32,3.16,-3.25,.34,.45,3,'x');
 gable(0,-2,18,10,6.6,3.25,0x884432,slate);
 for(const x of [-7,-4,4,7]){
   for(const z of [3,-7])sash(x,3.54,z,2.22,3.24);
@@ -1012,9 +1028,468 @@ for(const s of sides)leaf([[0,1.22,-.69],[s*.23,1.06,-.69],[s*.23,1.38,-.69]],br
 spar([.46,.26,.79],[.41,1.66,.02],.048,wood);
 box(.46,.26,.79,.81,.29,.27,0xd7a552);
 
-const result=await save(id,'Ashby Vale',input,{layout,terrain,scatter:rules,along,place,
+// The power works. All wheels face +Z. The pack writer checks a flat scenery
+// library, so draw each moving mesh standing on its own datum first. At export
+// it hangs below a pivot, with this datum subtracted in the mesh translation.
+const machines=new Map(), pivots=new Map();
+const green=0x155449, gold=0xffcb64, black=0x22232a;
+function machine(name,a,o,turn,rpm,smoke){
+  street(name,a,o,turn);
+  node(name);
+  const moving=[];
+  machines.set(name,{...(rpm?{moving}:{}),...(smoke?{smoke} : {})});
+  return (part,x,y,z,datum,kind='spin',swing,phase=0,axis='z')=>{
+    const key=name+'_'+part;
+    node(key);
+    pivots.set(key,{name,at:[x,y,z],datum});
+    moving.push({node:key,kind,axis,perMin:rpm,...(swing===undefined?{}:{swing}),phase});
+  };
+}
+function spindle(x,y,z,end,r,c=iron,n=12){
+  rod([x,y,z],[x,y,end],r,c,1,n);
+}
+function upright(x,z,lo,hi,r,c,n=12){
+  rod([x,lo,z],[x,hi,z],r,c,1,n);
+}
+function bed(w,d,h=.65){
+  box(0,h/2,0,w,h,d,brick);
+  box(0,h-.06,0,w+.12,.19,d+.12,dressed);
+  box(0,h+.09,0,w-.22,.14,d-.22,iron,1);
+}
+function column(x,z,h,base=0){
+  box(x,base+.38,z,.79,.76,.79,limestone);
+  rod([x,base+.71,z],[x,h,z],.245,green,1,8,.68);
+  for(const y of [base+.85,h-.25])upright(x,z,y-.1,y+.1,.29,brass,8);
+  box(x,h,z,.69,.3,.66,green,1);
+}
+function cylinder(x,z,lo,hi,r,c){
+  upright(x,z,lo,hi,r,c,16);
+  for(const y of [lo,hi]){
+    upright(x,z,y-.085,y+.085,r+.09,iron);
+    upright(x,z,y-.035,y+.035,r+.105,brass);
+  }
+  upright(x,z,hi,hi+.23,r*.45,copper);
+}
+// Turn a flanged rim with contrasting running surface and painted spokes.
+function wheel(r,c,n=32,arms=8){
+  const rim=(radius,z)=>Array.from({length:n},(_,i)=>{
+    const a=i*2*pi/n;
+    return [radius*Math.cos(a),r+radius*Math.sin(a),z];
+  });
+  const rings=[rim(r,-.16),rim(r,.16),rim(r*.9,.16),rim(r*.9,-.16)];
+  for(let k=0;k<4;k++)for(let i=0;i<n;i++){
+    const j=(i+1)%n,a=rings[k],b=rings[(k+1)%4];
+    face([a[i],a[j],b[j],b[i]],k===0?iron:k===2?c:brass,1);
+  }
+  for(let i=0;i<arms;i++){
+    const a=i*2*pi/arms;
+    box(.48*r*Math.cos(a),r+.48*r*Math.sin(a),0,.88*r,.093*r,.21,c,1,[0,0,a]);
+  }
+  spindle(0,r,-.23,.23,.21*r,c);
+  spindle(0,r,.23,.29,.145*r,gold);
+  // A heavy crescent opposite the throw makes a turn legible at a distance.
+  if(r>1){
+    for(let i=-2;i<=2;i++){
+      const a=pi+i*.16;
+      box(.82*r*Math.cos(a),r+.82*r*Math.sin(a),0,.18*r,.135*r,.26,c,1,[0,0,a]);
+      spindle(.82*r*Math.cos(a),r+.82*r*Math.sin(a),.13,.175,.054,gold,6);
+    }
+  }
+}
+// Pin at +X: y = R sin(p), x = R sin(p+90). A rectangular Scotch
+// yoke takes up the transverse travel without a stretching connecting rod.
+function yoke(R,vertical=false,h=vertical ? .25 : R+.3){
+  for(const s of sides){
+    box(vertical?0:s*.19,h+(vertical ? .19*s : 0),0,vertical?2*R+.6:.12,vertical ? .12 : 2*R+.6,.15,green,1);
+    box(vertical?s*(R+.23):0,h+(vertical?0:s*(R+.23)),0,vertical ? .14 : .32,vertical ? .32 : .14,.16,brass,1);
+  }
+}
+function crank(y,R,z=.52){
+  box(R/2,y,z-.22,R,.26,.13,claret,1);
+  spindle(R,y,z-.3,z+.1,.13,brass);
+  spindle(R,y,z+.1,z+.19,.21,gold);
+}
+function pipe(points,r=.16){
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i];
+    rod(a,b,r,copper,1,10);
+    const d=new Vector3(...b).sub(new Vector3(...a)).normalize();
+    for(const p of [a,b])rod(p,new Vector3(...p).addScaledVector(d,p===a ? .12 : -.12).toArray(),r*1.4,brass,1,10);
+  }
+}
+function horizontalCylinder(x,end,y,z,r,base=.75){
+  rod([x,y,z],[end,y,z],r,green,1,16);
+  for(const a of [x,(x+end)/2,end])rod([a-.09,y,z],[a+.09,y,z],r+.07,brass,1,16);
+  for(const a of [x,end])box(a,(base+y-r)/2,z,.48,y-r-base+.2,r*1.6,iron,1);
+  // Valve chest with a brass-rimmed pressure dial.
+  const mid=(x+end)/2;
+  box(mid,y+r,z,1.02,.49,r,claret,1);
+  upright(mid,z,y+r+.17,y+r+.68,.092,brass);
+  spindle(mid,y+r+.69,z-.08,z+.12,.36,brass,16);
+  spindle(mid,y+r+.69,z+.12,z+.14,.295,cream,16);
+  beam([mid,y+r+.69,z+.16],[mid+.15,y+r+.86,z+.16],.044,.04,black,1);
+}
+
+// Mill yard. Open colonnade on the railway side, windows in the back wall.
+{
+  const move=machine('mill_engine',39,65,90,42);
+  // Two floors put the open engine gallery above the terrace roofs.
+  box(0,4.8,0,11.68,9.6,4.46,brick);
+  for(const h of [.54,4.88,9.28])box(0,h,0,11.84,.33,4.64,dressed);
+  for(const x of [-4.47,-1.67,1.13,3.93]){
+    for(const y of [1.13,5.52]){
+      arch(x,y,2.24,2.22,3.32,dressed);
+      arch(x,y,2.37,1.9,3.13,glass);
+      box(x,y+1.57,2.51,.11,3.1,.06,iron);
+      for(const dy of [1.11,2.22])box(x,y+dy,2.51,1.9,.09,.06,iron);
+      sash(x,y+1.52,-2.24,1.86,2.76);
+    }
+  }
+  box(0,9.58,0,11.84,.46,5.8,iron,1);
+  // A belt outside the front wall links the two equal pulleys.
+  for(const s of sides)box(4.6+.55*s,9.85,2.7,.06,9,.26,oak);
+  spindle(4.6,5.35,2.15,3,.17);
+  pipe([[6,4.6,-1.45],[5.68,4.6,-1.45],[5.68,13.6,-1.45]],.22);
+  box(0,12.64,-2.53,11.6,6,.35,brick);
+  for(const x of [-4,-2,0,2,4])sash(x,12.9,-2.34,1.54,3.88);
+  for(const s of sides){
+    column(s*5.42,2.48,15.48,9);
+    beam([s*5.42,14.25,2.48],[s*4.1,15.48,2.48],.24,.21,green,1);
+    box(0,16.09,1.5*s,12,.21,3.06,slate,0,[s*.31]);
+  }
+  box(0,16.58,0,12,.18,.32,verdigris);
+  box(0,15.46,2.48,11.65,.4,.38,green,1);
+  box(0,15.46,2.69,11.65,.085,.06,brass,1);
+  // Rear steam main from the boiler house, gland and crosshead guides.
+  pipe([[5.68,13.6,-1.45],[-4.25,13.6,-1.45],[-4.25,13.6,1.12],[-4.25,12.81,1.12]]);
+  horizontalCylinder(-5,-3.12,12.35,1.12,.72,9.75);
+  for(const s of sides)box(-1.73,12.35+s*.39,1.12,2.76,.16,.49,iron,1);
+  column(2.5,-.71,12.35,9);
+  spindle(2.5,12.35,-.8,.6,.19);
+  spindle(4.6,14.35,-.7,3,.17);
+  beam([4.6,14.35,-.56],[4.6,15.5,-.56],.39,.39,green,1);
+  for(const s of sides){
+    const dx=s*.7*2/2.9,dy=-s*.7*2.1/2.9;
+    beam([2.5+dx,12.35+dy,-.12],[4.6+dx,14.35+dy,-.12],.07,.31,oak);
+  }
+  for(const [part,x,y] of [['driver',2.5,12.35],['takeoff',4.6,14.35]]){
+    move(part,x,y,-.12,.7);
+    wheel(.7,claret,20,6);
+  }
+  for(const [part,y] of [['head',14.35],['foot',5.35]]){
+    move(part,4.6,y,2.7,.55);
+    wheel(.55,green,20,6);
+  }
+  const R=.84;
+  move('wheel',2.5,12.35,.6,2.38);
+  wheel(2.38,green,40,10);
+  crank(2.38,R);
+  move('crosshead',2.5,12.35,1.12,R+.3,'slide',R,90,'x');
+  yoke(R);
+  box(-4.16,R+.3,0,.72,.62,.5,claret,1);
+  rod([-6.5,R+.3,0],[-.18,R+.3,0],.135,brass,1,10);
+}
+
+// The boiler and the two services leaving the mill yard.
+{
+  machine('boiler_house',28.5,65,90,0,[{at:[2.54,18,-1],perSecond:1.45,sizeM:1.28,shade:.32}]);
+  bed(8.6,5.7);
+  gable(-1.8,-.78,4.74,3.48,4.85,1.5,brick,slate);
+  for(const x of [-3,-.6]){
+    arch(x,.72,1,1.95,3.62,dressed);
+    arch(x,.72,1.07,1.64,3.39,iron);
+    for(let j=0;j<4;j++)box(x,1.18+j*.25,1.19,1.24,.12,.08,0xff8833,5);
+    for(const s of sides)box(x+.35*s,1.57,1.26,.08,1.13,.08,iron,1);
+  }
+  box(2.54,1.73,-1,3.45,3.46,3.45,brick);
+  rod([2.54,3,-1],[2.54,17.5,-1],1.59,brick,0,16,.58);
+  for(const y of [3.4,7,11,15,17.45]){
+    const r=1.86-.046*y;
+    upright(2.54,-1,y-.09,y+.09,r,iron,16);
+  }
+  upright(2.54,-1,17.56,17.98,1.19,claret,16);
+  upright(2.54,-1,17.98,18,.83,black,16);
+  pipe([[-1.8,5.59,-1.45],[-1.8,4.6,-1.45],[-4.499,4.6,-1.45]],.22);
+  pipe([[0,3.47,.91],[0,3.47,3]],.24);
+  pipe([[.33,2.6,.91],[.72,2.6,.91],[.72,2.6,3]],.12);
+}
+{
+  machine('steam_main',28.5,59.67,90,0);
+  for(const z of [-1.55,1.55]){
+    column(0,z,2.96);
+    box(.26,3,z,1.65,.25,.42,green,1);
+    beam([0,2.06,z],[.78,3,z],.16,.15,green,1);
+  }
+  for(const [x,y,r] of [[0,3.47,.24],[.72,2.6,.12]]){
+    pipe([[x,y,-2.33],[x,y,2.347]],r);
+    for(const z of [-1.55,1.55])spindle(x,y,z-.12,z+.12,r+.08,iron);
+  }
+  upright(0,0,3.52,4.29,.1,brass);
+  upright(0,0,4.27,4.41,.44,claret);
+}
+// The mill's high takeoff enters a right-angle gear case. The shaft runs
+// along the back lane into the chemist. Paired leather belts are stationary.
+{
+  const move=machine('line_shaft',42.5,60,0,42);
+  for(const z of [-7.44,-.25,6.99]){
+    column(0,z,5.06);
+    spindle(0,5.35,z-.26,z+.26,.34,green);
+    for(const s of sides)beam([0,3.7,z],[s*.66,5,z],.16,.17,green,1);
+    box(0,4.98,z,1.56,.17,.41,green,1);
+  }
+  box(0,5.35,-8.1,.87,.88,.88,green,1);
+  rod([-2,5.35,-8.1],[0,5.35,-8.1],.17,iron,1,10);
+  spindle(0,5.35,-8.46,7.63,.14);
+  for(const x of [0,-1.73])box(x,5.35,7.63,.53,.56,.56,green,1);
+  rod([-1.73,5.35,7.63],[0,5.35,7.63],.14,iron,1,10);
+  spindle(-1.73,5.35,7.63,8.17,.14);
+  for(const z of [-5.6,4.81]){
+    column(0,z-.44,1.72);
+    spindle(0,2,z-.62,z+.26,.16);
+    for(const s of sides)box(.69*s,3.675,z,.065,3.35,.31,oak);
+  }
+  for(const z of [-5.6,4.81]){
+    for(const y of [2,5.35]){
+      move((y===2?'lower':'upper')+(z<0?'_west':'_east'),0,y,z,.7);
+      wheel(.7,claret,20,6);
+    }
+  }
+}
+
+// Pump beside the gas bell. With a 3.15 m arm the lateral drift at
+// maximum throw is 11 cm, taken up inside the slotted brass end shoes.
+{
+  const move=machine('beam_pump',121,94,180,27);
+  bed(10.62,3.88);
+  const arm=3.15,R=.81;
+  for(const z of [-.9,.44]){
+    column(0,z,7.38);
+    for(const s of sides)beam([s*1.56,.65,z],[0,5.55,z],.24,.25,green,1);
+  }
+  spindle(0,7.64,-1.25,1.38,.32);
+  cylinder(-arm,1.12,.85,3.93,.8,claret);
+  pipe([[-arm,2.21,1.12],[-arm,2.21,-1.36],[0,2.21,-1.36],[0,2.21,-2.139]],.23);
+  column(arm,-.41,3.01);
+  spindle(arm,3.01,-.81,.81,.21);
+  move('wheel',arm,3.01,.6,1.94);
+  wheel(1.94,claret);
+  crank(1.94,R);
+  move('walking_beam',0,7.64,1.12,.42,'rock',Math.asin(R/arm)*180/pi);
+  prism([[-3.47,.24],[0,0],[3.47,.24],[3.47,.6],[0,.84],[-3.47,.6]],-.19,.19,green,1);
+  for(const s of sides){
+    beam([0,.42,.21],[s*arm,.42,.21],.07,.055,brass,1);
+    spindle(s*arm,.42,-.33,.33,.3,brass);
+  }
+  spindle(0,.42,-.32,.34,.42,iron);
+  spindle(0,.42,.34,.39,.26,gold);
+  move('pitman',arm,3.01,1.12,.25,'slide',R,0,'y');
+  yoke(R,true);
+  upright(0,0,.44,4.88,.115,brass);
+  box(0,4.88,0,.68,.35,.29,claret,1);
+  move('plunger',-arm,7.64,1.12,4.94,'slide',-R,0,'y');
+  upright(0,0,0,4.94,.155,brass);
+  box(0,4.94,0,.68,.35,.29,claret,1);
+}
+
+// Market Place caloric engine. Two slots at right angles on successive
+// steps of one crank give exactly a quarter cycle between the pistons.
+{
+  const move=machine('caloric_engine',60.9,94.25,90,51);
+  bed(7.9,5.2);
+  const x=-2.1,y=4.5,R=.58;
+  for(const z of [-1.66,-.5]){
+    column(x,z,y-.28);
+    for(const s of sides)beam([x+s*1.32,.75,z],[x,y-.52,z],.2,.21,green,1);
+  }
+  spindle(x,y,-3.81,.46,.21);
+  spindle(x,y,-3.81,-3.55,.48,green);
+  spindle(x,y,-2.82,-2.61,.34,brass);
+  horizontalCylinder(1.45,3.58,y,1.28,.61);
+  cylinder(x,.92,1.94,2.79,.79,copper);
+  for(const h of [2.45,2.59,2.73])upright(x,.92,h,h+.064,.94,green,16);
+  for(const s of sides)upright(x+.96*s,.92,.73,2.83,.13,green);
+  upright(x,.92,.77,1.12,.85,iron);
+  upright(x,.92,1.11,1.23,.93,brass);
+  for(let i=-2;i<=2;i++){
+    const a=x+i*.27;
+    rod([a,1.23,.97],[a+.12,2.03-.1*Math.abs(i),.94],.23,0xffab24,5,7,.05);
+  }
+  pipe([[x,2.26,.92],[2.87,2.26,.92],[2.87,2.26,1.28],[2.87,4.08,1.28]],.14);
+  move('wheel',x,y,.4,1.89);
+  wheel(1.89,claret,36,12);
+  crank(1.89,R,.52);
+  spindle(R,1.89,.61,1.05,.13,brass);
+  spindle(R,1.89,1,1.12,.21,gold);
+  move('displacer',x,y,.92,2.21,'slide',R,0,'y');
+  yoke(R,true,2.21);
+  upright(0,0,0,2.03,.12,brass);
+  move('power',x,y,1.28,R+.3,'slide',R,90,'x');
+  yoke(R);
+  rod([.19,R+.3,0],[4.4,R+.3,0],.13,brass,1);
+  box(2.64,R+.3,0,.63,.47,.4,claret,1);
+}
+
+// Foundry hoist. The sun, carrier and planet share one turn: the prop
+// format has no counter-rotation about a moving centre. Stagger the teeth
+// by half a pitch to keep them engaged. The planet pin drives a slotted rod.
+function cog(x,y,r,phase,c){
+  spindle(x,y,.32,.49,r-.05,c,24);
+  spindle(x,y,.49,.51,r*.71,iron,16);
+  spindle(x,y,.51,.54,r*.37,brass);
+  for(let i=0;i<16;i++){
+    const a=(i+phase)*pi/8;
+    box(x+r*Math.cos(a),y+r*Math.sin(a),.405,.14,.094,.16,c,1,[0,0,a]);
+  }
+}
+{
+  const move=machine('planet_hoist',129.8,55,90,32);
+  const x=-2.45,y=3.16,R=1.2;
+  bed(10.62,9.5);
+  horizontalCylinder(2.63,5,y,3.89,.83);
+  for(const s of sides)box(1.2,y+s*.46,3.89,3.26,.16,.5,iron,1);
+  spindle(x,y,-6.67,3.2,.23);
+  spindle(x,y,-6.67,-6.44,.51,green);
+  for(const z of [-4.13,-1.75,2.44])column(x,z,y-.23);
+  // The hoisting rope passes over two crown sheaves to a guided skip.
+  for(const a of [x,2.7]){
+    for(const z of [-3.75,-2.25])column(a,z,7.57);
+    spindle(a,7.35,-3.84,-2.16,.13);
+  }
+  for(const z of [-3.75,-2.25]){
+    box(.12,7.81,z,6.8,.28,.36,green,1);
+    for(const s of sides)beam([.12+s*2.57,6.14,z],[.12+s,7.7,z],.19,.16,green,1);
+  }
+  box(.125,7.95,-3,5.15,.075,.08,black);
+  upright(x-.6,-3,y,7.35,.044,black);
+  upright(3.3,-3,5.32,7.35,.052,black);
+  move('flywheel',x,y,3.2,2.31);
+  wheel(2.31,green,40,10);
+  cog(0,2.31,R/2,0,brass);
+  cog(R,2.31,R/2,.5,copper);
+  spindle(R,2.31,.54,.86,.13,gold);
+  spindle(R,2.31,.82,.91,.21,brass);
+  move('rod',x,y,3.89,R+.3,'slide',R,90,'x');
+  yoke(R);
+  rod([.19,R+.3,0],[6.4,R+.3,0],.14,brass,1);
+  box(3.65,R+.3,0,.68,.7,.52,claret,1);
+  move('drum',x,y,-3,.78);
+  spindle(0,.78,-.69,.69,.6,oak,20);
+  for(const s of sides){
+    spindle(0,.78,.68*s,.78*s,.781,claret,16);
+    box(0,.78,.79*s,.14,1.37,.06,brass,1);
+  }
+  for(const s of sides){
+    move(s<0?'head':'return',s<0?x:2.7,7.35,-3,.6);
+    wheel(.6,green,20,6);
+  }
+  move('skip',3.3,2.48,-3,0,'slide',.91,0,'y');
+  box(0,.6,0,1.64,1.2,1.21,claret,1);
+  for(const h of [.14,1.12])box(0,h,0,1.76,.13,1.32,iron,1);
+  for(const s of sides)beam([s*.7,1.12,0],[0,1.93,0],.09,.09,brass,1);
+  upright(0,0,1.9,3.8,.044,black);
+}
+
+const modelFile=new URL('../packs/'+id+'/model.glb',import.meta.url);
+const metaFile=new URL('manifest.json',modelFile);
+async function readModel(){
+  const raw=readFileSync(modelFile);
+  assert(raw.length<10000000);
+  return new GLTFLoader().parseAsync(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.length),'');
+}
+// pack.mjs saves one prop per mesh. Reparent the moving meshes without
+// touching the binary geometry chunk, then measure the complete assemblies.
+async function assembleWorks(){
+  const raw=readFileSync(modelFile);
+  const end=20+raw.readUInt32LE(12);
+  const doc=JSON.parse(raw.subarray(20,end)),roots=doc.scenes[0];
+  const index=new Map(doc.nodes.map((n,i)=>[n.name,i]));
+  roots.nodes=roots.nodes.filter(i=>!pivots.has(doc.nodes[i].name));
+  for(const [key,{name,at,datum}] of pivots){
+    const mesh=index.get(key),child=doc.nodes[mesh],parent=doc.nodes[index.get(name)];
+    child.name=key+'_casting';
+    child.translation=[0,-datum,0];
+    (parent.children??=[]).push(doc.nodes.push({name:key,translation:at,children:[mesh]})-1);
+  }
+  const json=Buffer.from(JSON.stringify(doc)),pad=Buffer.alloc((4-json.length%4)%4,32);
+  const glb=Buffer.concat([raw.subarray(0,20),json,pad,raw.subarray(end)]);
+  glb.writeUInt32LE(glb.length,8);
+  glb.writeUInt32LE(json.length+pad.length,12);
+  writeFileSync(modelFile,glb);
+  const manifest=JSON.parse(readFileSync(metaFile));
+  const {scene,parser}=await readModel();
+  manifest.scene.props=manifest.scene.props.filter(p=>!pivots.has(p.node));
+  for(const prop of manifest.scene.props){
+    if(prop.node==='foundry')prop.smoke=[{at:[-7,25.5,-4],perSecond:1.1,sizeM:1.48,shade:.24}];
+    if(!machines.has(prop.node))continue;
+    const b=new Box3().setFromObject(scene.getObjectByName(prop.node),true);
+    prop.heightM=Number((b.max.y-b.min.y).toFixed(5));
+    Object.assign(prop,machines.get(prop.node));
+  }
+  writeFileSync(metaFile,JSON.stringify(manifest,null,2)+'\n');
+  const meta=JSON.parse(readFileSync(metaFile)).scene;
+  const costs=new Map(),moving=new Set(meta.props.flatMap(p=>(p.moving||[]).map(m=>m.node)));
+  assert.equal(new Set(parser.json.nodes.map(n=>n.name)).size,parser.json.nodes.length);
+  assert.deepEqual(scene.children.map(o=>o.name),meta.props.map(p=>p.node));
+  let triangles=0,chimneys=0;
+  for(const {node:name,heightM,moving:parts=[],smoke=[]} of meta.props){
+    const prop=scene.getObjectByName(name),b=new Box3().setFromObject(prop,true);
+    assert(b.min.y>=-.5&&b.min.y<=0&&Math.abs(b.max.y-b.min.y-heightM)<.00001,name);
+    let count=0;
+    prop.traverse(o=>{if(o.isMesh)count+=o.geometry.index.count/3});
+    assert(count>0&&count<=6000,name);
+    costs.set(name,count);
+    triangles+=count;
+    for(const part of parts){
+      const o=prop.getObjectByName(part.node);
+      assert(o&&o!==prop&&o.children.length,part.node);
+      assert.deepEqual(o.quaternion.toArray(),[0,0,0,1]);
+      assert.deepEqual(o.scale.toArray(),[1,1,1]);
+      for(let p=o.parent;p!==prop;p=p.parent)assert(!moving.has(p.name),part.node);
+      assert(part.perMin===parts[0].perMin&&part.perMin>=25&&part.perMin<=60);
+      // Prove the XZ rectangles checked against the railway still contain
+      // the whole stroke. A full disk also bounds the walking beam's arc.
+      const v=new Vector3();
+      o.traverse(mesh=>{
+        if(!mesh.isMesh)return;
+        const pos=mesh.geometry.attributes.position;
+        for(let i=0;i<pos.count;i++){
+          v.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
+          let x=v.x,reach=0;
+          if(part.kind==='slide'){
+            assert(['x','y'].includes(part.axis));
+            if(part.axis==='x')reach=Math.abs(part.swing);
+          }else{
+            assert.equal(part.axis,'z');
+            x=o.position.x;
+            reach=Math.hypot(v.x-x,v.y-o.position.y);
+          }
+          assert(x-reach>=b.min.x-1e-5&&x+reach<=b.max.x+1e-5,part.node);
+        }
+      });
+    }
+    for(const {at:[x,,z],perSecond} of smoke)
+      assert(x>=b.min.x&&x<=b.max.x&&z>=b.min.z&&z<=b.max.z&&perSecond<=2,name);
+    if(parts.length||smoke.length){
+      const copies=meta.place.filter(p=>p.prop===name).length;
+      assert(copies>0&&copies<=12);
+      chimneys+=smoke.length*copies;
+    }
+    if(machines.has(name))console.log(name,count,b.getSize(new Vector3()).toArray().map(v=>v.toFixed(2)),parts.length);
+  }
+  const materials=parser.json.materials.length;
+  assert(triangles<=60000&&materials<=8&&chimneys<=6&&moving.size===pivots.size);
+  console.log({triangles,materials,bytes:glb.length,chimneys,moving:moving.size});
+  check({scene,meta,costs});
+}
+// Third-party models (prop packs, see assets/CREDITS.md) stood beside the generated engines:
+// the hot-air engine in the market place by the town hall, the geared engine below the foundry hoist.
+const packs=[
+  {pack:'prop-stirling-engine',near:'thornfield',alongM:47,offsetM:99,turnDeg:90},
+  {pack:'prop-geared-steam-engine',near:'thornfield',alongM:131,offsetM:42,turnDeg:90},
+];
+await save(id,'Ashby Vale',input,{layout,terrain,scatter:rules,along,place,packs,
   edges:[{props:['hedge','hedge','hedge_wild'],everyM:12,share:.7,maxFromTrackM:380}]});
-check(result);
+await assembleWorks();
 // Rebuild with independent module state, including the writer's geometry batches.
 if(isMainThread){
   const files=['model.glb','manifest.json'].map(f=>new URL('../packs/'+id+'/'+f,import.meta.url));
