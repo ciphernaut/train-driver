@@ -112,7 +112,7 @@ const actions = {
   attach: () => rig.toggleAttached(),
   puck: async () => {
     try { $('puck').textContent = (await input.connectSpaceMouse()) || 'Connect 3D mouse'; }
-    catch (e) { $('puck').textContent = '3D mouse: failed'; console.warn(e); }
+    catch (e) { $('puck').textContent = `3D mouse: ${e.message || 'failed'}`; console.warn(e); }
   },
 };
 addEventListener('keydown', e => {
@@ -137,7 +137,7 @@ for (const b of document.querySelectorAll('[data-act]')) {
     for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => train.brake && actions.brake(false));
   } else b.addEventListener('click', () => actions[act]());
 }
-if (!input.spaceMouseSupported()) $('puck').hidden = true;
+if (!input.spaceMouseSupported()) $('puck').hidden = params.get('puck') !== 'debug', $('puck').disabled = true;
 else input.reconnectSpaceMouse().then(name => { if (name) $('puck').textContent = name; }).catch(e => console.warn(e));
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
@@ -151,13 +151,7 @@ function hud() {
   $('attach').hidden = rig.mode !== 'free';
   $('speed').textContent = `${Math.abs(train.speed * 3.6).toFixed(0)} km/h`;
   $('auto').textContent = train.auto ? 'Auto' : 'Manual';
-  if (params.get('puck') === 'debug') {
-    const p = input.spaceMouseState();
-    $('help').textContent = p ? '3D mouse ' + ['tx', 'ty', 'tz', 'rx', 'ry', 'rz'].map(k => `${k} ${p[k].toFixed(2)}`).join('  ') + `  (${p.ageMs} ms ago)`
-      : '3D mouse: no reports yet';
-  }
-  $('drive').textContent = train.auto ? train.status
-    : `regulator ${Math.round(train.throttle * 100)}%${train.brake ? ', brake on' : ''}${train.dir < 0 ? ', reverse' : ''} · ${train.status}`;
+  if (params.get('puck') === 'debug') $('help').textContent = input.spaceMouseDebug();
 }
 
 // --- main loop ---------------------------------------------------------------

@@ -21,25 +21,52 @@ export const spaceMouseSupported = () => 'hid' in navigator;
 const FILTERS = [{ vendorId: 0x256f }, { vendorId: 0x046d, usagePage: 1, usage: 8 }];
 const isPuck = d => d.vendorId === 0x256f || (d.vendorId === 0x046d && d.collections.some(c => c.usagePage === 1 && c.usage === 8));
 
-/** Latest raw axes, for checking a device: `null` until one has reported. */
-export const spaceMouseState = () => (puck.at ? { ...puck, ageMs: Math.round(performance.now() - puck.at) } : null);
+// What has been seen so far, shown by ?puck=debug so a device that stays silent can be diagnosed.
+const seen = { devices: [], reports: 0, last: '' };
+
+/** One line describing the 3D mouse connection and its latest raw axes. */
+export function spaceMouseDebug() {
+  if (!spaceMouseSupported()) {
+    return `3D mouse: this browser cannot use one here (needs Chrome or Edge${isSecureContext ? '' : ', and the page opened as https or localhost'})`;
+  }
+  if (!seen.devices.length) return '3D mouse: none connected. Press "Connect 3D mouse" and pick it from the list';
+  const head = `3D mouse: ${seen.devices.join(' + ')}`;
+  if (!seen.reports) return `${head}: opened, but it has sent nothing yet. Move the cap`;
+  const axes = ['tx', 'ty', 'tz', 'rx', 'ry', 'rz'].map(k => `${k} ${puck[k].toFixed(2)}`).join('  ');
+  return `${head}  ${axes}  · ${seen.reports} reports, last ${seen.last}`;
+}
 
 /** Ask the player to pick a 3D mouse. Must be called from a click. */
 export async function connectSpaceMouse() {
-  const [dev] = await navigator.hid.requestDevice({ filters: FILTERS });
-  return dev ? listen(dev) : null;
+  return listenAll(await navigator.hid.requestDevice({ filters: FILTERS }));
 }
 
 /** Reopen a 3D mouse the player allowed on an earlier visit; needs no click. */
 export async function reconnectSpaceMouse() {
   if (!spaceMouseSupported()) return null;
-  const dev = (await navigator.hid.getDevices()).find(isPuck);
-  return dev ? listen(dev) : null;
+  return listenAll((await navigator.hid.getDevices()).filter(isPuck));
+}
+
+// A receiver or a newer model shows up as several HID devices, only one of which carries the
+// motion reports, so listen to every one the player allowed.
+const listening = new WeakSet();
+async function listenAll(devs) {
+  let name = null, error = null;
+  for (const dev of devs) {
+    try { name = await listen(dev) || name; }
+    catch (e) { error = e; console.warn(`3D mouse: could not open ${dev.productName}`, e); }
+  }
+  if (!name && error) throw error;
+  return name;
 }
 
 async function listen(dev) {
   if (!dev.opened) await dev.open();
+  if (listening.has(dev)) return dev.productName;
+  listening.add(dev);
+  seen.devices.push(dev.productName || `${dev.vendorId.toString(16)}:${dev.productId.toString(16)}`);
   dev.addEventListener('inputreport', ({ reportId, data }) => {
+    seen.reports++; seen.last = `id ${reportId}, ${data.byteLength} bytes`;
     const v = i => data.getInt16(i, true) / FULL;
     if (reportId === 1 && data.byteLength >= 6) {
       puck.tx = v(0); puck.ty = v(2); puck.tz = v(4);
