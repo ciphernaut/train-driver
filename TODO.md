@@ -219,3 +219,28 @@ Added by the user on 2026-12-24 (their wording kept; the notes after each are an
 
 Done when: the default world is a scenery pack that is visibly richer than today's, and the old
 procedural world still loads as a fallback.
+
+## Voices: the sound of real engines, measured
+
+Design: `docs/superpowers/specs/2026-12-24-steam-voices-design.md`. Plan: `docs/superpowers/plans/2026-12-25-steam-voices.md`.
+
+- [x] A CC0 catalogue (`voices/`) of measured voices, each part saying which recording it came
+      from; a tool that drafts an entry from a recording (`tools/measure_voice.py`); engines
+      matched to the nearest voice by facts; the game's own sound rendered offline and measured
+      with the same tool (`tools/voice-render.sh`); the engine card says whose voice it is
+- [x] First entry: GWR 2251 No. 3205 (exhaust and whistle), from a CC-BY recording on Freesound
+- [ ] The user to listen: nothing here has been heard, only measured
+- [ ] More entries. Tried and left out: Freesound 112379 "K183" (Victorian Railways K class,
+      CC-BY 3.0): close-up valve-gear clatter, beats found in one stretch of three. Not yet tried:
+      CC0 whistles 71778 (Bidone) and 9923 (Heigh-hoo), engines not named; the CC0 departure
+      125211 (keithpeter, Moor Street), engine not named; Wikimedia Commons
+- [ ] A standing hiss: no entry has one yet, and a measured hiss is not made as loud as the plain one
+- [ ] A Freesound API key (`FREESOUND_API_KEY` in `.env`, sent only to `freesound.org`; extend
+      the secrets rule in `AGENTS.md` when it is added) and a small search-and-fetch helper. The
+      website limits how fast pages may be fetched (HTTP 429 after two quick searches)
+- [ ] Agree a tolerance for the comparison, once a few entries have been heard
+- [ ] The measuring tool: sharpness of a weak band beside a strong one reads too sharp; a dip in
+      the spectrum cannot be written down; how a whistle shuts (its pitch sagging) is not measured
+- [ ] Smoke puffs four to a turn whatever the cylinders; a Garratt should puff from two units
+- [ ] Route 3, for engines nobody recorded: work the exhaust and whistle out from the engine's
+      own dimensions (cylinders, valve events, chimney, whistle bell)

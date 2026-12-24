@@ -32,7 +32,7 @@ description" below).
   },
   "whistle": {
     "partials": [{ "hz": 600, "level": 1 }, { "hz": 756, "level": 0.7 }],
-    "openS": 0.1, "riseCents": 80, "breathLevel": 0.2,
+    "openS": 0.1, "riseCents": 80, "riseS": 0.3, "breathLevel": 0.2,
     "measured": { "recording": "site-123", "fromS": 0.5, "toS": 2.1 }
   },
   "hiss": { "lowHz": 3000, "highHz": 9000, "measured": { "recording": "site-123", "fromS": 20, "toS": 24 } },
@@ -59,14 +59,15 @@ is one thing the engine does, measured from one stretch of one recording.
 
 | Field | Meaning |
 |---|---|
-| `exhaust.bands` | 1 to 4 bands of noise that make up one beat: centre `hz`, sharpness `q` (centre over the width at −3 dB), `level` relative to the strongest band, which is 1 |
+| `exhaust.bands` | 1 to 4 bands of noise that make up one beat, each the shape of noise through a band-pass filter: centre `hz`, sharpness `q` (centre over the width at −3 dB), `level` relative to the strongest band, which is 1. They are fitted to the spectrum of the beat, so together they rebuild it |
 | `exhaust.attackS` | time for a beat to rise from 10% to 90% of its peak |
 | `exhaust.decayS` | time for a beat to fall 20 dB from its peak… |
 | `exhaust.atBeatsPerS` | …measured when the beats came at this rate. Faster beats are shorter |
 | `exhaust.unevenness` | how much stronger the strongest beat of a wheel turn is than the others: its mean peak level over the mean of the rest, minus 1. 0 is perfectly even |
 | `whistle.partials` | 1 to 8 steady tones: `hz`, and `level` relative to the strongest, which is 1 |
 | `whistle.openS` | time for the whistle to rise from 10% to 90% of its level |
-| `whistle.riseCents` | how far below its steady pitch the strongest tone is when the whistle is a tenth open, in cents (a line fitted through its pitch as it opens) |
+| `whistle.riseCents` | how far below its steady pitch the strongest tone is when the whistle is a tenth open, in cents (a line fitted through its pitch as it climbs) |
+| `whistle.riseS` | how long from then until it reaches its steady pitch. Optional: left out, the pitch arrives as the level does |
 | `whistle.breathLevel` | how much of the whistle is rushing steam rather than tone: the level of what is left when the tones are taken out, over the whole (both root mean square) |
 | `hiss.lowHz`, `hiss.highHz` | the band the standing hiss fills, at −6 dB |
 
@@ -74,6 +75,8 @@ The rhythm of the exhaust is not here: it follows from the cylinders. Two cylind
 beats to a turn of the driving wheels, three give six.
 
 No part has a loudness: how loud a recording is says more about the microphone than the engine.
+(The game plays a measured exhaust with the same noise power as its plain one, and a measured
+whistle's tones as loud together as its plain whistle's.)
 
 **Where it came from.** Every part has a `measured` block naming a recording (a key in
 `recordings`) and the seconds of it that were used. Every recording gives the site, address,

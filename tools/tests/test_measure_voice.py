@@ -48,15 +48,16 @@ def chuffs(sr=44100, rate=5.0, bands=((400, 1.0), (1800, 0.4)), decay20=0.08, se
     return (0.5 * x / np.abs(x).max()).astype(np.float32)
 
 
-def chime(sr=44100, partials=((440, 1.0), (554, 0.7), (659, 0.5)), open_s=0.12, rise_cents=80, secs=2.0, breath=0.15, seed=2):
+def chime(sr=44100, partials=((440, 1.0), (554, 0.7), (659, 0.5)), open_s=0.12, rise_cents=80, secs=2.0, breath=0.15, seed=2, rise_s=None):
     """A chime whistle: steady tones that open in open_s (10% to 90% of level) and start
-    rise_cents flat, with a breath of noise through them."""
+    rise_cents flat, with a breath of noise through them. The pitch climbs for as long as
+    the level does, or for rise_s if that is given."""
     rng = np.random.default_rng(seed)
     n = int(sr * secs)
     t = np.arange(n) / sr
     ramp = open_s / 0.8                                            # linear 0..1, so 10%..90% takes open_s
     level = np.clip(t / ramp, 0, 1) * np.clip((secs - t) / 0.2, 0, 1)
-    cents = -rise_cents * np.clip(1 - t / ramp, 0, 1)
+    cents = -rise_cents * np.clip(1 - t / (rise_s or ramp), 0, 1)
     x = np.zeros(n)
     for hz, amp in partials:
         x += amp * np.sin(2 * np.pi * np.cumsum(hz * 2 ** (cents / 1200)) / sr)
@@ -173,10 +174,23 @@ def test_pitch_rise_is_read_through_the_breath():
     assert abs(measure_whistle(chime(rise_cents=200, open_s=0.2, breath=0.4), 44100)["riseCents"] - 180) < 20
 
 
+def test_a_pitch_that_climbs_long_after_the_whistle_is_open():
+    # As a real one does: open in a twentieth of a second, but two tones flat and a good third of a second climbing.
+    m = measure_whistle(chime(partials=((834, 1.0), (1667, 0.16), (2511, 0.13)), open_s=0.04, rise_cents=200, rise_s=0.4, breath=0.25), 44100)
+    assert abs(m["openS"] - 0.04) < 0.015
+    assert abs(m["riseCents"] - 197) < 20 and abs(m["riseS"] - 0.395) < 0.06
+    assert abs(m["partials"][0]["hz"] / 834 - 1) < 0.005
+
+
+def test_a_pitch_that_climbs_with_the_level_says_how_long():
+    m = measure_whistle(chime(), 44100)                            # 80 cents over a ramp of 0.15 s, read from a tenth open
+    assert abs(m["riseS"] - 0.135) < 0.03
+
+
 def test_a_pure_whistle_has_little_breath_and_no_rise():
     m = measure_whistle(chime(partials=((800, 1.0),), rise_cents=0, breath=0.0), 44100)
     assert len(m["partials"]) == 1 and abs(m["partials"][0]["hz"] / 800 - 1) < 0.005
-    assert abs(m["riseCents"]) < 10 and m["breathLevel"] < 0.05
+    assert abs(m["riseCents"]) < 10 and m["breathLevel"] < 0.05 and "riseS" not in m
 
 
 def test_hiss_band():
@@ -278,8 +292,10 @@ def test_compare_scales_a_borrowed_voice():
 
 def test_compare_whistle_in_cents():
     entry = {"partials": [{"hz": 440, "level": 1}, {"hz": 660, "level": 0.5}], "openS": 0.1, "riseCents": 80, "breathLevel": 0.2}
-    ours = {"partials": [{"hz": 446, "level": 1}], "openS": 0.11, "riseCents": 70, "breathLevel": 0.25}
+    ours = {"partials": [{"hz": 446, "level": 1}], "openS": 0.11, "riseCents": 70, "riseS": 0.1, "breathLevel": 0.25}
     rows = compare("whistle", entry, ours)
+    assert not any(r["name"] == "riseS" for r in rows)             # the entry gives none, so there is nothing to set ours beside
+    assert row(compare("whistle", {**entry, "riseS": 0.4}, {**ours, "riseS": 0.3}), "riseS")["diff"] == -25.0
     r = row(rows, "partials[0].hz")
     assert r["unit"] == "cents" and abs(r["diff"] - 1200 * np.log2(446 / 440)) < 0.5
     assert row(rows, "partials[1].hz")["got"] is None

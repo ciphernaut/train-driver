@@ -187,7 +187,18 @@ test('a measured exhaust plays its bands', () => {
   assert.deepEqual(b.map(x => x.q), [1.2, 4]);
   near(b[0].tau, 0.08 / Math.LN10);                               // falls 20 dB in decayS at the measured rate
   near(b[1].gain / b[0].gain, 0.4); assert.equal(b[0].attack, 0.006); assert.equal(b[0].decay, undefined);
-  near(b[0].gain, 2.2);
+});
+test('a measured exhaust is as loud as the plain one would be for that engine', () => {
+  // Noise through a band keeps power in proportion to its width, hz / q: summed over the bands, the same either way.
+  const power = bursts => bursts.reduce((sum, x) => sum + x.gain ** 2 * x.freq / x.q, 0);
+  for (const [big, kind, working] of [[0, 0, 1], [0.7, 0.3, 1], [1, 1, 0.18]]) {
+    const at = { rate: 5, working, beat: 1, big, kind };
+    near(power(exhaustBursts(own, at)) / power(exhaustBursts(plain, at)), 1, 1e-9);
+  }
+  const narrow = structuredClone(twoCyl); narrow.exhaust.bands = [{ hz: 192, q: 4, level: 1 }];   // one low, narrow band: far less noise gets through
+  const v = voiceFor({ id: 'e', kinId: 'test-two', facts: twoCyl.facts }, [narrow]), at = { rate: 5, working: 1, beat: 1, big: 0, kind: 0 };
+  near(power(exhaustBursts(v, at)) / power(exhaustBursts(plain, at)), 1, 1e-9);
+  assert.ok(exhaustBursts(v, at)[0].gain > 8);            // so it is played that much harder
 });
 test('decay shortens as the beats come faster, within 0.03 to 0.4 s', () => {
   const tau = rate => exhaustBursts(own, { rate, working: 1, beat: 1, big: 0, kind: 0 })[0].tau * Math.LN10;
@@ -222,6 +233,15 @@ test('a measured whistle plays its partials', () => {
   // level, and all of it passes the whistle's own gain (w.level, 0.268).
   near(w.breath.level, 0.051 / (0.2311 * 0.268), 0.01);
   assert.ok(whistlePlan(own, { big: 0, kind: 0, sampleRate: 48000 }).breath.level > w.breath.level);
+});
+test('a whistle whose pitch climbs longer than it takes to open', () => {
+  const slow = structuredClone(twoCyl); Object.assign(slow.whistle, { openS: 0.04, riseCents: 200, riseS: 0.4 });
+  assert.deepEqual(validateEntry(slow), []);
+  const w = whistlePlan(voiceFor({ id: 'e', kinId: 'test-two', facts: twoCyl.facts }, [slow]), { big: 0, kind: 0 });
+  near(w.rampS, 0.05);                                            // the level still opens as fast as measured
+  near(w.riseS, 0.405); near(w.riseCents, 200 * 0.405 / 0.4);     // and the climb, measured from a tenth open, started 5 ms sooner
+  slow.whistle.riseS = 0;
+  assert.match(problems(slow), /whistle.*riseS/);
 });
 test('hiss', () => {
   assert.deepEqual(hissPlan(plain), { type: 'highpass', freq: 5200, q: 0.6 });

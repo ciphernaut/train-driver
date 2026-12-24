@@ -234,3 +234,18 @@ facts left out; it then matches nothing by facts, but can be pinned.
 - Docs: `AGENTS.md` (layout table, checking-your-work, known gaps) and the sound hard rule
   updated in the same change; a memory entry recording the "measure any recording we were
   allowed to download, keep only numbers" decision.
+
+## What building it changed (2026-12-25)
+
+`voices/README.md` is now the authority on the format. Differences from the sketch above:
+
+- `exhaust` has `decayS` (time to fall 20 dB) with `atBeatsPerS` (the rate it was measured at),
+  not a slow and a fast decay: one recording gives one speed.
+- `hiss` has no `level`, and no part has a loudness. The game makes a measured exhaust and
+  whistle as loud as its plain ones.
+- `whistle` gained an optional `riseS`: the first real whistle measured opens in 0.04 s but
+  climbs in pitch for nearly half a second.
+- Exhaust bands are fitted to the spectrum (the synthesiser's own band shape, least squares),
+  not picked as peaks, so a band that is only a shoulder on another is found.
+- The tool is `tools/measure_voice.py` (underscore, so its tests can import it).
+- The crane has no facts and keeps the plain voice.

@@ -116,7 +116,9 @@ def _fit_bands(centres, power, most=4):
 
     def solve(start):
         n = len(start) // 3
-        lo, hi = np.tile(np.log([centres[0], 0.3, 0.02]), n), np.tile(np.log([centres[-1], 12.0, 3.0]), n)
+        # No band sharper than 6: a spectrum smoothed to a third of an octave cannot show one, and
+        # with only a dozen beats to average, anything sharper is ripple.
+        lo, hi = np.tile(np.log([centres[0], 0.3, 0.02]), n), np.tile(np.log([centres[-1], 6.0, 3.0]), n)
         r = least_squares(lambda prm: model(prm) - target, np.clip(start, lo + 1e-6, hi - 1e-6), bounds=(lo, hi))
         return r.x, float(np.sqrt(np.mean(r.fun ** 2)))
 
@@ -127,12 +129,12 @@ def _fit_bands(centres, power, most=4):
         if above[j] < 2:                                           # nothing stands 2 dB clear of the fit
             break
         trial, trial_err = solve(np.concatenate([params, np.log([centres[j], 2.0, max(0.03, 10 ** (target[j] / 20))])]))
-        if trial_err > err - 0.3:                                  # and a band must earn its place
+        if trial_err > err - 0.5:                                  # and a band must earn its place
             break
         params, err = trial, trial_err
     found = sorted(np.exp(params.reshape(-1, 3)).tolist(), key=lambda b: -b[2])
     top = found[0][2]
-    return [{"hz": round(hz), "q": round(q, 2), "level": round(a / top, 2)} for hz, q, a in found if a / top >= 0.1]
+    return [{"hz": round(hz), "q": round(q, 2), "level": round(a / top, 2)} for hz, q, a in found if a / top >= 0.05]
 
 
 # --- exhaust ---------------------------------------------------------------------------
@@ -254,25 +256,31 @@ def measure_whistle(x, sr):
                          "level": round(float(10 ** ((y1 - 0.25 * (y0 - y2) * d - top) / 20)), 2)})
     partials[int(np.argmax([p["level"] for p in partials]))]["level"] = 1
 
-    # Pitch as it opens against pitch once steady, on the strongest tone alone.
+    # Pitch as it opens against pitch once steady, on the strongest tone alone: its place in the
+    # spectrum of each 30 ms, every 5 ms, looked for from a fifth below (a whistle climbs to its note).
     f0 = max(partials, key=lambda p: p["level"])["hz"]
-    band = signal.sosfiltfilt(signal.butter(2, [f0 * 0.88, f0 * 1.12], btype="band", fs=sr, output="sos"), x)
-    inst = np.diff(np.unwrap(np.angle(signal.hilbert(band)))) * sr / (2 * np.pi)
-    late = np.median(inst[a:b])
-    # While it opens the tone is faint and the breath is not, so no one moment can be trusted:
-    # a straight line through the pitch over the whole opening (each 5 ms weighed by its level),
-    # read off where the whistle is a tenth open.
-    step = int(0.005 * sr)
-    starts = np.arange(int(began * sr), int(opened * sr) - step, step)
-    cents = np.array([1200 * np.log2(max(np.median(inst[i:i + step]), 1.0) / late) for i in starts])
-    if len(starts) >= 4:
-        when = (starts + step / 2) / sr
-        slope, at0 = np.polyfit(when - began, cents, 1, w=env[starts + step // 2])
-        rise = -at0
-    elif len(starts):
-        rise = -float(np.median(cents))
-    else:
-        rise = 0.0
+    n, hop = int(0.030 * sr), int(0.005 * sr)
+    nfft = 8 * 2 ** int(np.ceil(np.log2(n)))
+    lo_bin, hi_bin = int(0.8 * f0 * nfft / sr), int(1.06 * f0 * nfft / sr) + 1
+    when, cents, weight = [], [], []
+    for i in range(max(0, int(began * sr) - n // 2), b - n, hop):
+        spec = np.abs(np.fft.rfft(x[i:i + n] * signal.windows.hann(n), nfft))
+        j = lo_bin + int(np.argmax(spec[lo_bin:hi_bin]))
+        y0, y1, y2 = spec[j - 1], spec[j], spec[j + 1]
+        d = 0.5 * (y0 - y2) / (y0 - 2 * y1 + y2) if y0 - 2 * y1 + y2 else 0.0
+        when.append((i + n / 2) / sr - began); cents.append(1200 * np.log2((j + d) * sr / nfft / f0)); weight.append(y1)
+    when, cents, weight = np.array(when), np.array(cents), np.array(weight)
+    cents -= np.median(cents[when > (a / sr - began)])             # against its own steady pitch
+    # It has arrived once it stays within 12 cents of that for 50 ms. Until then: while it opens
+    # the tone is faint and the breath is not, so no one moment can be trusted, and a straight
+    # line through the climb (each moment weighed by its level) says where it began and how long it took.
+    calm = np.array([np.all(np.abs(np.median(cents[k:k + 10].reshape(-1, 5), axis=1)) <= 12) for k in range(len(cents) - 10)])
+    arrived = int(np.argmax(calm)) if calm.any() else 0
+    rise, rise_s = (-float(np.median(cents[:3])) if len(cents) >= 3 else 0.0), None
+    if arrived >= 4:
+        slope, at0 = np.polyfit(when[:arrived + 1], cents[:arrived + 1], 1, w=weight[:arrived + 1])
+        if slope > 0 and at0 < 0:
+            rise, rise_s = -at0, float(np.clip(-at0 / slope, 0.01, 1.5 * when[arrived]))
 
     # Breath: what is left when the tones are taken out.
     spec = np.fft.rfft(x[a:b] * signal.windows.hann(b - a))        # windowed, or a pure tone spills into the rest
@@ -282,8 +290,10 @@ def measure_whistle(x, sr):
         spec[(f > p["hz"] * 0.97) & (f < p["hz"] * 1.03)] = 0
     breath = float(np.sqrt(np.sum(np.abs(spec) ** 2) / total))
 
-    return {"partials": partials, "openS": round(float(opened - began), 3), "riseCents": round(float(rise)),
-            "breathLevel": round(breath, 2)}
+    out = {"partials": partials, "openS": round(float(opened - began), 3), "riseCents": round(float(rise))}
+    if rise_s is not None:
+        out["riseS"] = round(rise_s, 3)
+    return {**out, "breathLevel": round(breath, 2)}
 
 
 # --- hiss ------------------------------------------------------------------------------
@@ -327,7 +337,8 @@ def report(part, m, cylinders):
         out += ["tones (peaks of the steady middle's spectrum, above 150 Hz, 15 dB clear of the noise around them, within 30 dB of the strongest):"]
         out += [f"  {p['hz']} Hz, level {p['level']}" for p in m["partials"]]
         out += [f"opens in: {m['openS']} s (10% to 90% of its steady level)",
-                f"pitch rise: {m['riseCents']} cents (strongest tone: a line through its pitch as it opens, read when a tenth open, against its steady pitch)",
+                f"pitch rise: {m['riseCents']} cents over {m.get('riseS', 'no time to speak of')} s (strongest tone: a line through its pitch",
+                "  from a tenth open until it stays within 12 cents of its steady pitch; where the line starts, and how long it takes)",
                 f"breath: {m['breathLevel']} (what is left with the tones taken out, over the whole)"]
     else:
         out += [f"hiss band: {m['lowHz']} to {m['highHz']} Hz (6 dB below the peak of the spectrum, smoothed to a third of an octave)"]
@@ -376,6 +387,8 @@ def compare(part, entry_part, ours, scale=1.0):
             add(f"partials[{i}].level", tone["level"], got and got["level"], "")
         add("openS", entry_part["openS"], ours["openS"], "%")
         add("riseCents", entry_part["riseCents"], ours["riseCents"], "cents")
+        if "riseS" in entry_part:
+            add("riseS", entry_part["riseS"], ours.get("riseS"), "%")
         add("breathLevel", entry_part["breathLevel"], ours["breathLevel"], "")
     else:
         add("lowHz", entry_part["lowHz"], ours["lowHz"], "%")

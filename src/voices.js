@@ -26,7 +26,8 @@ const zeroUp = v => Number.isFinite(v) && v >= 0;
 // What each part must hold: [field, test, what it should be].
 const FIELDS = {
   exhaust: [['attackS', pos, 'a time above 0'], ['decayS', pos, 'a time above 0'], ['atBeatsPerS', pos, 'a rate above 0'], ['unevenness', zeroUp, '0 or more']],
-  whistle: [['openS', pos, 'a time above 0'], ['riseCents', Number.isFinite, 'a number'], ['breathLevel', zeroUp, '0 or more']],
+  whistle: [['openS', pos, 'a time above 0'], ['riseCents', Number.isFinite, 'a number'], ['breathLevel', zeroUp, '0 or more'],
+    ['riseS', v => v === undefined || pos(v), 'a time above 0, or left out']],
   hiss: [['lowHz', pos, 'a frequency above 0'], ['highHz', pos, 'a frequency above 0']],
 };
 const LISTS = {
@@ -221,16 +222,20 @@ export function crossedAt(before, now, step) {
  */
 export function exhaustBursts(voice, { rate, working, beat, big, kind }) {
   const first = Math.abs(beat) % voice.rhythm.beatsPerTurn === 0, ex = voice.exhaust;
-  if (!ex) {
-    const tone = (520 - 260 * big + 120 * kind) * (1 + 0.1 * first);      // one beat a turn a touch sharper
-    return [
-      { freq: tone, q: 0.9, gain: 2.2 * working, attack: 0.006, decay: clamp(0.45 / rate, 0.045, 0.26) },
-      { freq: tone * 4.5, q: 0.5, gain: 0.55 * working, decay: clamp(0.3 / rate, 0.03, 0.16) },
-    ];
-  }
+  const plain = tone => [
+    { freq: tone, q: 0.9, gain: 2.2 * working, attack: 0.006, decay: clamp(0.45 / rate, 0.045, 0.26) },
+    { freq: tone * 4.5, q: 0.5, gain: 0.55 * working, decay: clamp(0.3 / rate, 0.03, 0.16) },
+  ];
+  if (!ex) return plain((520 - 260 * big + 120 * kind) * (1 + 0.1 * first));      // one beat a turn a touch sharper
+  // An entry gives no loudness (a recording's says more of the microphone than of the engine),
+  // so a measured beat is made as loud as the plain one would be for this engine. Noise through
+  // a band keeps power in proportion to the band's width, hz / q.
+  const power = bursts => bursts.reduce((sum, x) => sum + x.gain ** 2 * x.freq / x.q, 0);
+  const bands = ex.bands.map(b => ({ freq: b.hz, q: b.q, gain: b.level }));
+  const loud = Math.sqrt(power(plain(520 - 260 * big + 120 * kind)) / power(bands)) * (first ? 1 + ex.unevenness : 1);
   // `decayS` is the fall of 20 dB at `atBeatsPerS`; faster beats are shorter in proportion.
   const tau = clamp(ex.decayS * ex.atBeatsPerS / rate, 0.03, 0.4) / Math.LN10;
-  return ex.bands.map(b => ({ freq: b.hz, q: b.q, gain: 2.2 * working * b.level * (first ? 1 + ex.unevenness : 1), attack: ex.attackS, tau }));
+  return bands.map(b => ({ ...b, gain: b.gain * loud, attack: ex.attackS, tau }));
 }
 
 /**
@@ -256,9 +261,11 @@ export function whistlePlan(voice, { big, kind, sampleRate = 44100 }) {
   const hz = 3 * Math.min(...w.partials.map(p => p.hz)), q = 0.8, share = clamp(w.breathLevel, 0, 0.95);
   const through = Math.sqrt(1 / 3) * Math.sqrt(Math.min(1, Math.PI * hz / (q * sampleRate)));
   const ramp = w.openS / 0.8;                                               // a straight rise takes openS to go from 10% to 90%
+  // The climb in pitch was measured from when the whistle was a tenth open: it began that much
+  // sooner and that much flatter. With no `riseS`, the pitch arrives as the level does.
+  const climb = w.riseS ?? 0.9 * ramp, riseS = climb + 0.1 * ramp;
   return {
-    // `riseCents` was measured with the whistle a tenth open, so a tenth of the climb was already done.
-    wave: 'sine', level, rampS: ramp, riseS: ramp, riseCents: w.riseCents / 0.9, sagCents: -1200 * Math.log2(0.95),
+    wave: 'sine', level, rampS: ramp, riseS, riseCents: w.riseCents * riseS / climb, sagCents: -1200 * Math.log2(0.95),
     partials: w.partials.map(p => ({ hz: p.hz, level: p.level })),
     breath: { hz, q, level: TONES * share / Math.sqrt(1 - share ** 2) / through / level },
   };

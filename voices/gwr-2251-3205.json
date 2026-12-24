@@ -1,0 +1,79 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "gwr-2251-3205",
+  "classId": "gwr-2251",
+  "class": "GWR 2251 class",
+  "engine": "No. 3205",
+  "facts": {
+    "arrangement": "0-6-0",
+    "cylinders": 2,
+    "layout": "inside",
+    "driverMm": 1575,
+    "gaugeMm": 1435,
+    "units": 1
+  },
+  "factsSource": "English Wikipedia, GWR 2251 Class, read 2026-12-25: cylinders \"Two, inside\"; driving wheels 5 ft 2 in (1.575 m); standard gauge; one engine preserved, No. 3205, on the South Devon Railway. That the recording is of No. 3205 is from its title and its description on Freesound (leaving Buckfastleigh for Totnes).",
+  "exhaust": {
+    "bands": [
+      {
+        "hz": 192,
+        "q": 3.96,
+        "level": 1
+      }
+    ],
+    "attackS": 0.025,
+    "decayS": 0.141,
+    "atBeatsPerS": 1.58,
+    "unevenness": 0.23,
+    "measured": {
+      "recording": "freesound-248098",
+      "fromS": 16,
+      "toS": 27,
+      "notes": "Starting away from Buckfastleigh with coaches: 17 beats as it gathers speed, from 1.3 a second to 1.8. One band fits; the spectrum also dips about 8 dB below that fit near 560 Hz, which a band cannot show. After 24 s a low rumble grows under the beats, so only the stretch before it was used. Unevenness is from four beats to a turn over 17 beats: rough."
+    }
+  },
+  "whistle": {
+    "partials": [
+      {
+        "hz": 834.1,
+        "level": 1
+      },
+      {
+        "hz": 1667.1,
+        "level": 0.16
+      },
+      {
+        "hz": 2510.8,
+        "level": 0.13
+      },
+      {
+        "hz": 3279.1,
+        "level": 0.08
+      }
+    ],
+    "openS": 0.039,
+    "riseCents": 199,
+    "riseS": 0.472,
+    "breathLevel": 0.24,
+    "measured": {
+      "recording": "freesound-248098",
+      "fromS": 0.7,
+      "toS": 2.6,
+      "notes": "One note with its harmonics. It opens at once but climbs about two semitones over nearly half a second. The fourth tone reads 30 cents under four times the first; it sits on the line in the spectrogram and is given as measured."
+    }
+  },
+  "recordings": {
+    "freesound-248098": {
+      "site": "Freesound",
+      "url": "https://freesound.org/people/Keith%20Selmes/sounds/248098/",
+      "title": "Steam Train 3205 1.wav",
+      "author": "Keith Selmes",
+      "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+      "retrieved": "2026-12-25",
+      "file": "preview mp3 (hq)"
+    }
+  },
+  "measuredBy": "Claude (agent), 2026-12-25",
+  "tool": "tools/measure_voice.py 1",
+  "checked": "spectrogram, Claude (agent), 2026-12-25: beat marks on every beat, band and tones on the bright lines; not yet heard"
+}

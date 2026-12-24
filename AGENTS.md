@@ -16,6 +16,13 @@ Status: prototype. No spec has been approved; treat design choices in the code a
   regions or look. In particular, never copy anything out of the `pixelfederation-ts3` project,
   even as a placeholder. Third-party assets must be CC0 or CC-BY and recorded in
   `assets/CREDITS.md` (source, author, licence) in the same change that adds them.
+- **Recordings: played, or only measured.** A recording *played in the game* is an asset: CC0 or
+  CC-BY, and credited. A recording that is only *measured* for the catalogue of voices
+  (`voices/`) may carry any Creative Commons licence or be in the public domain; not one whose
+  terms forbid such use (personal-use-only, "no analysis"), and an all-rights-reserved one only
+  with its owner's permission. A measured recording is never committed: it stays under
+  `scratch/research/sounds/`, and only a few numbers and where they came from go into the entry
+  (`voices/README.md` has the rules; see `memory/measured-voices.md` for why).
 - **Secrets:** `.env` holds a Sketchfab API token. Never print it, commit it, or send it anywhere
   except `api.sketchfab.com`.
 - **Commit useful work locally by default** once it is done and checked. **Never push, deploy or publish.**
@@ -62,6 +69,8 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind), and the in-game card that changes them |
 | `src/smoke.js` | Exhaust puffs |
 | `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, brakes, whistle, crash; volume by distance and Doppler shift from the camera |
+| `src/voices.js` | Voices: checks and loads the catalogue, matches each engine to the nearest measured voice, and plans what `sound.js` plays for exhaust, whistle and hiss. Pure: no three.js, no DOM |
+| `voices/` | The catalogue of measured voices of real engines (CC0): one JSON entry per class or engine, `index.json`, and `README.md`, which is the format |
 | `src/console.js` | The driver's desk: levers, speedometer, signal repeater (DOM and SVG, styled in `index.html`) |
 | `src/levers.js` | Trackside point levers the player clicks or taps to throw the points |
 | `src/signals.js` | Block sections, and the signals and gantries that guard them |
@@ -71,7 +80,8 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
 | `packs/<id>/` | Asset packs: `manifest.json` + `model.glb` |
 | `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack |
-| `tools/` | Dev tools: screenshots, importing third-party models |
+| `tools/` | Dev tools: screenshots, importing third-party models, measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), checks |
+| `tests/`, `tools/tests/` | Automated tests: `src/voices.js` (Node), `tools/measure_voice.py` (Python) |
 | `assets/` | Shared third-party assets and `CREDITS.md` |
 | `memory/` | Shared agent memory (see above) |
 | `serve.mjs` | Static dev server |
@@ -103,7 +113,12 @@ at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, 
 
 ## Checking your work
 
-There are no automated tests yet, apart from `node tools/check-layout.mjs`, which compiles the
+Automated tests cover the voices only: `npm run test:all` runs `npm test` (Node, `src/voices.js`)
+and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
+checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
+the facts in `src/roster.js`.
+
+`node tools/check-layout.mjs` compiles the
 default layout and fails if any track end is left open or nearly meets another. Run it after
 changing `src/pieces.js` or a layout, together with `node tools/check-signals.mjs`, which fails
 if a signal post or gantry leg stands within 2.3 m of any track. Otherwise verify visually:
@@ -117,6 +132,21 @@ with buttons and the driver's desk) after everything has loaded, and prints the 
 (position, speed, status, how many wheelsets are spinning). `warp=<seconds>` runs the simulation
 ahead first. Look at the image; do not report a visual change as working without doing so.
 Screenshots are stills: say so when motion or interaction has not been watched.
+
+`tools/shot.sh` and `tools/voice-render.sh` use the server on `$PORT` if set (a worktree runs
+its own: `node serve.mjs 8124`).
+
+Sound cannot be heard by an agent, but it can be measured. After changing how exhaust, whistle
+or hiss is made, render it and measure it with the tool that measured the recordings:
+
+```
+tools/voice-render.sh train-loco-saddle exhaust 1.61      # engine, part, speed m/s; prints whose voice and the --scale
+uv run tools/measure_voice.py scratch/voices/train-loco-saddle-exhaust.wav --part exhaust \
+    --compare voices/gwr-2251-3205.json --scale 1.2162     # the entry's numbers beside ours
+```
+
+It reports differences and judges nothing: no tolerance has been agreed. Say that it was
+measured, not heard.
 
 WebGL works in headless Chrome here with `--use-angle=vulkan --enable-features=Vulkan`.
 Do not use `--virtual-time-budget` for screenshots: model and texture loads do not finish under it.
@@ -192,6 +222,19 @@ multiplies power by 2.5, effort by 1.4 and top speed by 1.7 while the player is 
 how a train gets fast enough to derail. Add a roster entry in the same change as a new
 locomotive pack; without one it runs on middling defaults and is called "Engine".
 
+An engine's voice comes from the catalogue in `voices/`: measurements of real engines, each
+part (exhaust, whistle, hiss) saying which recording it was measured from. A roster entry's
+`kinId` and `facts` (cylinders, where they are, driving-wheel diameter, gauge, engine units:
+looked up, not guessed) decide it. An entry for the engine's own class wins; otherwise each part
+comes from the nearest entry (same number of cylinders first, then nearest driving wheels), a
+borrowed exhaust retuned by the ratio of driving wheels and a borrowed whistle shifted up to 3%;
+if the nearest has drivers more than 40% different, or the engine has no facts, that part is the
+plain voice `sound.js` always had. `voice: '<entry id>'` on a roster entry pins one. The rhythm
+is always the engine's own: four beats to a turn for two cylinders, six for three, and a
+Garratt's two units each beating for itself. The engine card says whose voice it is. Adding an
+entry (see `voices/README.md`) changes the matches by itself; `node tools/check-voices.mjs`
+shows them. If `src/voices.js` and `voices/README.md` disagree, fix both in the same change.
+
 ## Asset packs
 
 `generators/INSTRUCTIONS.md` is the contract between generator and engine. Summary: metres,
@@ -227,9 +270,16 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
 
 ## Known gaps
 
-- Sound is synthesised and has only been checked by level meter and spectrogram: no agent can
-  hear it. Tuning by ear is the user's. Ambient sound is wind, birdsong and lake water only; no station,
-  village or crane sounds. Recordings may only be added if CC0 or CC-BY (see Hard rules).
+- Sound is synthesised and has only been checked by level meter, spectrogram and measurement
+  against the catalogue: no agent can hear it. Tuning by ear is the user's. Ambient sound is wind, birdsong and lake water only; no station,
+  village or crane sounds. Recordings may only be played if CC0 or CC-BY (see Hard rules).
+- The catalogue of voices has one entry (GWR 2251 No. 3205: exhaust and whistle, no hiss), so
+  every engine with facts borrows it and they differ only by retuning; the crane has the plain
+  voice. Nobody has listened to it. A measured exhaust is made as loud as the plain one by noise
+  power, which the ear may not agree with (this one is a single low band). The measuring tool
+  reads the sharpness of a weak band on a stronger band's skirt up to half as sharp again as it
+  is, cannot show a dip in a spectrum, and wants eight clear beats. The smoke still puffs four
+  to a turn whatever the cylinders, and the Garratt's second unit's drift is invented, not measured.
 
 - A locomotive and its tender are one pack; tender, bogies, trailing axles and a Garratt's
   engine units swing as "trucks".
