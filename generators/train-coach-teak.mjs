@@ -1,8 +1,9 @@
-import {box,prism,face,beam,rod,node,sides,save,pi} from './pack.mjs';
+import {box,prism,face,beam,rod,node,sides,save,pi,axleTruck} from './pack.mjs';
 const green=0x184437,trim=0x31604c,deep=0x102f29,cream=0xebdbac,gold=0xc39a51,
   black=0x202127,iron=0x383940,edge=0x596067,steel=0xadb2af,roof=0x777d80;
 const axle=(x,y,z,len,r,c,m=1,k=12)=>rod([x-len/2,y,z],[x+len/2,y,z],r,c,m,k);
-box(0,1.105,0,2.73,.27,20.8,black,1);
+box(0,1.185,0,2.73,.11,20.8,black,1);
+box(0,1.05,0,2.73,.16,11.2,black,1);
 box(0,2.38,0,2.776,2.3,20.7,green);
 box(0,2.75,0,2.79,1.31,20.72,cream);
 // Cambered sheet roof with standing seams and rain gutters.
@@ -78,10 +79,12 @@ for(const s of sides){
       for(const y of [1.3,2.44])axle(s*1.43,y,a,.084,.023,gold,3);
     }
     for(let k=0;k<3;k++){
-      panel(1.29,k*.234+.695,z,.4,.056,1.14,iron,1);
-      panel(1.478,k*.234+.72,z,.024,.025,1.14,steel,3);
+      // Keep the low treads beyond the bogie sweep. The landing reaches the door.
+      const stepZ=t*(k===2?9.73:10.28),length=k===2?1.56:.43;
+      panel(1.29,k*.234+.695,stepZ,.4,.056,length,iron,1);
+      panel(1.478,k*.234+.72,stepZ,.024,.025,length,steel,3);
     }
-    for(const u of sides)panel(1.21,.945,z+u*.5,.055,.52,.055,black,1);
+    for(const u of sides)panel(1.21,.945,t*10.28+u*.165,.055,.52,.055,black,1);
   }
   // Underslung battery lockers, air receivers and truss rods.
   panel(.98,.75,-s*2.97,.6,.66,2.58,iron,1);
@@ -91,7 +94,7 @@ for(const s of sides){
   }
   rod([s*.75,.72,s*1.6],[s*.75,.72,s*4.67],.266,iron,1,16);
   for(const t of sides){
-    beam([s*1.08,1,t*5.94],[s*1.08,.38,t*1.61],.062,.06,black,1);
+    beam([s*1.08,1.16,t*5.6],[s*1.08,.38,t*1.61],.062,.06,black,1);
     panel(1.08,.68,t*1.61,.068,.61,.063,iron,1);
   }
   panel(1.08,.38,0,.055,.06,3.25,iron,1);
@@ -114,7 +117,9 @@ for(const s of sides){
   box(0,.93,s*10.62,.17,.17,.5,iron,1);
 }
 const bogies=[-7.92,7.92],wheelsets=[];
+const bogieNode=z=>z>0?'bogie_front':'bogie_rear';
 for(const z of bogies){
+  node(bogieNode(z));
   box(0,.78,z,1.87,.24,1.08,black,1);
   for(const s of sides){
     const x=s*1.04;
@@ -149,6 +154,9 @@ for(const b of bogies)for(const t of sides){
     for(let k=0;k<8;k++)axle(s*.808,.28*Math.cos(k*pi/4),.28*Math.sin(k*pi/4),.014,.048,black,1,8);
   }
 }
+const trucks=bogies.map((z,i)=>axleTruck(z>0?'front bogie':'rear bogie',bogieNode(z),
+  wheelsets[2*i],wheelsets[2*i+1])).reverse();
 await save('train-coach-teak','Express corridor coach',
  '1930s European express passenger coach, about 22 m, dark green with a cream band at window height, rows of windows, end doors, grey curved roof with ventilators, two 4-wheel bogies, buffers',
- {role:'coach',service:'passenger',gaugeM:1.435,lengthM:22,widthM:2.98,heightM:4.26,railheadYM:0,bogieCentresZM:bogies,wheelsets,animation:'wheels',scaleSource:'authored'});
+ {role:'coach',service:'passenger',gaugeM:1.435,lengthM:22,widthM:2.98,heightM:4.26,railheadYM:0,bogieCentresZM:bogies,
+  restsOnZM:[...bogies].reverse(),trucks,wheelsets,animation:'wheels',scaleSource:'authored'});

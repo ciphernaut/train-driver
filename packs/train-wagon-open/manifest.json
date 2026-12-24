@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "id": "train-wagon-open",
   "kind": "train",
   "displayName": "Coal open wagon",
@@ -24,6 +24,10 @@
     "bogieCentresZM": [
       -2.35,
       2.35
+    ],
+    "restsOnZM": [
+      2.35,
+      -2.35
     ],
     "wheelsets": [
       {

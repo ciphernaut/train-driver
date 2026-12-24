@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "id": "train-wagon-flat-timber",
   "kind": "train",
   "displayName": "Bogie timber flat",
@@ -25,6 +25,36 @@
       -4.85,
       4.85
     ],
+    "restsOnZM": [
+      4.85,
+      -4.85
+    ],
+    "trucks": [
+      {
+        "name": "front bogie",
+        "restsOnZM": [
+          5.85,
+          3.85
+        ],
+        "nodes": [
+          "bogie_front",
+          "wheelset_4",
+          "wheelset_3"
+        ]
+      },
+      {
+        "name": "rear bogie",
+        "restsOnZM": [
+          -3.85,
+          -5.85
+        ],
+        "nodes": [
+          "bogie_rear",
+          "wheelset_2",
+          "wheelset_1"
+        ]
+      }
+    ],
     "wheelsets": [
       {
         "node": "wheelset_1",
@@ -33,12 +63,12 @@
       },
       {
         "node": "wheelset_2",
-        "zM": -3.8499999999999996,
+        "zM": -3.85,
         "radiusM": 0.45
       },
       {
         "node": "wheelset_3",
-        "zM": 3.8499999999999996,
+        "zM": 3.85,
         "radiusM": 0.45
       },
       {

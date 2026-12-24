@@ -1,4 +1,4 @@
-import {box,prism,face,beam,rod,ball,node,sides,save,pi} from './pack.mjs';
+import {box,prism,face,beam,rod,ball,node,sides,save,pi,axleTruck,checkTrucks} from './pack.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {Vector3,Box3} from 'three';
 import {readFileSync,writeFileSync} from 'node:fs';
@@ -24,18 +24,30 @@ const drivers=[.28,2.56,4.84], R=.345,L=3.77, slide=1+R/Math.SQRT2;
 const axles=[[9.65,.49],[7.44,.49],...[...drivers].reverse().map(z=>[z,1]),[-2.15,.62],
   [-4.98,.49],[-6.52,.49],[-8.72,.49],[-10.26,.49]];
 const wheelsets=axles.map(([zM,radiusM],i)=>({node:'wheelset_'+(i+1),zM,radiusM}));
+const trucks=[
+  axleTruck('front bogie','bogie_front',wheelsets[0],wheelsets[1]),
+  axleTruck('trailing axle','truck_trailing',wheelsets[5]),
+  {name:'tender',restsOnZM:[-5.75,-9.49],nodes:['tender']},
+  axleTruck('tender front bogie','tender_bogie_front',wheelsets[6],wheelsets[7]),
+  axleTruck('tender rear bogie','tender_bogie_rear',wheelsets[8],wheelsets[9])
+];
+const exhausts=[{type:'steam',positionM:[0,4.515,8.81]}];
 const phase=s=>s>0?-pi/4:-3*pi/4;
 
 // Deep plate frames, ashpan, drawbar and smokebox saddle.
-box(0,1.52,3.62,1.12,.73,14.8,ox,1);
-box(0,1.49,-1.32,1.23,.94,2.7,soot,1);
-box(0,1.04,-3.95,.46,.23,1.25,iron,1);
-box(0,1.61,-3.92,1.95,.07,.87,iron,1);
+// Step the underside up over the pony truck and leading bogie. The short
+// drawbar and loose footplate are carried only by the engine.
+box(0,1.67,-2.4,1.12,.43,2.64,ox,1);
+box(0,1.49,2.535,1.12,.79,7.23,ox,1);
+box(0,1.55,8.585,1.12,.67,4.87,ox,1);
+box(0,1.705,-1.32,1.23,.51,2.7,soot,1);
+box(0,1.39,-3.81,.32,.16,.70,iron,1);
+box(0,1.61,-3.79,1.12,.07,.424,iron,1);
 box(0,1.86,8.94,1.36,.66,2.9,black,1);
 box(0,2.104,4.38,2.86,.09,10.4,iron,1);
 box(0,1.34,10.52,2.86,.105,1.19,iron,1);
 for(const s of sides){
-  box(s*.535,1.06,4.12,.145,.82,13.8,red,1);
+  box(s*.535,1.06,2.535,.145,.82,7.23,red,1);
   box(s*1.41,2.07,4.37,.08,.15,10.42,red,1);
   box(s*1.426,2.148,4.37,.07,.023,10.42,nickel,1);
   section(s,1.403,.089,[[2.145,9.54],[2.145,9.68],[1.39,10.43],[1.275,10.36],[1.995,9.54]],red);
@@ -184,9 +196,9 @@ prism(Array.from({length:17},(_,i)=>roof(i-8,-.032)),-.875,-.745,black,1);
 for(const s of sides){
   Z(s*1.462,4.075,-3.916,-.542,.036,rim,1,10);
   // Air tanks beneath the cab and feed line along the running plate.
-  Z(s*1.188,1.311,-3.394,-.886,.196,black,1,20);
-  for(const z of [-3.34,-2.803,-1.462,-.932])Z(s*1.188,1.311,z-.028,z+.028,.205,rim,1,20);
-  pipe([[s*1.188,1.311,-.886],[s*1.188,1.311,-.712],[s*1.188,1.869,-.483],
+  Z(s*1.188,1.537,-3.394,-.886,.107,black,1,20);
+  for(const z of [-3.34,-2.803,-1.462,-.932])Z(s*1.188,1.537,z-.028,z+.028,.115,rim,1,20);
+  pipe([[s*1.188,1.485,-.886],[s*1.188,1.311,-.712],[s*1.188,1.869,-.483],
     [s*1.188,1.95,-.24],[s*1.188,1.95,6.9],[s*1.188,1.826,7.425]],.033,edge);
   for(let i=0;i<7;i++)box(s*1.188,1.993,i*1.091,.105,.164,.062,iron,1);
 }
@@ -198,76 +210,21 @@ for(let i=-8;i<8;i++){
 box(0,4.369,-2.32,.84,.155,.812,black,1);
 box(0,4.462,-2.32,.96,.044,.909,rim,1);
 
-// Riveted tender with a recessed bunker, sloped hopper, water hatch and ladder.
-box(0,1.225,-7.62,2.81,.23,6.99,ox,1);
-box(0,1.401,-7.62,2.92,.13,7.014,iron,1);
-box(0,2.208,-7.62,2.759,1.5,6.908,jacket,1);
-box(0,2.975,-7.62,2.84,.083,6.93,iron,1);
-box(0,3.227,-6.84,2.216,.55,4.72,soot,1);
-for(const s of sides){
-  section(s,1.139,.096,[[2.98,-9.97],[3.796,-9.06],[3.796,-4.38],[2.98,-4.38]],black);
-  box(s*1.18,3.799,-6.728,.17,.061,4.731,rim,1);
-  beam([s*1.154,3,-9.96],[s*1.154,3.8,-9.06],.132,.058,rim,1);
-  for(let i=0;i<=7;i++){
-    const z=-10.96+i*.954;
-    box(s*1.385,2.214,z,.027,1.441,.055,iron,1);
-    for(let j=0;j<6;j++)X(s*1.404,1.635+.225*j,z,.026,.019,edge,1,6);
-    if(i>=2)box(s*1.197,3.39,z,.04,.765,.061,iron,1);
-  }
-  for(const y of [1.538,2.88])studs(s,1.391,y,-10.88,35,.191,rim);
-  box(s*1.405,1.236,-7.62,.053,.14,7.021,red,1);
-  for(const z of [-3.792,-10.746]){
-    for(const d of sides){
-      const u=z+d*.293;
-      box(s*1.255,.931,u,.082,1.144,.064,iron,1);
-      Y(s*1.465,1.36,2.806,u,.025,nickel,3,8);
-      for(const y of [1.41,2.806])X(s*1.382,y,u,.21,.025,nickel,3,8);
-    }
-    for(let j=0;j<4;j++){
-      box(s*1.292,.389+.299*j,z,.338,.058,.648,iron,1);
-      box(s*1.46,.399+.299*j,z,.025,.033,.646,edge,1);
-    }
-  }
-}
-box(0,3.627,-4.409,2.215,.329,.079,iron,1);
-// Coal gate and tipping boards on the cab-facing bulkhead.
-box(0,2.223,-4.137,1.36,1.422,.096,soot,1);
-for(let i=0;i<6;i++)box(0,1.697+i*.214,-4.075,1.256,.191,.048,iron,1);
-for(const s of sides)box(s*.662,2.22,-4.039,.078,1.46,.124,edge,1);
-section(1,0,2.24,[[3,-9.969],[3.808,-9.068],[3.791,-8.979],[3,-9.86]],black);
-Y(0,3,3.162,-10.471,.401,black);
-Y(0,3.16,3.205,-10.471,.455,rim);
-X(0,3.241,-10.471,.31,.048,iron);
-for(const x of [.624,1.034])Y(x,1.386,3.32,-11.242,.026,rim);
-for(let i=0;i<8;i++)X(.829,1.501+i*.25,-11.248,.45,.022,nickel);
-for(const y of [1.53,2.87])for(const x of [.624,1.034])Z(x,y,-11.25,-11.039,.029,rim,1,8);
-let seed=763;
-function random(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
-// Irregular triangulated coal surface with angular chunks on the crest.
-const coal=()=>[0x131519,0x1b1e21,0x242629,0x2c2e31][Math.floor(random()*4)];
-const pile=Array.from({length:13},(_,i)=>Array.from({length:25},(_,j)=>{
-  const x=(i-6)/5.35,z=-9.089+j*.194;
-  return [x,3.674+.41*(1-x*x*.782)*sin(pi*j/24)+random()*.116,z];
-}));
-for(let i=1;i<=12;i++)for(let j=1;j<=24;j++){
-  const a=pile[i-1][j-1],b=pile[i-1][j],c=pile[i][j],d=pile[i][j-1];
-  face([a,b,c],coal());face([a,c,d],coal());
-  if(i<12&&j<24&&random()<.53)box(...c,.12+random()*.126,.122,.178,coal(),0,[random(),random(),random()]);
-}
-
 // End beams, sprung buffers, screw links and oil lamps.
-for(const s of sides){
-  box(0,1.063,s*11.056,2.94,.398,.217,red,1);
-  box(0,.886,s*11.063,2.96,.052,.238,ox,1);
-  box(0,1.045,s*11.265,.207,.197,.378,iron,1);
+function endGear(s){
+  // Set the rear beam back just enough for the rotating rear bogie.
+  const offset=s<0?.194:0;
+  box(0,1.063,s*(11.056+offset),2.94,.398,.217,red,1);
+  box(0,.886,s*(11.063+offset),2.96,.052,.238,ox,1);
+  box(0,1.045,s*(11.265+offset/2),.207,.197,.378-offset,iron,1);
   for(const t of sides){
     const x=t*.875;
-    box(x,1.049,s*11.176,.37,.354,.057,ox,1);
-    for(const [a,b,r,c] of [[11.18,11.49,.133,iron],[11.47,11.529,.15,rim],[11.51,11.697,.09,steel],[11.69,11.75,.205,black]])
+    box(x,1.049,s*(11.176+offset),.37,.354,.057,ox,1);
+    for(const [a,b,r,c] of [[11.18+offset,11.49,.133,iron],[11.47,11.529,.15,rim],[11.51,11.697,.09,steel],[11.69,11.75,.205,black]])
       Z(x,1.045,s*a,s*b,r,c);
-    for(const d of sides)for(const y of [.92,1.181])Z(x+d*.139,y,s*11.201,s*11.228,.025,nickel,1,6);
+    for(const d of sides)for(const y of [.92,1.181])Z(x+d*.139,y,s*(11.201+offset),s*(11.228+offset),.025,nickel,1,6);
     pipe([[t*.065,1.05,s*11.4],[t*.071,.735,s*11.53],[0,.689,s*11.53]],.031,edge);
-    pipe([[t*.412,1.025,s*11.161],[t*.463,.766,s*11.287],[t*.317,.491,s*11.342]],.042,soot);
+    pipe([[t*.412,1.025,s*(11.161+offset)],[t*.463,.766,s*11.287],[t*.317,.491,s*11.342]],.042,soot);
     const lampZ=s>0?11.018:-11.329,lampX=t*(s>0?1.041:1.233);
     box(lampX,1.471,lampZ,.19,.252,.187,black,1);
     if(s<0)box(lampX,1.352,-11.213,.225,.072,.424,iron,1);
@@ -282,44 +239,41 @@ for(const s of sides){
   }
 }
 
-// Bogie and trailing truck. Layered leaf springs over outside journal boxes.
-for(const s of sides){
-  for(const [z,l] of [[8.545,3.54],[-2.15,2.21],[-5.75,2.582],[-9.49,2.582]]){
-    box(s*.964,.849,z,.159,.193,l,ox,1);
-    box(s*.983,.931,z,.2,.051,l,red,1);
-    box(0,.923,z,1.932,.243,.381,iron,1);
-  }
-  for(const [z,r] of axles){
-    if(r===1)continue;
-    box(s*.961,r+.119,z,.22,.42,.333,iron,1);
-    X(s*1.089,r,z,.167,.157,ox,1,16);
-    X(s*1.184,r,z,.052,.117,red,1,12);
-    X(s*1.214,r,z,.023,.053,rim,1,8);
+// Hang the forward steps from the cab, clear of the swinging tender.
+function steps(z,railZ=z){
+  for(const s of sides){
     for(const d of sides){
-      box(s*1.066,r+.137,z+d*.205,.129,.471,.069,red,1);
-      for(let i=0;i<4;i++)
-        beam([s*1.09,r+.259+i*.037,z],[s*1.09,r+.36+i*.037,z+d*(.543-i*.039)],.104,.031,i%2?rim:iron,1);
-      box(s*1.084,r+.428,z+d*.487,.157,.19,.079,ox,1);
+      const u=z+d*.163;
+      box(s*1.255,.977,u,.082,1.236,.064,iron,1);
+      Y(s*1.465,1.36,2.806,railZ+d*.163,.025,nickel,3,8);
+      for(const y of [1.41,2.806])X(s*1.382,y,railZ+d*.163,.21,.025,nickel,3,8);
     }
-    box(s*1.096,r+.331,z,.152,.186,.144,red,1);
+    for(let j=0;j<4;j++){
+      box(s*1.292,.389+.299*j,z,.338,.058,.386,iron,1);
+      box(s*1.46,.399+.299*j,z,.025,.033,.384,edge,1);
+    }
   }
-
+}
+endGear(1);
+steps(-3.49);
+for(const s of sides){
   // Double-acting cylinders, bolted covers and slide guides.
   const x=s*1.108;
-  for(const [y,r] of [[slide,.353],[1.743,.184]]){
+  for(const [y,r] of [[1.502,.286],[1.851,.172]]){
     Z(x,y,7.23,8.574,r,black,1,28);
     for(const [a,b,c,k] of [[7.16,7.26,rim,1.044],[8.499,8.611,rim,1.044],[8.608,8.657,iron,.89],
-      [8.655,8.69,black,.69],[7.079,7.167,edge,.381],[7.496,7.541,iron,1.017]])
+      [8.655,8.69,black,.69],[7.496,7.541,iron,1.017]])
       Z(x,y,a,b,r*k,c,1,24);
     for(let i=0;i<12;i++)Z(x+.922*r*cos(i*pi/6),y+.922*r*sin(i*pi/6),8.597,8.64,.019,nickel,1,6);
   }
+  Z(x,slide,7.079,7.26,.078,edge);
   box(x,1.559,7.906,.547,.266,1.229,black,1);
   for(const d of sides){
-    box(x,slide+d*.181,6.441,.179,.062,1.537,nickel,3);
-    box(x,slide+d*.213,6.441,.193,.023,1.548,rim,1);
-    Y(s*1.285,.742,.983,7.87+d*.523,.038,brass,3,8);
+    box(x,slide+d*.181,6.15,.179,.062,.955,nickel,3);
+    box(x,slide+d*.213,6.15,.193,.023,.966,rim,1);
+    Y(s*1.285,1.212,1.354,7.87+d*.523,.038,brass,3,8);
   }
-  Z(s*1.285,.764,7.159,8.606,.023,copper,1,8);
+  Z(s*1.285,1.235,7.159,8.606,.023,copper,1,8);
   box(s*.958,1.533,5.731,.075,.956,.152,red,1);
   box(s*1.054,1.466,5.731,.253,.073,.164,ox,1);
   // Reversing reach rod, bell crank, expansion link, combination lever and valve spindle.
@@ -344,6 +298,86 @@ for(const s of sides){
   for(const [z,y] of [...gear.slice(0,4),[5.415,1.254],[6.677,1.158],[2.667,1.236]]){
     X(s*1.326,y,z,.107,.077,iron);
     X(s*1.388,y,z,.033,.037,steel,3,8);
+  }
+}
+
+node('tender');
+endGear(-1);
+steps(-11.39,-10.87);
+// Riveted tender with a recessed bunker, sloped hopper, water hatch and ladder.
+box(0,1.273,-7.90,2.81,.134,6.56,ox,1);
+box(0,1.401,-7.87,2.92,.13,6.52,iron,1);
+box(0,2.208,-7.84,2.759,1.5,6.468,jacket,1);
+box(0,2.975,-7.85,2.84,.083,6.47,iron,1);
+box(0,3.227,-6.89,2.216,.55,4.62,soot,1);
+for(const s of sides){
+  section(s,1.139,.096,[[2.98,-9.97],[3.796,-9.06],[3.796,-4.58],[2.98,-4.58]],black);
+  box(s*1.18,3.799,-6.838,.17,.061,4.511,rim,1);
+  beam([s*1.154,3,-9.96],[s*1.154,3.8,-9.06],.132,.058,rim,1);
+  for(let i=0;i<=7;i++){
+    const z=-10.96+i*.898;
+    box(s*1.385,2.214,z,.027,1.441,.055,iron,1);
+    for(let j=0;j<6;j++)X(s*1.404,1.635+.225*j,z,.026,.019,edge,1,6);
+    if(i>=2)box(s*1.197,3.39,z,.04,.765,.061,iron,1);
+  }
+  for(const y of [1.538,2.88])studs(s,1.391,y,-10.88,35,.182,rim);
+  box(s*1.405,1.275,-7.90,.053,.14,6.58,red,1);
+}
+box(0,3.627,-4.609,2.215,.329,.079,iron,1);
+// Coal gate and tipping boards on the cab-facing bulkhead.
+box(0,2.223,-4.577,1.36,1.422,.096,soot,1);
+for(let i=0;i<6;i++)box(0,1.697+i*.214,-4.515,1.256,.191,.048,iron,1);
+for(const s of sides)box(s*.662,2.22,-4.479,.078,1.46,.124,edge,1);
+section(1,0,2.24,[[3,-9.969],[3.808,-9.068],[3.791,-8.979],[3,-9.86]],black);
+Y(0,3,3.162,-10.471,.401,black);
+Y(0,3.16,3.205,-10.471,.455,rim);
+X(0,3.241,-10.471,.31,.048,iron);
+for(const x of [.624,1.034])Y(x,1.386,3.32,-11.242,.026,rim);
+for(let i=0;i<8;i++)X(.829,1.501+i*.25,-11.248,.45,.022,nickel);
+for(const y of [1.53,2.87])for(const x of [.624,1.034])Z(x,y,-11.25,-11.039,.029,rim,1,8);
+let seed=763;
+function random(){seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
+// Irregular triangulated coal surface with angular chunks on the crest.
+const coal=()=>[0x131519,0x1b1e21,0x242629,0x2c2e31][Math.floor(random()*4)];
+const pile=Array.from({length:13},(_,i)=>Array.from({length:25},(_,j)=>{
+  const x=(i-6)/5.35,z=-9.089+j*.187;
+  return [x,3.674+.41*(1-x*x*.782)*sin(pi*j/24)+random()*.116,z];
+}));
+for(let i=1;i<=12;i++)for(let j=1;j<=24;j++){
+  const a=pile[i-1][j-1],b=pile[i-1][j],c=pile[i][j],d=pile[i][j-1];
+  face([a,b,c],coal());face([a,c,d],coal());
+  if(i<12&&j<24&&random()<.53)box(...c,.12+random()*.126,.122,.178,coal(),0,[random(),random(),random()]);
+}
+
+// Each frame and its journals follow the same axles, independently of the body.
+for(const truck of trucks){
+  const [frame,...names]=truck.nodes;
+  if(!names.length)continue;
+  node(frame);
+  const [front,rear]=truck.restsOnZM,z=(front+rear)/2;
+  const l=frame==='bogie_front'?3.54:frame==='truck_trailing'?1.2:2.28;
+  box(0,.923,z,1.932,.243,.381,iron,1);
+  for(const s of sides){
+    const drop=frame==='bogie_front'?.105:0;
+    box(s*.964,.849-drop,z,.159,.193,l,ox,1);
+    box(s*.983,.931-drop,z,.2,.051,l,red,1);
+    for(const name of names){
+      const {zM:z,radiusM:r}=wheelsets.find(w=>w.node===name);
+      box(s*.961,r+.119,z,.22,.42,.333,iron,1);
+      X(s*1.089,r,z,.167,.157,ox,1,16);
+      X(s*1.184,r,z,.052,.117,red,1,12);
+      X(s*1.214,r,z,.023,.053,rim,1,8);
+      // The back of the leading bogie sweeps under the lower slide guide.
+      const springY=z===7.44?r-.17:r;
+      for(const d of sides){
+        const span=z===-10.26&&d===-1?.36:.543;
+        box(s*1.066,r+.137,z+d*.205,.129,.471,.069,red,1);
+        for(let i=0;i<4;i++)
+          beam([s*1.09,springY+.259+i*.037,z],[s*1.09,springY+.36+i*.037,z+d*(span-i*.039)],.104,.031,i%2?rim:iron,1);
+        box(s*1.084,springY+.428,z+d*(span-.056),.157,.19,.079,ox,1);
+      }
+      box(s*1.096,springY+.331,z,.152,.186,.144,red,1);
+    }
   }
 }
 
@@ -434,9 +468,9 @@ for(const s of sides){
 }
 await save(id,'Pacific express steam locomotive with tender',input,
   {role:'locomotive',service:'passenger',gaugeM:1.435,lengthM:23.5,widthM:3,heightM:4.515,
-    railheadYM:0,bogieCentresZM:[-7.62,8.545],wheelsets,rods,animation:'rods',scaleSource:'authored'});
+    railheadYM:0,bogieCentresZM:[-7.62,8.545],restsOnZM:[drivers[2],drivers[0]],trucks,exhausts,wheelsets,rods,animation:'rods',scaleSource:'authored'});
 
-// Keep pack.mjs untouched. Share identical buffer views, retain the writer's
+// Share identical buffer views, retain the writer's
 // exact 16-bit linear palette, and use 16-bit indices per primitive.
 const dir=new URL('../packs/'+id+'/',import.meta.url),file=new URL('model.glb',dir);
 function compact(){
@@ -504,7 +538,8 @@ async function verify(){
       }
     });
   }
-  assert.equal(parts.size,1+meta.wheelsets.length+meta.rods.length+2);
+  checkTrucks(scene,meta);
+  assert.equal(parts.size,1+meta.trucks.length+meta.wheelsets.length+meta.rods.length+2);
   assert(triangles>=15000&&triangles<=80000&&materials<=8&&raw.length<3000000);
   assert(bounds.min.x>=-1.55&&bounds.max.x<=1.55&&bounds.max.y<=4.6);
   assert(bounds.min.distanceTo(new Vector3(-meta.widthM/2,-.025,-meta.lengthM/2))<1e-5);

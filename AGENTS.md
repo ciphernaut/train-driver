@@ -54,7 +54,8 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/pieces.js` | L-gauge track pieces, in studs: straights, curves, points. No engine dependency |
 | `src/layout.js` | The layout format, the default line, and the compiler from pieces to the track network |
 | `src/world.js` | Draws the track network; terrain |
-| `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation |
+| `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
+| `src/smoke.js` | Exhaust puffs |
 | `src/stops.js` | Stations and depots placed on the line |
 | `src/cameras.js`, `src/input.js` | Camera modes; keyboard, gamepad and 3D-mouse input |
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
@@ -116,7 +117,8 @@ serves; the player can override them (P, or the Points button).
 
 `generators/INSTRUCTIONS.md` is the contract between generator and engine. Summary: metres,
 +Y up, +Z forward along the track, rail-top at Y = 0, scale baked in, the engine draws the track.
-Kinds so far: `train` (one vehicle, optional spinning wheelsets and steam rods) and `stop`
+Kinds so far: `train` (one vehicle, optional spinning wheelsets, steam rods, trucks that swing on
+curves, and exhaust outlets) and `stop`
 (station or depot). Trains call only at stops that serve their `service`.
 
 If the engine and the instructions disagree, fix both in the same change. `moveRod` in
@@ -145,10 +147,12 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
 
 ## Known gaps
 
-- A pack is one rigid vehicle, so a locomotive's tender cannot articulate on curves.
+- A locomotive and its tender are one pack. The tender, bogies and trailing axle swing as
+  "trucks", but a Garratt-style engine with powered units that carry their own rods is untried.
 - Scenery is built-in and procedural, not packs; photo-to-scenery is not started.
 - Points are drawn as two overlapping tracks with a lamp, with no blades or frog. Crossings are
   not in the piece table. One train only: nothing stops two trains meeting.
-- Full-size 20 m coaches look toy-like on R104/R120 curves (about 30 m radius at game scale).
+- Full-size 20 m coaches still swing noticeably on the R144 corners (41 m radius at game scale).
+- `train-br01` and `train-cc0-transit-01` are rigid imports with no trucks or exhaust.
 - Nothing has been run on a tablet. The 3D-mouse code is untested on hardware.
 - `train-br01` (CC-BY, 29 MB) and `train-cc0-transit-01` are early import tests, not defaults.

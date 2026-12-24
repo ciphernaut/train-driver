@@ -20,6 +20,7 @@ import { Smoke } from './smoke.js';
 //   ?pan=<yaw>,<pitch>,<zoom> swing a follow camera round from its home position (degrees, degrees, distance factor)
 //   ?puck=debug               show the 3D mouse's raw axes, for checking a device
 // Dev: ?shot=<name> saves one frame to scratch/shots/<name>.png once everything has loaded.
+//      ?frames=<n> waits that many frames first (default 20), to let smoke or motion develop.
 const params = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
 
@@ -192,7 +193,7 @@ renderer.setAnimationLoop(() => {
   sun.position.copy(train.lead.position).addScaledVector(SUN_DIR, 200);
   renderer.render(scene, camera);
   if (frames % 6 === 0) hud();
-  if (skyReady && ++frames === 20 && params.get('shot')) {
+  if (skyReady && ++frames === Number(params.get('frames') || 20) && params.get('shot')) {
     const state = { points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
     renderer.domElement.toBlob(async png => {   // same tick as the render, so the buffer is still valid
       await fetch(`/scratch/shots/${params.get('shot')}.png`, { method: 'PUT', body: png });

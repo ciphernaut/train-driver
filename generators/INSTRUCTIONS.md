@@ -37,7 +37,7 @@ logos or look taken from any existing game.
 
 ```json
 {
-  "schemaVersion": "1.0.0", "id": "<id>", "kind": "train",
+  "schemaVersion": "1.1.0", "id": "<id>", "kind": "train",
   "displayName": "...", "style": "authored", "units": "m",
   "coordinates": { "up": "+Y", "forward": "+Z", "handedness": "right" },
   "files": { "model": "model.glb" },
@@ -105,7 +105,8 @@ rails on them, so say which parts follow the track by themselves.
   { "name": "front bogie", "restsOnZM": [9.65, 7.44], "nodes": ["bogie_front", "wheelset_1", "wheelset_2"] },
   { "name": "trailing axle", "restsOnZM": [-2.15, -2.15], "nodes": ["truck_trailing", "wheelset_6"] },
   { "name": "tender", "restsOnZM": [-5.75, -9.49], "nodes": ["tender"] },
-  { "name": "tender front bogie", "restsOnZM": [-4.98, -6.52], "nodes": ["tender_bogie_front", "wheelset_7", "wheelset_8"] }
+  { "name": "tender front bogie", "restsOnZM": [-4.98, -6.52], "nodes": ["tender_bogie_front", "wheelset_7", "wheelset_8"] },
+  { "name": "tender rear bogie", "restsOnZM": [-8.72, -10.26], "nodes": ["tender_bogie_rear", "wheelset_9", "wheelset_10"] }
 ]
 ```
 
@@ -117,13 +118,14 @@ rails on them, so say which parts follow the track by themselves.
 - Every node named in a truck must be a direct child of the scene root with no rotation and unit
   scale (the same rule as wheelsets and rods). A node belongs to at most one truck. Nodes in no
   truck are the main body. Wheelsets and rods that belong to a truck are listed in it and still
-  spin and move as described above.
+  spin and move as described above. A wheelset goes in the truck whose own axles it is: the
+  wheels under a tender belong to the tender's bogies, not to the tender body that spans them.
 - Put the frames, springs and axleboxes of a bogie in the bogie's node, not in the main body.
 - Leave room to swing. On a 30 m curve a bogie turns up to 15 degrees and slides up to 0.4 m
   sideways under the body, and a tender turns up to 25 degrees against the engine: keep 0.15 m
   clear around a truck, and nothing rigid bridging the gap between engine and tender (a drawbar
   or fall plate belongs to one of them and may overlap the other loosely).
-- Set `"schemaVersion": "1.1.0"` when a pack uses `restsOnZM`, `trucks` or `exhausts`.
+- These fields need `"schemaVersion": "1.1.0"`; a pack with none of them may stay on 1.0.0.
 
 ### Exhaust
 

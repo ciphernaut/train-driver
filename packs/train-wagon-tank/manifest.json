@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "id": "train-wagon-tank",
   "kind": "train",
   "displayName": "Black tank wagon",
@@ -24,6 +24,10 @@
     "bogieCentresZM": [
       -2.62,
       2.62
+    ],
+    "restsOnZM": [
+      2.62,
+      -2.62
     ],
     "wheelsets": [
       {

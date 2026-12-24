@@ -114,6 +114,43 @@ function encode(){
   const words=(...a)=>Buffer.from(new Uint32Array(a).buffer),size=json.length+pad.length;
   return Buffer.concat([words(0x46546c67,2,28+size+bytes,size,0x4e4f534a),json,pad,words(bytes,0x004e4942),...chunks]);
 }
+export function axleTruck(name,frame,...wheels){
+  wheels.sort((a,b)=>b.zM-a.zM);
+  return {name,restsOnZM:[wheels[0].zM,wheels.at(-1).zM],nodes:[frame,...wheels.map(w=>w.node)]};
+}
+
+export function checkTrucks(scene,{restsOnZM,trucks=[],wheelsets}){
+  function checkSpan(span){
+    assert(span.length===2&&span.every(Number.isFinite)&&span[0]>=span[1],'Expected front and rear Z');
+  }
+  if(restsOnZM)checkSpan(restsOnZM);
+  const owners=new Map();
+  for(const truck of trucks){
+    checkSpan(truck.restsOnZM);
+    assert(truck.nodes.length);
+    for(const name of truck.nodes){
+      const child=scene.children.find(o=>o.name===name);
+      assert(child && !owners.has(name),'Missing or repeated truck node '+name);
+      assert.deepEqual(child.quaternion.toArray(),[0,0,0,1]);
+      assert.deepEqual(child.scale.toArray(),[1,1,1]);
+      owners.set(name,truck);
+    }
+  }
+  for(const truck of trucks){
+    const [front,rear]=truck.restsOnZM;
+    // A tender spans its bogie centres. The bogies own the axles inside that span.
+    const onBogie=z=>trucks.some(other=>other!==truck &&
+      Math.abs((other.restsOnZM[0]+other.restsOnZM[1])/2-z)<1e-6 &&
+      wheelsets.some(w=>owners.get(w.node)===other));
+    const body=front!==rear && onBogie(front) && onBogie(rear);
+    if(!body)for(const z of truck.restsOnZM)assert(wheelsets.some(w=>w.zM===z),truck.name);
+    for(const {node,zM} of wheelsets)
+      assert.equal(owners.get(node)===truck,!body && rear<=zM && zM<=front,truck.name+' / '+node);
+  }
+  if(restsOnZM)for(const {node,zM} of wheelsets)
+    assert(owners.has(node)||(zM<=restsOnZM[0]&&zM>=restsOnZM[1]),'Unassigned axle '+node);
+}
+
 export async function save(id,displayName,input,details){
   const train=!!details.role,kind=train?'train':'stop';
   const dir=new URL('../packs/'+id+'/',import.meta.url);
@@ -124,7 +161,8 @@ export async function save(id,displayName,input,details){
     for(let i=0;i<data.length;i+=9)extent.expandByPoint(V().fromArray(data,i).add(V(...translation)));
   if(!train)details.extentM=bounds(extent);
   writeFileSync(file,encode());
-  writeFileSync(manifest,JSON.stringify({schemaVersion:'1.0.0',id,kind,displayName,style:'authored',units:'m',
+  const schemaVersion=details.restsOnZM||details.trucks||details.exhausts?'1.1.0':'1.0.0';
+  writeFileSync(manifest,JSON.stringify({schemaVersion,id,kind,displayName,style:'authored',units:'m',
     coordinates:{up:'+Y',forward:'+Z',handedness:'right'},files:{model:'model.glb'},[kind]:details,
     provenance:{sourceType:'generated',generator:'generators/'+id+'.mjs',input}},null,2)+'\n');
   const raw=readFileSync(file),meta=JSON.parse(readFileSync(manifest))[kind];
@@ -143,6 +181,7 @@ export async function save(id,displayName,input,details){
     }
   });
   if(train){
+    checkTrucks(scene,meta);
     assert(b.max.x<=1.55&&b.min.x>=-1.55&&b.max.y<=4.6);
     assert.deepEqual(bounds(b),{min:[-meta.widthM/2,-.025,-meta.lengthM/2],max:[meta.widthM/2,meta.heightM,meta.lengthM/2]});
     for(const {node,zM,radiusM} of meta.wheelsets){

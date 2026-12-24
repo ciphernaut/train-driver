@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "id": "train-coach-teak",
   "kind": "train",
   "displayName": "Express corridor coach",
@@ -24,6 +24,36 @@
     "bogieCentresZM": [
       -7.92,
       7.92
+    ],
+    "restsOnZM": [
+      7.92,
+      -7.92
+    ],
+    "trucks": [
+      {
+        "name": "front bogie",
+        "restsOnZM": [
+          9.105,
+          6.735
+        ],
+        "nodes": [
+          "bogie_front",
+          "wheelset_4",
+          "wheelset_3"
+        ]
+      },
+      {
+        "name": "rear bogie",
+        "restsOnZM": [
+          -6.735,
+          -9.105
+        ],
+        "nodes": [
+          "bogie_rear",
+          "wheelset_2",
+          "wheelset_1"
+        ]
+      }
     ],
     "wheelsets": [
       {

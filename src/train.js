@@ -384,14 +384,14 @@ export class Train {
     const out = u.model.localToWorld(this._p.copy(e.at));
     const fwd = this._q.set(1, 0, 0).applyQuaternion(u.model.parent.quaternion).multiplyScalar(this.speed);
     const work = THREE.MathUtils.clamp(0.35 + pull * 2.2, 0.2, 1);       // harder when accelerating
-    const shade = steam ? 0.93 - 0.3 * work * Math.random() : 0.22;
+    const shade = steam ? 1 - 0.14 * work * Math.random() : 0.22;
     const one = (rise, size, life, alpha) => {
-      const j = () => (Math.random() - 0.5) * 0.7;
+      const j = () => (Math.random() - 0.5) * 1.6;
       this.smoke.emit(out, { x: fwd.x * 0.25 + j(), y: rise, z: fwd.z * 0.25 + j() }, size, size * (5 + 5 * work), life, alpha, shade);
     };
     if (speed < 0.3) {                                                    // standing: a lazy wisp
       e.idle += dt;
-      if (e.idle > 0.35) { e.idle = 0; one(1.2, 0.5, 3.5, 0.22); }
+      if (e.idle > 0.3) { e.idle = 0; one(1.4, 0.6, 4, 0.3); }
       return;
     }
     const driver = u.rods?.[0]?.wheel || u.wheels?.[0];
@@ -399,7 +399,7 @@ export class Train {
       const beat = Math.floor(driver.angle / (Math.PI / 2));
       if (beat === e.beat) return;
       e.beat = beat;
-      for (let i = 0; i < 3; i++) one(3.5 + 5 * work + Math.random(), 0.7, 3 + 2.5 * work, 0.3 + 0.35 * work);
+      for (let i = 0; i < 3; i++) one(2.5 + 3.5 * work + Math.random(), 0.8, 3 + 2.5 * work, 0.28 + 0.3 * work);
     } else {
       e.idle += dt;
       if (e.idle > 0.08) { e.idle = 0; one(3 + 3 * work, 0.5, 2.5, 0.3 + 0.3 * work); }

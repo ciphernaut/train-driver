@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 const UP_DRAG = 0.6;          // how quickly a puff loses its own speed, per second
-const WIND = new THREE.Vector3(0.9, 0, 0.5);
+const WIND = new THREE.Vector3(1.6, 0, 0.9);
 
 export class Smoke {
   constructor(max = 700) {

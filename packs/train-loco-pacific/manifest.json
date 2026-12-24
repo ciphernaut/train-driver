@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "id": "train-loco-pacific",
   "kind": "train",
   "displayName": "Pacific express steam locomotive with tender",
@@ -24,6 +24,79 @@
     "bogieCentresZM": [
       -7.62,
       8.545
+    ],
+    "restsOnZM": [
+      4.84,
+      0.28
+    ],
+    "trucks": [
+      {
+        "name": "front bogie",
+        "restsOnZM": [
+          9.65,
+          7.44
+        ],
+        "nodes": [
+          "bogie_front",
+          "wheelset_1",
+          "wheelset_2"
+        ]
+      },
+      {
+        "name": "trailing axle",
+        "restsOnZM": [
+          -2.15,
+          -2.15
+        ],
+        "nodes": [
+          "truck_trailing",
+          "wheelset_6"
+        ]
+      },
+      {
+        "name": "tender",
+        "restsOnZM": [
+          -5.75,
+          -9.49
+        ],
+        "nodes": [
+          "tender"
+        ]
+      },
+      {
+        "name": "tender front bogie",
+        "restsOnZM": [
+          -4.98,
+          -6.52
+        ],
+        "nodes": [
+          "tender_bogie_front",
+          "wheelset_7",
+          "wheelset_8"
+        ]
+      },
+      {
+        "name": "tender rear bogie",
+        "restsOnZM": [
+          -8.72,
+          -10.26
+        ],
+        "nodes": [
+          "tender_bogie_rear",
+          "wheelset_9",
+          "wheelset_10"
+        ]
+      }
+    ],
+    "exhausts": [
+      {
+        "type": "steam",
+        "positionM": [
+          0,
+          4.515,
+          8.81
+        ]
+      }
     ],
     "wheelsets": [
       {

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "id": "train-wagon-van",
   "kind": "train",
   "displayName": "Oxide covered van",
@@ -24,6 +24,10 @@
     "bogieCentresZM": [
       -2.65,
       2.65
+    ],
+    "restsOnZM": [
+      2.65,
+      -2.65
     ],
     "wheelsets": [
       {
