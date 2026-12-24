@@ -17,7 +17,7 @@ Status: prototype. No spec has been approved; treat design choices in the code a
   `assets/CREDITS.md` (source, author, licence) in the same change that adds them.
 - **Secrets:** `.env` holds a Sketchfab API token. Never print it, commit it, or send it anywhere
   except `api.sketchfab.com`.
-- **Never push, deploy or publish.** Commit only when asked.
+- **Commit useful work locally by default** once it is done and checked. **Never push, deploy or publish.**
 - Python through `uv` only. Never use the system temp directory; use `scratch/` (git-ignored).
 - Do not stop or reconfigure other workloads on this machine (the GPU is shared and usually full).
 
