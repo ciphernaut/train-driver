@@ -1,0 +1,86 @@
+// The engine roster: each locomotive pack's name and its figures, taken from a real class of
+// the same kind. The figures drive how it pulls (src/train.js, `_pull`) and the player can
+// change them in the game (src/card.js); changes are kept in the browser, per pack.
+//
+// Names are this project's own. Figures marked "published" are from the English Wikipedia
+// article on the class named in `kin` (read 2026-12-24); the rest are estimates and say so.
+//   powerKW   power at the cylinders        effortKN  starting tractive effort
+//   topKmh    highest speed in service      weightT   engine and tender in working order
+export const ROSTER = {
+  'train-loco-pacific': {
+    name: 'Ashby Belle', wheels: '4-6-2',
+    kin: 'DRG Class 01, German express Pacific of 1926',
+    // Published: 2,240 PS indicated (1,648 kW), 130 km/h, 111 t engine in service, 16 bar,
+    // 600 x 660 mm cylinders, 2,000 mm drivers. Effort derived from those at 85% pressure
+    // (162 kN). Tender estimated at 75 t.
+    powerKW: 1648, effortKN: 162, topKmh: 130, weightT: 186,
+  },
+  'train-loco-garratt': {
+    name: 'Millbrook Mammoth', wheels: '2-6-0+0-6-2',
+    kin: 'LMS Garratt, British coal-train Garratt of 1927',
+    // Published: 45,620 lbf (202.9 kN), 152.5 long tons (155 t). Power and top speed estimated.
+    powerKW: 1400, effortKN: 203, topKmh: 80, weightT: 155,
+  },
+  'train-loco-steampunk': {
+    name: 'Copper Kestrel', wheels: '4-4-2',
+    kin: 'no real engine; figures of the Milwaukee Road class A, American express Atlantic of 1935',
+    // Published: 30,685 lbf (136.5 kN), 112.5 mph (181 km/h), 537,000 lb with tender (244 t).
+    // Power estimated at 3,000 hp.
+    powerKW: 2240, effortKN: 137, topKmh: 181, weightT: 244,
+  },
+  'train-loco-saddle': {
+    name: 'Cinder', wheels: '0-6-0ST',
+    kin: 'Hunslet Austerity, British shunting saddle tank of 1943',
+    // Published: 23,870 lbf (106.2 kN), 48 long tons 5 cwt (49 t). Power and top speed estimated.
+    powerKW: 520, effortKN: 106, topKmh: 65, weightT: 49,
+  },
+  'train-crane-steam': {
+    name: 'Old Samson', wheels: '4-4 crane',
+    kin: 'no one class; a 45-ton steam breakdown crane, all figures estimated',
+    powerKW: 260, effortKN: 60, topKmh: 60, weightT: 90,
+  },
+  'train-br01': {
+    name: 'Harrow Vale', wheels: '4-6-2',
+    kin: 'DRG Class 01, German express Pacific of 1926',
+    powerKW: 1648, effortKN: 162, topKmh: 130, weightT: 186,
+  },
+};
+const PLAIN = { name: 'Engine', wheels: '', kin: 'no real engine; middling figures, estimated', powerKW: 1000, effortKN: 120, topKmh: 100, weightT: 100 };
+
+/** What each field may be set to in the game: [least, most, step]. */
+export const RANGE = { powerKW: [100, 6000, 20], effortKN: [20, 500, 2], topKmh: [20, 250, 5], weightT: [20, 400, 5] };
+export const FIELDS = Object.keys(RANGE);
+
+/** Rough weight of a vehicle behind the engine, tonnes, from its pack id. */
+export function trailingT(id = '', lengthM = 12) {
+  if (/schnabel/.test(id)) return 110;
+  if (/slag/.test(id)) return 55;
+  if (/coach/.test(id)) return 40;
+  if (/wagon/.test(id)) return 22;
+  return lengthM * 2;
+}
+
+const key = id => `train-driver:engine:${id}`;
+const stored = id => { try { return JSON.parse(localStorage.getItem(key(id)) || 'null') || {}; } catch { return {}; } };
+
+/** An engine's own figures as built (no player changes). */
+export const asBuilt = id => ({ ...(ROSTER[id] || PLAIN) });
+
+/** The figures to run with: as built, with whatever the player has changed. */
+export function engineFor(id) {
+  const out = { ...asBuilt(id), id }, mine = stored(id);
+  if (typeof mine.name === 'string' && mine.name.trim()) out.name = mine.name.trim().slice(0, 28);
+  for (const f of FIELDS) if (Number.isFinite(mine[f])) out[f] = Math.min(RANGE[f][1], Math.max(RANGE[f][0], mine[f]));
+  return out;
+}
+
+/** Remember the player's changes to an engine (pass null to forget them). */
+export function keep(id, engine) {
+  try {
+    if (!engine) return localStorage.removeItem(key(id));
+    const built = asBuilt(id), mine = {};
+    if (engine.name !== built.name) mine.name = engine.name;
+    for (const f of FIELDS) if (engine[f] !== built[f]) mine[f] = engine[f];
+    localStorage.setItem(key(id), JSON.stringify(mine));
+  } catch { /* private browsing: changes last for this visit only */ }
+}

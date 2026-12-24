@@ -136,6 +136,13 @@ their wheels and rods moving.
   - [ ] Points set by hand never go back to "auto" from the lever (P or the Points button does)
   - [ ] Running through trailing points set the wrong way does nothing yet
 
+- [x] (user, 2026-12-24) "all of our trains should also have names and default stats based on
+      their real world counterparts (or equivalent), tweakable in game, and a cheeky overdrive":
+      `src/roster.js` (names, real-class figures), engine card (G), overdrive (O). Tried in a
+      live headless page; not by hand
+  - [ ] Coaches and wagons have rough weights by kind, not names or figures of their own
+  - [ ] No coal, water or boiler pressure: overdrive costs nothing but the risk of derailing
+
 Asked for by the user on 2026-12-24, not started (their wording, then an agent's reading):
 
 - [ ] "a victorian village with steampunk trainstation, and maybe have the rail fly over the

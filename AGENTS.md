@@ -56,6 +56,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/layout.js` | The layout format, the default line, and the compiler from pieces to the track network |
 | `src/world.js` | Draws the track network; terrain |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
+| `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind), and the in-game card that changes them |
 | `src/smoke.js` | Exhaust puffs |
 | `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, brakes, whistle, crash; volume by distance and Doppler shift from the camera |
 | `src/console.js` | The driver's desk: levers, speedometer, signal repeater (DOM and SVG, styled in `index.html`) |
@@ -155,6 +156,18 @@ after five minutes. `?accidents=off` disables derailing. A driven engine tops ou
 
 The track is drawn in one of two looks, `real` (ballast, timber sleepers) or `brick` (studded
 toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must keep working.
+
+## Engines
+
+Every locomotive pack has an entry in `src/roster.js`: an invented name, the real class its
+figures come from, and power, tractive effort, top speed and weight. Say in a comment which
+figures are published and which are estimates, and look published ones up rather than guess.
+The figures drive the train (`_pull` in `src/train.js`: effort at low speed, then power over
+speed, fading at top speed, shared by the weight of the whole train). The player changes them on
+the engine card (G); changes are kept in the browser's local storage per pack. Overdrive (O)
+multiplies power by 2.5, effort by 1.4 and top speed by 1.7 while the player is driving, which is
+how a train gets fast enough to derail. Add a roster entry in the same change as a new
+locomotive pack; without one it runs on middling defaults and is called "Engine".
 
 ## Asset packs
 

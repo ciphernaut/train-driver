@@ -191,7 +191,9 @@ const CURVE_PUSH = 2.0;   // sideways acceleration the auto-driver allows on a c
 // would stand: the user asked (2026-12-24) for derailing speeds about three times the first
 // setting of 6.5, and speed counts squared. It gives 177 km/h on an R144 corner.
 const DERAIL_PUSH = 58.5;
-const TOP_SPEED = 58;     // m/s, the most a driven engine can reach: fast enough to come off at a corner
+const TOP_SPEED = 75;     // m/s, the most any driven engine may reach, whatever its figures say
+// Overdrive: the player's cheeky extra, far beyond what the engine was built for.
+const OVERDRIVE = { power: 2.5, effort: 1.4, top: 1.7 };
 const ease = x => x * x * (3 - 2 * x);
 const hash = i => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
 const ABEAM = 7.5;        // two tracks side by side are closer than this, m
@@ -233,6 +235,9 @@ export class Train {
     this.derailed = null;      // after an accident (see _wreck)
     this.outer = false;        // keeps to the outer line when it has the choice (the breakdown crane)
     this.home = false;         // stays at its stop until sent on an errand
+    this.engine = null;        // the leading engine's figures (src/roster.js); null runs a middling default
+    this.trailT = 0;           // weight of everything behind the engine, tonnes
+    this.overdrive = false;    // the player has the engine working beyond its figures
     this.groundY = null;       // (x, z) => height of the land, so a derailed train can lie on it
     this.errand = null;        // { train, pos, stop, arrived }: go and stand abeam of a train in trouble
     this.accidents = true;     // whether too much speed on a curve derails this train
@@ -490,7 +495,7 @@ export class Train {
 
   /** The fastest the auto-driver may go now so as to be slow enough for every curve ahead. */
   _limit() {
-    let limit = CRUISE;
+    let limit = Math.min(CRUISE, this.top * 0.85);
     for (let i = this._at(this.s - this.length); i < this.path.length; i++) {
       const e = this.path[i], d = Math.max(0, e.s0 - this.s);
       if (d > 800) break;
@@ -522,7 +527,7 @@ export class Train {
       return;
     }
     w.t += dt;
-    if (w.t > 300) w.lift = true;                // nobody came: the crew manage by themselves
+    if (w.t > 600) w.lift = true;                // nobody came: the crew manage by themselves
     if (!w.lift) { this.status = 'derailed: waiting for the breakdown crane'; return; }
     this.status = 'being set back on the rails';
     w.back -= dt / 7;
@@ -549,14 +554,34 @@ export class Train {
     return 0;
   }
 
+  /** The engine's highest speed in service, m/s (further in overdrive). */
+  get top() {
+    const top = this.engine ? this.engine.topKmh / 3.6 : 36;
+    return Math.min(TOP_SPEED, this.overdrive && !this.auto ? top * OVERDRIVE.top : top);
+  }
+
+  /**
+   * The acceleration the engine can give at speed v, m/s^2: its tractive effort at low speed,
+   * then whatever its power allows (force = power / speed), fading out at its top speed.
+   * Shared by the weight of the whole train.
+   */
+  _pull(v) {
+    const e = this.engine, od = this.overdrive && !this.auto;
+    if (!e) return 0.45;
+    const force = Math.min(e.effortKN * (od ? OVERDRIVE.effort : 1), e.powerKW * (od ? OVERDRIVE.power : 1) / Math.max(v, 1));   // kN
+    const top = this.top;
+    return force / (e.weightT + this.trailT) * THREE.MathUtils.clamp((top * 1.04 - v) / (top * 0.04), 0, 1);
+  }
+
   _drive(dt) {
-    if (this.derailed) return this._wreck(dt);
+    if (this.derailed) { this.overdrive = false; return this._wreck(dt); }
     const next = this.nextStop();
     // What the line allows here, for the driver's desk as well as the auto-driver.
     const limit = this.permitted = this._limit();
     if (!this.auto) {
-      this.speed += this.dir * this.throttle * 0.45 * dt;
-      const drag = (0.03 + this.brake * 1.1 + 0.00012 * this.speed * this.speed) * dt;
+      this.speed += this.dir * this.throttle * this._pull(Math.abs(this.speed)) * dt;
+      // Rolling and air resistance: small, as on a real railway, so a train coasts a long way.
+      const drag = (0.012 + this.brake * 1.1 + 0.00004 * this.speed * this.speed) * dt;
       this.speed -= Math.sign(this.speed) * Math.min(Math.abs(this.speed), drag);
       this.speed = THREE.MathUtils.clamp(this.speed, -15, TOP_SPEED);
       // Train protection: the brakes come on rather than let the driver pass a red signal.
@@ -599,10 +624,11 @@ export class Train {
       this.status = `next: ${next.stop.name} ${Math.max(0, d).toFixed(0)} m`;
     } else this.status = limit === 0 ? 'end of the line' : 'non-stop';
     if (this.waiting) this.status = 'waiting at a red signal';
-    const dv = THREE.MathUtils.clamp(want - this.speed, -0.9 * dt, 0.32 * dt);
+    const push = Math.min(0.32, 0.85 * this._pull(Math.abs(this.speed)));   // the auto-driver never thrashes it
+    const dv = THREE.MathUtils.clamp(want - this.speed, -0.9 * dt, push * dt);
     this.speed += dv;
     // Show the auto-driver's hand on the controls: the levers on the desk follow these.
-    if (dt > 0) { this.throttle = Math.max(0, dv / (0.32 * dt)); this.brake = Math.max(0, -dv / (0.9 * dt)); }
+    if (dt > 0) { this.throttle = Math.max(0, dv / (Math.max(push, 0.01) * dt)); this.brake = Math.max(0, -dv / (0.9 * dt)); }
     if (this.speed === 0 && want === 0) { this.throttle = 0; this.brake = 1; }
   }
 
@@ -691,7 +717,7 @@ export class Train {
     const speed = Math.abs(this.speed), steam = e.type !== 'diesel';
     const out = u.model.localToWorld(this._p.copy(e.at));
     const fwd = this._q.set(1, 0, 0).applyQuaternion(u.model.parent.quaternion).multiplyScalar(this.speed);
-    const work = THREE.MathUtils.clamp(0.35 + pull * 2.2, 0.2, 1);       // harder when accelerating
+    const work = THREE.MathUtils.clamp(0.35 + pull * 2.2, 0.2, 1) * (this.overdrive && !this.auto ? 1.7 : 1);   // harder when accelerating
     const shade = steam ? 1 - 0.14 * work * Math.random() : 0.22;
     const one = (rise, size, life, alpha) => {
       const j = () => (Math.random() - 0.5) * 1.6;

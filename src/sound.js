@@ -189,7 +189,7 @@ export class Sound {
       v.bus.gain.setTargetAtTime(gain, now, 0.08);
       v.pan.pan.setTargetAtTime(side, now, 0.08);
       const speed = Math.abs(train.speed), wreck = !!train.derailed;
-      const working = train.throttle > 0.05 ? 0.45 + 0.55 * train.throttle : 0.18;   // hard at work, or drifting
+      const working = (train.throttle > 0.05 ? 0.45 + 0.55 * train.throttle : 0.18) * (train.overdrive && !train.auto ? 1.6 : 1);   // hard at work, or drifting
 
       // Off the rails: one crash, then the grinding while it still slides.
       if (wreck && !v.wrecked) this._crash(v, Math.abs(train.derailed.v));

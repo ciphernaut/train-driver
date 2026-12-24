@@ -3,7 +3,7 @@
 // and a plate for the next call. Plain DOM and SVG over the 3D view; styled in index.html.
 // The design is this project's own and copies no real or game cab.
 
-const MAX_KMH = 220, SWEEP = 270;                 // the dial runs from -135 to +135 degrees
+const MAX_KMH = 280, SWEEP = 270;                 // the dial runs from -135 to +135 degrees
 const angle = kmh => -SWEEP / 2 + Math.min(Math.max(kmh, 0), MAX_KMH) / MAX_KMH * SWEEP;
 const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 
@@ -12,7 +12,7 @@ function dial() {
   for (let k = 0; k <= MAX_KMH; k += 10) {
     const big = k % 20 === 0;
     marks += `<line class="${big ? 'tick big' : 'tick'}" x1="100" y1="${big ? 16 : 19}" x2="100" y2="26" transform="rotate(${angle(k)} 100 100)"/>`;
-    if (big) {
+    if (k % 40 === 0) {
       const a = (angle(k) - 90) * Math.PI / 180;
       marks += `<text class="num" x="${(100 + 60 * Math.cos(a)).toFixed(1)}" y="${(100 + 60 * Math.sin(a) + 4).toFixed(1)}">${k}</text>`;
     }
@@ -62,6 +62,7 @@ export function buildConsole(drive) {
       <button data-act="auto" class="auto"></button>
       <button data-act="reverse" class="rev"></button>
       <button data-act="whistle">Whistle</button>
+      <button data-act="overdrive" class="od">Overdrive</button>
     </div>
     ${dial()}
     <div class="repeater" aria-label="Signal ahead">
@@ -97,6 +98,7 @@ export function buildConsole(drive) {
       q('.auto').textContent = train.auto ? 'Auto-driver' : 'Driving';
       q('.auto').classList.toggle('on', train.auto);
       q('.rev').textContent = train.dir > 0 ? 'Forward' : 'Reverse';
+      q('.od').classList.toggle('on', train.overdrive && !train.auto);
       const sig = train.nextSignal();
       for (const lamp of ['red', 'yellow', 'green']) q(`.repeater .${lamp}`).classList.toggle('lit', sig?.signal.aspect === lamp);
       q('.dist').textContent = sig ? `${Math.max(0, sig.distance).toFixed(0)} m` : 'no signal';

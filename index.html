@@ -35,6 +35,18 @@
   #desk button { min-height: 38px; background: #14201c; border-color: #b08d4a99; border-radius: 6px; backdrop-filter: none; }
   #desk button:active { background: #3a5a4e; }
   #desk .auto.on { background: #23583f; }
+  #od.on, #desk .od.on { background: #b3261a; border-color: #ffb81f; box-shadow: 0 0 14px #ff6a2a; }
+  #card { position: fixed; top: 64px; left: 12px; width: 300px; padding: 12px 14px; border-radius: 8px; display: flex; flex-direction: column; gap: 8px;
+          background: #e9dfc3; color: #26302c; text-shadow: none; border: 3px solid #b08d4a; box-shadow: 0 6px 18px #0008; }
+  #card[hidden] { display: none; }
+  #card .name { font: 600 18px system-ui, sans-serif; color: inherit; background: #fff8; border: 1px solid #b08d4a; border-radius: 4px; padding: 4px 6px; }
+  #card .kin { font-size: 12px; opacity: .8; }
+  #card label { display: grid; grid-template-columns: 6.5em 1fr 5.5em; align-items: center; gap: 6px; font-size: 13px; }
+  #card label b { text-align: right; font-variant-numeric: tabular-nums; } #card label i { grid-column: 3; text-align: right; font-size: 11px; opacity: .7; margin-top: -6px; }
+  #card input[type=range] { width: 100%; accent-color: #8a5a1c; }
+  #card .row { display: flex; gap: 8px; justify-content: flex-end; }
+  #card button { min-height: 34px; background: #26302c; border-color: #b08d4a; }
+  body[data-view=scenery] #card { display: none; }
   #desk .levers { display: flex; gap: 14px; height: 100%; }
   #desk .lever { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #e6d7b0; }
   #desk .slot { --v: 0; position: relative; flex: 1; width: 46px; border-radius: 8px; background: #0c1412; border: 2px solid #b08d4a;
@@ -83,16 +95,18 @@
   <button id="puck" data-act="puck">Connect 3D mouse</button>
   <button id="desk-open" data-act="console">Driver's desk</button>
   <button data-act="scenery">Scenery only</button>
+  <button data-act="card">Engine</button>
   <button id="snd" data-act="sound">Sound on</button>
   <span class="gap"></span>
   <span id="drive"></span>
   <span id="speed"></span>
 </div>
 <div id="bottom" class="bar">
-  <span id="help">1–9, 0, F cameras · [ ] cycle · drag/scroll or WASD QE to swing round the train and zoom (pick the camera again to recentre) · ↑↓ regulator · Space brake · R reverse · M auto/manual · P points ahead · click a trackside lever to throw its points · K track look · N next train · B whistle · U sound on/off · C driver's desk · H scenery only · free camera: WASD QE, Shift fast, T ride along</span>
+  <span id="help">1–9, 0, F cameras · [ ] cycle · drag/scroll or WASD QE to swing round the train and zoom (pick the camera again to recentre) · ↑↓ regulator · Space brake · R reverse · M auto/manual · P points ahead · click a trackside lever to throw its points · K track look · N next train · B whistle · O overdrive · G engine card · U sound on/off · C driver's desk · H scenery only · free camera: WASD QE, Shift fast, T ride along</span>
   <span class="gap"></span>
   <button id="points" data-act="points" hidden></button>
   <button data-act="whistle">Whistle</button>
+  <button id="od" data-act="overdrive">Overdrive</button>
   <button id="auto" data-act="auto">Auto</button>
   <button data-act="reverse">Reverse</button>
   <button data-act="slower" aria-label="Less power">−</button>

@@ -10,6 +10,8 @@ import * as input from './input.js';
 import { Smoke } from './smoke.js';
 import { buildConsole } from './console.js';
 import { Sound } from './sound.js';
+import { engineFor, trailingT } from './roster.js';
+import { buildCard } from './card.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
 import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 
@@ -120,7 +122,11 @@ async function makeTrain({ locos, rake, service, at, label = 'start', name, lead
   t.accidents = params.get('accidents') !== 'off';
   t.groundY = (x, z) => ground.at(x, z).y;
   const loco = (vehicles[0].userData.meta?.id || 'train').replace(/^train-(loco-)?/, '');
-  t.name = name || `${loco[0].toUpperCase()}${loco.slice(1)} ${goods ? 'goods' : 'passenger'}`;
+  // The engine's name and figures come from the roster; `duty` says what the train is for.
+  t.engine = engineFor(vehicles[0].userData.meta?.id || 'none');
+  t.trailT = vehicles.slice(1).reduce((sum, v) => sum + trailingT(v.userData.meta?.id, v.userData.length), 0);
+  t.name = t.engine.name;
+  t.duty = name || (service === 'freight' ? 'goods' : service);
   t.place(locate(track, label));
   t.s = at ?? t.length / 2;                     // by default, standing with its middle at the label
   scene.add(t.group);
@@ -209,12 +215,15 @@ function setView(v) {
 }
 const actions = {
   sound: () => sound.toggle(),
+  // Overdrive: the engine gives far more than it was built for, as long as the player is driving.
+  overdrive: () => { train.overdrive = !train.overdrive; if (train.overdrive) { train.auto = false; train.brake = 0; } },
+  card: () => (card.open ? card.hide() : card.show(train.engine)),
   whistle: () => { sound.start(); sound.whistle(train); },
   console: () => setView(view === 'console' ? 'hud' : 'console'),
   scenery: () => setView(view === 'scenery' ? viewBefore : 'scenery'),
   camPrev: () => rig.cycle(-1),
   camNext: () => rig.cycle(1),
-  auto: () => { train.auto = !train.auto; train.throttle = 0; train.brake = train.auto ? 0 : 1; },
+  auto: () => { train.overdrive = false; train.auto = !train.auto; train.throttle = 0; train.brake = train.auto ? 0 : 1; },
   faster: () => { train.auto = false; train.brake = 0; train.throttle = Math.min(1, train.throttle + 0.2); },
   slower: () => { train.auto = false; train.throttle = Math.max(0, train.throttle - 0.2); },
   brake: on => { train.auto = false; train.brake = on ? 1 : 0; if (on) train.throttle = 0; },
@@ -222,9 +231,10 @@ const actions = {
   attach: () => rig.toggleAttached(),
   // Follow and drive the next train; the one left behind carries on under its auto-driver.
   nextTrain: () => {
-    Object.assign(train, { auto: true, throttle: 0, brake: 0, dir: 1 });
+    Object.assign(train, { auto: true, throttle: 0, brake: 0, dir: 1, overdrive: false });
     train = trains[(trains.indexOf(train) + 1) % trains.length];
     rig.train = train; rig.snap = true; rig.spot = null;
+    if (card.open) card.show(train.engine);
   },
   trackStyle: () => {
     trackStyle = TRACK_STYLES[(TRACK_STYLES.indexOf(trackStyle) + 1) % TRACK_STYLES.length];
@@ -261,6 +271,8 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyN') actions.nextTrain();
   else if (e.code === 'KeyC') actions.console();
   else if (e.code === 'KeyB') actions.whistle();
+  else if (e.code === 'KeyO') actions.overdrive();
+  else if (e.code === 'KeyG') actions.card();
   else if (e.code === 'KeyU') actions.sound();
   else if (e.code === 'KeyH') actions.scenery();
   else if (e.code === 'BracketLeft') actions.camPrev();
@@ -278,6 +290,8 @@ watchLevers(renderer.domElement, camera, () => levers, sw => {
   for (const t of on) t.derail(sw.mode === 'branch' ? 1 : -1);
   for (const t of trains) t.reroute();
 });
+const card = buildCard(engine => { for (const t of trains) if (t.engine === engine) t.name = engine.name; });
+document.body.append(card.node);
 const desk = buildConsole({
   regulator: v => { train.auto = false; train.throttle = v; if (v > 0) train.brake = 0; },
   brake: v => { train.auto = false; train.brake = v; if (v > 0) train.throttle = 0; },
@@ -311,7 +325,8 @@ function hud() {
   $('points').textContent = pointsText;
   updatePoints(track);
   $('train').hidden = trains.length < 2;
-  $('train').textContent = `${train.name} (${trains.indexOf(train) + 1}/${trains.length})`;
+  $('train').textContent = `${train.name} · ${train.duty} (${trains.indexOf(train) + 1}/${trains.length})`;
+  $('od').classList.toggle('on', train.overdrive && !train.auto);
   if (params.get('puck') === 'debug') $('help').textContent = input.spaceMouseDebug();
 }
 
@@ -388,7 +403,7 @@ renderer.setAnimationLoop(() => {
   if (frames % 6 === 0) hud();
   if (skyReady && ++frames === Number(params.get('frames') || 20) && params.get('shot')) {
     gap();
-    const state = { closestM: Math.round(closest), clashes, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), status: t.status, express: t.express, derailed: !!t.derailed, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
+    const state = { closestM: Math.round(closest), clashes, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), duty: t.duty, status: t.status, express: t.express, derailed: !!t.derailed, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
     renderer.domElement.toBlob(async png => {   // same tick as the render, so the buffer is still valid
       await fetch(`/scratch/shots/${params.get('shot')}.png`, { method: 'PUT', body: png });
       await fetch(`/scratch/shots/${params.get('shot')}.done`, { method: 'PUT', body: JSON.stringify(state) });
