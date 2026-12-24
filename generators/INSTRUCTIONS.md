@@ -48,7 +48,7 @@ logos or look taken from any existing game.
   "files": { "model": "model.glb" },
   "train": {
     "role": "locomotive | coach | wagon",
-    "service": "passenger | freight",
+    "service": "passenger | freight | breakdown",
     "gaugeM": 1.435, "lengthM": 0, "widthM": 0, "heightM": 0, "railheadYM": 0,
     "bogieCentresZM": [-0.0, 0.0],
     "restsOnZM": [0.0, -0.0],
@@ -200,11 +200,12 @@ A breakdown crane is a train pack with two more moving parts, named in `train.cr
   the jib pointing forward (+Z) along the vehicle; a positive angle swings the jib to the left
   (+X), and the engine uses plus and minus 90 degrees.
 - `jib` is a child of `slew` with its origin at the jib's foot pin. Model it lying along +Z,
-  lowered for travel. The engine raises it by turning it about its own X axis by up to 0.55
-  radians (the tip rises). Hook, block and ropes are children of the jib and simply go with it.
-- Keep both nodes out of `trucks` and `wheelsets`. With the jib lowered and forward the whole
-  vehicle must fit the usual envelope; the jib may overhang the front buffers by up to 4 m (the
-  engine couples a wagon behind the crane, not in front).
+  lowered for travel. The engine sets `jib.rotation.x = -lift` with `lift` from 0 to 0.55 rad,
+  so the tip rises. Hook, block and ropes are children of the jib and simply go with it.
+- Keep both nodes out of `trucks` and `wheelsets`. Keep the jib, lowered and forward, inside
+  the buffers: `lengthM` is over buffers and the bounding box must match it. (The engine couples
+  a wagon behind the crane, not in front.) In `generators/pack.mjs`, `node(name, translation,
+  parent)` makes a child node; use it to make the jib a child of the slew.
 - The default line expects the id `train-crane-steam`, a self-propelled steam crane, with
   `"service": "breakdown"`.
 - The engine does not move exhausts with the slew: `exhausts` positions stay where they are as

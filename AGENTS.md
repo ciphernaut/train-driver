@@ -84,8 +84,10 @@ must allow the port; that needs root.
 
 Useful URLs: `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
-`train-loco-steampunk`), `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,
-`/?trains=1` (one to three trains; default two), `/?view=console` (the driver's desk, C),
+`train-loco-steampunk`, `train-loco-saddle`),
+`/?loco=train-loco-saddle&consist=train-wagon-slag,train-wagon-schnabel&service=freight` (works train),
+`/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,
+`/?trains=1..4` (one to four trains; default two), `/?view=console` (the driver's desk, C),
 `/?view=scenery` (nothing on screen but the view, H), `/?s=1680&drive=1` (start under the
 player's hand flat out just before the fast line), `/?s=1560&speed=54&drive=0.6&trains=1` (derail
 at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, `/?crane=off`.
@@ -199,5 +201,7 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
   driven backwards, and a driven train is only braked for a red signal, not for buffer stops.
 - Full-size 20 m coaches still swing noticeably on the R144 corners (41 m radius at game scale).
 - `train-br01` and `train-cc0-transit-01` are rigid imports with no trucks or exhaust.
+- The slag pot does not tip.
+- The saddle tank runs at the same cruising speed as the express engines (no per-locomotive top speed).
 - The user ran it on a tablet on 2026-12-24 and said it looks good; no frame rate was measured.
 - `train-br01` (CC-BY, 29 MB) and `train-cc0-transit-01` are early import tests, not defaults.
