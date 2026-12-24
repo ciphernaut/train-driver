@@ -253,7 +253,8 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
 ```
 
 - `layout`: the line, in the layout format documented at the top of `src/layout.js`, built from
-  the pieces in `src/pieces.js`. Every end must join: check it by compiling the layout in your
+  the pieces in `src/pieces.js`. It may list points as `fast` (see that file): their diverging
+  route is a fast line that only a train driven flat out takes. Every end must join: check it by compiling the layout in your
   generator (`import { compile } from '../src/layout.js'`) and failing if `open` or `misses` is
   not empty. The first piece must be labelled `start`; trains begin there. Each stop's `id` is a
   stop pack and `at` a label in the layout; put stations on a straight at least 140 m long.

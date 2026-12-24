@@ -24,7 +24,9 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //   ?track=real|brick         how the track is drawn: ballasted railway, or studded toy-brick track (K switches)
 //   ?points=<name>:<straight|branch>,...  set points by hand (names are labels in the layout)
 //   ?view=console|scenery     start at the driver's desk (C), or with nothing on screen but the view (H)
+//   ?accidents=off            a train taken far too fast round a curve stays on the rails
 //   ?speed=<m/s>              start already moving
+//   ?drive=<0..1>             start under the player's hand with the regulator this far open
 //   ?pan=<yaw>,<pitch>,<zoom> swing a follow camera round from its home position (degrees, degrees, distance factor)
 //   ?puck=debug               show the 3D mouse's raw axes, for checking a device
 // Dev: ?shot=<name> saves one frame to scratch/shots/<name>.png once everything has loaded.
@@ -103,6 +105,7 @@ async function makeTrain({ locos, rake, service, at }) {
   }
   const t = new Train(track, vehicles, stops);
   t.service = service;
+  t.accidents = params.get('accidents') !== 'off';
   const loco = (vehicles[0].userData.meta?.id || 'train').replace(/^train-(loco-)?/, '');
   t.name = `${loco[0].toUpperCase()}${loco.slice(1)} ${goods ? 'goods' : 'passenger'}`;
   t.place(locate(track, 'start'));
@@ -134,6 +137,7 @@ for (let i = 1; i < count; i++) trains.push(await makeTrain({ ...others[i - 1], 
 for (const t of trains) t.update(0);          // take up their blocks before anything moves
 let train = trains[0];                          // the train the cameras follow and the controls drive
 train.speed = Number(params.get('speed') || 0);
+if (params.get('drive')) Object.assign(train, { auto: false, throttle: THREE.MathUtils.clamp(Number(params.get('drive')), 0, 1) });
 const signals = buildSignals(track, ground);
 scene.add(signals);
 const smoke = new Smoke();
@@ -245,6 +249,7 @@ function hud() {
   $('attach').hidden = rig.mode !== 'free';
   $('speed').textContent = `${Math.abs(train.speed * 3.6).toFixed(0)} km/h`;
   $('auto').textContent = train.auto ? 'Auto' : 'Manual';
+  $('drive').textContent = train.status;
   const pts = train.nextPoints();
   $('points').hidden = !pts;
   pointsText = pts ? `Points ${pts.sw.id} in ${pts.distance.toFixed(0)} m: ${pts.leg === 'straight' ? 'straight on' : 'diverging'}${pts.sw.mode === 'auto' ? ' (auto)' : ''}` : '';
@@ -258,8 +263,12 @@ function hud() {
 // --- main loop ---------------------------------------------------------------
 // ?warp=<seconds> runs the simulation ahead before the first frame (used by tests and screenshots).
 // The nearest any two trains have come to each other, to show the signalling keeps them apart.
-let closest = Infinity;
+// `clashes` counts the checks at which two trains stood on the same piece of track: it must stay 0.
+let closest = Infinity, clashes = 0;
+const under = t => { const set = new Set(); for (let i = t._at(t.s - t.length); i < t.path.length && t.path[i].s0 <= t.s; i++) set.add(t.path[i].seg); return set; };
 function gap() {
+  const on = trains.map(under);
+  for (let i = 0; i < trains.length; i++) for (let j = i + 1; j < trains.length; j++) for (const seg of on[i]) if (on[j].has(seg)) { clashes++; break; }
   for (let i = 0; i < trains.length; i++) for (let j = i + 1; j < trains.length; j++) {
     for (const a of trains[i].vehicles) for (const b of trains[j].vehicles) closest = Math.min(closest, a.position.distanceTo(b.position));
   }
@@ -285,7 +294,7 @@ renderer.setAnimationLoop(() => {
   if (frames % 6 === 0) hud();
   if (skyReady && ++frames === Number(params.get('frames') || 20) && params.get('shot')) {
     gap();
-    const state = { closestM: Math.round(closest), trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), status: t.status, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
+    const state = { closestM: Math.round(closest), clashes, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), status: t.status, express: t.express, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
     renderer.domElement.toBlob(async png => {   // same tick as the render, so the buffer is still valid
       await fetch(`/scratch/shots/${params.get('shot')}.png`, { method: 'PUT', body: png });
       await fetch(`/scratch/shots/${params.get('shot')}.done`, { method: 'PUT', body: JSON.stringify(state) });

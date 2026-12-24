@@ -154,6 +154,8 @@ const SERVICE_BRAKE = 0.45;
 const AHEAD = 1500;       // how far ahead of the engine the route is worked out, metres
 const BEHIND = 60;        // and how far behind the last vehicle
 const CURVE_PUSH = 2.0;   // sideways acceleration the auto-driver allows on a curve, m/s^2
+const DERAIL_PUSH = 6.5;  // sideways acceleration that throws a train off the rails, m/s^2
+const hash = i => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
 const curveLimit = seg => (seg.k ? Math.sqrt(CURVE_PUSH / Math.abs(seg.k)) : Infinity);
 
 export class Train {
@@ -188,6 +190,9 @@ export class Train {
     this.claims = new Set();   // blocks set for this train that it has yet to enter
     this.owned = new Set();    // every block this train holds, entered or not
     this.waiting = false;      // standing at a signal
+    this.express = false;      // driven flat out: takes a fast line where there is one
+    this.derailed = null;      // after an accident: { t, out, p } (see _wreck)
+    this.accidents = true;     // whether too much speed on a curve derails this train
     this.smoke = null;   // a Smoke pool to draw exhaust into, if the scene has one
     this._was = 0;       // last frame's speed, to tell working hard from coasting
   }
@@ -208,6 +213,7 @@ export class Train {
     const sw = conns[0].seg.sw;
     let leg = sw.state;
     if (sw.mode !== 'auto') leg = sw.mode;
+    else if (ahead && sw.fast) leg = this.express ? 'branch' : 'straight';
     else if (ahead) {
       let best = Infinity;
       leg = 'straight';
@@ -391,7 +397,37 @@ export class Train {
     return limit;
   }
 
+  /**
+   * An accident: off the rails, the train slides to a stand with its vehicles heeled over to the
+   * outside of the curve. It keeps its blocks, so the signals hold everything else clear, and
+   * after a pause it is set back on the track and the auto-driver takes it on.
+   */
+  _wreck(dt) {
+    const w = this.derailed;
+    this.throttle = 0; this.brake = 1;
+    this.speed -= Math.sign(this.speed) * Math.min(Math.abs(this.speed), 4 * dt);
+    if (this.speed !== 0) { w.p = Math.min(1, w.p + dt / 1.8); this.status = 'derailed'; return; }
+    w.t += dt;
+    this.status = w.t < 9 ? 'derailed: the breakdown gang is on its way' : 'being set back on the rails';
+    if (w.t >= 9) w.p -= dt / 3;
+    if (w.p <= 0) { this.derailed = null; this.auto = true; this.dir = 1; this.brake = 0; }
+  }
+
+  /** Is the train going too fast for a curve it is standing on? Returns the way it will fall (+1 right, -1 left) or 0. */
+  _tooFast() {
+    const v2 = this.speed * this.speed;
+    for (let i = this._at(this.s - this.length); i < this.path.length && this.path[i].s0 <= this.s; i++) {
+      const e = this.path[i], seg = e.seg;
+      if (!seg.k || v2 * Math.abs(seg.k) < DERAIL_PUSH) continue;
+      const a = segFrame(seg, e.dir > 0 ? 0 : seg.len, e.dir, this._a), b = segFrame(seg, e.dir > 0 ? seg.len : 0, e.dir, this._b);
+      this._z.crossVectors(a.tan, THREE.Object3D.DEFAULT_UP);           // the right-hand side going in
+      return b.tan.dot(this._z) > 0 ? -1 : 1;                           // turning right throws it left
+    }
+    return 0;
+  }
+
   _drive(dt) {
+    if (this.derailed) return this._wreck(dt);
     const next = this.nextStop();
     // What the line allows here, for the driver's desk as well as the auto-driver.
     const limit = this.permitted = this._limit();
@@ -436,7 +472,10 @@ export class Train {
     this._hold();
     this._red = this._signals();
     const was = this.waiting;
-    this.waiting = this._red < 14 && Math.abs(this.speed) < 0.3;
+    this.waiting = this._red < 14 && Math.abs(this.speed) < 0.3 && !this.derailed;
+    // Flat out on the regulator asks for the fast line; easing well off gives it up again.
+    const express = !this.auto && !this.derailed && this.throttle >= (this.express ? 0.5 : 0.95);
+    if (express !== this.express) { this.express = express; this.reroute(); this._extend(); }
     if (this.waiting && !was) this.holds = (this.holds || 0) + 1;
     this._drive(dt);
     // Never run off either end of the line.
@@ -451,6 +490,10 @@ export class Train {
       if (seg.sw) seg.sw.state = seg.leg;
     }
     this._hold();
+    if (this.accidents && !this.derailed) {
+      const out = this._tooFast();
+      if (out) this.derailed = { t: 0, p: 0, out };
+    }
     const pull = dt > 0 ? (Math.abs(this.speed) - Math.abs(this._was)) / dt : 0;
     this._was = this.speed;
     for (const v of this.vehicles) {
@@ -466,11 +509,19 @@ export class Train {
       v.quaternion.setFromRotationMatrix(this._m);
       v.position.addVectors(a.pos, b.pos).multiplyScalar(0.5).addScaledVector(this._x, -(zf + zr) / 2);
       v.position.y += RAIL_TOP;
+      if (this.derailed) {                       // heeled over, slewed and shoved off the track
+        const w = this.derailed, i = this.vehicles.indexOf(v), p = w.p * w.p * (3 - 2 * w.p);
+        const roll = p * (i === 0 ? 1.15 : 0.25 + 0.95 * hash(i));
+        v.position.addScaledVector(this._z, w.out * p * (1.6 + 2.4 * hash(i + 9)));
+        v.position.y += Math.sin(roll) * 1.3;
+        v.rotateY(p * 0.16 * (i % 2 ? 1 : -1));
+        v.rotateX(w.out * roll);
+      }
       if (u.wheels) for (const w of u.wheels) { w.angle += ds / w.radius; w.node.rotation.x = w.angle; }
       if (u.trucks) for (const tr of u.trucks) for (const n of tr.nodes) n.node.position.copy(n.rest);
       if (u.rods) for (const r of u.rods) moveRod(r);
       if (u.trucks?.length || u.exhausts?.length) v.updateMatrixWorld(true);
-      if (u.trucks) for (const tr of u.trucks) this._swing(u.model, tr, sc);
+      if (u.trucks && !this.derailed) for (const tr of u.trucks) this._swing(u.model, tr, sc);
       if (this.smoke && u.exhausts) for (const e of u.exhausts) this._puff(u, e, dt, pull);
     }
   }

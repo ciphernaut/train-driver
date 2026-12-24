@@ -4,7 +4,9 @@
 //
 // Layout format:
 //   { runs: [ { from: 'label.port', pieces: 'S16*40 SW104R:in S16*8 R120R*8 ...' }, ... ],
-//     stops: [ { at: 'label', ... } ] }
+//     stops: [ { at: 'label', ... } ],
+//     fast: [ 'label', ... ] }     points whose diverging route is a fast line: a train being
+//                                  driven flat out is turned onto it, everything else keeps off
 // A run lays pieces end to end. The first run starts at the origin heading +x; later runs start
 // at a port of a labelled piece (`from`). Each token is  ID[*count][@port][:label] :
 //   *count  repeat the piece
@@ -146,6 +148,11 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     for (const item of placed) for (const p of Object.values(item.ports)) { p.x -= dx; p.y -= dy; }
   }
 
+  for (const id of layout.fast || []) {
+    const sw = switches.find(x => x.id === id);
+    if (!sw) throw new Error(`fast: no points called "${id}"`);
+    sw.fast = true;
+  }
   const count = {};
   for (const item of placed) count[item.id] = (count[item.id] || 0) + 1;
   return { segments, switches, labels, open, misses, pieces: count, scale,
@@ -181,12 +188,15 @@ export const DEFAULT_LAYOUT = {
     { pieces: [
       'S16:start S16*39 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*133', corner,
       'S16*20 SW144L:goodsIn S16*56 SW144R@straight:goodsOut S16*33', corner,
-      'S16*117 S16:thornfield S16*117', corner,
+      'S16*8 SW600L:fastIn S16*102 S16:thornfield S16*102 SW600R@straight:fastOut S16*8', corner,
       'S16*115', corner,
     ].join(' ') },
     { from: 'ashbyIn.branch', pieces: 'RS144L S16*24 S16:ashby S16*25 RS144R@b' },
     { from: 'goodsIn.branch', pieces: 'RS144R S16*24 S16:millbrook S16*25 RS144L@b' },
+    // The fast line: past Thornfield on the side away from the platform, for a train in a hurry.
+    { from: 'fastIn.branch', pieces: 'RS600R S16*191 RS600L@b' },
   ],
+  fast: ['fastIn'],
   stops: [
     { id: 'stop-country-station', name: 'Ashby Vale', type: 'station', serves: ['passenger'], at: 'ashby' },
     { id: 'stop-goods-depot', name: 'Millbrook Goods', type: 'depot', serves: ['freight'], at: 'millbrook' },

@@ -17,7 +17,7 @@
     "layout": {
       "runs": [
         {
-          "pieces": "S16:start S16*39 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*133 R144R*8 S16*20 SW144L:goodsIn S16*56 SW144R@straight:goodsOut S16*33 R144R*8 S16*117 S16:thornfield S16*117 R144R*8 S16*115 R144R*8"
+          "pieces": "S16:start S16*39 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*133 R144R*8 S16*20 SW144L:goodsIn S16*56 SW144R@straight:goodsOut S16*33 R144R*8 S16*8 SW600L:fastIn S16*102 S16:thornfield S16*102 SW600R@straight:fastOut S16*8 R144R*8 S16*115 R144R*8"
         },
         {
           "from": "ashbyIn.branch",
@@ -26,6 +26,10 @@
         {
           "from": "goodsIn.branch",
           "pieces": "RS144R S16*24 S16:millbrook S16*25 RS144L@b"
+        },
+        {
+          "from": "fastIn.branch",
+          "pieces": "RS600R S16*191 RS600L@b"
         }
       ],
       "stops": [
@@ -56,6 +60,9 @@
           ],
           "at": "thornfield"
         }
+      ],
+      "fast": [
+        "fastIn"
       ]
     },
     "terrain": {

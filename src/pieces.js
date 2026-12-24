@@ -100,14 +100,18 @@ for (const [name, sw] of Object.entries(SWITCHES)) {
 //     the way its name says, then the short straight. Points + siding curve = a parallel track
 //     exactly 16 studs away, 96 studs on.
 // Run a siding curve backwards (`RS144R@b`) to lead back into the points at the far end.
-for (const r of [120, 144]) {
+//
+// Invented: SW600 and RS600, high-speed points for a fast line, built the same way but 112 studs
+// long (seven grid squares; the R600 arc alone is 97.65). Points + siding curve = a parallel
+// track 16 studs away, 224 studs on. At game scale the radius is 172 m against 41 m for SW144.
+for (const [r, long] of [[120, 48], [144, 48], [600, 112]]) {
   const deg = Math.acos(1 - 8 / r) * 180 / Math.PI;
-  const lead = 48 - Math.sqrt(r * r - (r - 8) ** 2);
+  const lead = long - Math.sqrt(r * r - (r - 8) ** 2);
   for (const [hand, turn] of [['L', 1], ['R', -1]]) {
     add(`SW${r}${hand}`, {
       kind: 'switch', invented: true,
       paths: [
-        { to: 'straight', prims: [{ len: 48 }] },
+        { to: 'straight', prims: [{ len: long }] },
         { to: 'branch', prims: [{ len: lead }, { r, deg, turn }] },
       ],
     });

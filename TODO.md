@@ -101,6 +101,14 @@ their wheels and rods moving.
       right now"). Not investigated; likely the bogie frames sitting clear of the body or of the
       rails after Astra's clearance changes, or trucks never tilting
 
+- [x] (user, 2026-12-24) "a second track so that when a driver decides to go full throttle, it
+      shifts over to the extra rail": fast line past Thornfield with R600 points, taken at 95%
+      regulator. Checked by simulated runs and stills; not driven by hand
+  - [ ] Only one fast line; the corners (R144, about 33 km/h) still cap a fast run
+- [x] (user, 2026-12-24) "the risk of a train accident could also be nice": derailment from
+      overspeed on curves, with recovery. Stills only; the tumble has not been watched in motion
+  - [ ] No collisions, no dust or sound, no breakdown crane drawn
+
 Added by the user on 2026-12-24 (their wording kept; the notes after each are an agent's reading):
 
 - [x] Ability to run multiple trains: up to three (`?trains=`), kept apart by block working with

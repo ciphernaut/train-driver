@@ -86,7 +86,8 @@ Useful URLs: `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
 `train-loco-steampunk`), `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,
 `/?trains=1` (one to three trains; default two), `/?view=console` (the driver's desk, C),
-`/?view=scenery` (nothing on screen but the view, H).
+`/?view=scenery` (nothing on screen but the view, H), `/?s=1680&drive=1` (start under the
+player's hand flat out just before the fast line), `/?accidents=off`.
 
 ## Checking your work
 
@@ -127,6 +128,14 @@ it; points are claimed together with the section beyond, so a train never stops 
 A train claims no further than its next station call. Signals show red, yellow or green, and
 stand on a gantry where two roads run side by side. N or the Train button changes which train
 the cameras follow.
+
+A layout can name points as `fast`: their diverging route is a fast line (the default line has
+one past Thornfield, entered by invented R600 points). A train driven with the regulator at 95%
+or more is turned onto it and stays until the regulator drops below half; the auto-driver never
+uses it. A train whose speed gives more than 6.5 m/s² sideways on a curve derails (`_tooFast`,
+`_wreck` in `src/train.js`): it slides to a stand heeled over, keeps its blocks so the signals
+protect it, and is set back on the rails after about ten seconds. `?accidents=off` disables it.
+The auto-driver stays far inside that limit.
 
 The track is drawn in one of two looks, `real` (ballast, timber sleepers) or `brick` (studded
 toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must keep working.
@@ -173,6 +182,7 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
   triangles, untried on a tablet.
 - Points have blades, check rails and a lamp but no modelled frog (the inner rails just cross).
   Crossings are not in the piece table.
+- Accidents are derailments only: trains cannot collide (a driven train is braked at red).
 - Block working assumes every train runs the same way round. Nothing protects a train that is
   driven backwards, and a driven train is only braked for a red signal, not for buffer stops.
 - Full-size 20 m coaches still swing noticeably on the R144 corners (41 m radius at game scale).

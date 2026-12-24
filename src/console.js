@@ -102,7 +102,7 @@ export function buildConsole(drive) {
       q('.name').textContent = info.name;
       const call = train.nextStop();
       q('.call').textContent = train.dwell > 0 ? `At ${train.served.name}` : call ? `Next: ${call.stop.name}, ${Math.max(0, call.distance).toFixed(0)} m` : 'No call ahead';
-      q('.state').textContent = train.dwell > 0 ? `Leaving in ${Math.ceil(train.dwell)} s` : train.waiting ? 'Held at a red signal' : `Permitted ${((train.permitted ?? 0) * 3.6).toFixed(0)} km/h`;
+      q('.state').textContent = train.derailed ? 'Off the rails: too fast for the curve' : train.express ? `Fast line · permitted ${((train.permitted ?? 0) * 3.6).toFixed(0)} km/h` : train.dwell > 0 ? `Leaving in ${Math.ceil(train.dwell)} s` : train.waiting ? 'Held at a red signal' : `Permitted ${((train.permitted ?? 0) * 3.6).toFixed(0)} km/h`;
       q('.pts').hidden = !info.points;
       q('.pts').textContent = info.points || '';
       q('.next').hidden = !info.several;

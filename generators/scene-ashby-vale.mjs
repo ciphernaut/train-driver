@@ -9,8 +9,8 @@ import { node, box, prism, rod, beam, face, sides, pi, save } from './pack.mjs';
 
 const id='scene-ashby-vale';
 const input='Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections.';
-const {runs,stops}=DEFAULT_LAYOUT;
-const layout={runs,stops};
+const {runs,stops,fast}=DEFAULT_LAYOUT;
+const layout={runs,stops,fast};
 const net=compile(layout);
 assert(!net.open.length&&!net.misses.length);
 assert.equal(net.labels.start.at.seg,net.segments[0]);
