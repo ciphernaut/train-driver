@@ -61,7 +61,7 @@
           "at": "thornfield"
         },
         {
-          "id": "stop-goods-depot",
+          "id": "stop-engine-works",
           "name": "Ashby Works",
           "type": "depot",
           "serves": [

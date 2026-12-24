@@ -114,7 +114,9 @@ their wheels and rods moving.
       crane can come along to fix it"; the crane's "home at some siding with workshops".
       Outer line, works siding and crane logic done; rescue watched once in a live headless
       page with three trains running, otherwise simulated
-  - [ ] Crane and works are stand-in models: packs `train-crane-steam`, `stop-engine-works`
+  - [x] Works buildings: pack `stop-engine-works` from Astra (workshop, chimney, water tower,
+        coaling stage, yard). Seen in stills
+  - [ ] The crane is still a stand-in until pack `train-crane-steam` arrives (another agent)
   - [ ] Workshops proper: sheds on several roads, and the turntable (below)
   - [ ] A wreck on the outer line is reached from the main line only if a crossover lies
         between the works and the wreck; otherwise the crane works from the signal behind it

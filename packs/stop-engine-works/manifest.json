@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "stop-engine-works",
+  "kind": "stop",
+  "displayName": "Steam engine works",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "stop": {
+    "type": "depot",
+    "serves": [
+      "breakdown"
+    ],
+    "lengthM": 64,
+    "platformSide": "none",
+    "extentM": {
+      "min": [
+        1.9,
+        -0.35,
+        -32
+      ],
+      "max": [
+        35,
+        21.255,
+        32
+      ]
+    }
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/stop-engine-works.mjs",
+    "input": "A small steam-age railway engineering works beside a siding, the home of a breakdown crane. A long brick workshop with a saw-tooth north-light roof and tall arched windows, big timber doors at one end; beside it a lower stores building with a lean-to; a tall square brick chimney for the works boiler; a water tower with an iron tank on a brick base and a water column near the track; a coaling stage with a heap of coal; a stack of spare wheelsets, a pile of sleepers and rails, oil drums, a workbench, a hand crane or sheer-legs in the yard; a few yard lamps; a cinder-and-ash yard surface."
+  }
+}

@@ -213,6 +213,6 @@ export const DEFAULT_LAYOUT = {
     { id: 'stop-country-station', name: 'Ashby Vale', type: 'station', serves: ['passenger'], at: 'ashby' },
     { id: 'stop-goods-depot', name: 'Millbrook Goods', type: 'depot', serves: ['freight'], at: 'millbrook' },
     { id: 'stop-country-station', name: 'Thornfield', type: 'station', serves: ['passenger'], at: 'thornfield' },
-    { id: 'stop-goods-depot', name: 'Ashby Works', type: 'depot', serves: ['breakdown'], at: 'works' },
+    { id: 'stop-engine-works', name: 'Ashby Works', type: 'depot', serves: ['breakdown'], at: 'works' },
   ],
 };
