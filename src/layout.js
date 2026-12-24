@@ -168,24 +168,24 @@ export function locate(net, label, offsetM = 0) {
 }
 
 // --- the default line ---------------------------------------------------------
-// A rectangle with tight wide-radius corners, running clockwise seen from above:
+// A rectangle with wide-radius corners, running clockwise seen from above:
 //   side A  Ashby Vale station on a passing loop to the right of the main line
 //   side B  Millbrook Goods depot on a goods loop to the left
 //   side C  Thornfield station on the plain main line
 //   side D  plain
 // Points entered by the toe are right- or left-handed by the side the loop leaves on; the points
 // that bring it back are entered by the heel, so they are the opposite hand.
-const corner = 'R120R*8';
+const corner = 'R144R*8';
 export const DEFAULT_LAYOUT = {
   runs: [
     { pieces: [
-      'S16:start S16*39 SW104R:ashbyIn S16*56 SW104L@straight:ashbyOut S16*134', corner,
-      'S16*20 SW104L:goodsIn S16*56 SW104R@straight:goodsOut S16*34', corner,
+      'S16:start S16*39 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*133', corner,
+      'S16*20 SW144L:goodsIn S16*56 SW144R@straight:goodsOut S16*33', corner,
       'S16*117 S16:thornfield S16*117', corner,
       'S16*115', corner,
     ].join(' ') },
-    { from: 'ashbyIn.branch', pieces: 'R104BL R104L S16*25 S16:ashby S16*25 R104L R104BL' },
-    { from: 'goodsIn.branch', pieces: 'R104BR R104R S16*25 S16:millbrook S16*25 R104R R104BR' },
+    { from: 'ashbyIn.branch', pieces: 'RS144L S16*24 S16:ashby S16*25 RS144R@b' },
+    { from: 'goodsIn.branch', pieces: 'RS144R S16*24 S16:millbrook S16*25 RS144L@b' },
   ],
   stops: [
     { id: 'stop-country-station', name: 'Ashby Vale', type: 'station', serves: ['passenger'], at: 'ashby' },

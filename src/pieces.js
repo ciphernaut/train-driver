@@ -47,6 +47,12 @@ for (const [r, deg] of Object.entries(CURVES)) {
   }
 }
 
+// Invented: an R144 curve, wider than any corner the makers sell at this sector angle, because
+// full-size coaches look toy-like on R120. Same 11.25 degree sector, so 32 make a circle.
+for (const [hand, turn] of [['L', 1], ['R', -1]]) {
+  add(`R144${hand}`, { kind: 'curve', invented: true, paths: [{ to: 'b', prims: [{ r: 144, deg: 11.25, turn }] }] });
+}
+
 // The wide points diverge through atan(5/12) = 22.62 degrees, not 22.5, so two matching curves
 // go with them (both third-party pieces, sold with the points):
 //   R104B "siding" curve, 11.37 degrees: with one R104 it turns the diverging route back parallel
@@ -81,6 +87,31 @@ for (const [name, sw] of Object.entries(SWITCHES)) {
         { to: 'branch', prims: [{ r: sw.r, deg: sw.deg, turn }] },
       ],
     });
+  }
+}
+
+// Invented: wider points, SW120 and SW144, and the siding curve that goes with each, RS120 and
+// RS144. No maker publishes dimensions for points this wide, so these are ours, designed to
+// drop into the same grid as SW104:
+//   - both routes are 48 studs long (three grid squares);
+//   - the diverging route is a short straight lead, then an arc of the named radius that ends
+//     exactly 8 studs to the side (the arc alone is 43.08 studs long for R120, 47.33 for R144);
+//   - the siding curve RS<radius><L|R> is the same shape run the other way: the arc, turning
+//     the way its name says, then the short straight. Points + siding curve = a parallel track
+//     exactly 16 studs away, 96 studs on.
+// Run a siding curve backwards (`RS144R@b`) to lead back into the points at the far end.
+for (const r of [120, 144]) {
+  const deg = Math.acos(1 - 8 / r) * 180 / Math.PI;
+  const lead = 48 - Math.sqrt(r * r - (r - 8) ** 2);
+  for (const [hand, turn] of [['L', 1], ['R', -1]]) {
+    add(`SW${r}${hand}`, {
+      kind: 'switch', invented: true,
+      paths: [
+        { to: 'straight', prims: [{ len: 48 }] },
+        { to: 'branch', prims: [{ len: lead }, { r, deg, turn }] },
+      ],
+    });
+    add(`RS${r}${hand}`, { kind: 'curve', invented: true, paths: [{ to: 'b', prims: [{ r, deg, turn }, { len: lead }] }] });
   }
 }
 

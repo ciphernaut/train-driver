@@ -92,6 +92,18 @@ export async function loadPackVehicle(id) {
     const crosshead = r.crosshead ? model.getObjectByName(r.crosshead) : null;
     return { ...r, node, wheel, crosshead, rest: node.position.clone(), crossRest: crosshead?.position.clone() };
   }).filter(Boolean);
+  // Parts that follow the track by themselves (see "Parts that swing on curves" in the instructions).
+  const t = meta.train || {};
+  v.userData.model = model;
+  v.userData.restsOn = t.restsOnZM || null;
+  v.userData.trucks = (t.trucks || []).map(tr => ({
+    name: tr.name, zf: tr.restsOnZM[0], zr: tr.restsOnZM[1],
+    nodes: tr.nodes.map(n => model.getObjectByName(n)).filter(Boolean).map(node => {
+      node.rotation.order = 'YXZ';              // swing about the vertical after spinning about the axle
+      return { node, rest: node.position.clone() };
+    }),
+  }));
+  v.userData.exhausts = (t.exhausts || []).map(e => ({ type: e.type || 'steam', at: new THREE.Vector3(...e.positionM), beat: 0, idle: 0 }));
   return v;
 }
 
@@ -150,6 +162,9 @@ export class Train {
     this.length = off - COUPLING_GAP;
     this._a = {}; this._b = {};
     this._m = new THREE.Matrix4(); this._x = new THREE.Vector3(); this._z = new THREE.Vector3(); this._y = new THREE.Vector3();
+    this._p = new THREE.Vector3(); this._q = new THREE.Vector3();
+    this.smoke = null;   // a Smoke pool to draw exhaust into, if the scene has one
+    this._was = 0;       // last frame's speed, to tell working hard from coasting
   }
 
   /** Put the front of the train at a place on the line: { seg, d, dir } (see layout.js `locate`). */
@@ -323,21 +338,71 @@ export class Train {
       const seg = this.path[i].seg;
       if (seg.sw) seg.sw.state = seg.leg;
     }
+    const pull = dt > 0 ? (Math.abs(this.speed) - Math.abs(this._was)) / dt : 0;
+    this._was = this.speed;
     for (const v of this.vehicles) {
-      // Each vehicle rides on two points a bogie-spacing apart, like the real thing,
-      // so long coaches cut the inside of curves correctly.
-      const half = v.userData.length * 0.36;
-      const sc = this.s - v.userData.offset;
-      const a = this.frameAt(sc + half, this._a), b = this.frameAt(sc - half, this._b);
+      // Each vehicle rides on two points like the real thing (its bogie centres, or a steam
+      // engine's outer driving axles), so long vehicles cut the inside of curves correctly.
+      const u = v.userData, sc = this.s - u.offset;
+      const zf = u.restsOn ? u.restsOn[0] : u.length * 0.36, zr = u.restsOn ? u.restsOn[1] : -u.length * 0.36;
+      const a = this.frameAt(sc + zf, this._a), b = this.frameAt(sc + zr, this._b);
       this._x.subVectors(a.pos, b.pos).normalize();
       this._z.crossVectors(this._x, THREE.Object3D.DEFAULT_UP).normalize();
       this._y.crossVectors(this._z, this._x);
       this._m.makeBasis(this._x, this._y, this._z);
       v.quaternion.setFromRotationMatrix(this._m);
-      v.position.addVectors(a.pos, b.pos).multiplyScalar(0.5);
+      v.position.addVectors(a.pos, b.pos).multiplyScalar(0.5).addScaledVector(this._x, -(zf + zr) / 2);
       v.position.y += RAIL_TOP;
-      if (v.userData.wheels) for (const w of v.userData.wheels) { w.angle += ds / w.radius; w.node.rotation.x = w.angle; }
-      if (v.userData.rods) for (const r of v.userData.rods) moveRod(r);
+      if (u.wheels) for (const w of u.wheels) { w.angle += ds / w.radius; w.node.rotation.x = w.angle; }
+      if (u.trucks) for (const tr of u.trucks) for (const n of tr.nodes) n.node.position.copy(n.rest);
+      if (u.rods) for (const r of u.rods) moveRod(r);
+      if (u.trucks?.length || u.exhausts?.length) v.updateMatrixWorld(true);
+      if (u.trucks) for (const tr of u.trucks) this._swing(u.model, tr, sc);
+      if (this.smoke && u.exhausts) for (const e of u.exhausts) this._puff(u, e, dt, pull);
+    }
+  }
+
+  /** Put a truck's two points on the track: turn its nodes about the vertical and shift them sideways. */
+  _swing(model, tr, sc) {
+    const single = tr.zf === tr.zr, zf = tr.zf + (single ? 0.5 : 0), zr = tr.zr - (single ? 0.5 : 0);
+    // Work in the model's own frame (pack space: X across, Z forward), where the nodes live.
+    const A = model.worldToLocal(this._p.copy(this.frameAt(sc + zf, this._a).pos));
+    const B = model.worldToLocal(this._q.copy(this.frameAt(sc + zr, this._b).pos));
+    const yaw = Math.atan2(A.x - B.x, A.z - B.z), c = Math.cos(yaw), s = Math.sin(yaw);
+    const mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, z0 = (zf + zr) / 2;
+    for (const { node } of tr.nodes) {
+      const x = node.position.x, z = node.position.z - z0;
+      node.position.x = mx + x * c + z * s;
+      node.position.z = mz - x * s + z * c;
+      node.rotation.y = yaw;
+    }
+  }
+
+  /** Exhaust from one outlet: beats in time with the wheels when moving, a wisp when standing. */
+  _puff(u, e, dt, pull) {
+    const speed = Math.abs(this.speed), steam = e.type !== 'diesel';
+    const out = u.model.localToWorld(this._p.copy(e.at));
+    const fwd = this._q.set(1, 0, 0).applyQuaternion(u.model.parent.quaternion).multiplyScalar(this.speed);
+    const work = THREE.MathUtils.clamp(0.35 + pull * 2.2, 0.2, 1);       // harder when accelerating
+    const shade = steam ? 0.93 - 0.3 * work * Math.random() : 0.22;
+    const one = (rise, size, life, alpha) => {
+      const j = () => (Math.random() - 0.5) * 0.7;
+      this.smoke.emit(out, { x: fwd.x * 0.25 + j(), y: rise, z: fwd.z * 0.25 + j() }, size, size * (5 + 5 * work), life, alpha, shade);
+    };
+    if (speed < 0.3) {                                                    // standing: a lazy wisp
+      e.idle += dt;
+      if (e.idle > 0.35) { e.idle = 0; one(1.2, 0.5, 3.5, 0.22); }
+      return;
+    }
+    const driver = u.rods?.[0]?.wheel || u.wheels?.[0];
+    if (steam && driver) {                                                // four beats to a turn of the drivers
+      const beat = Math.floor(driver.angle / (Math.PI / 2));
+      if (beat === e.beat) return;
+      e.beat = beat;
+      for (let i = 0; i < 3; i++) one(3.5 + 5 * work + Math.random(), 0.7, 3 + 2.5 * work, 0.3 + 0.35 * work);
+    } else {
+      e.idle += dt;
+      if (e.idle > 0.08) { e.idle = 0; one(3 + 3 * work, 0.5, 2.5, 0.3 + 0.3 * work); }
     }
   }
 

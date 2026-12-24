@@ -46,6 +46,7 @@ logos or look taken from any existing game.
     "service": "passenger | freight",
     "gaugeM": 1.435, "lengthM": 0, "widthM": 0, "heightM": 0, "railheadYM": 0,
     "bogieCentresZM": [-0.0, 0.0],
+    "restsOnZM": [0.0, -0.0],
     "wheelsets": [ { "node": "wheelset_1", "zM": 0, "radiusM": 0 } ],
     "animation": "rigid | wheels",
     "scaleSource": "authored"
@@ -86,6 +87,53 @@ logos or look taken from any existing game.
   its built height, and sets `rotation.x = atan2(pinY - nodeY, nodeZ - pinZ)`.
 - `crosshead` (optional): a node (crosshead plus piston rod) translated along Z with the small end.
 - Valve gear may be modelled static.
+
+### Parts that swing on curves (bogies, pony trucks, tenders)
+
+The line has tight curves: down to 30 m radius. A vehicle built as one rigid block rides off the
+rails on them, so say which parts follow the track by themselves.
+
+- `"restsOnZM": [front, rear]` (in `train`): the two Z positions where the **main body** is
+  carried on the track. The engine puts exactly those two points on the track centreline.
+  A bogie vehicle rests on its bogie centres. A steam locomotive rests on its first and last
+  **coupled (driving) axles**, so the drivers stay on the rails. If omitted the engine guesses.
+- `"trucks"` (in `train`): each entry is a group of nodes that moves as one rigid piece, apart
+  from the main body, riding on the track at its own two points:
+
+```json
+"trucks": [
+  { "name": "front bogie", "restsOnZM": [9.65, 7.44], "nodes": ["bogie_front", "wheelset_1", "wheelset_2"] },
+  { "name": "trailing axle", "restsOnZM": [-2.15, -2.15], "nodes": ["truck_trailing", "wheelset_6"] },
+  { "name": "tender", "restsOnZM": [-5.75, -9.49], "nodes": ["tender"] },
+  { "name": "tender front bogie", "restsOnZM": [-4.98, -6.52], "nodes": ["tender_bogie_front", "wheelset_7", "wheelset_8"] }
+]
+```
+
+- A truck's `restsOnZM` is `[front, rear]` in pack space as built: a bogie's outer axles; the
+  same Z twice for a single axle (it then follows the track's direction at that point); a
+  tender's bogie centres. A tender's own bogies are separate trucks, listed like any other.
+- The engine moves every node of a truck by the same turn about a vertical axis plus a sideways
+  shift, so that the truck's two points sit on the track. It never tilts or lifts anything.
+- Every node named in a truck must be a direct child of the scene root with no rotation and unit
+  scale (the same rule as wheelsets and rods). A node belongs to at most one truck. Nodes in no
+  truck are the main body. Wheelsets and rods that belong to a truck are listed in it and still
+  spin and move as described above.
+- Put the frames, springs and axleboxes of a bogie in the bogie's node, not in the main body.
+- Leave room to swing. On a 30 m curve a bogie turns up to 15 degrees and slides up to 0.4 m
+  sideways under the body, and a tender turns up to 25 degrees against the engine: keep 0.15 m
+  clear around a truck, and nothing rigid bridging the gap between engine and tender (a drawbar
+  or fall plate belongs to one of them and may overlap the other loosely).
+- Set `"schemaVersion": "1.1.0"` when a pack uses `restsOnZM`, `trucks` or `exhausts`.
+
+### Exhaust
+
+```json
+"exhausts": [ { "type": "steam", "positionM": [0, 4.4, 8.9] } ]
+```
+
+`positionM` is where the smoke leaves, in pack space: the centre of the chimney top (or of a
+diesel's exhaust stack, with `"type": "diesel"`). The engine draws the smoke; never model it.
+A steam locomotive puffs four times per turn of the first wheelset named in `rods`.
 
 ## kind: "stop" (a station or depot the train halts at)
 

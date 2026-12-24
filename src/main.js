@@ -6,6 +6,7 @@ import { Train, placeholderLoco, placeholderCoach, loadPackVehicle } from './tra
 import { buildStop } from './stops.js';
 import { CameraRig, MODES } from './cameras.js';
 import * as input from './input.js';
+import { Smoke } from './smoke.js';
 
 // URL options:
 //   ?cam=<mode id>            starting camera (see cameras.js)
@@ -96,6 +97,8 @@ train.place(locate(track, 'start'));
 train.s = Number(params.get('s') || 60);
 train.speed = Number(params.get('speed') || 0);
 scene.add(train.group);
+const smoke = new Smoke();
+scene.add(smoke.object);
 
 const rig = new CameraRig(camera, train, track, renderer.domElement);
 rig.setMode(params.get('cam') || 'chase');
@@ -173,7 +176,8 @@ function hud() {
 // --- main loop ---------------------------------------------------------------
 // ?warp=<seconds> runs the simulation ahead before the first frame (used by tests and screenshots).
 for (let t = Number(params.get('warp') || 0); t > 0; t -= 0.05) train.update(0.05);
-window.game = { train, rig, stops, track };
+train.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
+window.game = { train, rig, stops, track, smoke };
 
 $('loading').remove();
 const timer = new THREE.Timer();
@@ -183,6 +187,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(timer.getDelta(), 0.1);
   train.update(dt);
   rig.update(dt);
+  smoke.update(dt, renderer);
   sun.target.position.copy(train.lead.position);   // keep the shadow box centred on the train
   sun.position.copy(train.lead.position).addScaledVector(SUN_DIR, 200);
   renderer.render(scene, camera);
