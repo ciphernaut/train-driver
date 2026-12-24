@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 export const sides=[-1,1], pi=Math.PI;
 const finishes=[
   ['Paint and masonry',0,.79],['Iron',.52,.48],['Glass',.23,.17],
-  ['Bright metal',.68,.32],['Lamp glass',0,.34]
+  ['Bright metal',.68,.32],['Lamp glass',0,.34],['Molten',.6,.6]
 ];
 const V=(...a)=>new T.Vector3(...a);
 const palette=new Map();
@@ -95,7 +95,7 @@ function encode(){
       if(!used.has(m)){
         const [name,metallicFactor,roughnessFactor]=finishes[m];
         used.set(m,doc.materials.push({name,pbrMetallicRoughness:{metallicFactor,roughnessFactor},
-          ...(m===4?{emissiveFactor:[.42,.26,.1]}:{})})-1);
+          ...(m===4?{emissiveFactor:[.42,.26,.1]}:m===5?{emissiveFactor:[1,.45,.08]}:{})})-1);
       }
       const count=data.length/9,attributes={};
       for(const [j,key] of ['POSITION','NORMAL','COLOR_0'].entries()){
