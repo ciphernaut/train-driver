@@ -18,7 +18,7 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //   ?loco=<pack id>           locomotive pack (default train-loco-pacific, then train-br01, then a placeholder)
 //   ?coach=<pack id>&n=4      coach pack and how many (default train-coach-teak)
 //   ?consist=<id>,<id>,...    exact list of vehicles behind the locomotive
-//   ?trains=1..3              how many trains run (default 2); N switches which one you follow and drive
+//   ?trains=1..4              how many trains run (default 2); N switches which one you follow and drive
 //   ?service=passenger|freight  freight runs a goods train that calls at depots, not stations
 //   ?s=<metres>               how far along the line from its start the train begins
 //   ?track=real|brick         how the track is drawn: ballasted railway, or studded toy-brick track (K switches)
@@ -102,6 +102,7 @@ async function vehicle(ids, fallback) {
 const freight = params.get('service') === 'freight';
 const WAGONS = ['train-wagon-van', 'train-wagon-open', 'train-wagon-tank', 'train-wagon-flat-timber',
                 'train-wagon-open', 'train-wagon-van', 'train-wagon-tank', 'train-wagon-van'];
+const WORKS = ['train-wagon-slag', 'train-wagon-slag', 'train-wagon-schnabel', 'train-wagon-slag', 'train-wagon-slag'];
 const COACHES = n => Array(n).fill(params.get('coach') || 'train-coach-teak');
 async function makeTrain({ locos, rake, service, at, label = 'start', name, lead = placeholderLoco }) {
   const goods = service !== 'passenger';
@@ -129,11 +130,12 @@ for (const pair of (params.get('points') || '').split(',').filter(Boolean)) {
 // alternating goods and passenger so they have different stops to call at.
 buildBlocks(track, locate(track, 'start'));
 const others = [
+  { locos: ['train-loco-saddle', 'train-loco-garratt'], rake: WORKS, service: 'freight', name: 'Works train' },
   { locos: ['train-loco-garratt', 'train-loco-pacific'], rake: WAGONS, service: 'freight' },
   { locos: ['train-loco-steampunk', 'train-loco-pacific'], rake: COACHES(3), service: 'passenger' },
   { locos: ['train-loco-pacific'], rake: COACHES(4), service: 'passenger' },
 ].filter(o => o.service !== (freight ? 'freight' : 'passenger') || o.locos[0] !== (params.get('loco') || 'train-loco-pacific'));
-const count = THREE.MathUtils.clamp(Number(params.get('trains') || 2), 1, 3);
+const count = THREE.MathUtils.clamp(Number(params.get('trains') || 2), 1, 4);
 const first = Number(params.get('s') || 60);
 const trains = [await makeTrain({
   locos: [params.get('loco'), 'train-loco-pacific', 'train-br01'].filter(Boolean),
