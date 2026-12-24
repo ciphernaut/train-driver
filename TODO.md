@@ -90,6 +90,15 @@ train runs both routes and still calls at its stops.
 Done when: a Garratt and a steampunk locomotive run round curves with their units pivoting and
 their wheels and rods moving.
 
+## Later (asked for by the user, not scheduled)
+
+- [ ] Inclines and fly-overs: track that climbs and crosses over other track. Today the whole
+      line is level (`TRACK_Y` in `src/world.js`), pieces have no height, and the terrain,
+      trucks and smoke all assume flat track
+- [ ] Bogies "tend to float" (user, 2026-12-24, low priority: "don't stress too much about that
+      right now"). Not investigated; likely the bogie frames sitting clear of the body or of the
+      rails after Astra's clearance changes, or trucks never tilting
+
 ## Sprint 4: Scenery
 
 - [ ] Load scenery as a pack instead of the built-in procedural world (new pack kind, added to
