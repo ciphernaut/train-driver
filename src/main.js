@@ -8,6 +8,7 @@ import { buildStop } from './stops.js';
 import { CameraRig, MODES } from './cameras.js';
 import * as input from './input.js';
 import { Smoke } from './smoke.js';
+import { buildConsole } from './console.js';
 import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 
 // URL options:
@@ -22,6 +23,7 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //   ?s=<metres>               how far along the line from its start the train begins
 //   ?track=real|brick         how the track is drawn: ballasted railway, or studded toy-brick track (K switches)
 //   ?points=<name>:<straight|branch>,...  set points by hand (names are labels in the layout)
+//   ?view=console|scenery     start at the driver's desk (C), or with nothing on screen but the view (H)
 //   ?speed=<m/s>              start already moving
 //   ?pan=<yaw>,<pitch>,<zoom> swing a follow camera round from its home position (degrees, degrees, distance factor)
 //   ?puck=debug               show the 3D mouse's raw axes, for checking a device
@@ -145,7 +147,28 @@ if (params.get('pan')) {
 }
 
 // --- controls ----------------------------------------------------------------
+// What is on screen over the 3D view: the plain buttons ('hud'), the driver's desk ('console'),
+// or nothing at all but a faint button to come back ('scenery').
+let view = 'hud', viewBefore = 'hud';
+function frame() {
+  // With the desk up, shift the picture so the horizon sits in what is left of the screen.
+  const w = innerWidth, h = innerHeight, desk = view === 'console' ? $('desk').offsetHeight : 0;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  if (desk) camera.setViewOffset(w, h, 0, desk * 0.45, w, h); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+function setView(v) {
+  if (v !== 'scenery') viewBefore = v; else if (view !== 'scenery') viewBefore = view;
+  view = v;
+  document.body.dataset.view = v;
+  $('desk').hidden = v !== 'console';
+  if (v === 'console' && !['cab', 'free'].includes(rig.mode)) rig.setMode('cab');
+  frame();
+}
 const actions = {
+  console: () => setView(view === 'console' ? 'hud' : 'console'),
+  scenery: () => setView(view === 'scenery' ? viewBefore : 'scenery'),
   camPrev: () => rig.cycle(-1),
   camNext: () => rig.cycle(1),
   auto: () => { train.auto = !train.auto; train.throttle = 0; train.brake = train.auto ? 0 : 1; },
@@ -191,10 +214,17 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyP') actions.points();
   else if (e.code === 'KeyK') actions.trackStyle();
   else if (e.code === 'KeyN') actions.nextTrain();
+  else if (e.code === 'KeyC') actions.console();
+  else if (e.code === 'KeyH') actions.scenery();
   else if (e.code === 'BracketLeft') actions.camPrev();
   else if (e.code === 'BracketRight') actions.camNext();
 });
 addEventListener('keyup', e => { if (e.code === 'Space') actions.brake(false); });
+const desk = buildConsole({
+  regulator: v => { train.auto = false; train.throttle = v; if (v > 0) train.brake = 0; },
+  brake: v => { train.auto = false; train.brake = v; if (v > 0) train.throttle = 0; },
+  act: name => actions[name](),
+});
 for (const b of document.querySelectorAll('[data-act]')) {
   const act = b.dataset.act;
   if (act === 'brake') {
@@ -204,12 +234,11 @@ for (const b of document.querySelectorAll('[data-act]')) {
 }
 if (!input.spaceMouseSupported()) $('puck').hidden = params.get('puck') !== 'debug', $('puck').disabled = true;
 else input.reconnectSpaceMouse().then(name => { if (name) $('puck').textContent = name; }).catch(e => console.warn(e));
-addEventListener('resize', () => {
-  renderer.setSize(innerWidth, innerHeight);
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-});
+document.body.append(desk.node);
+addEventListener('resize', frame);
+setView(['console', 'scenery'].includes(params.get('view')) ? params.get('view') : 'hud');
 
+let pointsText = '';
 function hud() {
   const mode = MODES.find(m => m.id === rig.mode);
   $('cam').textContent = mode.label + (rig.mode === 'free' ? (rig.free.attached ? ' (riding)' : ' (loose)') : '');
@@ -218,7 +247,8 @@ function hud() {
   $('auto').textContent = train.auto ? 'Auto' : 'Manual';
   const pts = train.nextPoints();
   $('points').hidden = !pts;
-  if (pts) $('points').textContent = `Points ${pts.sw.id} in ${pts.distance.toFixed(0)} m: ${pts.leg === 'straight' ? 'straight on' : 'diverging'}${pts.sw.mode === 'auto' ? ' (auto)' : ''}`;
+  pointsText = pts ? `Points ${pts.sw.id} in ${pts.distance.toFixed(0)} m: ${pts.leg === 'straight' ? 'straight on' : 'diverging'}${pts.sw.mode === 'auto' ? ' (auto)' : ''}` : '';
+  $('points').textContent = pointsText;
   updatePoints(track);
   $('train').hidden = trains.length < 2;
   $('train').textContent = `${train.name} (${trains.indexOf(train) + 1}/${trains.length})`;
@@ -247,6 +277,7 @@ renderer.setAnimationLoop(() => {
   for (const t of trains) t.update(dt);
   updateSignals(track);
   rig.update(dt);
+  if (view === 'console') desk.update(train, { name: train.name, points: pointsText, several: trains.length > 1 }, dt);
   smoke.update(dt, renderer);
   sun.target.position.copy(train.lead.position);   // keep the shadow box centred on the train
   sun.position.copy(train.lead.position).addScaledVector(SUN_DIR, 200);

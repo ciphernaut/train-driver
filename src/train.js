@@ -286,6 +286,17 @@ export class Train {
     return null;
   }
 
+  /** The next signal the train will pass, and how far off it is: { signal, distance }, or null. */
+  nextSignal() {
+    for (let i = this._at(this.s); i < this.path.length; i++) {
+      const e = this.path[i], sig = e.seg.block?.exit;
+      if (!sig || sig.seg !== e.seg || e.dir !== e.seg.fwd) continue;
+      const distance = e.s0 + (e.dir > 0 ? sig.d : e.seg.len - sig.d) - this.s;
+      if (distance > -2) return { signal: sig, distance };
+    }
+    return null;
+  }
+
   /** Forget the route worked out beyond the train, after points have been changed. */
   reroute() {
     this.path = this.path.filter(e => e.s0 <= this.s && e.s0 + e.seg.len >= this.s - this.length);
@@ -382,6 +393,8 @@ export class Train {
 
   _drive(dt) {
     const next = this.nextStop();
+    // What the line allows here, for the driver's desk as well as the auto-driver.
+    const limit = this.permitted = this._limit();
     if (!this.auto) {
       this.speed += this.dir * this.throttle * 0.45 * dt;
       const drag = (0.03 + this.brake * 1.1 + 0.0003 * this.speed * this.speed) * dt;
@@ -396,10 +409,10 @@ export class Train {
     if (this.dwell > 0) {
       this.dwell -= dt;
       this.speed = 0;
+      this.throttle = 0; this.brake = 1;
       this.status = `standing at ${this.served.name} (${Math.ceil(this.dwell)} s)`;
       return;
     }
-    const limit = this._limit();
     let want = limit;
     if (next) {
       const d = next.distance;
@@ -413,6 +426,9 @@ export class Train {
     if (this.waiting) this.status = 'waiting at a red signal';
     const dv = THREE.MathUtils.clamp(want - this.speed, -0.9 * dt, 0.32 * dt);
     this.speed += dv;
+    // Show the auto-driver's hand on the controls: the levers on the desk follow these.
+    if (dt > 0) { this.throttle = Math.max(0, dv / (0.32 * dt)); this.brake = Math.max(0, -dv / (0.9 * dt)); }
+    if (this.speed === 0 && want === 0) { this.throttle = 0; this.brake = 1; }
   }
 
   update(dt) {

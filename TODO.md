@@ -117,8 +117,13 @@ Added by the user on 2026-12-24 (their wording kept; the notes after each are an
       moves, with engine-shed roads off it
 - [ ] Lakes or ponds: water is not in the scene contract yet, and the landform is fixed
 - [ ] Forests: denser, larger woods than today's scattered clumps; ties in with scenery cost
-- [ ] A train driver console, with a toggle to go to full scenery: a cab driving view with
-      working controls and gauges, and one key or button to hide it
+- [x] A train driver console, with a toggle to go to full scenery: the driver's desk (C, or
+      `?view=console`) with regulator and brake levers, speedometer with a permitted-speed
+      marker, signal repeater and next-call plate; H or "Scenery only" clears the screen.
+      Levers and keys exercised in headless Chrome; not tried by hand or on a touch screen
+  - [ ] The desk is a flat panel over the view from the front of the engine: no modelled cab
+        interior, and no whistle, gauges for boiler pressure or water, or sound
+  - [ ] The reverser is forward/reverse only (no cut-off)
 
 ## Sprint 4: Scenery
 

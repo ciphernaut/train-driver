@@ -21,6 +21,51 @@
   #cam { min-width: 7em; text-align: center; }
   #help { opacity: .8; font-size: 12px; }
   @media (pointer: coarse) { #help { display: none; } }
+  /* What is on screen: body[data-view] is hud, console (the driver's desk) or scenery (nothing). */
+  body[data-view=console] #bottom, body[data-view=console] #speed, body[data-view=console] #drive,
+  body[data-view=console] #desk-open, body[data-view=scenery] .bar { display: none; }
+  #back { position: fixed; right: 10px; bottom: 10px; opacity: .22; display: none; }
+  #back:hover, #back:active { opacity: .9; }
+  body[data-view=scenery] #back { display: block; }
+  #desk { position: fixed; left: 0; right: 0; bottom: 0; height: 196px; box-sizing: border-box; display: flex; gap: 18px;
+          align-items: center; justify-content: center; padding: 12px 16px 10px;
+          background: linear-gradient(#2f4a41, #1d2f2a 70%, #16231f); border-top: 5px solid #b08d4a;
+          box-shadow: 0 -6px 18px #0007, inset 0 2px 0 #ffffff22; }
+  #desk[hidden] { display: none; }
+  #desk button { min-height: 38px; background: #14201c; border-color: #b08d4a99; border-radius: 6px; backdrop-filter: none; }
+  #desk button:active { background: #3a5a4e; }
+  #desk .auto.on { background: #23583f; }
+  #desk .levers { display: flex; gap: 14px; height: 100%; }
+  #desk .lever { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #e6d7b0; }
+  #desk .slot { --v: 0; position: relative; flex: 1; width: 46px; border-radius: 8px; background: #0c1412; border: 2px solid #b08d4a;
+                box-shadow: inset 0 3px 8px #000; touch-action: none; cursor: grab; }
+  #desk .fill { position: absolute; left: 19px; width: 4px; bottom: 14px; border-radius: 2px; height: calc((100% - 28px) * var(--v)); background: #e8b34a; }
+  #desk .brake .fill { background: #e2553d; }
+  #desk .knob { position: absolute; left: 3px; right: 3px; height: 24px; border-radius: 6px; bottom: calc(2px + (100% - 28px) * var(--v));
+                background: linear-gradient(#f0d48a, #a67c2e); border: 1px solid #5c4313; box-shadow: 0 2px 4px #000a; }
+  #desk .brake .knob { background: linear-gradient(#ee8a76, #a5301d); border-color: #55140b; }
+  #desk .switches, #desk .side { display: flex; flex-direction: column; gap: 8px; }
+  #desk .switches button { min-width: 8.5em; }
+  #desk .dial { height: 100%; aspect-ratio: 1; flex: none; filter: drop-shadow(0 3px 5px #0009); }
+  .dial .bezel { fill: #b08d4a; } .dial .face { fill: #f3ecd8; }
+  .dial .tick { stroke: #26302c; stroke-width: 1.4; } .dial .tick.big { stroke-width: 2.6; }
+  .dial text { text-anchor: middle; fill: #26302c; font: 600 12px system-ui, sans-serif; }
+  .dial .unit { font-size: 9px; font-weight: 400; } .dial .digits { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .dial .needle path { fill: #b3261a; } .dial .hub { fill: #26302c; }
+  .dial .limit { fill: #b3261a; stroke: #f3ecd8; stroke-width: 1; }
+  .dial.over .digits { fill: #b3261a; }
+  #desk .repeater { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 9px 6px; border-radius: 10px; background: #0c1412; border: 2px solid #b08d4a; }
+  #desk .repeater i { width: 26px; height: 26px; border-radius: 50%; background: #242b29; box-shadow: inset 0 2px 4px #000; }
+  #desk .repeater .red.lit { background: #ff3a26; box-shadow: 0 0 12px #ff3a26; }
+  #desk .repeater .yellow.lit { background: #ffb81f; box-shadow: 0 0 12px #ffb81f; }
+  #desk .repeater .green.lit { background: #38f07a; box-shadow: 0 0 12px #38f07a; }
+  #desk .dist { font-size: 12px; font-variant-numeric: tabular-nums; min-width: 4.5em; text-align: center; }
+  #desk .plate { display: flex; flex-direction: column; gap: 5px; width: 250px; padding: 10px 12px; border-radius: 6px; align-self: stretch; justify-content: center;
+                 background: #e9dfc3; color: #26302c; text-shadow: none; border: 2px solid #b08d4a; box-shadow: inset 0 0 10px #0003; }
+  #desk .plate b { font-size: 15px; } #desk .plate button { color: #fff; font-size: 12px; min-height: 34px; padding: 2px 8px; }
+  @media (max-width: 900px) { #desk { gap: 10px; padding: 8px; } #desk .plate { width: 170px; font-size: 12px; } }
+  @media (max-width: 700px) { #desk .side { display: none; } #desk .plate { display: none; } }
+  @media (max-height: 520px) { #desk { height: 150px; } }
 </style>
 <script type="importmap">
 { "imports": { "three": "./node_modules/three/build/three.module.js",
@@ -36,12 +81,14 @@
   <button id="train" data-act="nextTrain" hidden></button>
   <button id="attach" data-act="attach" hidden>Ride / loose</button>
   <button id="puck" data-act="puck">Connect 3D mouse</button>
+  <button id="desk-open" data-act="console">Driver's desk</button>
+  <button data-act="scenery">Scenery only</button>
   <span class="gap"></span>
   <span id="drive"></span>
   <span id="speed"></span>
 </div>
 <div id="bottom" class="bar">
-  <span id="help">1–9, 0, F cameras · [ ] cycle · drag/scroll or WASD QE to swing round the train and zoom (pick the camera again to recentre) · ↑↓ regulator · Space brake · R reverse · M auto/manual · P points ahead · K track look · N next train · free camera: WASD QE, Shift fast, T ride along</span>
+  <span id="help">1–9, 0, F cameras · [ ] cycle · drag/scroll or WASD QE to swing round the train and zoom (pick the camera again to recentre) · ↑↓ regulator · Space brake · R reverse · M auto/manual · P points ahead · K track look · N next train · C driver's desk · H scenery only · free camera: WASD QE, Shift fast, T ride along</span>
   <span class="gap"></span>
   <button id="points" data-act="points" hidden></button>
   <button id="auto" data-act="auto">Auto</button>
@@ -50,6 +97,7 @@
   <button data-act="faster" aria-label="More power">+</button>
   <button data-act="brake">Brake</button>
 </div>
+<button id="back" data-act="scenery" aria-label="Show the controls">Controls</button>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

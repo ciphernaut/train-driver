@@ -57,6 +57,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/world.js` | Draws the track network; terrain |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/smoke.js` | Exhaust puffs |
+| `src/console.js` | The driver's desk: levers, speedometer, signal repeater (DOM and SVG, styled in `index.html`) |
 | `src/signals.js` | Block sections, and the signals and gantries that guard them |
 | `src/scene.js` | Scene packs: loads the world's layout, terrain settings and scenery props, and places the props |
 | `src/stops.js` | Stations and depots placed on the line |
@@ -84,7 +85,8 @@ must allow the port; that needs root.
 Useful URLs: `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
 `train-loco-steampunk`), `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,
-`/?trains=1` (one to three trains; default two).
+`/?trains=1` (one to three trains; default two), `/?view=console` (the driver's desk, C),
+`/?view=scenery` (nothing on screen but the view, H).
 
 ## Checking your work
 
@@ -96,7 +98,8 @@ changing `src/pieces.js` or a layout. Otherwise verify visually:
 tools/shot.sh <name> 'cam=side&warp=30'     # needs the dev server on :8123
 ```
 
-This saves `scratch/shots/<name>.png` after everything has loaded, and prints the train's state
+This saves `scratch/shots/<name>.png` (the 3D view alone) and `<name>.page.png` (the whole page,
+with buttons and the driver's desk) after everything has loaded, and prints the train's state
 (position, speed, status, how many wheelsets are spinning). `warp=<seconds>` runs the simulation
 ahead first. Look at the image; do not report a visual change as working without doing so.
 Screenshots are stills: say so when motion or interaction has not been watched.
