@@ -217,7 +217,14 @@ A breakdown crane is a train pack with two more moving parts, named in `train.cr
 - Origin on the track centreline at rail-top, at the middle of the stopping place.
 - The track corridor must stay clear: nothing inside |X| < 1.75 below Y = 5.0
   (platform edges start at |X| >= 1.75; platform surface about Y = 0.76).
-- Everything stands on ground at Y = -0.35 (the engine's ground level beside the track).
+- Everything stands on ground at Y = -0.35 (the engine's ground level beside the track). A
+  surfaced yard is a slab from Y = -0.35 up to about Y = -0.27, with everything standing on it.
+- `lengthM` is the platform's length along Z; for a stop with no platform, the model's whole
+  extent along Z.
+- `platformSide: "none"` or `"both"`: the corridor check in `generators/pack.mjs` only knows
+  left and right. Run it for the side your buildings are on and check the other side in your
+  own generator.
+- There is no north: face glazing or doors whichever way suits the view from the track.
 - `serves` is a suggestion: the layout that places the stop decides which trains call there.
   A stop may stand on a siding with another track 16 studs (4.6 m) away on one side; the
   layout's author must put its buildings on the clear side.

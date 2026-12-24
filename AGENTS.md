@@ -96,7 +96,8 @@ at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, 
 
 There are no automated tests yet, apart from `node tools/check-layout.mjs`, which compiles the
 default layout and fails if any track end is left open or nearly meets another. Run it after
-changing `src/pieces.js` or a layout. Otherwise verify visually:
+changing `src/pieces.js` or a layout, together with `node tools/check-signals.mjs`, which fails
+if a signal post or gantry leg stands within 2.3 m of any track. Otherwise verify visually:
 
 ```
 tools/shot.sh <name> 'cam=side&warp=30'     # needs the dev server on :8123
@@ -195,8 +196,8 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
   Crossings are not in the piece table.
 - Accidents are derailments only: trains cannot collide (a driven train is braked at red, which
   also makes derailing speed hard to reach with another train close ahead).
-- The breakdown crane and the works are stand-ins (`placeholderCrane`, the goods depot's model)
-  until packs `train-crane-steam` and `stop-engine-works` exist.
+- The works (`stop-engine-works`) is buildings beside one siding: no shed roads, no turntable.
+  `placeholderCrane` in `src/train.js` only shows if the crane pack fails to load.
 - Block working assumes every train runs the same way round. Nothing protects a train that is
   driven backwards, and a driven train is only braked for a red signal, not for buffer stops.
 - Full-size 20 m coaches still swing noticeably on the R144 corners (41 m radius at game scale).
