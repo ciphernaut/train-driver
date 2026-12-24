@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Worker, isMainThread } from 'node:worker_threads';
 import { once } from 'node:events';
-import { Box3, IcosahedronGeometry, Vector3 } from 'three';
+import { AnimationMixer, Box3, IcosahedronGeometry, Matrix4, Ray, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeGround, TRACK_Y } from '../src/world.js';
 import { DEFAULT_LAYOUT, compile, locate, pose } from '../src/layout.js';
@@ -12,7 +12,7 @@ import { node, box, prism, rod, beam, face, sides, pi, save } from './pack.mjs';
 const id='scene-ashby-vale';
 const input='Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections. '+
   'A quiet English lake and a farm pond in early summer, and broadleaf-and-conifer woodland beside a steam railway. At the water’s edge: clumps of reeds and bulrushes, a short weathered wooden jetty, a willow leaning over the water. On the water: a small wooden rowing boat at rest, a few ducks, a pair of swans, lily pads. In the woods: fallen logs, tree stumps, ferns and bracken, a stack of cut timber. '+
-  'Thornfield, about 1880: a cobbled high street from the station forecourt to a market square with a stone cross and horse trough. Brick terraces with slate roofs, sash windows and chimney pots, painted baker, ironmonger, chemist and draper shops with striped awnings, a pub with a hanging sign, town hall with clock turret and airship mast, chapel, workers’ cottages, foundry with tall chimney, brass-banded boiler and copper pipes, gas holder, gas lamps, red pillar box, horse cart, barrels, crates, garden walls, street trees and bandstand park. Brass gear weathervane, copper downpipes and a clockwork street-sweeper. Stationary engines powering the buildings: a mill engine and boiler, line shafts and steam mains, a beam pump, a flame-heated Stirling engine and a sun-and-planet foundry hoist.';
+  'Thornfield, about 1880: a cobbled high street from the station forecourt to a market square with a stone cross and horse trough. Brick terraces with slate roofs, sash windows and chimney pots, painted baker, ironmonger, chemist and draper shops with striped awnings, a pub with a hanging sign, town hall with clock turret and airship mast, chapel, workers’ cottages, foundry with tall chimney, brass-banded boiler and copper pipes, gas holder, gas lamps, red pillar box, horse cart, barrels, crates, garden walls, street trees and bandstand park. Brass gear weathervane, copper downpipes and a clockwork street-sweeper. Stationary engines powering the buildings: a mill engine and boiler, line shafts and steam mains, a beam pump, a flame-heated Stirling engine and a sun-and-planet foundry hoist. One of each engine around town with steam pipes to adjacent buildings, gauges, valves and occasional steam venting from cracks.';
 const {runs,stops,fast,rejoin,high,yard,standing,shunt}=DEFAULT_LAYOUT;
 const layout={runs,stops,fast,rejoin,high,yard,standing,shunt};
 const net=compile(layout);
@@ -138,12 +138,12 @@ for(const a of [91,97]){
 for(const a of [81,85,89,93,97,101,105])street('rose_bed',a,100,90);
 for(const a of [81,87,93,99,105])street('garden_wall',a,118);
 for(const o of [103,109,115])street('garden_wall',108.3,o,90);
-for(const [a,o] of [[82,104],[86,114],[102,106],[103,114],[78,93],[47,48],[11,47.5],[87,77]])
+for(const [a,o] of [[82,104],[86,114],[102,106],[103,114],[78,93],[47,48],[11.55,47.5],[87,77]])
   street('lime_tree',a,o);
 for(const [a,o] of [[-5,36],[5,36],[22,46],[42,46],[60,46],[72,46],[61,58],[71,70],
   [56,77],[76,77],[56,97],[76,97],[91.5,55],[91.5,72],[81,110],[105,102],[120,66]])
   street('gas_lamp',a,o);
-street('pillar_box',7,46,90);
+street('pillar_box',1,46,90);
 street('sweeper',61.8,67,90);
 street('horse_cart',72,83,90);
 for(const [a,o] of [[55,79],[55,80],[121,74],[121,75]])street('barrel',a,o);
@@ -189,34 +189,47 @@ function checkVillage(scene,costs){
     report.maxTown=Math.max(report.maxTown,g.town);
     report.points++;
   }
-  function clear(a,b,l,r,name){
-    for(const lot of lots)assert(a>=lot.b||b<=lot.a||l>=lot.r||r<=lot.l,name+' overlaps '+JSON.stringify(lot)+' '+a+' '+l);
+  function clear(a,b,l,r,name,connections){
+    // Pipes terminate inside their host lots. Test each section below
+    // instead of reserving the whole empty rectangle inside a bend.
+    if(!connections)for(const lot of lots)assert(a>=lot.b||b<=lot.a||l>=lot.r||r<=lot.l,name+' overlaps '+JSON.stringify(lot)+' '+a+' '+l);
     for(let i=0;i<=Math.ceil((b-a)*2);i++)for(let j=0;j<=Math.ceil((r-l)*2);j++)
       sample(Math.min(a+i/2,b),Math.min(l+j/2,r));
   }
-  for(const {prop,alongM,offsetM,turnDeg} of village){
-    const cost=costs.get(prop);
-    const house=houses.includes(prop)||/^(terrace|cottage)_/.test(prop);
-    assert(machines.has(prop)?cost<=6000:cost<(landmarks.includes(prop)?900:house?450:120),prop+' '+cost);
-    report.triangles+=cost;
-    const {min,max}=new Box3().setFromObject(scene.getObjectByName(prop),true);
+  for(const item of [...village.filter(p=>!services.has(p.prop)),...packs,...village.filter(p=>services.has(p.prop))]){
+    const {prop=item.pack,alongM,offsetM,turnDeg,scale=1}=item;
+    const model=imports.get(prop);
+    if(!model){ // The village geometry budget covers the generated library.
+      const cost=costs.get(prop);
+      const house=houses.includes(prop)||/^(terrace|cottage)_/.test(prop);
+      const limit=machines.has(prop)||services.has(prop)?6000:landmarks.includes(prop)?899:house?449:119;
+      assert(cost<=limit,prop+' '+cost);
+      report.triangles+=cost;
+    }
+    const {min,max}=model?.bounds||new Box3().setFromObject(scene.getObjectByName(prop),true);
     assert(turnDeg%90===0);
     const c=Math.round(Math.cos(turnDeg*pi/180)),s=Math.round(Math.sin(turnDeg*pi/180));
-    const corners=[min.x,max.x].flatMap(x=>[min.z,max.z].map(z=>[alongM+c*z-s*x,offsetM-c*x-s*z]));
+    const corners=[min.x,max.x].flatMap(x=>[min.z,max.z].map(z=>[alongM+scale*(c*z-s*x),offsetM-scale*(c*x+s*z)]));
     const aa=corners.map(p=>p[0]),oo=corners.map(p=>p[1]);
     const a=Math.min(...aa),b=Math.max(...aa),l=Math.min(...oo),r=Math.max(...oo);
     assert(a>=-30&&b<=260&&l>=34&&r<=175,prop);
-    clear(a,b,l,r,prop);
-    lots.push({prop,a,b,l,r});
+    const connections=services.get(prop);
+    clear(a,b,l,r,prop,connections);
+    if(connections)checkService(scene,item,connections,lots);
+    lots.push({prop,a,b,l,r,item});
     report.station=Math.min(report.station,Math.hypot(Math.max(0,a-75,-75-b),l-30));
     report.lake=Math.min(report.lake,Math.hypot(gap(a,b,lake.alongM),gap(l,r,lake.offsetM)));
     // Bound continuous track clearance from below as in check().
     const p=position('thornfield',a,l),q=position('thornfield',b,r);
     // The high line passes through the village on a viaduct: there only its 5.8 m deck must be cleared.
+    let track=Infinity,viaduct=Infinity;
     for(const t of samples){
       const d=Math.hypot(gap(Math.min(p.x,q.x),Math.max(p.x,q.x),t.x),gap(Math.min(p.y,q.y),Math.max(p.y,q.y),t.y))-.5;
-      if(t.h>3)report.viaduct=Math.min(report.viaduct,d);else report.track=Math.min(report.track,d);
+      if(t.h>3)viaduct=Math.min(viaduct,d);else track=Math.min(track,d);
     }
+    report.track=Math.min(report.track,track);
+    report.viaduct=Math.min(report.viaduct,viaduct);
+    if(model)console.log(prop,{track,viaduct});
   }
   // Seven clear metres from the forecourt into Market Place, plus both lanes.
   for(const [a,b,l,r] of [[-3.5,3.5,34,44.5],[0,69.5,37.5,44.5],[62.5,69.5,41,82],
@@ -246,16 +259,23 @@ function check({scene,meta,costs}){
   assert(costs.get('fence_panel')<60&&costs.get('telegraph_pole')<150);
   for(const r of meta.along)assert(r.offsetM>=4.5);
   const radii=new Map();
+  const radius=b=>Math.hypot(Math.max(-b.min.x,b.max.x),Math.max(-b.min.z,b.max.z));
   for(const {node,heightM} of meta.props){
     const b=new Box3().setFromObject(scene.getObjectByName(node),true);
-    radii.set(node,Math.hypot(Math.max(-b.min.x,b.max.x),Math.max(-b.min.z,b.max.z)));
+    radii.set(node,radius(b));
     console.log(node,costs.get(node),heightM);
   }
   let clearance=Infinity;
-  for(const {prop,near,alongM,offsetM} of meta.place){
-    const p=position(near,alongM,offsetM),r=radii.get(prop);
+  assert.deepEqual(meta.packs,packs);
+  for(const {pack,prop=pack,near,alongM,offsetM,scale=1} of [...meta.place,...meta.packs]){
+    const p=position(near,alongM,offsetM),r=pack?radius(imports.get(pack).bounds)*scale:radii.get(prop);
+    if(pack)for(const other of place){
+      if(village.includes(other))continue; // Checked by rectangles above.
+      const q=position(other.near,other.alongM,other.offsetM);
+      assert(Math.hypot(p.x-q.x,p.y-q.y)>r+radii.get(other.prop),pack+' / '+other.prop);
+    }
     // Raised track is on a viaduct: keep clear of its deck only (checkVillage has done the village, by rectangles).
-    const inVillage=village.some(v=>v.prop===prop&&v.alongM===alongM&&v.offsetM===offsetM);
+    const inVillage=!!pack||village.some(v=>v.prop===prop&&v.alongM===alongM&&v.offsetM===offsetM);
     for(const s of samples){
       const d=Math.hypot(s.x-p.x,s.y-p.y)-r-.5;
       if(s.h>3){if(!inVillage)assert(d>=3.4,prop+' under the viaduct at '+near+' '+alongM+' '+offsetM);}
@@ -1420,6 +1440,7 @@ async function assembleWorks(){
   manifest.scene.props=manifest.scene.props.filter(p=>!pivots.has(p.node));
   for(const prop of manifest.scene.props){
     if(prop.node==='foundry')prop.smoke=[{at:[-7,25.5,-4],perSecond:1.1,sizeM:1.48,shade:.24}];
+    if(services.has(prop.node))prop.vents=services.get(prop.node).vents;
     if(!machines.has(prop.node))continue;
     const b=new Box3().setFromObject(scene.getObjectByName(prop.node),true);
     prop.heightM=Number((b.max.y-b.min.y).toFixed(5));
@@ -1430,8 +1451,8 @@ async function assembleWorks(){
   const costs=new Map(),moving=new Set(meta.props.flatMap(p=>(p.moving||[]).map(m=>m.node)));
   assert.equal(new Set(parser.json.nodes.map(n=>n.name)).size,parser.json.nodes.length);
   assert.deepEqual(scene.children.map(o=>o.name),meta.props.map(p=>p.node));
-  let triangles=0,chimneys=0;
-  for(const {node:name,heightM,moving:parts=[],smoke=[]} of meta.props){
+  let triangles=0,chimneys=0,leaks=0;
+  for(const {node:name,heightM,moving:parts=[],smoke=[],vents=[]} of meta.props){
     const prop=scene.getObjectByName(name),b=new Box3().setFromObject(prop,true);
     assert(b.min.y>=-.5&&b.min.y<=0&&Math.abs(b.max.y-b.min.y-heightM)<.00001,name);
     let count=0;
@@ -1469,24 +1490,242 @@ async function assembleWorks(){
     }
     for(const {at:[x,,z],perSecond} of smoke)
       assert(x>=b.min.x&&x<=b.max.x&&z>=b.min.z&&z<=b.max.z&&perSecond<=2,name);
-    if(parts.length||smoke.length){
+    for(const vent of vents){
+      assert(b.containsPoint(new Vector3(...vent.at))&&vent.everyS>=20&&vent.everyS<=60,name);
+      assert(new Vector3(...vent.dir).lengthSq()>0);
+    }
+    if(parts.length||smoke.length||vents.length){
       const copies=meta.place.filter(p=>p.prop===name).length;
       assert(copies>0&&copies<=12);
       chimneys+=smoke.length*copies;
+      leaks+=vents.length*copies;
     }
-    if(machines.has(name))console.log(name,count,b.getSize(new Vector3()).toArray().map(v=>v.toFixed(2)),parts.length);
+    if(machines.has(name)||services.has(name))console.log(name,count,b.getSize(new Vector3()).toArray().map(v=>v.toFixed(2)),parts.length);
   }
   const materials=parser.json.materials.length;
   assert(triangles<=60000&&materials<=8&&chimneys<=6&&moving.size===pivots.size);
-  console.log({triangles,materials,bytes:glb.length,chimneys,moving:moving.size});
+  assert(leaks>=8&&leaks<=14);
+  console.log({triangles,materials,bytes:glb.length,chimneys,moving:moving.size,leaks});
   check({scene,meta,costs});
 }
-// Third-party models (prop packs, see assets/CREDITS.md) stood beside the generated engines:
-// the hot-air engine in the market place by the town hall, the geared engine below the foundry hoist.
+// Third-party models (see assets/CREDITS.md). Both are long on X.
 const packs=[
-  {pack:'prop-stirling-engine',near:'thornfield',alongM:47,offsetM:99,turnDeg:90},
-  {pack:'prop-geared-steam-engine',near:'thornfield',alongM:131,offsetM:42,turnDeg:90},
+  {pack:'prop-stirling-engine',near:'thornfield',alongM:98,offsetM:39,turnDeg:90,scale:1},
+  {pack:'prop-geared-steam-engine',near:'thornfield',alongM:5.5,offsetM:46.6,turnDeg:90,scale:.82},
 ];
+// The scene loader sinks placed geometry 15 cm but stands imported models
+// on the surface. Work in (along, height above the sunk datum, offset).
+function townFrame({alongM,offsetM,turnDeg,scale=1,pack}){
+  return new Matrix4().makeRotationY((turnDeg+90)*pi/180)
+    .scale(new Vector3(scale,scale,scale)).setPosition(alongM,pack ? .15 : 0,offsetM);
+}
+const imports=new Map();
+for(const item of packs){
+  assert(item.scale>=.8&&item.scale<=1.25);
+  const bytes=readFileSync(new URL('../packs/'+item.pack+'/model.glb',import.meta.url));
+  const {scene,animations}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
+  const mixer=new AnimationMixer(scene),bounds=new Box3(),swept=new Map();
+  const driven=new Set(animations.flatMap(c=>c.tracks.map(t=>t.name.split('.')[0])));
+  for(const clip of animations)mixer.clipAction(clip).play();
+  // Include the swept rods, not just the extents of the first frame.
+  for(let step=0;step<=120;step++){
+    mixer.setTime(step*Math.max(...animations.map(c=>c.duration))/120);
+    scene.updateMatrixWorld(true);
+    bounds.expandByObject(scene,true);
+    scene.traverse(o=>{
+      if(!o.isMesh)return;
+      for(let p=o;p;p=p.parent)if(driven.has(p.name)){
+        if(!swept.has(o))swept.set(o,new Box3());
+        swept.get(o).expandByObject(o,true);
+        break;
+      }
+    });
+  }
+  const moving=[...swept.values()].map(b=>b.applyMatrix4(townFrame(item)).expandByScalar(.005));
+  assert(moving.length);
+  imports.set(item.pack,{scene,bounds,moving});
+  console.log(item.pack,bounds.getSize(new Vector3()).toArray(),moving.length);
+}
+const services=new Map();
+
+// Sweep an octagonal tube, carrying its cross section around radiused
+// elbows. A separate flange, wheel and gauge on every service use the same
+// patterns, but each route has its own supports, bends and leak intervals.
+function steamTube(points){
+  const path=points.map(p=>new Vector3(...p));
+  let normal,previous;
+  function section(p,d){
+    if(!normal)normal=new Vector3(d.y===0?0:1,d.y===0?1:0,0);
+    const side=d.clone().cross(normal).normalize();
+    normal=side.clone().cross(d);
+    const ring=Array.from({length:8},(_,i)=>p.clone().addScaledVector(normal,.142*Math.cos(i*pi/4))
+      .addScaledVector(side,.142*Math.sin(i*pi/4)).toArray());
+    if(previous)band(previous,ring,copper);
+    previous=ring;
+  }
+  const dir=i=>path[i+1].clone().sub(path[i]).normalize();
+  section(path[0],dir(0));
+  for(let i=1;i<path.length-1;i++){
+    const a=dir(i-1),b=dir(i),p=path[i],r=.24;
+    assert(Math.abs(a.dot(b))<1e-6&&p.distanceTo(path[i-1])>.49);
+    const centre=p.clone().addScaledVector(a,-r).addScaledVector(b,r);
+    for(let j=0;j<=3;j++){
+      const u=Math.sin(j*pi/6),v=Math.cos(j*pi/6);
+      section(centre.clone().addScaledVector(a,r*u).addScaledVector(b,-r*v),
+        a.clone().multiplyScalar(v).addScaledVector(b,u));
+    }
+  }
+  const tip=path.at(-1),d=dir(path.length-2);
+  section(tip,d);
+  // Wall escutcheon and the engine-side union.
+  for(const [p,n] of [[path[0],dir(0)],[tip,d.negate()]])
+    rod(p.clone().addScaledVector(n,.12).toArray(),p.clone().addScaledVector(n,.29).toArray(),.23,brass,1,10);
+}
+function fittings(x,y,z,front,delay){
+  // Cast shutoff body and a four-spoke red handwheel.
+  const valve=x-.36,gauge=x+.35,relief=x+.97,split=x-1;
+  upright(valve,z,y-.17,y+.29,.212,green,8);
+  upright(valve,z,y+.29,y+.71,.065,brass,6);
+  const ring=(r,h)=>Array.from({length:12},(_,i)=>[valve+r*Math.sin(i*pi/6),y+h,z+r*Math.cos(i*pi/6)]);
+  const rim=[ring(.37,.61),ring(.37,.69),ring(.29,.69),ring(.29,.61)];
+  for(let i=0;i<4;i++)band(rim[i],rim[(i+1)%4],0xc33928);
+  for(const a of [0,pi/2])box(valve,y+.65,z,.64,.048,.06,claret,1,[0,a,0]);
+  // Enamel dial, warning sector, ticks, needle and brass bezel.
+  upright(gauge,z,y,y+.73,.064,copper,6);
+  const h=y+.65;
+  spindle(gauge,h,z-.12,z+.12,.352,brass,16);
+  spindle(gauge,h,z+.12*front,z+.14*front,.3,cream,16);
+  for(let i=-4;i<=4;i++){
+    const a=i*.54,r=.24;
+    box(gauge+r*Math.sin(a),h+r*Math.cos(a),z+.15*front,.027,.074,.018,i*front>=3?claret:iron,0,[0,0,-a]);
+  }
+  const angle=(delay%11-5)*.24;
+  beam([gauge,h,z+.17*front],[gauge+.21*Math.sin(angle),h+.21*Math.cos(angle),z+.17*front],.038,.025,black);
+  // Weighted relief lever and a split in the face of a paired flange.
+  upright(relief,z,y,y+.52,.11,brass,8);
+  upright(relief,z,y+.48,y+.59,.15,iron,8);
+  beam([relief-.18,y+.4,z],[relief+.43,y+.46,z],.08,.09,green,1);
+  box(relief+.39,y+.36,z,.16,.24,.15,iron,1);
+  for(const s of sides)rod([split+s*.01,y,z],[split+s*.11,y,z],.26,brass,1,10);
+  box(split,y,z+.25*front,.037,.19,.034,black,0,[0,0,-.22]);
+  for(const s of sides)for(const t of sides)
+    box(split,y+s*.145,z+t*.145,.28,.06,.06,iron,1);
+  for(const dx of [-.83,.85]){
+    box(x+dx,.27,z,.51,.54,.55,limestone);
+    box(x+dx,(y+.36)/2,z,.19,y-.36,.21,green,1);
+    box(x+dx,y-.18,z,.41,.13,.48,iron,1);
+  }
+  return [
+    {at:[relief,y+.59,z],dir:[0,1,0],everyS:delay,sizeM:.32},
+    {at:[split,y,z+.27*front],dir:[0,.25,front],everyS:delay+19,sizeM:.24}
+  ];
+}
+function service(name,engine,building,route,run,front,delay,port){
+  const box=new Box3().setFromPoints(route.map(p=>new Vector3(...p)));
+  const centre=box.getCenter(new Vector3());
+  street(name,+centre.x.toFixed(4),+centre.z.toFixed(4),route[run][0]===route[run+1][0]?180:-90);
+  const item=village.at(-1),inverse=townFrame(item).invert();
+  const local=route.map(p=>new Vector3(...p).applyMatrix4(inverse).toArray());
+  node(name);
+  steamTube(local);
+  // Iron saddles tie the vertical legs to the brickwork. The upper-floor
+  // mill drop needs two more at the string courses.
+  function bracket(p,wall,h){
+    const [x,,z]=p;
+    upright(x,z,h-.09,h+.09,.192,green,8);
+    beam([x,h,z],[wall[0],h,wall[2]],.12,.12,iron,1);
+    beam([x,h,z],[wall[0],h-.35,wall[2]],.081,.081,brass,1);
+  }
+  bracket(local.at(-2),local.at(-1),local.at(-1)[1]-.59);
+  if(engine==='mill_engine')for(const h of [4.88,9.28])bracket(local[1],local[0],h);
+  const [x,y,z]=local[run],end=local[run+1][0];
+  assert(end-x>=2.85,name);
+  const vents=fittings((x+end)/2,y,z,front,delay);
+  services.set(name,{engine,building,route,port,vents});
+}
+
+// Surveyed centrelines [along, height, offset]. Each tube starts inside
+// the casting and ends just inside the wall.
+service('mill_supply','mill_engine','chemist',[
+  [43.92,12.35,63.88],[45.45,12.35,63.88],[45.45,1.72,63.88],
+  [50.43,1.72,63.88],[50.43,3.4,63.88],[51.17,3.4,63.88]
+],2,-1,23);
+service('pump_return','beam_pump','gasholder',[
+  [119.88,2.21,90.17],[119.88,2.21,88.8],[125,2.21,88.8],
+  [125,3.78,88.8],[125.93,3.78,88.8]
+],1,-1,29);
+service('hall_supply','caloric_engine','town_hall',[
+  [57.75,4.5,93.47],[57.75,4.5,95.3],[57.75,1.65,95.3],
+  [57.75,1.65,99.87],[59.6,1.65,99.87],[59.6,3.74,99.87],[59.6,3.74,100.7]
+],2,-1,38);
+service('hoist_supply','planet_hoist','foundry',[
+  [125.18,3.16,51.79],[125.18,3.16,53.18],[125.18,1.68,53.18],
+  [125.18,1.68,60.86],[128,1.68,60.86],[128,4.18,60.86],[128,4.18,62.18]
+],2,1,21);
+// The glass hot cap ends at X=3.792; even at full stroke the plunger
+// stops short of 3.70. The steam chest is the square block behind the bore.
+service('cottage_supply','prop-stirling-engine','cottage_russet',[
+  [94.26,5.15,39.62],[91.8,5.15,39.62],[91.8,1.6,39.62],
+  [91.8,1.6,43.35],[96.6,1.6,43.35],[96.6,3.5,43.35],[96.6,3.5,44.18]
+],3,-1,35,'glass_tube001');
+service('terrace_supply','prop-geared-steam-engine','terrace_red',[
+  [7.427,2.1508,46.72],[7.427,2.1508,51.45],[13.44,2.1508,51.45],
+  [13.44,4.25,51.45],[14.15,4.25,51.45]
+],1,-1,41,'Cube002');
+
+// Walk the actual exported triangles, including multi-finish GLTF groups.
+function trianglesOf(root,item,visit){
+  const frame=townFrame(item),vertices=[new Vector3(),new Vector3(),new Vector3()];
+  root.updateMatrixWorld(true);
+  root.traverse(o=>{
+    if(!o.isMesh)return;
+    const {index,attributes:{position}}=o.geometry,m=frame.clone().multiply(o.matrixWorld);
+    for(let i=0;i<(index?.count??position.count);i+=3){
+      for(let j=0;j<3;j++)vertices[j].fromBufferAttribute(position,index?index.getX(i+j):i+j).applyMatrix4(m);
+      visit(vertices,o);
+    }
+  });
+}
+function checkService(scene,item,{engine,building,route,port},lots){
+  const model=imports.get(engine),name=item.prop;
+  const host=lots.find(l=>l.prop===engine);
+  const wall=lots.find(l=>l.prop===building&&route.at(-1)[0]>=l.a&&route.at(-1)[0]<=l.b
+    &&route.at(-1)[2]>=l.l&&route.at(-1)[2]<=l.r);
+  assert(host&&wall,name+' missing host');
+  // Cast along the exported tube's eight outer edges as well as its
+  // centreline. All nine rays must have entered the casting or masonry.
+  function joint(lot,from,to,mesh){
+    const a=new Vector3(...from),b=new Vector3(...to);
+    const d=b.clone().sub(a).normalize(),hit=new Vector3(),ends=[b];
+    trianglesOf(scene.getObjectByName(name),item,points=>{
+      for(const v of points)if(Math.abs(v.distanceTo(b)-.142)<1e-5&&!ends.some(e=>e.distanceTo(v)<1e-5))
+        ends.push(v.clone());
+    });
+    assert.equal(ends.length,9,name);
+    const rays=ends.map(p=>new Ray(p.clone().addScaledVector(d,-.5),d));
+    const depths=rays.map(()=>-Infinity);
+    const target=imports.get(lot.prop)?.scene||scene.getObjectByName(lot.prop);
+    trianglesOf(target,lot.item,([p,q,r],o)=>{
+      if(mesh&&o.name!==mesh)return;
+      rays.forEach((ray,i)=>{
+        if(ray.intersectTriangle(p,q,r,false,hit))depths[i]=Math.max(depths[i],.5-ray.origin.distanceTo(hit));
+      });
+    });
+    const depth=Math.min(...depths);
+    assert(depth>.005&&depth<.5,name+' / '+lot.prop+' penetration '+depth);
+    return depth;
+  }
+  const depths=[joint(host,route[1],route[0],port),joint(wall,route.at(-2),route.at(-1))];
+  console.log(name,'joint depths (m)',depths.map(v=>v.toFixed(3)));
+  const bounds=new Box3();
+  trianglesOf(scene.getObjectByName(name),item,points=>{
+    bounds.setFromPoints(points);
+    for(const swept of model?.moving||[])assert(!bounds.intersectsBox(swept),name+' crosses moving gear');
+    for(const lot of lots)if(lot!==host&&lot!==wall)
+      assert(bounds.min.x>=lot.b||bounds.max.x<=lot.a||bounds.min.z>=lot.r||bounds.max.z<=lot.l,name+' crosses '+lot.prop);
+  });
+}
+
 await save(id,'Ashby Vale',input,{layout,terrain,scatter:rules,along,place,packs,
   edges:[{props:['hedge','hedge','hedge_wild'],everyM:12,share:.7,maxFromTrackM:380}]});
 await assembleWorks();
