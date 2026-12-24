@@ -4,3 +4,5 @@ scratch/
 packs/train-br01/model.glb
 .claude/worktrees/
 .superpowers/
+__pycache__/
+.pytest_cache/
