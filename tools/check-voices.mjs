@@ -1,8 +1,10 @@
 // Usage: node tools/check-voices.mjs
 // Checks the catalogue of voices (voices/): every entry is well formed, small enough to be a
 // description and not a copy, and says where each part was measured; the index and the folder agree.
+// Then prints whose voice each engine on the roster has, part by part, and why.
 import { readFileSync, readdirSync } from 'node:fs';
-import { validateEntry } from '../src/voices.js';
+import { PARTS, validateEntry, voiceFor } from '../src/voices.js';
+import { ROSTER } from '../src/roster.js';
 
 const dir = new URL('../voices/', import.meta.url);
 const problems = [];
@@ -14,7 +16,7 @@ const files = readdirSync(dir).filter(f => f.endsWith('.json') && f !== 'index.j
 for (const id of listed || []) if (!files.includes(id)) problems.push(`index.json lists ${id}, but there is no ${id}.json`);
 for (const id of files) if (!(listed || []).includes(id)) problems.push(`${id}.json is not listed in index.json`);
 
-export const entries = [];
+const entries = [];
 for (const id of files) {
   const entry = read(`${id}.json`);
   if (!entry) continue;
@@ -24,6 +26,13 @@ for (const id of files) {
   if (!bad.length) entries.push(entry);
 }
 
+for (const [id, engine] of Object.entries(ROSTER)) {
+  const voice = voiceFor({ ...engine, id }, entries);
+  for (const part of PARTS) {
+    const m = voice.from[part];
+    console.log(`${engine.name.padEnd(18)} ${part.padEnd(8)} ${m.how.padEnd(8)} ${(m.entry?.id || '-').padEnd(22)} ${m.why}`);
+  }
+}
 for (const p of problems) console.log('PROBLEM', p);
 console.log(`${files.length} ${files.length === 1 ? 'entry' : 'entries'}, ${problems.length} ${problems.length === 1 ? 'problem' : 'problems'}`);
 if (problems.length) process.exitCode = 1;

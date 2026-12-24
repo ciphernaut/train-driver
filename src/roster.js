@@ -6,6 +6,13 @@
 // article on the class named in `kin` (read 2026-12-24); the rest are estimates and say so.
 //   powerKW   power at the cylinders        effortKN  starting tractive effort
 //   topKmh    highest speed in service      weightT   engine and tender in working order
+//
+// `kinId` and `facts` are what gives the engine its voice (src/voices.js, voices/README.md):
+// the real class, and the facts about it that say which measured voice is nearest. `cylinders`
+// is per engine unit, `units` is 2 for a Garratt, `layout` is where the cylinders are,
+// `driverMm` the driving-wheel diameter. Facts are from the infobox of the same Wikipedia
+// article (read 2026-12-25) unless marked otherwise. An engine after no real class has neither
+// and keeps the plain voice. `voice: '<entry id>'` would pin one voice whatever the facts say.
 export const ROSTER = {
   'train-loco-pacific': {
     name: 'Ashby Belle', wheels: '4-6-2',
@@ -13,36 +20,48 @@ export const ROSTER = {
     // Published: 2,240 PS indicated (1,648 kW), 130 km/h, 111 t engine in service, 16 bar,
     // 600 x 660 mm cylinders, 2,000 mm drivers. Effort derived from those at 85% pressure
     // (162 kN). Tender estimated at 75 t.
+    // Facts published: "Two, outside" cylinders; drivers 2,000 mm; gauge 1,435 mm.
     powerKW: 1648, effortKN: 162, topKmh: 130, weightT: 186,
+    kinId: 'drg-01', facts: { arrangement: '4-6-2', cylinders: 2, layout: 'outside', driverMm: 2000, gaugeMm: 1435, units: 1 },
   },
   'train-loco-garratt': {
     name: 'Millbrook Mammoth', wheels: '2-6-0+0-6-2',
     kin: 'LMS Garratt, British coal-train Garratt of 1927',
     // Published: 45,620 lbf (202.9 kN), 152.5 long tons (155 t). Power and top speed estimated.
+    // Facts published: "Four, outside" cylinders in all; drivers 5 ft 3 in (1.600 m). The article
+    // does not say how the four are split; two on each engine unit is what makes it a Garratt.
     powerKW: 1400, effortKN: 203, topKmh: 80, weightT: 155,
+    kinId: 'lms-garratt', facts: { arrangement: '2-6-0+0-6-2', cylinders: 2, layout: 'outside', driverMm: 1600, gaugeMm: 1435, units: 2 },
   },
   'train-loco-steampunk': {
     name: 'Copper Kestrel', wheels: '4-4-2',
     kin: 'no real engine; figures of the Milwaukee Road class A, American express Atlantic of 1935',
     // Published: 30,685 lbf (136.5 kN), 112.5 mph (181 km/h), 537,000 lb with tender (244 t).
     // Power estimated at 3,000 hp.
+    // Facts published: "Two" cylinders; drivers 84 in (2,134 mm). Where the cylinders are is
+    // not in the article: outside, as on our model, is this project's own.
     powerKW: 2240, effortKN: 137, topKmh: 181, weightT: 244,
+    kinId: 'milwaukee-a', facts: { arrangement: '4-4-2', cylinders: 2, layout: 'outside', driverMm: 2134, gaugeMm: 1435, units: 1 },
   },
   'train-loco-saddle': {
     name: 'Cinder', wheels: '0-6-0ST',
     kin: 'Hunslet Austerity, British shunting saddle tank of 1943',
     // Published: 23,870 lbf (106.2 kN), 48 long tons 5 cwt (49 t). Power and top speed estimated.
+    // Facts published: "Two, inside" cylinders; drivers 4 ft 3 in (1.295 m).
     powerKW: 520, effortKN: 106, topKmh: 65, weightT: 49,
+    kinId: 'hunslet-austerity', facts: { arrangement: '0-6-0ST', cylinders: 2, layout: 'inside', driverMm: 1295, gaugeMm: 1435, units: 1 },
   },
   'train-crane-steam': {
     name: 'Old Samson', wheels: '4-4 crane',
     kin: 'no one class; a 45-ton steam breakdown crane, all figures estimated',
+    // No kinId or facts: it is after no real class, so it keeps the plain voice.
     powerKW: 260, effortKN: 60, topKmh: 60, weightT: 90,
   },
   'train-br01': {
     name: 'Harrow Vale', wheels: '4-6-2',
     kin: 'DRG Class 01, German express Pacific of 1926',
     powerKW: 1648, effortKN: 162, topKmh: 130, weightT: 186,
+    kinId: 'drg-01', facts: { arrangement: '4-6-2', cylinders: 2, layout: 'outside', driverMm: 2000, gaugeMm: 1435, units: 1 },
   },
 };
 const PLAIN = { name: 'Engine', wheels: '', kin: 'no real engine; middling figures, estimated', powerKW: 1000, effortKN: 120, topKmh: 100, weightT: 100 };
