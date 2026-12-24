@@ -123,8 +123,13 @@ Added by the user on 2026-12-24 (their wording kept; the notes after each are an
       and keep trains running that are not on screen (or stabled out of sight)
 - [ ] A train engine workshop with turntable: a turntable is a new kind of track piece that
       moves, with engine-shed roads off it
-- [ ] Lakes or ponds: water is not in the scene contract yet, and the landform is fixed
-- [ ] Forests: denser, larger woods than today's scattered clumps; ties in with scenery cost
+- [x] Lakes or ponds: `terrain.lakes` in a scene pack; the engine sinks a hollow, paints a
+      strand and draws rippling water. Ashby Vale has a lake by Thornfield and a pond near
+      Ashby. Stills only: the ripples have not been watched moving
+  - [ ] Water props (reeds, boat, jetty, ducks) via `on: "shore"` and `on: "water"` scatter
+  - [ ] The hills are still the engine's own; a scene cannot give its own landform
+- [x] Forests: `terrain.forests` with a painted floor, filled by `on: "forest"` scatter. Two in
+      Ashby Vale. Scenery is now about 1.2 million triangles: cheaper far-off trees are open
 - [x] A train driver console, with a toggle to go to full scenery: the driver's desk (C, or
       `?view=console`) with regulator and brake levers, speedometer with a permitted-speed
       marker, signal repeater and next-call plate; H or "Scenery only" clears the screen.

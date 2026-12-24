@@ -177,9 +177,9 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
 
 - A locomotive and its tender are one pack; tender, bogies, trailing axles and a Garratt's
   engine units swing as "trucks".
-- Scenery comes from a scene pack, but the ground shape itself is still the engine's built-in
-  hills. Photo-to-scenery is not started. The default scene draws about a million scenery
-  triangles, untried on a tablet.
+- Scenery comes from a scene pack, which can also sink lakes and plant forests, but the hills
+  themselves are still the engine's built-in ones. Photo-to-scenery is not started. The default
+  scene draws about 1.2 million scenery triangles, untried on a tablet.
 - Points have blades, check rails and a lamp but no modelled frog (the inner rails just cross).
   Crossings are not in the piece table.
 - Accidents are derailments only: trains cannot collide (a driven train is braked at red).

@@ -38,14 +38,19 @@ const stopBounds=stops.map(({id,at,type})=>{
   return {...pose(seg,d),dir,...pack.stop.extentM};
 });
 
-const terrain={reliefM:24,grass:'#78a45b',fields:['#cbbb68','#92b45a','#9da84e','#729949','#d3bb73','#abb961'],fieldSizeM:118};
+const terrain={reliefM:24,grass:'#78a45b',fields:['#cbbb68','#92b45a','#9da84e','#729949','#d3bb73','#abb961'],fieldSizeM:118,
+  lakes:[{near:'thornfield',alongM:-140,offsetM:230,radiusM:120},{near:'ashby',alongM:420,offsetM:-150,radiusM:42}],
+  forests:[{near:'thornfield',alongM:330,offsetM:-290,radiusM:200},{near:'millbrook',alongM:-80,offsetM:-300,radiusM:170}]};
 const leaves=['oak','ash','beech'];
 function scatter(props,count,fromTrackM,clump,scale,on){
   return {props,count,fromTrackM,clump,scale,on};
 }
 const rules=[
-  scatter(leaves,2100,[25,840],.94,[.75,1.32],'grass'),
-  scatter(['spruce','fir'],950,[125,865],1,[.8,1.42],'grass'),
+  scatter(leaves,1300,[25,840],.94,[.75,1.32],'grass'),
+  scatter(['spruce','fir'],600,[125,865],1,[.8,1.42],'grass'),
+  scatter(leaves,1500,[20,900],0,[1,1.6],'forest'),
+  scatter(['spruce','fir'],450,[20,900],0,[1,1.7],'forest'),
+  scatter(['hazel','thorn'],500,[20,900],0,[.8,1.5],'forest'),
   scatter(leaves,135,[18,240],0,[.8,1.23],'fields'),
   scatter(['hazel','thorn'],500,[13,275],.45,[.65,1.4],'any'),
   scatter(['wall','wall_old'],62,[20,160],.22,[.87,1.08],'fields'),

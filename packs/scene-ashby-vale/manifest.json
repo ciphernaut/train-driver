@@ -76,7 +76,35 @@
         "#d3bb73",
         "#abb961"
       ],
-      "fieldSizeM": 118
+      "fieldSizeM": 118,
+      "lakes": [
+        {
+          "near": "thornfield",
+          "alongM": -140,
+          "offsetM": 230,
+          "radiusM": 120
+        },
+        {
+          "near": "ashby",
+          "alongM": 420,
+          "offsetM": -150,
+          "radiusM": 42
+        }
+      ],
+      "forests": [
+        {
+          "near": "thornfield",
+          "alongM": 330,
+          "offsetM": -290,
+          "radiusM": 200
+        },
+        {
+          "near": "millbrook",
+          "alongM": -80,
+          "offsetM": -300,
+          "radiusM": 170
+        }
+      ]
     },
     "scatter": [
       {
@@ -85,7 +113,7 @@
           "ash",
           "beech"
         ],
-        "count": 2100,
+        "count": 1300,
         "fromTrackM": [
           25,
           840
@@ -102,7 +130,7 @@
           "spruce",
           "fir"
         ],
-        "count": 950,
+        "count": 600,
         "fromTrackM": [
           125,
           865
@@ -113,6 +141,58 @@
           1.42
         ],
         "on": "grass"
+      },
+      {
+        "props": [
+          "oak",
+          "ash",
+          "beech"
+        ],
+        "count": 1500,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          1,
+          1.6
+        ],
+        "on": "forest"
+      },
+      {
+        "props": [
+          "spruce",
+          "fir"
+        ],
+        "count": 450,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          1,
+          1.7
+        ],
+        "on": "forest"
+      },
+      {
+        "props": [
+          "hazel",
+          "thorn"
+        ],
+        "count": 500,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.8,
+          1.5
+        ],
+        "on": "forest"
       },
       {
         "props": [

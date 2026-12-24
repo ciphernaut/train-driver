@@ -28,9 +28,10 @@ export function buildScenery(scene, track, ground, size = 2600) {
   const spots = new Map();                  // prop name -> list of matrices
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
   const g = {}, f = {};
-  const put = (name, x, z, yaw, scale = 1, sink = 0.08) => {
+  const put = (name, x, z, yaw, scale = 1, sink = 0.08, afloat = false) => {
     if (!spots.has(name)) spots.set(name, []);
-    p.set(x, ground.at(x, z, g).y - sink, z);
+    ground.at(x, z, g);
+    p.set(x, afloat ? g.water : g.y - sink, z);
     q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
     spots.get(name).push(m.compose(p, q, s.set(scale, scale, scale)).clone());
   };
@@ -40,11 +41,28 @@ export function buildScenery(scene, track, ground, size = 2600) {
   (scene.scatter || []).forEach((rule, n) => {
     const [near, far] = rule.fromTrackM || [16, Infinity], [s0, s1] = rule.scale || [1, 1];
     const clump = rule.clump ?? 0, on = rule.on || 'any';
+    // Forest, shore and water rules draw their spots from the scene's forests and lakes only.
+    const patches = on === 'forest' ? ground.forests : on === 'shore' || on === 'water' ? ground.lakes : null;
+    if (patches && !patches.length) return;
+    const weight = patches?.reduce((sum, a) => sum + a.r * a.r, 0);
     let placed = 0;
-    for (let tries = 0; placed < rule.count && tries < rule.count * 60; tries++) {
-      const x = (rnd() - 0.5) * (size - 60), z = (rnd() - 0.5) * (size - 60);
+    for (let tries = 0; placed < rule.count && tries < rule.count * (patches ? 400 : 60); tries++) {
+      let x, z;
+      if (patches) {
+        let pick = rnd() * weight, a = patches[0];
+        for (const c of patches) { a = c; if ((pick -= c.r * c.r) < 0) break; }
+        x = a.cx + (rnd() * 2 - 1) * a.r * 1.4; z = a.cz + (rnd() * 2 - 1) * a.r * 1.4;
+      } else { x = (rnd() - 0.5) * (size - 60); z = (rnd() - 0.5) * (size - 60); }
       ground.at(x, z, g);
       if (g.dist < near || g.dist > far || g.open < 0.6) continue;
+      if (patches) {
+        if (on === 'forest' ? !g.wood || g.wet : on === 'shore' ? !g.shore : !(g.lake < 0.78)) continue;
+        const afloat = on === 'water';
+        put(rule.props[Math.floor(rnd() * rule.props.length)], x, z, rnd() * Math.PI * 2, s0 + rnd() * (s1 - s0), afloat ? 0 : 0.25, afloat);
+        placed++;
+        continue;
+      }
+      if (g.wet || g.wood) continue;
       if ((on === 'grass' && g.field >= 0) || (on === 'fields' && g.field < 0)) continue;
       // Woods: a slow pattern, different for each rule, that the clump setting sharpens.
       const wood = 0.5 + 0.5 * Math.sin(x * 0.0083 + n * 1.7) * Math.cos(z * 0.0091 - n * 2.3);

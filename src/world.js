@@ -2,11 +2,12 @@
 // rolling ground. All units are metres. Generated scenery packs will replace the ground later;
 // the track and the way things ride on it stay.
 import * as THREE from 'three';
-import { compile, pose, DEFAULT_LAYOUT } from './layout.js';
+import { compile, pose, locate, DEFAULT_LAYOUT } from './layout.js';
 
 export const GAUGE = 1.435;
 export const RAIL_TOP = 0.35; // rail head height above the track centreline
 export const TRACK_Y = 6;     // the whole line is level, like a layout on a table
+const WATER_DROP = 0.35;      // a lake's surface lies this far below the level of its banks
 
 function hills(x, z) {
   return 28 * Math.sin(x * 0.0041 + 1.3) * Math.cos(z * 0.0037 - 0.4)
@@ -319,14 +320,68 @@ export function makeGround(track, clearings = [], terrain = {}) {
           const x = (x0 + x1) / 2, z = (z0 + z1) / 2;
           if (Math.abs(x) > reach || Math.abs(z) > reach) continue;
           at(x, z, g);
-          if (g.dist < 14 || g.dist > maxFromTrack || g.open < 0.6) continue;   // clear of the line and of stops
+          if (g.dist < 14 || g.dist > maxFromTrack || g.open < 0.6 || g.wet || g.wood) continue;   // clear of the line, stops, water and forest
           visit(x, z, Math.atan2(x1 - x0, z1 - z0), n++);
         }
       }
     }
   }
 
+  // Lakes and forests are patches with a wavering outline, set out from a place on the line.
+  // patch.w(x, z) is 0 at its middle and 1 on its edge.
+  function patch(def, n) {
+    const loc = locate(track, def.near, def.alongM || 0), fr = segFrame(loc.seg, loc.d, loc.dir, {});
+    const cx = fr.pos.x + fr.side.x * (def.offsetM || 0), cz = fr.pos.z + fr.side.z * (def.offsetM || 0), r = def.radiusM;
+    const a = hash(n, 5) * 6.28, b = hash(n, 9) * 6.28;
+    const w = (x, z) => {
+      const dx = x - cx, dz = z - cz, th = Math.atan2(dz, dx);
+      return Math.hypot(dx, dz) / (r * (1 + 0.17 * Math.sin(3 * th + a) + 0.09 * Math.sin(5 * th + b) + 0.04 * Math.sin(9 * th + a - b)));
+    };
+    return { ...def, cx, cz, r, w };
+  }
+  const safe = (list, kind) => (list || []).flatMap((def, n) => {
+    try { return [patch(def, n + (kind === 'lake' ? 0 : 40))]; }
+    catch (e) { console.warn(`terrain: cannot place a ${kind}: ${e.message}`); return []; }
+  });
+  const lakes = safe(terrain.lakes, 'lake'), forests = safe(terrain.forests, 'forest');
+  // A lake lies in a hollow: its level is just under the lowest ground round about, and the
+  // land within reach is drawn down to meet it.
+  for (const lake of lakes) {
+    let low = Infinity;
+    for (let i = 0; i < 48; i++) {
+      const th = i / 48 * 6.283;
+      low = Math.min(low, base(lake.cx + Math.cos(th) * lake.r * 1.6, lake.cz + Math.sin(th) * lake.r * 1.6, f).y);
+    }
+    lake.level = low - 0.6;
+    lake.depth = lake.depthM ?? 3;
+  }
+  /** What covers the ground here, apart from fields: nearness to water and to forest (under 1 is inside). */
+  function cover(x, z, out = {}) {
+    out.lake = Infinity; out.forest = Infinity; out.at = null;
+    for (const l of lakes) { const w = l.w(x, z); if (w < out.lake) { out.lake = w; out.at = l; } }
+    for (const fo of forests) out.forest = Math.min(out.forest, fo.w(x, z));
+    return out;
+  }
+
   function at(x, z, out = {}) {
+    base(x, z, out);
+    cover(x, z, out);
+    out.water = null;
+    if (out.lake < 1.8) {
+      // Never under the track: a lake that reaches the line leaves it on a causeway.
+      const l = out.at, keep = THREE.MathUtils.smoothstep(out.dist, 9, 26);
+      const k = (1 - THREE.MathUtils.smoothstep(out.lake, 1.05, 1.8)) * keep;
+      out.y = THREE.MathUtils.lerp(out.y, l.level, k) - l.depth * (1 - THREE.MathUtils.smoothstep(out.lake, 0.5, 1.05)) * keep;
+      if (out.lake < 1) out.water = l.level - WATER_DROP;
+    }
+    out.shore = out.lake > 0.96 && out.lake < 1.16;
+    out.wet = out.lake < 1.16;
+    out.wood = out.forest < 1;
+    if (out.wet || out.wood) out.field = -1;
+    return out;
+  }
+
+  function base(x, z, out = {}) {
     let best = Infinity;
     for (let i = 0; i < samples.length; i += 2) {
       const d = (samples[i] - x) ** 2 + (samples[i + 1] - z) ** 2;
@@ -346,7 +401,53 @@ export function makeGround(track, clearings = [], terrain = {}) {
     out.field = d > 14 && open > 0.5 ? fieldAt(x, z) : -1;
     return out;
   }
-  return { at, fieldAt, toGrid, edges, fields, grass };
+  return { at, fieldAt, toGrid, edges, fields, grass, cover, lakes, forests };
+}
+
+/** A small tileable picture of ripples, as a normal map. */
+function rippleMap(N = 128) {
+  const px = new Uint8Array(N * N * 4), k = 2 * Math.PI / N;
+  const waves = [[3, 1, 0.5, 0], [-2, 4, 0.35, 1.3], [5, -3, 0.22, 2.1], [1, 7, 0.14, 4], [-6, -5, 0.1, 0.7]];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    let dx = 0, dy = 0;
+    for (const [a, b, amp, ph] of waves) { const c = Math.cos((a * i + b * j) * k + ph) * amp; dx += c * a; dy += c * b; }
+    const n = new THREE.Vector3(-dx * 0.09, -dy * 0.09, 1).normalize();
+    px.set([(n.x * 0.5 + 0.5) * 255, (n.y * 0.5 + 0.5) * 255, (n.z * 0.5 + 0.5) * 255, 255], (j * N + i) * 4);
+  }
+  const map = new THREE.DataTexture(px, N, N);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+
+/** The surface of every lake: a flat sheet to its outline that mirrors the sky, with ripples drifting over it. */
+function buildWater(ground, owner) {
+  const pos = [], uv = [], index = [];
+  for (const lake of ground.lakes) {
+    const y = lake.level - WATER_DROP, first = pos.length / 3, ring = 96;
+    pos.push(lake.cx, y, lake.cz); uv.push(lake.cx / 22, lake.cz / 22);
+    for (let i = 0; i < ring; i++) {
+      // Step out along each bearing to where the patch ends (its outline wavers with the bearing).
+      const th = i / ring * Math.PI * 2, c = Math.cos(th), s = Math.sin(th);
+      const r = 1.01 / lake.w(lake.cx + c, lake.cz + s);
+      pos.push(lake.cx + c * r, y, lake.cz + s * r); uv.push((lake.cx + c * r) / 22, (lake.cz + s * r) / 22);
+      index.push(first, first + 1 + (i + 1) % ring, first + 1 + i);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  const normalMap = rippleMap();
+  const water = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    color: 0x2f5f6e, roughness: 0.08, metalness: 0.55, normalMap, normalScale: new THREE.Vector2(0.35, 0.35),
+    transparent: true, opacity: 0.88, envMapIntensity: 1.6,
+  }));
+  water.receiveShadow = true;
+  owner.userData.tick = dt => { normalMap.offset.x += dt * 0.012; normalMap.offset.y += dt * 0.007; };
+  return water;
 }
 
 export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = {}) {
@@ -357,7 +458,9 @@ export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = 
   const col = new THREE.Color(), g = {};
   const dist = new Float32Array(pos.count), clear = new Float32Array(pos.count);
   const base = ground.grass || { h: 0.27, s: 0.42, l: 0.33 };
-  const painted = ground.fields.length > 0;     // fields are painted in a texture; the vertices only shade it
+  // Fields, shores and forest floor are painted in a texture; the vertices only shade it.
+  const painted = ground.fields.length > 0 || ground.lakes.length > 0 || ground.forests.length > 0;
+  const cv = {}, floor = new THREE.Color(0x3d5230), mud = new THREE.Color(0x8d8a5e), bed = new THREE.Color(0x4b5640);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     const { y } = ground.at(x, z, g);
@@ -387,6 +490,12 @@ export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = 
         const [u, v] = ground.toGrid(x, z);
         col.copy(ground.fields[field]).offsetHSL(0, 0, 0.018 * Math.sin((field % 2 ? u : v) * 1.4));
       } else col.setHSL(base.h + 0.03 * Math.sin(x * 0.02 + z * 0.013), base.s, base.l + 0.04);
+      ground.cover(x, z, cv);
+      const speck = 0.5 + 0.5 * Math.sin(x * 1.7 + 3 * Math.sin(z * 0.9)) * Math.sin(z * 1.9 + 2 * Math.sin(x * 0.7));
+      // Leaf litter under the trees, fading out a little way past the last of them.
+      if (cv.forest < 1.12) col.lerp(floor, (1 - THREE.MathUtils.smoothstep(cv.forest, 0.9, 1.12)) * (0.75 + 0.25 * speck));
+      // A muddy strand round the water, and the bed showing through the shallows.
+      if (cv.lake < 1.2) col.lerp(cv.lake < 1 ? bed : mud, cv.lake < 1 ? 1 : (1 - THREE.MathUtils.smoothstep(cv.lake, 1.04, 1.2)) * 0.85);
       col.convertLinearToSRGB();
       px.set([col.r * 255, col.g * 255, col.b * 255, 255], (j * N + i) * 4);
     }
@@ -403,6 +512,7 @@ export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = 
   mesh.receiveShadow = true;
   const group = new THREE.Group();
   group.add(mesh);
+  if (ground.lakes.length) group.add(buildWater(ground, group));
   if (!trees) return group;
 
   // Stand-in trees for when no scene pack supplies scenery: cheap instanced cones, clear of the line.

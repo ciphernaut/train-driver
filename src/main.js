@@ -79,7 +79,8 @@ const stops = await Promise.all(track.layout.stops.map(def => buildStop(track, d
 const ground = makeGround(track, stops.map(st => ({ pos: st.pos, radius: 70 })), scenePack?.terrain);
 let trackStyle = TRACK_STYLES.includes(params.get('track')) ? params.get('track') : 'real';
 let trackMesh = buildTrackMesh(track, trackStyle);
-scene.add(trackMesh, buildTerrain(ground, { trees: !scenePack }));
+const terrain = buildTerrain(ground, { trees: !scenePack });
+scene.add(trackMesh, terrain);
 let scenery = null;
 if (scenePack) scene.add(scenery = buildScenery(scenePack, track, ground));
 for (const st of stops) scene.add(st.object);
@@ -288,6 +289,7 @@ renderer.setAnimationLoop(() => {
   rig.update(dt);
   if (view === 'console') desk.update(train, { name: train.name, points: pointsText, several: trains.length > 1 }, dt);
   smoke.update(dt, renderer);
+  terrain.userData.tick?.(dt);   // ripples on the water
   sun.target.position.copy(train.lead.position);   // keep the shadow box centred on the train
   sun.position.copy(train.lead.position).addScaledVector(SUN_DIR, 200);
   renderer.render(scene, camera);
