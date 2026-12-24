@@ -1279,7 +1279,7 @@ function horizontalCylinder(x,end,y,z,r,base=.75){
 // Pump beside the gas bell. With a 3.15 m arm the lateral drift at
 // maximum throw is 11 cm, taken up inside the slotted brass end shoes.
 {
-  const move=machine('beam_pump',121,94,180,27);
+  const move=machine('beam_pump',141.6,94,0,27);
   bed(10.62,3.88);
   const arm=3.15,R=.81;
   for(const z of [-.9,.44]){
@@ -1623,7 +1623,7 @@ function fittings(x,y,z,front,delay){
 function service(name,engine,building,route,run,front,delay,port){
   const box=new Box3().setFromPoints(route.map(p=>new Vector3(...p)));
   const centre=box.getCenter(new Vector3());
-  street(name,+centre.x.toFixed(4),+centre.z.toFixed(4),route[run][0]===route[run+1][0]?180:-90);
+  street(name,+centre.x.toFixed(4),+centre.z.toFixed(4),route[run][0]===route[run+1][0]?180:route[run+1][0]>route[run][0]?-90:90);   // the fitted run always lies along the prop's +X
   const item=village.at(-1),inverse=townFrame(item).invert();
   const local=route.map(p=>new Vector3(...p).applyMatrix4(inverse).toArray());
   node(name);
@@ -1651,8 +1651,8 @@ service('mill_supply','mill_engine','chemist',[
   [50.43,1.72,63.88],[50.43,3.4,63.88],[51.17,3.4,63.88]
 ],2,-1,23);
 service('pump_return','beam_pump','gasholder',[
-  [119.88,2.21,90.17],[119.88,2.21,88.8],[125,2.21,88.8],
-  [125,3.78,88.8],[125.93,3.78,88.8]
+  [142.72,2.21,97.83],[142.72,2.21,99.2],[137.6,2.21,99.2],
+  [137.6,3.78,99.2],[136.67,3.78,99.2]
 ],1,-1,29);
 service('hall_supply','caloric_engine','town_hall',[
   [57.75,4.5,93.47],[57.75,4.5,95.3],[57.75,1.65,95.3],

@@ -1960,9 +1960,9 @@
       {
         "prop": "beam_pump",
         "near": "thornfield",
-        "alongM": 121,
+        "alongM": 141.6,
         "offsetM": 94,
-        "turnDeg": 180
+        "turnDeg": 0
       },
       {
         "prop": "caloric_engine",
@@ -1988,9 +1988,9 @@
       {
         "prop": "pump_return",
         "near": "thornfield",
-        "alongM": 122.905,
-        "offsetM": 89.485,
-        "turnDeg": -90
+        "alongM": 139.695,
+        "offsetM": 98.515,
+        "turnDeg": 90
       },
       {
         "prop": "hall_supply",
