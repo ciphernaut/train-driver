@@ -1,0 +1,154 @@
+{
+  "schemaVersion": "1.1.0",
+  "id": "train-wagon-schnabel",
+  "kind": "train",
+  "displayName": "Schnabel pressure vessel carrier",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "wagon",
+    "service": "freight",
+    "gaugeM": 1.435,
+    "lengthM": 26,
+    "widthM": 2.94,
+    "heightM": 4.56,
+    "railheadYM": 0,
+    "bogieCentresZM": [
+      10.6,
+      6.2,
+      -6.2,
+      -10.6
+    ],
+    "restsOnZM": [
+      8.4,
+      -8.4
+    ],
+    "trucks": [
+      {
+        "name": "bogie 1",
+        "restsOnZM": [
+          11.6,
+          9.6
+        ],
+        "nodes": [
+          "bogie_1",
+          "wheelset_1",
+          "wheelset_2"
+        ]
+      },
+      {
+        "name": "bogie 2",
+        "restsOnZM": [
+          7.2,
+          5.2
+        ],
+        "nodes": [
+          "bogie_2",
+          "wheelset_3",
+          "wheelset_4"
+        ]
+      },
+      {
+        "name": "bogie 3",
+        "restsOnZM": [
+          -5.2,
+          -7.2
+        ],
+        "nodes": [
+          "bogie_3",
+          "wheelset_5",
+          "wheelset_6"
+        ]
+      },
+      {
+        "name": "bogie 4",
+        "restsOnZM": [
+          -9.6,
+          -11.6
+        ],
+        "nodes": [
+          "bogie_4",
+          "wheelset_7",
+          "wheelset_8"
+        ]
+      },
+      {
+        "name": "span_front",
+        "restsOnZM": [
+          10.6,
+          6.2
+        ],
+        "nodes": [
+          "span_front"
+        ]
+      },
+      {
+        "name": "span_rear",
+        "restsOnZM": [
+          -6.2,
+          -10.6
+        ],
+        "nodes": [
+          "span_rear"
+        ]
+      }
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": 11.6,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_2",
+        "zM": 9.6,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_3",
+        "zM": 7.2,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_4",
+        "zM": 5.2,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_5",
+        "zM": -5.2,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_6",
+        "zM": -7.2,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_7",
+        "zM": -9.6,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_8",
+        "zM": -11.6,
+        "radiusM": 0.45
+      }
+    ],
+    "animation": "wheels",
+    "scaleSource": "authored"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-wagon-schnabel.mjs",
+    "input": "An original Schnabel car, 26 m over buffers, carrying a heavy riveted pressure vessel slung between two tapered girder arms; the arms ride on span bolsters, each carried by two 2-axle bogies. Dull yellow arms with black pin housings, red-oxide primer on the vessel, dark iron running gear. No lettering, numbers or logos."
+  }
+}

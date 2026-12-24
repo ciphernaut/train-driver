@@ -12,8 +12,11 @@ const finishes=[
 const V=(...a)=>new T.Vector3(...a);
 const palette=new Map();
 let parts=[], part;
-export function node(name,translation=[0,0,0]){
-  parts.push(part={name,translation,batches:new Map()});
+// Translation is local to the named earlier node, or to the scene root.
+export function node(name,translation=[0,0,0],parent){
+  const ancestor=parent===undefined?null:parts.find(p=>p.name===parent);
+  assert(parent===undefined||ancestor,'Unknown parent '+parent);
+  parts.push(part={name,translation,ancestor,batches:new Map()});
 }
 node('fixed');
 function surface(color,m){
@@ -89,7 +92,7 @@ function encode(){
     chunks.push(Buffer.from(array.buffer)); bytes+=array.byteLength;
     return doc.accessors.push({bufferView,componentType:array instanceof Float32Array?5126:5125,type,count,...extra})-1;
   }
-  for(const {name,translation,batches} of parts){
+  for(const {name,translation,ancestor,batches} of parts){
     const primitives=[];
     for(const [m,{data,indices}] of batches){
       if(!used.has(m)){
@@ -107,7 +110,9 @@ function encode(){
       primitives.push({attributes,indices:accessor(new Uint32Array(indices),'SCALAR',indices.length),material:used.get(m)});
     }
     const mesh=doc.meshes.push({primitives})-1;
-    doc.scenes[0].nodes.push(doc.nodes.push({name,translation,mesh})-1);
+    const index=doc.nodes.push({name,translation,mesh})-1;
+    if(ancestor)(doc.nodes[parts.indexOf(ancestor)].children??=[]).push(index);
+    else doc.scenes[0].nodes.push(index);
   }
   doc.buffers.push({byteLength:bytes});
   const json=Buffer.from(JSON.stringify(doc)), pad=Buffer.alloc((4-json.length%4)%4,32);
@@ -157,8 +162,12 @@ export async function save(id,displayName,input,details){
   mkdirSync(dir,{recursive:true});
   const file=new URL('model.glb',dir),manifest=new URL('manifest.json',dir);
   const extent=new T.Box3();
-  for(const {translation,batches} of parts)for(const {data} of batches.values())
-    for(let i=0;i<data.length;i+=9)extent.expandByPoint(V().fromArray(data,i).add(V(...translation)));
+  for(const p of parts){
+    const offset=V(...p.translation);
+    for(let a=p.ancestor;a;a=a.ancestor)offset.add(V(...a.translation));
+    for(const {data} of p.batches.values())
+      for(let i=0;i<data.length;i+=9)extent.expandByPoint(V().fromArray(data,i).add(offset));
+  }
   if(kind==='stop')details.extentM=bounds(extent);
   if(kind==='scene'){
     // A scenery library has no shared 'fixed' mesh. Heights include the buried footing.

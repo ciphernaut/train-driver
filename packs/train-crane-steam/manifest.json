@@ -1,0 +1,102 @@
+{
+  "schemaVersion": "1.1.0",
+  "id": "train-crane-steam",
+  "kind": "train",
+  "displayName": "Steam breakdown crane",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "locomotive",
+    "service": "breakdown",
+    "gaugeM": 1.435,
+    "lengthM": 14,
+    "widthM": 2.98,
+    "heightM": 4.55,
+    "railheadYM": 0,
+    "bogieCentresZM": [
+      -4.2,
+      4.2
+    ],
+    "restsOnZM": [
+      4.2,
+      -4.2
+    ],
+    "trucks": [
+      {
+        "name": "front bogie",
+        "restsOnZM": [
+          5.2,
+          3.2
+        ],
+        "nodes": [
+          "bogie_front",
+          "wheelset_1",
+          "wheelset_2"
+        ]
+      },
+      {
+        "name": "rear bogie",
+        "restsOnZM": [
+          -3.2,
+          -5.2
+        ],
+        "nodes": [
+          "bogie_rear",
+          "wheelset_3",
+          "wheelset_4"
+        ]
+      }
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": 5.2,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_2",
+        "zM": 3.2,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_3",
+        "zM": -3.2,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_4",
+        "zM": -5.2,
+        "radiusM": 0.45
+      }
+    ],
+    "animation": "wheels",
+    "scaleSource": "authored",
+    "crane": {
+      "slew": "slew",
+      "jib": "jib"
+    },
+    "exhausts": [
+      {
+        "type": "steam",
+        "positionM": [
+          0,
+          4.55,
+          -1
+        ]
+      }
+    ]
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-crane-steam.mjs",
+    "input": "An original self-propelled steam breakdown crane, about 14 m over buffers, on two 2-axle bogies: a heavy black carriage with outrigger beams and packing timbers, and a revolving superstructure in oxide red with a vertical boiler and chimney, an open-sided cab with a winding drum and gear train, a counterweight at the back, and a lattice jib lowered forward for travel with a white-tipped head, a hook block and ropes. No lettering, numbers or logos."
+  }
+}
