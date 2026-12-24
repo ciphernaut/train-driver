@@ -106,9 +106,10 @@ function flow(rows){
     }
   }
 }
-flow([[.91,surface-.004,12,1.9],[1.06,surface+.029,12,2.5],[1.18,3.957,12,2.95],[1.31,height,11.8,3.1],
-  [1.38,3.96,11.8,3],[1.409,3.91,11.8,2.95],[1.41,3.80,11.9,2.85]]);
-for(const [a,w,h] of [[9.7,.65,3.43],[12,1.65,3.09],[14.2,.55,3.58]]){
+// Polar index 40 points to -X, the discharge side.
+flow([[.91,surface-.004,40,1.9],[1.06,surface+.029,40,2.5],[1.18,3.957,40,2.95],[1.31,height,39.8,3.1],
+  [1.38,3.96,39.8,3],[1.409,3.91,39.8,2.95],[1.41,3.80,39.9,2.85]]);
+for(const [a,w,h] of [[37.7,.65,3.43],[40,1.65,3.09],[42.2,.55,3.58]]){
   const r=1.25-(3.75-h)*.165/.7+.016;
   flow([[1.41,3.80,a,w],[1.395,3.764,a,w*.92],[1.27,3.73,a+.06,w*.86],
     [(1.27+r)/2,(3.73+h)/2,a+.32,w*.74],[r,h,a+.1,.24]]);
@@ -116,80 +117,90 @@ for(const [a,w,h] of [[9.7,.65,3.43],[12,1.65,3.09],[14.2,.55,3.58]]){
   ball(x,y,z,.023,.043,.023,spill,5);
 }
 
+const standZ=1.525, gearZ=1.76;
+const stud=(x,y,z)=>rod([x,y,z-.015],[x,y,z+.015],.023,edge,1,6);
 for(const s of sides){
-  // Deep riveted side plates with cap strips and doubled feet.
+  // Deep riveted side plates with cap strips.
   const x=s*1.18;
   box(x,1.275,0,.19,.19,6.56,oxide,1);
   box(x,1.37,0,.31,.045,6.62,scale,1);
   for(let i=-11;i<=11;i++)bolt(s*1.28,1.27,i*.28);
+
+  // A transverse trestle at each end, with longitudinal knee braces
+  // landing on the side plates. Both bearings share the Z axis.
+  const z=s*standZ;
+  box(0,1.29,z,2.26,.20,.25,scale,1);
   for(const t of sides){
-    box(x,1.434,t*1.13,.32,.085,.61,rust,1);
-    const a=[x,1.46,t*1.14],b=[x,pivot,t*.055];
-    beam(a,b,.16,.21,oxide,1);
-    for(const dz of [-.104,.104])
-      beam([x,a[1],a[2]+dz],[x,b[1],b[2]+dz],.208,.047,rust,1);
-    for(let i=0;i<6;i++)bolt(s*1.264,1.55+.207*i,t*(1.067-.167*i));
-    prism([[1.46,t*.84],[1.46,t*1.415],[1.93,t*.81]],s*1.27-.025,s*1.27+.025,scale,1,'x');
-    for(const z of [.965,1.21])bolt(s*1.301,1.53,t*z);
+    box(t*1.11,1.434,z,.51,.085,.43,rust,1);
+    for(const dx of [-.104,.104])
+      beam([t*1.14+dx,1.46,z],[t*.055+dx,pivot,z],.047,.208,rust,1);
+    beam([t*1.14,1.46,z],[t*.055,pivot,z],.21,.16,oxide,1);
+    for(let i=0;i<6;i++)stud(t*(1.067-.167*i),1.55+.207*i,z+s*.084);
+    prism([[t*.84,1.46],[t*1.335,1.46],[t*.81,1.93]],z-.102,z+.102,scale,1);
+    for(const u of [.965,1.21])stud(t*u,1.53,z+s*.107);
+    beam([t*1.18,1.38,s*.88],[t*.81,1.87,z],.105,.105,oxide,1);
+    box(t*1.18,1.408,s*.88,.23,.047,.26,scale,1);
   }
-  box(x,2.075,0,.15,.115,1.28,scale,1);
-  box(x,2.602,0,.245,.12,.77,scale,1);
-  shaft(s*1.05,pivot,0,.215,.288,scale,32);
-  shaft(s*1.185,pivot,0,.25,.239,rust,32);
-  shaft(s*1.255,pivot,0,.29,.168,dark,24);
-  shaft(s*1.394,pivot,0,.057,.118,edge,24);
+  box(0,2.075,z,1.28,.115,.15,scale,1);
+  box(0,2.602,z,.77,.12,.245,scale,1);
+  const journal=(a,b,r,c)=>rod([0,pivot,s*a],[0,pivot,s*b],r,c,1,32);
+  journal(.94,1.175,.288,scale);
+  journal(1.16,1.71,.168,dark);
+  journal(1.40,1.65,.239,rust);
+  journal(1.65,1.68,.202,edge);
+  if(s<0)journal(1.71,1.767,.118,edge);
   for(const t of sides){
-    box(x,2.793,t*.265,.232,.085,.159,oxide,1);
-    rod([x,2.65,t*.277],[x,2.905,t*.277],.038,edge,1,6);
+    box(t*.265,2.793,z,.159,.085,.232,oxide,1);
+    rod([t*.277,2.65,z],[t*.277,2.905,z],.038,edge,1,6);
   }
 
-  // Folded axle shields, open beneath, with standing seams and end returns.
-  const roof=[[1.4,1.32],[1.625,1.48],[2.12,2.04],[2.12,2.31],[1.42,2.67],[1.4,2.93]];
+  // Low folded shields over the axles at |Z|=2. The inner edge clears
+  // the drive case and leaves the sector visible from the end.
+  const roof=[[1.47,1.935],[1.66,2.035],[1.66,2.34],[1.42,2.76],[1.4,2.93]];
   for(let i=1;i<roof.length;i++){
-    const [y,z]=roof[i-1],[Y,Z]=roof[i];
-    const panel=[[y,s*z],[Y,s*Z],[Y-.048,s*Z],[y-.048,s*z]];
-    prism(panel,-1.305,1.305,i===2?scale:iron,1,'x');
+    const [y,d]=roof[i-1],[Y,D]=roof[i];
+    const panel=[[y,s*d],[Y,s*D],[Y-.048,s*D],[y-.048,s*d]];
+    prism(panel,-1.305,1.305,i===1?scale:iron,1,'x');
     for(const u of [-1.29,-.65,0,.65,1.29])
-      beam([u,y,s*z],[u,Y,s*Z],.047,.046,edge,1);
+      beam([u,y,s*d],[u,Y,s*D],.047,.046,edge,1);
   }
   for(const t of sides){
-    const u=t*1.14;
-    for(const z of [2.04,2.31])box(u,1.72,s*z,.087,.7,.081,scale,1);
-    beam([u,1.4,s*1.61],[u,2.07,s*2.16],.082,.075,oxide,1);
-    beam([u,1.4,s*2.68],[u,2.07,s*2.27],.082,.075,oxide,1);
+    for(const d of [2.035,2.34])box(t*1.14,1.50,s*d,.087,.244,.081,scale,1);
+    beam([t*1.14,1.39,s*2.68],[t*1.14,1.63,s*2.31],.082,.075,oxide,1);
   }
 }
 
-// Exposed sector on the +X trunnion. Each tooth has a tapered tip.
-const sector=(r,a)=>[pivot-r*Math.cos(a),r*Math.sin(a)];
+// Viewed from +Z the pot would turn anticlockwise to pour left (-X).
+// Extend the toothed arc from the worm up that side for a quarter turn.
+const sector=(r,a)=>[r*Math.sin(a),pivot-r*Math.cos(a)];
 const pitch=pi/32;
-for(let i=-9;i<=9;i++){
+for(let i=-17;i<=1;i++){
   const a=i*pitch, l=a-pitch/2, h=a+pitch/2;
-  prism([sector(.87,l),sector(1.006,l),sector(1.006,h),sector(.87,h)],1.315,1.435,oxide,1,'x');
-  prism([sector(.993,a-.036),sector(1.073,a-.021),sector(1.073,a+.021),sector(.993,a+.036)],1.32,1.43,edge,1,'x');
+  prism([sector(.87,l),sector(1.006,l),sector(1.006,h),sector(.87,h)],gearZ-.06,gearZ+.06,oxide,1);
+  prism([sector(.993,a-.036),sector(1.073,a-.021),sector(1.073,a+.021),sector(.993,a+.036)],gearZ-.055,gearZ+.055,edge,1);
   if(i%4===0){
-    beam([1.37,pivot,0],[1.37,...sector(.923,a)],.099,.106,rust,1);
-    bolt(1.44,...sector(.93,a));
+    beam([0,pivot,gearZ],[...sector(.923,a),gearZ],.106,.099,rust,1);
+    stud(...sector(.93,a),gearZ+.065);
   }
 }
-shaft(1.378,pivot,0,.126,.185,oxide,28);
-shaft(1.45,pivot,0,.052,.112,edge,12);
-shaft(1.477,pivot,0,.022,.069,dark,6);
+for(const [a,b,r,c,k] of [[-.065,.061,.185,oxide,28],[.061,.105,.112,edge,12],[.105,.132,.069,dark,6]])
+  rod([0,pivot,gearZ+a],[0,pivot,gearZ+b],r,c,1,k);
 
-// Split worm case and input shaft along the outside of the shield.
-box(1.302,1.443,0,.36,.108,.98,iron,1);
-box(1.316,1.59,0,.298,.29,.76,rust,1);
-box(1.316,1.651,0,.334,.043,.82,scale,1);
+// Worm below the sector. A bearing on the +X side carries the square
+// drive, keeping the operator opposite the pouring lip.
+box(0,1.29,gearZ,2.26,.20,.24,iron,1);
+box(0,1.443,gearZ,.98,.108,.28,iron,1);
+box(0,1.59,gearZ,.76,.29,.25,rust,1);
+box(0,1.651,gearZ,.82,.043,.28,scale,1);
 for(const t of sides){
-  rod([1.377,1.602,t*.358],[1.377,1.602,t*.444],.107,edge,1,20);
-  for(const y of [1.53,1.702])bolt(1.473,y,t*.31);
+  shaft(t*.401,1.602,gearZ,.086,.107,edge,20);
+  for(const y of [1.53,1.702])stud(t*.31,y,gearZ+.132);
 }
-rod([1.377,1.602,.44],[1.377,1.602,2.99],.043,iron,1,16);
-for(const z of [.593,2.79]){
-  box(1.344,1.39,z,.18,.414,.123,oxide,1);
-  rod([1.377,1.602,z-.085],[1.377,1.602,z+.085],.097,scale,1,16);
-}
-rod([1.377,1.602,2.92],[1.377,1.602,3.094],.083,steel,1,8);
+shaft(.807,1.602,gearZ,.75,.043,iron,16);
+box(1.18,1.49,gearZ,.16,.212,.20,oxide,1);
+shaft(1.18,1.602,gearZ,.20,.097,scale,16);
+shaft(1.31,1.602,gearZ,.07,.082,edge,16);
+box(1.404,1.602,gearZ,.13,.105,.105,steel,3);
 await finish('slag','Molten slag pot wagon',input,8,height,2,false,{
   exhausts:[{type:'wisp',positionM:[0,surface,0]}]
 });
