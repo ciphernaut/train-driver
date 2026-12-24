@@ -57,7 +57,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/world.js` | Draws the track network; terrain |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/smoke.js` | Exhaust puffs |
-| `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, brakes, whistle, crash |
+| `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, brakes, whistle, crash; volume by distance and Doppler shift from the camera |
 | `src/console.js` | The driver's desk: levers, speedometer, signal repeater (DOM and SVG, styled in `index.html`) |
 | `src/levers.js` | Trackside point levers the player clicks or taps to throw the points |
 | `src/signals.js` | Block sections, and the signals and gantries that guard them |

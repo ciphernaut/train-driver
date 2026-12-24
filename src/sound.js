@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 
 const JOINT_M = 18;           // rail length: wheels knock at every joint
+const SOUND_SPEED = 340;      // m/s, for the Doppler shift as a train comes past
 const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 1000) / 1000; };
 
 export class Sound {
@@ -55,11 +56,12 @@ export class Sound {
 
   // --- building blocks ---------------------------------------------------------
   /** A burst of filtered noise: the stuff of a chuff, a knock or a crash. */
-  _burst(to, { freq, q = 1, type = 'bandpass', gain, attack = 0.004, decay, at = 0 }) {
+  _burst(to, { freq, q = 1, type = 'bandpass', gain, attack = 0.004, decay, at = 0, pitch = 1 }) {
     const ctx = this.ctx, t = ctx.currentTime + at;
     const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), env = ctx.createGain();
     src.buffer = this.noise;
-    filter.type = type; filter.frequency.value = freq; filter.Q.value = q;
+    filter.type = type; filter.frequency.value = freq * pitch; filter.Q.value = q;
+    src.playbackRate.value = pitch;
     env.gain.setValueAtTime(0, t);
     env.gain.linearRampToValueAtTime(gain, t + attack);
     env.gain.exponentialRampToValueAtTime(0.0005, t + attack + decay);
@@ -76,7 +78,7 @@ export class Sound {
     gain.gain.value = 0;
     src.connect(filter).connect(gain).connect(to);
     src.start(0, Math.random() * 1.5);
-    return { gain, filter };
+    return { gain, filter, src };
   }
 
   _voice(train) {
@@ -93,6 +95,7 @@ export class Sound {
       hiss: this._stream(bus, 5200, 0.6, 'highpass'),
       rumble: this._stream(bus, 110, 0.7, 'lowpass'),
       squeal: null, beat: null, joint: 0, speed: 0, dwell: 0, wrecked: false, s: train.s,
+      far: null, pitch: 1, tones: new Set(),      // distance last frame, Doppler factor, oscillators sounding now
     };
     this.voices.set(train, v);
     return v;
@@ -118,8 +121,11 @@ export class Sound {
       osc.frequency.setValueAtTime(f, t + secs);
       osc.frequency.exponentialRampToValueAtTime(f * 0.95, t + secs + 0.28);
       g.gain.value = level;
+      osc.detune.value = 1200 * Math.log2(v.pitch);
       osc.connect(g).connect(out);
       osc.start(t); osc.stop(t + secs + 0.35);
+      v.tones.add(osc);
+      osc.onended = () => v.tones.delete(osc);
     }
     // The breath of steam through it.
     const src = ctx.createBufferSource(), band = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -170,6 +176,16 @@ export class Sound {
     for (const train of trains) {
       const v = this._voice(train), lead = train.lead, u = lead.userData;
       const { gain, side } = this._hear(lead.position);
+      // Doppler: the pitch rises while the train and the listener close, and falls as they part.
+      // A jump in distance is the camera being moved, not motion, and is ignored.
+      const far = this._v.copy(lead.position).distanceTo(camera.position);
+      const closing = v.far === null || Math.abs(far - v.far) > 60 * dt + 2 ? 0 : (v.far - far) / dt;
+      v.far = far;
+      const want = THREE.MathUtils.clamp(SOUND_SPEED / (SOUND_SPEED - closing), 0.8, 1.25);
+      v.pitch += (want - v.pitch) * Math.min(1, dt * 6);
+      const cents = 1200 * Math.log2(v.pitch);
+      for (const osc of v.tones) osc.detune.setTargetAtTime(cents, now, 0.05);
+      for (const s of [v.hiss, v.rumble]) s.src.playbackRate.setTargetAtTime(v.pitch, now, 0.05);
       v.bus.gain.setTargetAtTime(gain, now, 0.08);
       v.pan.pan.setTargetAtTime(side, now, 0.08);
       const speed = Math.abs(train.speed), wreck = !!train.derailed;
@@ -187,8 +203,8 @@ export class Sound {
         if (v.beat !== null && beat !== v.beat && speed > 0.25) {
           const rate = speed / (driver.radius * Math.PI / 2);                  // beats a second
           const tone = (520 - 260 * v.big + 120 * v.kind) * (1 + 0.1 * (Math.abs(beat) % 4 === 0));   // one beat in four a touch sharper
-          this._burst(v.bus, { freq: tone, q: 0.9, gain: 2.2 * working, attack: 0.006, decay: THREE.MathUtils.clamp(0.45 / rate, 0.045, 0.26) });
-          this._burst(v.bus, { freq: tone * 4.5, q: 0.5, gain: 0.55 * working, decay: THREE.MathUtils.clamp(0.3 / rate, 0.03, 0.16) });
+          this._burst(v.bus, { pitch: v.pitch, freq: tone, q: 0.9, gain: 2.2 * working, attack: 0.006, decay: THREE.MathUtils.clamp(0.45 / rate, 0.045, 0.26) });
+          this._burst(v.bus, { pitch: v.pitch, freq: tone * 4.5, q: 0.5, gain: 0.55 * working, decay: THREE.MathUtils.clamp(0.3 / rate, 0.03, 0.16) });
         }
         v.beat = beat;
       }
@@ -203,7 +219,7 @@ export class Sound {
         if (v.joint > JOINT_M) {
           v.joint -= JOINT_M;
           const gap = 2.4 / speed;                                            // a bogie's two axles
-          for (const at of [0, gap]) this._burst(v.bus, { freq: 170, q: 1.4, gain: Math.min(0.9, 0.25 + speed / 30), decay: 0.07, at: Math.min(at, 0.5) });
+          for (const at of [0, gap]) this._burst(v.bus, { pitch: v.pitch, freq: 170, q: 1.4, gain: Math.min(0.9, 0.25 + speed / 30), decay: 0.07, at: Math.min(at, 0.5) });
         }
       }
       v.s = train.s;
@@ -215,6 +231,7 @@ export class Sound {
         osc.type = 'sawtooth'; osc.frequency.value = 1900 + 900 * v.kind; g.gain.value = 0;
         osc.connect(g).connect(v.bus); osc.start();
         v.squeal = { osc, g };
+        v.tones.add(osc);
       }
       if (v.squeal) {
         v.squeal.g.gain.setTargetAtTime(braking ? 0.035 * (1 - speed / 5) : 0, now, 0.12);
