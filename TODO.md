@@ -9,11 +9,13 @@ local commit. Nothing here is an approved spec; details are settled at the start
       Added Head-on, Rear lookout and Circling; every follow camera can be swung round the train
       by drag, pinch/scroll, WASD QE, gamepad or 3D mouse, and the cab view looks around.
       Checked in stills only: dragging and motion have not been watched by an agent
-- [ ] Add space mouse support.
-      Wired: WebHID "Connect 3D mouse" drives Free, Orbit and every follow camera, and reconnects
-      on later visits. Still untested on hardware: the user needs to try it. `/?puck=debug` shows
-      the raw axes on screen; if an axis is reversed or dead, the mapping is in `read()` in
-      `src/input.js` and `_steer()` in `src/cameras.js`
+- [x] Add space mouse support. WebHID "Connect 3D mouse" drives Free, Orbit and every follow
+      camera, and reconnects on later visits. Tried by the user on a 3Dconnexion device on
+      2026-12-24: connects and "all seems right". It needs a secure context (localhost, https, or
+      Chrome's insecure-origin flag) and, on Linux, a udev rule for the hidraw device.
+      `/?puck=debug` shows the connection state and raw axes
+- [ ] Sideways push on the 3D mouse strafes only in Free; in follow cameras it swings round the
+      train, the same as twisting. Decide whether follow cameras should use it for something else
 
 Done when: the new modes are in the camera list, the space mouse works in Orbit and Free, and the
 user has tried it on real hardware (agents can only check stills and keyboard/gamepad paths).
