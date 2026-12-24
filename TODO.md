@@ -181,8 +181,13 @@ Added by the user on 2026-12-24 (their wording kept; the notes after each are an
 - [x] Sidings, a shunting yard and buffer stops (user, 2026-12-25): the `BUF` piece, two
       dead-end sidings at Ashby yard with standing wagons, and a shunting yard with a pilot
       sorting three cuts of wagons (`src/shunt.js`). The yard's rails are now in the layout, off
-      the second siding, five roads, unsignalled. Open: real coupling; goods trains setting
-      down and picking up.
+      the second siding, five roads, unsignalled.
+  - [x] (2026-12-26) Goods trains exchange wagons there: a reception road through the yard,
+        trips after every third depot call, real uncoupling and coupling. A driven train that
+        meets yard stock couples below 4 m/s and crashes above (the user's choice). Headless
+        runs and two stills only: nobody has driven into the yard by hand
+  - [ ] The pilot cannot be driven or followed; wagons in tow hold no block on the main line;
+        a train abandoned in a siding stops the yard
 - [x] (a turntable, six shed roads and a roundhouse beyond the works, joined to the outer line
       by two R104 roads: spare engines come off shed, run a lap light and go back on,
       `src/yard.js`. Open: train engines changing at the shed,

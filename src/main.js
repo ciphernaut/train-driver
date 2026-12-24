@@ -288,6 +288,8 @@ function setView(v) {
 const actions = {
   sound: () => sound.toggle(),
   steam: () => { if (scenery) scenery.userData.steam = !scenery.userData.steam; },
+  // Set down the wagons the train has coupled to in the yard (only in an empty siding).
+  uncouple: () => { const why = shunt?.setDown(train); if (why) { note = why; noteFor = 4; } },
   // Overdrive: the engine gives far more than it was built for, as long as the player is driving.
   overdrive: () => { train.overdrive = !train.overdrive; if (train.overdrive) { train.auto = false; train.brake = 0; } },
   card: () => (card.open ? card.hide() : card.show(train.engine)),
@@ -320,9 +322,10 @@ const actions = {
   // Cycle the next points ahead: chosen by the train, straight on, diverging.
   points: () => {
     const sw = train.nextPoints()?.sw;
-    if (!sw || trains.some(t => t.occupies(sw))) return;
+    if (!sw || trains.some(t => t.occupies(sw)) || shunt?.occupies(sw)) return;
     sw.mode = { auto: 'straight', straight: 'branch', branch: 'auto' }[sw.mode];
     for (const t of trains) t.reroute();
+    shunt?.reroute();
   },
   puck: async () => {
     try { $('puck').textContent = (await input.connectSpaceMouse()) || 'Connect 3D mouse'; }
@@ -349,6 +352,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyG') actions.card();
   else if (e.code === 'KeyU') actions.sound();
   else if (e.code === 'KeyV') actions.steam();
+  else if (e.code === 'KeyY') actions.uncouple();
   else if (e.code === 'KeyH') actions.scenery();
   else if (e.code === 'BracketLeft') actions.camPrev();
   else if (e.code === 'BracketRight') actions.camNext();
@@ -394,7 +398,7 @@ document.body.append(desk.node);
 addEventListener('resize', frame);
 setView(['console', 'scenery'].includes(params.get('view')) ? params.get('view') : 'hud');
 
-let pointsText = '';
+let pointsText = '', note = '', noteFor = 0;      // `note`: a line shown in place of the train's status for a few seconds
 function hud() {
   const mode = MODES.find(m => m.id === rig.mode);
   $('cam').textContent = mode.label + (rig.mode === 'free' ? (rig.free.attached ? ' (riding)' : ' (loose)') : '');
@@ -404,7 +408,10 @@ function hud() {
   $('snd').textContent = sound.on ? 'Sound on' : 'Sound off';
   $('steam').hidden = !scenery?.userData.tick;
   $('steam').textContent = scenery?.userData.steam ? 'Steam on' : 'Steam off';
-  $('drive').textContent = train.status;
+  $('drive').textContent = noteFor > 0 ? note : train.status;
+  const inTow = shunt?.towed(train).reduce((n, c) => n + c.vehicles.length, 0) || 0;
+  $('uncouple').hidden = !inTow;
+  $('uncouple').textContent = `Set down ${inTow} wagon${inTow === 1 ? '' : 's'}`;
   const pts = train.nextPoints();
   $('points').hidden = !pts;
   pointsText = pts ? `Points ${pts.sw.id} in ${pts.distance.toFixed(0)} m: ${pts.leg === 'straight' ? 'straight on' : 'diverging'}${pts.sw.mode === 'auto' ? ' (auto)' : ''}` : '';
@@ -428,7 +435,7 @@ function breakdown(dt) {
   if (!crane) return;
   const job = crane.errand;
   if (!job) {
-    const wreck = trains.find(t => t.derailed && t.derailed.v === 0 && !t.derailed.lift);
+    const wreck = trains.find(t => t.derailed && t.derailed.v === 0 && !t.derailed.lift && !t.derailed.selfRight);   // (the yard rights its own)
     if (wreck) {
       crane.errand = { train: wreck, pos: wreck.frameAt(wreck.s - wreck.length / 2).pos.clone(), stop: { name: 'the derailment' }, arrived: false, work: 0 };
       crane.dwell = 0;
@@ -463,7 +470,7 @@ function gap() {
     for (const a of trains[i].vehicles) for (const b of trains[j].vehicles) closest = Math.min(closest, a.position.distanceTo(b.position));
   }
 }
-for (let t = Number(params.get('warp') || 0); t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); breakdown(0.05); yard?.update(0.05); shunt?.update(0.05); gap(); }
+for (let t = Number(params.get('warp') || 0); t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); breakdown(0.05); yard?.update(0.05); shunt?.meet(0.05, trains); shunt?.update(0.05); gap(); }
 if (yard) for (const e of yard.engines) e.train.smoke = smoke;
 if (shunt?.engine) shunt.engine.smoke = smoke;
 for (const t of trains) t.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
@@ -484,7 +491,9 @@ renderer.setAnimationLoop(() => {
   for (const t of trains) t.update(dt);
   breakdown(dt);
   yard?.update(dt);
+  shunt?.meet(dt, trains);
   shunt?.update(dt);
+  noteFor -= dt;
   updateLevers(track, dt);
   sound.update(dt, trains, camera);
   updateSignals(track);
@@ -502,7 +511,7 @@ renderer.setAnimationLoop(() => {
   if (frames % 6 === 0) hud();
   if (skyReady && ++frames === Number(params.get('frames') || 20) && params.get('shot')) {
     gap();
-    const state = { yard: shunt?.engine && { pilot: shunt.engine.status, booked: shunt.booked?.name || null, roads: shunt.net.sidings.map(i => shunt.net.roads[i].cut?.vehicles.length || 0) }, render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawMs: +cost.toFixed(2) }, closestM: Math.round(closest), clashes, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), duty: t.duty, status: t.status, express: t.express, derailed: !!t.derailed, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
+    const state = { yard: shunt?.engine && { pilot: shunt.engine.status, tow: shunt.towed(train).map(c => c.vehicles.length), booked: shunt.booked?.name || null, roads: shunt.net.sidings.map(i => shunt.net.roads[i].cut?.vehicles.length || 0) }, render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawMs: +cost.toFixed(2) }, closestM: Math.round(closest), clashes, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), duty: t.duty, status: t.status, express: t.express, derailed: !!t.derailed, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
     renderer.domElement.toBlob(async png => {   // same tick as the render, so the buffer is still valid
       await fetch(`/scratch/shots/${params.get('shot')}.png`, { method: 'PUT', body: png });
       await fetch(`/scratch/shots/${params.get('shot')}.done`, { method: 'PUT', body: JSON.stringify(state) });

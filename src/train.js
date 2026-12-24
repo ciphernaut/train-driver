@@ -579,11 +579,11 @@ export class Train {
       return;
     }
     w.t += dt;
-    if (w.t > 600) w.lift = true;                // nobody came: the crew manage by themselves
+    if (w.t > (w.selfRight || 600)) w.lift = true;   // nobody came (or, in a yard, nobody is sent for): the crew manage by themselves
     if (!w.lift) { this.status = 'derailed: waiting for the breakdown crane'; return; }
     this.status = 'being set back on the rails';
     w.back -= dt / 7;
-    if (w.back <= 0) { this.derailed = null; this.auto = true; this.dir = 1; this.brake = 0; }
+    if (w.back <= 0) { this.derailed = null; this.auto = !w.selfRight; this.dir = 1; this.brake = w.selfRight ? 1 : 0; }   // (in a yard it is left to whoever was driving)
   }
 
   /** Throw the train off the rails where it is, to fall to the right (+1) or left (-1). */
@@ -637,6 +637,10 @@ export class Train {
     const limit = this.permitted = this._limit();
     // The gradient under the whole train: uphill takes speed off, downhill gives it.
     const fall = 9.81 * this._slope() * Math.sign(this.speed || this.dir);         // m/s² against the way it is going
+    if (!this.auto && this.held && Math.abs(this.speed) < 0.3) {      // a yard is at work on the train: it stays, whoever is driving
+      this.speed = 0; this.status = this.held;
+      return;
+    }
     if (!this.auto) {
       const pull = this.throttle * this._pull(Math.abs(this.speed));
       if (this.speed !== 0 || pull > fall) {

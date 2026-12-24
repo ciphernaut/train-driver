@@ -334,11 +334,16 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   keep `place`d props 3.4 m clear of raised track (12 m of track on the level, as below).
   A siding ends with the piece `BUF` (buffer stops), the one end that need not join.
   `standing: [{ "at": <label>, "alongM", "rake": [pack ids] }]` leaves wagons standing there, and
-  `shunt: { "root": <label> }` makes a shunting yard of sidings you
-  lay yourself: `root` labels the first piece of the headshunt (55 m or more of plain track
-  before the first points), and every road beyond must end
-  in `BUF`. Track from the root on carries no blocks or signals; the engine supplies the
-  pilot and wagons.
+  `shunt: { "root": <label> }` makes a shunting yard of track you lay yourself: `root` labels
+  its first piece, and everything beyond through facing points is the yard. A road ends in
+  `BUF` (a siding) or, at most one, runs on into points that trail back into the line (the
+  reception road, a loop off the line like a station loop). Give the sidings a lead of 60 m or
+  more of plain track before the first of their own points, and, if there is a reception road,
+  65 m or more between the root and the points where it parts from the sidings (the pilot draws
+  back there with a 37 m cut, and must stay clear of the line). A stop with no `id`, `type`
+  `"yard"` and `serves: ["trip"]` on the reception road, 30 m or more beyond those points and
+  with 120 m of road beyond it, is where goods trains stand to exchange wagons. Yard track
+  carries no blocks or signals; the engine supplies the pilot and wagons.
   `yard: { "arrive": <label>, "depart": <label>, "stalls" }` asks for an engine shed: the labels
   are two `TTE` pieces, the ends of a road on shed (off facing points) and a road off shed
   (into trailing points). The turntable stands where their lines cross, which must be 48 studs

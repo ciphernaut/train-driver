@@ -63,7 +63,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/layout.js` | The layout format, the default line, and the compiler from pieces to the track network |
 | `src/world.js` | Draws the track network; terrain |
 | `src/viaduct.js` | The brick viaduct under raised track |
-| `src/shunt.js` | The shunting yard: the pilot engine sorting cuts of wagons over a ladder of sidings in the layout |
+| `src/shunt.js` | The shunting yard: the pilot sorting cuts of wagons over a ladder of sidings, exchanging wagons with goods trains on the reception road, and what happens when a driven train comes in |
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse; engines going off shed for a lap of the line and coming back |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind), and the in-game card that changes them |
@@ -111,7 +111,8 @@ player's hand flat out just before the fast line), `/?s=1560&speed=54&drive=0.6&
 at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, `/?crane=off`, `/?yard=off`,
 `/?voices=off` (every engine keeps the plain voice, for hearing it against the measured ones),
 `/?at=shedArr,10,-10,95,0,-89` (over the turntable), `/?at=start,545,-40,16,-20,-14` (Ashby yard),
-`/?s=1680&drive=1&points=yardIn:branch&trains=1` (flat out round to the siding and into the buffers).
+`/?s=1680&drive=1&points=yardIn:branch&trains=1` (flat out round to Ashby yard and through its reception road),
+`/?at=yardRoad,-60,-25,14,-150,-12&service=freight&warp=2500` (the yard, about when the first goods train is exchanging wagons).
 `?yard=off` leaves out the engine shed and the shunting yard's engine and wagons (its rails stay).
 
 ## Checking your work
@@ -190,11 +191,26 @@ after Ashby Vale. A goods train takes it after every other call at Millbrook; it
 A siding ends at buffer stops: the `BUF` piece, whose far end is the only end a layout may
 leave unjoined. Points that lead only to buffers are `dead`: the auto-driver never takes them,
 even set by hand, but a driven train does, and it comes off if it meets the buffers at more
-than 4 m/s. Ashby yard, outside the outer line opposite Ashby Vale, has a siding with wagons
-standing on it (layout `standing`: scenery on rails that holds no block) and, off the same
-points, the shunting yard (layout `shunt: { root }`): a 55 m headshunt and a straight diagonal ladder
-of right-hand points fanning five roads 15.78 studs apart. Yard track is `yard` in the network: it holds no blocks, has no
-signals and no levers, and the pilot sets its points.
+than 4 m/s. Ashby yard, outside the outer line opposite Ashby Vale, is a shunting yard (layout
+`shunt: { root }`, `src/shunt.js`): a loop off the outer line is its reception road (in at
+`yardIn`, out at `yardOut`), and off that a 69 m lead and a straight diagonal ladder of
+right-hand points fan five sidings 15.78 studs apart. Yard track is `yard` in the network: it
+holds no blocks, has no signals and no levers, the pilot sets its points, and yard stock is
+`unsignalled` (it never claims a block). (`standing` in a layout still leaves wagons on a
+siding as scenery; the default line no longer uses it.)
+
+A goods train makes a trip to the yard after every third call at a depot, if the yard will book
+it (one at a time): its service becomes `trip`, it keeps to the outer line round to the
+reception road and stands at the stop there (`type: 'yard'`, no building), held, while the
+pilot draws up to three wagons off its tail into a siding and couples a cut from another siding
+on (`Train.split`, `Train.join`). Then it is a goods train again and goes on to Millbrook.
+
+A train under the player's hand can go in too (set `yardIn` with its lever, the yard's own
+points with P). Meeting anything in the yard at more than 4 m/s is an accident: both come off,
+and are back on after 90 s without the crane. Slower, it buffers up; a cut of wagons couples and
+goes with the train until set down in an empty siding (Y, or the button that appears). The pilot
+stops work while such a train is in the yard and, if it had nothing in hand, stands clear on the
+wagons in one of the sidings.
 
 The engine shed's roads end at the turntable with the `TTE` piece (the other end a layout may
 leave unjoined). Points with one way leading to a turntable are `toShed`; a train with
@@ -318,11 +334,14 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
   signals, the shed (not the player) drives an engine while it is on them, only single
   engines that fit the 27.6 m table use it, and the pit is painted on level ground. Run
   headless (16 trips) and seen in stills only.
-- The shunting yard's rails are joined to the outer line (through `yardIn` and `yardFan`), but
-  nothing is exchanged with it yet: no train sets wagons down or picks them up, its engine
-  cannot be followed or driven, and wagons are "coupled" by standing buffer to buffer. A driven
-  train taken into the yard passes through the pilot and the wagons (nothing collides).
-  Run headless and seen in stills only.
+- Ashby yard: the exchange with goods trains has been run headless (two goods trains, 14,000
+  simulated seconds, four runs, 11 exchanges each, nothing overlapping) and seen in two stills;
+  a driven train coupling, setting down and crashing there has been run headless only, never
+  by hand. The pilot still moves a cut by standing buffer to buffer with it, and cannot be
+  followed or driven. Wagons in tow go wherever the train goes, the main line too, where they
+  hold no block. A train left in a siding under the auto-driver stands at the buffers for good
+  and keeps the pilot from working until someone drives it out. Trains only collide in the
+  yard, and only a driven one with something else.
 - Block working assumes every train runs the same way round. Nothing protects a train that is
   driven backwards.
 - Full-size 20 m coaches still swing noticeably on the R144 corners (41 m radius at game scale).
