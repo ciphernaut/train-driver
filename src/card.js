@@ -1,15 +1,19 @@
 // The engine card: a panel naming the engine being followed, the real class its figures come
-// from, and sliders to change them. Plain DOM, styled in index.html.
+// from, whose voice it has, and sliders to change the figures. Plain DOM, styled in index.html.
 import { FIELDS, RANGE, asBuilt, keep } from './roster.js';
 
 const LABEL = { powerKW: ['Power', 'kW'], effortKN: ['Pulling force', 'kN'], topKmh: ['Top speed', 'km/h'], weightT: ['Weight', 't'] };
 const el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 
-/** Build the card. `onChange(engine)` fires as the player alters anything. Returns { node, show(engine), hide(), open }. */
-export function buildCard(onChange) {
+/**
+ * Build the card. `onChange(engine)` fires as the player alters anything; `voiceLineFor(engine)`
+ * gives the line saying whose voice the engine has. Returns { node, show(engine), hide(), open }.
+ */
+export function buildCard(onChange, voiceLineFor = () => '') {
   const node = el(`<div id="card" hidden>
     <input class="name" maxlength="28" aria-label="Engine name">
     <div class="kin"></div>
+    <div class="voice"></div>
     ${FIELDS.map(f => `<label data-f="${f}"><span>${LABEL[f][0]}</span><input type="range" min="${RANGE[f][0]}" max="${RANGE[f][1]}" step="${RANGE[f][2]}"><b></b><i></i></label>`).join('')}
     <div class="row"><button class="reset">As built</button><button class="close">Close</button></div>
   </div>`);
@@ -19,6 +23,7 @@ export function buildCard(onChange) {
     const built = asBuilt(engine.id);
     q('.name').value = engine.name;
     q('.kin').textContent = `${engine.wheels ? engine.wheels + ' · ' : ''}Figures from: ${engine.kin}`;
+    q('.voice').textContent = voiceLineFor(engine);
     for (const f of FIELDS) {
       const row = q(`[data-f=${f}]`);
       row.querySelector('input').value = engine[f];

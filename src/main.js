@@ -10,7 +10,7 @@ import * as input from './input.js';
 import { Smoke } from './smoke.js';
 import { buildConsole } from './console.js';
 import { Sound } from './sound.js';
-import { loadVoices } from './voices.js';
+import { loadVoices, voiceFor, voiceLine } from './voices.js';
 import { engineFor, trailingT } from './roster.js';
 import { buildCard } from './card.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
@@ -42,6 +42,7 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 // Dev: ?at=<label>,<alongM>,<offsetM>,<heightM>,<turnDeg>,<pitchDeg> stands the free camera at a spot set out
 //      from the line as a scene's `place` rule is (offset positive to the right), that high above the
 //      ground, turned from facing along the track (positive to the left) and tilted (negative is down).
+//      ?card=1 opens the engine card (G).
 //      ?shot=<name> saves one frame to scratch/shots/<name>.png once everything has loaded.
 //      ?frames=<n> waits that many frames first (default 20), to let smoke or motion develop.
 const params = new URLSearchParams(location.search);
@@ -235,10 +236,7 @@ if (params.get('pan')) {
 // taps or presses a key, so it is started from the first of those.
 const sound = new Sound();
 sound.setCountry(ground);
-// Measured voices of real engines (voices/): each of ours takes the nearest. Until they have
-// loaded, and if they never do, every engine has the plain voice.
-const voices = [];
-loadVoices().then(list => { voices.push(...list); sound.setCatalogue(voices); });
+const voices = [];           // measured voices of real engines (voices/), loaded below once the card exists
 if (params.get('sound') === 'off') sound.on = false;
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.start(), { capture: true });
 // What is on screen over the 3D view: the plain buttons ('hud'), the driver's desk ('console'),
@@ -339,8 +337,13 @@ watchLevers(renderer.domElement, camera, () => levers, sw => {
   for (const t of on) t.derail(sw.mode === 'branch' ? 1 : -1);
   for (const t of trains) t.reroute();
 });
-const card = buildCard(engine => { for (const t of trains) if (t.engine === engine) t.name = engine.name; });
+const card = buildCard(engine => { for (const t of trains) if (t.engine === engine) t.name = engine.name; },
+  engine => voiceLine(voiceFor(engine, voices)));
 document.body.append(card.node);
+if (params.get('card')) card.show(train.engine);
+// Measured voices of real engines (voices/): each of ours takes the nearest. Until they have
+// loaded, and if they never do, every engine has the plain voice.
+loadVoices().then(list => { voices.push(...list); sound.setCatalogue(voices); if (card.open) card.show(train.engine); });
 const desk = buildConsole({
   regulator: v => { train.auto = false; train.throttle = v; if (v > 0) train.brake = 0; },
   brake: v => { train.auto = false; train.brake = v; if (v > 0) train.throttle = 0; },
