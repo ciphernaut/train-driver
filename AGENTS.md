@@ -114,6 +114,9 @@ Record where a piece's numbers come from in a comment beside it, and mark invent
 Trains follow the points. Points left on "auto" are set by the approaching train for a stop it
 serves; the player can override them (P, or the Points button).
 
+The track is drawn in one of two looks, `real` (ballast, timber sleepers) or `brick` (studded
+toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must keep working.
+
 ## Asset packs
 
 `generators/INSTRUCTIONS.md` is the contract between generator and engine. Summary: metres,
@@ -151,8 +154,8 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
 - A locomotive and its tender are one pack; tender, bogies, trailing axles and a Garratt's
   engine units swing as "trucks".
 - Scenery is built-in and procedural, not packs; photo-to-scenery is not started.
-- Points are drawn as two overlapping tracks with a lamp, with no blades or frog. Crossings are
-  not in the piece table. One train only: nothing stops two trains meeting.
+- Points have blades, check rails and a lamp but no modelled frog (the inner rails just cross).
+  Crossings are not in the piece table. One train only: nothing stops two trains meeting.
 - Full-size 20 m coaches still swing noticeably on the R144 corners (41 m radius at game scale).
 - `train-br01` and `train-cc0-transit-01` are rigid imports with no trucks or exhaust.
 - Nothing has been run on a tablet. The 3D-mouse code is untested on hardware.

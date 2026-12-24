@@ -30,8 +30,10 @@ user has tried it on real hardware (agents can only check stills and keyboard/ga
       `s` round one loop
 - [x] Add LEGO train track support (L-gauge): the pieces follow
       https://l-gauge.org/wiki/index.php?title=Track_Geometry
-- [ ] Draw points properly (blades, frog, one set of sleepers); today they are two overlapping
-      tracks and a lamp
+- [x] Draw points properly: shared timbers, blades that move with the route, check rails.
+      Still no modelled frog
+- [x] Rail geometry: flat-bottom rail profile, ballast shoulders
+- [x] Brick-look track option (asked for by the user): `?track=brick` or K
 - [x] Wider invented curves and points (asked for by the user after seeing R120): R144 curve,
       SW120 and SW144 points with RS120/RS144 siding curves; the default line uses R144
 - [ ] Not watched live by an agent: the train crossing points and the Points button. Checked

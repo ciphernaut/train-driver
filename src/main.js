@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { buildTrack, buildTrackMesh, buildTerrain, updatePoints } from './world.js';
+import { buildTrack, buildTrackMesh, buildTerrain, makeGround, updatePoints, TRACK_STYLES } from './world.js';
+import { loadScene, buildScenery } from './scene.js';
 import { locate } from './layout.js';
 import { Train, placeholderLoco, placeholderCoach, loadPackVehicle } from './train.js';
 import { buildStop } from './stops.js';
@@ -9,12 +10,15 @@ import * as input from './input.js';
 import { Smoke } from './smoke.js';
 
 // URL options:
+//   ?scene=<pack id>          the world: layout, stops, terrain and scenery (default scene-ashby-vale;
+//                             `none` or a missing pack gives the plain built-in world)
 //   ?cam=<mode id>            starting camera (see cameras.js)
 //   ?loco=<pack id>           locomotive pack (default train-loco-pacific, then train-br01, then a placeholder)
 //   ?coach=<pack id>&n=4      coach pack and how many (default train-coach-teak)
 //   ?consist=<id>,<id>,...    exact list of vehicles behind the locomotive
 //   ?service=passenger|freight  freight runs a goods train that calls at depots, not stations
 //   ?s=<metres>               how far along the line from its start the train begins
+//   ?track=real|brick         how the track is drawn: ballasted railway, or studded toy-brick track (K switches)
 //   ?points=<name>:<straight|branch>,...  set points by hand (names are labels in the layout)
 //   ?speed=<m/s>              start already moving
 //   ?pan=<yaw>,<pitch>,<zoom> swing a follow camera round from its home position (degrees, degrees, distance factor)
@@ -63,9 +67,15 @@ scene.add(sun, sun.target);
 const SUN_DIR = new THREE.Vector3(0.55, 0.62, 0.35).normalize();
 
 // --- the line and what stands on it ------------------------------------------
-const track = buildTrack();
+const scenePack = params.get('scene') === 'none' ? null : await loadScene(params.get('scene') || 'scene-ashby-vale');
+const track = buildTrack(scenePack?.layout);
 const stops = await Promise.all(track.layout.stops.map(def => buildStop(track, def)));
-scene.add(buildTrackMesh(track), buildTerrain(track, stops.map(st => ({ pos: st.pos, radius: 70 }))));
+const ground = makeGround(track, stops.map(st => ({ pos: st.pos, radius: 70 })), scenePack?.terrain);
+let trackStyle = TRACK_STYLES.includes(params.get('track')) ? params.get('track') : 'real';
+let trackMesh = buildTrackMesh(track, trackStyle);
+scene.add(trackMesh, buildTerrain(ground, { trees: !scenePack }));
+let scenery = null;
+if (scenePack) scene.add(scenery = buildScenery(scenePack, track, ground));
 for (const st of stops) scene.add(st.object);
 
 // --- the train ---------------------------------------------------------------
@@ -118,6 +128,11 @@ const actions = {
   brake: on => { train.auto = false; train.brake = on ? 1 : 0; if (on) train.throttle = 0; },
   reverse: () => { if (Math.abs(train.speed) < 0.5) { train.auto = false; train.dir *= -1; } },
   attach: () => rig.toggleAttached(),
+  trackStyle: () => {
+    trackStyle = TRACK_STYLES[(TRACK_STYLES.indexOf(trackStyle) + 1) % TRACK_STYLES.length];
+    scene.remove(trackMesh);
+    scene.add(trackMesh = buildTrackMesh(track, trackStyle));
+  },
   // Cycle the next points ahead: chosen by the train, straight on, diverging.
   points: () => {
     const sw = train.nextPoints()?.sw;
@@ -142,6 +157,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyM') actions.auto();
   else if (e.code === 'KeyT') actions.attach();
   else if (e.code === 'KeyP') actions.points();
+  else if (e.code === 'KeyK') actions.trackStyle();
   else if (e.code === 'BracketLeft') actions.camPrev();
   else if (e.code === 'BracketRight') actions.camNext();
 });
@@ -178,7 +194,7 @@ function hud() {
 // ?warp=<seconds> runs the simulation ahead before the first frame (used by tests and screenshots).
 for (let t = Number(params.get('warp') || 0); t > 0; t -= 0.05) train.update(0.05);
 train.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
-window.game = { train, rig, stops, track, smoke };
+window.game = { train, rig, stops, track, smoke, scenery };
 
 $('loading').remove();
 const timer = new THREE.Timer();
@@ -194,7 +210,7 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
   if (frames % 6 === 0) hud();
   if (skyReady && ++frames === Number(params.get('frames') || 20) && params.get('shot')) {
-    const state = { points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
+    const state = { scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
     renderer.domElement.toBlob(async png => {   // same tick as the render, so the buffer is still valid
       await fetch(`/scratch/shots/${params.get('shot')}.png`, { method: 'PUT', body: png });
       await fetch(`/scratch/shots/${params.get('shot')}.done`, { method: 'PUT', body: JSON.stringify(state) });

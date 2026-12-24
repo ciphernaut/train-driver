@@ -34,20 +34,38 @@ export function segFrame(seg, d, dir = 1, out = {}) {
   return out;
 }
 
-function ribbon(net, offsets, y, step = 4) {
-  // Strips following every segment, with a cross-section given by lateral offsets.
-  const pos = [], idx = [];
-  const f = {}, w = offsets.length;
-  for (const seg of net.segments) {
-    const count = seg.k === 0 ? 1 : Math.max(2, Math.ceil(seg.len / step));
-    const base = pos.length / 3;
-    for (let i = 0; i <= count; i++) {
-      segFrame(seg, (i / count) * seg.len, 1, f);
-      for (const o of offsets) pos.push(f.pos.x + f.side.x * o, f.pos.y + y, f.pos.z + f.side.z * o);
-    }
-    for (let i = 0; i < count; i++) for (let j = 0; j < w - 1; j++) {
-      const a = base + i * w + j, b = a + 1, c = a + w, d = c + 1;
-      idx.push(a, c, b, b, c, d);
+// --- drawing the track --------------------------------------------------------
+// Two looks: 'real' (ballast, timber sleepers, flat-bottom rail) and 'brick' (the L-gauge pieces
+// as moulded toy track: studded sleepers, no ballast). Both follow the same network.
+export const TRACK_STYLES = ['real', 'brick'];
+const STUD = GAUGE / 5;
+const BLADE_M = 7;            // length of the moving blades of a set of points
+const BLADE_GAP = 0.14;       // how far an open blade stands off its stock rail at the tip
+
+/**
+ * Sweep a cross-section along stretches of track. parts: [{ seg, d0, d1, shift }] where shift(d)
+ * is an extra sideways offset; profile: [[sideways, height], ...] with sideways positive to the
+ * right. Each face of the profile gets its own vertices, so edges stay crisp.
+ */
+function sweep(parts, profile, step = 2, closed = false) {
+  const pos = [], idx = [], f = {};
+  const edges = profile.length - (closed ? 0 : 1);
+  for (const { seg, d0 = 0, d1 = seg.len, shift } of parts) {
+    if (d1 - d0 < 1e-6) continue;
+    const count = seg.k === 0 && !shift ? 1 : Math.max(2, Math.ceil((d1 - d0) / step));
+    for (let e = 0; e < edges; e++) {
+      const [x0, y0] = profile[e], [x1, y1] = profile[(e + 1) % profile.length];
+      const base = pos.length / 3;
+      for (let i = 0; i <= count; i++) {
+        const d = d0 + (i / count) * (d1 - d0), o = shift ? shift(d) : 0;
+        segFrame(seg, d, 1, f);
+        pos.push(f.pos.x + f.side.x * (x0 + o), f.pos.y + y0, f.pos.z + f.side.z * (x0 + o),
+                 f.pos.x + f.side.x * (x1 + o), f.pos.y + y1, f.pos.z + f.side.z * (x1 + o));
+      }
+      for (let i = 0; i < count; i++) {
+        const a = base + i * 2;
+        idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+      }
     }
   }
   const g = new THREE.BufferGeometry();
@@ -57,47 +75,48 @@ function ribbon(net, offsets, y, step = 4) {
   return g;
 }
 
-export function buildTrackMesh(net) {
-  const group = new THREE.Group();
-  const ballast = new THREE.Mesh(
-    ribbon(net, [-2.6, -1.5, 1.5, 2.6], 0, 2),
-    new THREE.MeshStandardMaterial({ color: 0x8d8478, roughness: 1, side: THREE.DoubleSide }));
-  ballast.geometry.translate(0, 0.12, 0);
-  ballast.receiveShadow = true;
-  group.add(ballast);
+// Rail cross-sections about the rail's own centre line, heights above the track datum.
+const RAIL = {
+  real: [[-0.075, 0.22], [-0.075, 0.236], [-0.011, 0.252], [-0.011, 0.312], [-0.036, 0.318], [-0.036, RAIL_TOP],
+         [0.036, RAIL_TOP], [0.036, 0.318], [0.011, 0.312], [0.011, 0.252], [0.075, 0.236], [0.075, 0.22]],
+  brick: [[-0.06, 0.12], [-0.06, RAIL_TOP], [0.06, RAIL_TOP], [0.06, 0.12]],
+};
+const at = (profile, c) => profile.map(([x, y]) => [x + c, y]);
 
-  const railMat = new THREE.MeshStandardMaterial({ color: 0x5a5350, metalness: 0.7, roughness: 0.45, side: THREE.DoubleSide });
-  for (const sgn of [-1, 1]) {
-    const c = sgn * GAUGE / 2;
-    const rail = new THREE.Mesh(ribbon(net, [c - 0.04, c - 0.035, c + 0.035, c + 0.04], 0, 1), railMat);
-    rail.geometry.translate(0, RAIL_TOP, 0);
-    group.add(rail);
-    const web = new THREE.Mesh(ribbon(net, [c, c + 0.001], 0, 1), railMat);
-    group.add(web);
+/** The stretch of a leg of a set of points from distance a to b from the toe, as sweep parts. */
+function legParts(segs, a, b, shift) {
+  const parts = [];
+  let from = 0;
+  for (const seg of segs) {
+    const d0 = Math.max(a - from, 0), d1 = Math.min(b - from, seg.len);
+    if (d1 > d0) parts.push({ seg, d0, d1, shift: shift && (d => shift(from + d)) });
+    from += seg.len;
   }
+  return parts;
+}
 
-  // Sleepers. Through a set of points the two routes share long timbers until they are far
-  // enough apart for a sleeper each, as on real track.
-  const spacing = 0.65, APART = 2.7;
-  const counts = net.segments.map(seg => Math.max(1, Math.round(seg.len / spacing)));
-  const sleepers = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(0.26, 0.14, 2.5),
-    new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 1 }), counts.reduce((a, b) => a + b, 0));
-  const m = new THREE.Matrix4(), f = {}, q = new THREE.Quaternion(), look = new THREE.Matrix4();
-  const size = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3(), g = {};
-  // For each set of points: how far the diverging route is from the straight one (to its right
-  // is positive), by distance along the straight route.
+export function buildTrackMesh(net, style = 'real') {
+  const brick = style === 'brick';
+  const group = new THREE.Group();
+  const f = {}, g = {}, p = new THREE.Vector3();
+  const all = net.segments.map(seg => ({ seg }));
+
+  // What each set of points needs to know about its own shape.
   for (const sw of net.switches) {
     segFrame(sw.legs.straight[0], 0, 1, g);
     const o = g.pos.clone(), along = g.tan.clone(), right = g.side.clone();
-    sw.spread = [];
+    sw.frame = { o, along, right };
+    sw.spread = [];                      // [distance along the straight route, sideways offset, distance along the branch]
+    let run = 0;
     for (const seg of sw.legs.branch) {
       const n = Math.ceil(seg.len / 0.25);
       for (let i = 0; i <= n; i++) {
         p.copy(segFrame(seg, (i / n) * seg.len, 1, f).pos).sub(o);
-        sw.spread.push([p.dot(along), p.dot(right)]);
+        sw.spread.push([p.dot(along), p.dot(right), run + (i / n) * seg.len]);
       }
+      run += seg.len;
     }
+    sw.hand = Math.sign(sw.spread.at(-1)[1]);          // +1: the branch leaves to the right
     sw.offsetAt = u => {
       const s = sw.spread;
       let i = 1;
@@ -105,9 +124,68 @@ export function buildTrackMesh(net) {
       const [u0, v0] = s[i - 1], [u1, v1] = s[i];
       return u1 === u0 ? v1 : v0 + (v1 - v0) * THREE.MathUtils.clamp((u - u0) / (u1 - u0), 0, 1);
     };
-    sw.frame = { o, along, right };
+    sw.frog = sw.spread.find(s => Math.abs(s[1]) >= GAUGE) || sw.spread.at(-1);   // where the inner rails cross
   }
-  let n = 0;
+
+  if (!brick) {
+    const ballast = new THREE.Mesh(
+      sweep(all, [[-2.75, 0.0], [-1.75, 0.2], [1.75, 0.2], [2.75, 0.0]], 2),
+      new THREE.MeshStandardMaterial({ color: 0x8d8478, roughness: 1, side: THREE.DoubleSide }));
+    ballast.receiveShadow = true;
+    group.add(ballast);
+  }
+
+  // Rails. Through points the two inner rails start as blades, drawn separately so they can move.
+  const railMat = brick
+    ? new THREE.MeshStandardMaterial({ color: 0x59636b, roughness: 0.55, metalness: 0.1, side: THREE.DoubleSide })
+    : new THREE.MeshStandardMaterial({ color: 0x5d4a40, roughness: 0.75, metalness: 0.35, side: THREE.DoubleSide });
+  const shine = new THREE.MeshStandardMaterial({ color: brick ? 0x8a949c : 0xc4c8cc, roughness: brick ? 0.4 : 0.25, metalness: brick ? 0.3 : 0.9 });
+  const profile = RAIL[brick ? 'brick' : 'real'], half = GAUGE / 2;
+  const top = c => [[c - 0.03, RAIL_TOP + 0.002], [c + 0.03, RAIL_TOP + 0.002]];
+  const rails = { body: [], top: [] };
+  for (const sgn of [-1, 1]) {
+    const parts = net.segments.flatMap(seg => {
+      if (!seg.sw) return [{ seg }];
+      // The blade is the straight route's rail on the branch side, and the branch's rail on the other.
+      const blade = seg.leg === 'straight' ? sgn === seg.sw.hand : sgn === -seg.sw.hand;
+      if (!blade) return [{ seg }];
+      const legSegs = seg.sw.legs[seg.leg], before = legSegs.slice(0, legSegs.indexOf(seg)).reduce((a, s) => a + s.len, 0);
+      return [{ seg, d0: Math.max(BLADE_M - before, 0) }];
+    });
+    rails.body.push(sweep(parts, at(profile, sgn * half), 1));
+    rails.top.push(sweep(parts, top(sgn * half), 1));
+  }
+  // Check rails opposite the crossing, inside each route's outer rail.
+  const check = [];
+  for (const sw of net.switches) {
+    const [u, , along] = sw.frog, c = half - 0.11;
+    check.push(sweep(legParts(sw.legs.straight, u - 2.6, u + 2.6), at(profile, -sw.hand * c), 1),
+               sweep(legParts(sw.legs.branch, along - 2.6, along + 2.6), at(profile, sw.hand * c), 1));
+  }
+  for (const geo of [...rails.body, ...check]) group.add(new THREE.Mesh(geo, railMat));
+  for (const geo of rails.top) group.add(new THREE.Mesh(geo, shine));
+  for (const sw of net.switches) {
+    sw.blades = { style: { profile, top, half, railMat, shine }, meshes: [] };
+    sw.shown = null;
+  }
+  net.trackGroup = group;
+
+  // Sleepers. Through points the two routes share long timbers until they are far enough apart
+  // for a sleeper each. Brick track has wide moulded sleepers four studs apart, with studs.
+  const spacing = brick ? 4 * STUD : 0.65, APART = brick ? 8 * STUD + 0.2 : 2.7;
+  const long = brick ? 8 * STUD : 2.5, wide = brick ? 2 * STUD : 0.26;
+  const counts = net.segments.map(seg => Math.max(1, Math.round(seg.len / spacing)));
+  const total = counts.reduce((a, b) => a + b, 0);
+  const sleepers = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(wide, brick ? 0.115 : 0.14, long).translate(0, brick ? 0.0625 : 0.15, 0),
+    new THREE.MeshStandardMaterial(brick ? { color: 0x59636b, roughness: 0.55, metalness: 0.1 } : { color: 0x4a3a2c, roughness: 1 }), total);
+  // Studs: four between the rails and one outside each, in two rows, on every brick sleeper.
+  const studXs = [-3.5, -1.5, -0.5, 0.5, 1.5, 3.5].map(x => x * STUD), studZs = [-0.5 * STUD, 0.5 * STUD];
+  const studs = brick && new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.3 * STUD, 0.3 * STUD, 0.06, 8, 1).translate(0, 0.15, 0), sleepers.material, total * 12);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), look = new THREE.Matrix4();
+  const size = new THREE.Vector3(1, 1, 1), one = new THREE.Vector3(1, 1, 1), sp = new THREE.Vector3();
+  let n = 0, ns = 0;
   net.segments.forEach((seg, k) => {
     for (let i = 0; i < counts[k]; i++) {
       segFrame(seg, ((i + 0.5) / counts[k]) * seg.len, 1, f);
@@ -119,18 +197,23 @@ export function buildTrackMesh(net) {
         const shared = Math.abs(off) < APART && u < seg.sw.spread.at(-1)[0];
         if (seg.leg === 'branch') { if (shared) continue; }       // the straight route's timber covers it
         else if (shared) {                                          // one long timber under both routes
-          size.z = (2.5 + Math.abs(off)) / 2.5;
+          size.z = (long + Math.abs(off)) / long;
           p.addScaledVector(right, off / 2);
         }
       }
       look.makeBasis(f.tan, THREE.Object3D.DEFAULT_UP, f.side);
       q.setFromRotationMatrix(look);
-      p.y += 0.2;
       sleepers.setMatrixAt(n++, m.compose(p, q, size));
+      if (studs) for (const x of studXs) for (const z of studZs) {
+        sp.copy(f.pos).addScaledVector(f.side, x).addScaledVector(f.tan, z);
+        studs.setMatrixAt(ns++, m.compose(sp, q, one));
+      }
     }
   });
   sleepers.count = n;
+  sleepers.receiveShadow = true;
   group.add(sleepers);
+  if (studs) { studs.count = ns; group.add(studs); }
 
   // A lamp beside each set of points shows the route that is set: white for straight on,
   // amber for the diverging route.
@@ -138,20 +221,18 @@ export function buildTrackMesh(net) {
   const lens = new THREE.SphereGeometry(0.24, 12, 8).translate(0, 1.7, 0);
   const postMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2c, roughness: 0.7 });
   for (const sw of net.switches) {
-    const branch = sw.legs.branch[0];
-    const awayFromBranch = branch.k > 0 ? 1 : -1;      // stand on the side the branch does not use
     segFrame(sw.legs.straight[0], 0, 1, f);
     sw.lamp = new THREE.Mesh(lens, new THREE.MeshStandardMaterial({ roughness: 0.3 }));
     const stand = new THREE.Group();
     stand.add(new THREE.Mesh(post, postMat), sw.lamp);
-    stand.position.copy(f.pos).addScaledVector(f.side, awayFromBranch * 2.3).y += 0.2;
+    stand.position.copy(f.pos).addScaledVector(f.side, -sw.hand * 2.9).y += 0.2;   // on the side the branch does not use
     group.add(stand);
   }
   updatePoints(net);
   return group;
 }
 
-/** Make each set of points' lamp show its current state. */
+/** Make each set of points show its current state: the lamp, and which blade lies against its stock rail. */
 export function updatePoints(net) {
   for (const sw of net.switches) {
     if (sw.shown === sw.state || !sw.lamp) continue;
@@ -160,55 +241,104 @@ export function updatePoints(net) {
     sw.lamp.material.emissive.set(colour);
     sw.lamp.material.emissiveIntensity = 0.7;
     sw.shown = sw.state;
+
+    // The blade of the route that is set lies closed; the other stands open, clear of its stock
+    // rail at the tip and meeting its own rail at the heel.
+    const { profile, top, half, railMat, shine } = sw.blades.style;
+    for (const mesh of sw.blades.meshes) { net.trackGroup.remove(mesh); mesh.geometry.dispose(); }
+    sw.blades.meshes = [];
+    for (const [leg, side] of [['straight', sw.hand], ['branch', -sw.hand]]) {
+      const open = sw.state !== leg;
+      const shift = open ? D => -side * BLADE_GAP * (1 - D / BLADE_M) : null;   // towards the middle of the track
+      const parts = legParts(sw.legs[leg], 0, BLADE_M, shift);
+      sw.blades.meshes.push(new THREE.Mesh(sweep(parts, at(profile, side * half), 0.5), railMat),
+                            new THREE.Mesh(sweep(parts, top(side * half), 0.5), shine));
+    }
+    net.trackGroup.add(...sw.blades.meshes);
   }
 }
 
-export function buildTerrain(track, clearings = [], size = 2600, seg = 260) {
-  // clearings: [{ pos: Vector3, radius }] level, tree-free ground for stations and depots
-  // Sample the line once, then pull the ground level with it inside the corridor.
+/**
+ * The lie of the land: level beside the line and at stops, rolling into hills further off,
+ * optionally parcelled into fields. `at(x, z)` answers for any point, so the terrain mesh and
+ * the scenery standing on it always agree.
+ *   clearings: [{ pos: Vector3, radius }] level, open ground for stations and depots
+ *   terrain: { reliefM, grass, fields: [colours], fieldSizeM } from a scene pack (all optional)
+ */
+export function makeGround(track, clearings = [], terrain = {}) {
   const samples = [], f = {};
   for (const seg of track.segments) {
     const n = Math.max(1, Math.round(seg.len / 9));
-    for (let i = 0; i < n; i++) samples.push(segFrame(seg, (i / n) * seg.len, 1, f).pos.clone());
+    for (let i = 0; i < n; i++) { const p = segFrame(seg, (i / n) * seg.len, 1, f).pos; samples.push(p.x, p.z); }
+  }
+  const relief = (terrain.reliefM ?? 28) / 28;
+  const fields = (terrain.fields || []).map(c => new THREE.Color(c));
+  const size = terrain.fieldSizeM || 140;
+  const grass = terrain.grass ? new THREE.Color(terrain.grass).getHSL({}) : null;
+  const hash = (i, j) => { const h = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return h - Math.floor(h); };
+
+  /** Which field a point is in: an index into the field colours, or -1 for plain grass. */
+  function fieldAt(x, z) {
+    if (!fields.length) return -1;
+    // Turn and gently bend the grid so the parcels do not line up with the track.
+    const u = (x * 0.92 + z * 0.39 + 38 * Math.sin(z * 0.006)) / size;
+    const v = (z * 0.92 - x * 0.39 + 38 * Math.sin(x * 0.005)) / (size * 0.8);
+    const h = hash(Math.floor(u), Math.floor(v));
+    return h < 0.3 ? -1 : Math.floor(((h - 0.3) / 0.7) * fields.length);
   }
 
-  const geo = new THREE.PlaneGeometry(size, size, seg, seg);
-  geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position;
-  const colors = new Float32Array(pos.count * 3);
-  const col = new THREE.Color();
-  const dist = new Float32Array(pos.count), clear = new Float32Array(pos.count);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i);
-    let best = Infinity, by = 0;
-    for (const s of samples) {
-      const d = (s.x - x) ** 2 + (s.z - z) ** 2;
-      if (d < best) { best = d; by = s.y; }
+  function at(x, z, out = {}) {
+    let best = Infinity;
+    for (let i = 0; i < samples.length; i += 2) {
+      const d = (samples[i] - x) ** 2 + (samples[i + 1] - z) ** 2;
+      if (d < best) best = d;
     }
     const d = Math.sqrt(best);
-    dist[i] = d;
     let flat = 6, open = 1;
     for (const c of clearings) {
       const k = 1 - THREE.MathUtils.smoothstep(Math.hypot(c.pos.x - x, c.pos.z - z), c.radius, c.radius + 60);
       flat = Math.max(flat, 6 + 34 * k);
       open = Math.min(open, 1 - k);
     }
-    clear[i] = open;
-    const t = THREE.MathUtils.smoothstep(d, flat, flat + 64); // 0 on the line, 1 in open country
-    const h = hills(x, z) + 6;
-    const y = THREE.MathUtils.lerp(by, h, t); // rail-top is RAIL_TOP above this
+    const t = THREE.MathUtils.smoothstep(d, flat, flat + 64);   // 0 on the line, 1 in open country
+    out.y = THREE.MathUtils.lerp(TRACK_Y, hills(x, z) * relief + 6, t);   // rail-top is RAIL_TOP above this
+    out.dist = d;            // metres to the nearest track
+    out.open = open;         // 0 at a stop, 1 away from every stop
+    out.field = d > 14 && open > 0.5 ? fieldAt(x, z) : -1;
+    return out;
+  }
+  return { at, fields, grass };
+}
+
+export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = {}) {
+  const geo = new THREE.PlaneGeometry(size, size, seg, seg);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const col = new THREE.Color(), g = {};
+  const dist = new Float32Array(pos.count), clear = new Float32Array(pos.count);
+  const base = ground.grass || { h: 0.27, s: 0.42, l: 0.33 };
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i);
+    const { y, field } = ground.at(x, z, g);
+    dist[i] = g.dist; clear[i] = g.open;
     pos.setY(i, y);
-    col.setHSL(0.27 + 0.04 * Math.sin(x * 0.02 + z * 0.013), 0.42, 0.33 + 0.07 * Math.sin(y * 0.11) + 0.05 * Math.sin(x * 0.05) * Math.cos(z * 0.06));
+    const shade = 0.07 * Math.sin(y * 0.11) + 0.05 * Math.sin(x * 0.05) * Math.cos(z * 0.06);
+    if (field >= 0) col.copy(ground.fields[field]).offsetHSL(0, 0, shade * 0.5);
+    else col.setHSL(base.h + 0.04 * Math.sin(x * 0.02 + z * 0.013), base.s, base.l + shade);
     colors.set([col.r, col.g, col.b], i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
   mesh.receiveShadow = true;
+  const group = new THREE.Group();
+  group.add(mesh);
+  if (!trees) return group;
 
-  // Trees: cheap instanced cones, kept clear of the line.
+  // Stand-in trees for when no scene pack supplies scenery: cheap instanced cones, clear of the line.
   const want = 2600;
-  const trees = new THREE.InstancedMesh(
+  const cones = new THREE.InstancedMesh(
     new THREE.ConeGeometry(2.6, 9, 7).translate(0, 5.5, 0),
     new THREE.MeshStandardMaterial({ color: 0x2f5d34, roughness: 1, flatShading: true }), want);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
@@ -217,18 +347,15 @@ export function buildTerrain(track, clearings = [], size = 2600, seg = 260) {
   for (let tries = 0; placed < want && tries < want * 8; tries++) {
     const i = Math.floor(rnd() * pos.count);
     if (dist[i] < 16 || clear[i] < 0.6) continue;
-    // clump: more trees where a slow noise is high
     const x = pos.getX(i), z = pos.getZ(i);
-    if (Math.sin(x * 0.008 + 1) * Math.cos(z * 0.009) + rnd() * 0.9 < 0.55) continue;
+    if (Math.sin(x * 0.008 + 1) * Math.cos(z * 0.009) + rnd() * 0.9 < 0.55) continue;   // clump
     const k = 0.7 + rnd() * 0.9;
     p.set(x + (rnd() - 0.5) * 8, pos.getY(i) - 0.5, z + (rnd() - 0.5) * 8);
     q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, rnd() * 6.28);
-    trees.setMatrixAt(placed++, m.compose(p, q, s.set(k, k * (0.8 + rnd() * 0.5), k)));
+    cones.setMatrixAt(placed++, m.compose(p, q, s.set(k, k * (0.8 + rnd() * 0.5), k)));
   }
-  trees.count = placed;
-  trees.castShadow = true;
-
-  const group = new THREE.Group();
-  group.add(mesh, trees);
+  cones.count = placed;
+  cones.castShadow = true;
+  group.add(cones);
   return group;
 }

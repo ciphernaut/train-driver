@@ -15,6 +15,11 @@ The user also pointed out (same day) that third-party L-gauge pieces exist with 
 as R104 and R120, both curves and switches, and said "the bigger radius stuff is more realistic
 anyway".
 
+The user also asked (same day) for a "looks like lego track option": the game has two track looks,
+a realistic one and a studded toy-brick one (`?track=brick`, key K). An agent had earlier assumed
+no brick look was wanted; that was wrong. Keep the brick look generic and unbranded (the
+project's original-work rule).
+
 **Why:** the user wants the game's track to correspond to physical track they could print and build.
 
 **How to apply:** define piece geometry exactly, in studs (8 mm), apart from rendering. Prefer the wide third-party radii (R104, R120) for the default line. Invent a new

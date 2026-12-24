@@ -199,6 +199,82 @@ A steam locomotive puffs four times per turn of the first wheelset named in `rod
 
 Facing +Z with +Y up, the right-hand side is -X and the left-hand side is +X.
 
+## kind: "scene" (a whole world: the line, its stops, the ground and the scenery)
+
+A scene pack is the manifest, which describes the world, plus one `model.glb` holding the
+scenery **props**. The engine builds the track from the layout, shapes the ground, and puts
+copies of the props on it by the rules you give. Never model track, ground, sky, trains or stops.
+
+### Props (the GLB)
+
+- Each prop is one **direct child of the scene root**, named, with no rotation and unit scale.
+  Its translation is ignored; build it around its own origin.
+- A prop's origin is on the ground at the middle of its footprint: ground is Y = 0, the prop
+  stands on it, and it may reach 0.5 m below so it still meets sloping ground.
+- +Z is the prop's front. For props set along the track the engine turns +Z to face along the
+  track, so a fence panel or a hedge runs along Z and a telegraph pole's arms run across X.
+- Scattered props are drawn hundreds or thousands of times: at most 600 triangles each, and at
+  most 2 materials each. Placed props (buildings and the like) may use up to 6,000 triangles.
+  The whole GLB: at most 60k triangles, 8 materials, 10 MB.
+- Make a few variants of anything scattered in number (three or four trees, not one), so the
+  result does not look stamped.
+
+### Manifest
+
+```json
+{
+  "schemaVersion": "1.0.0", "id": "<id>", "kind": "scene",
+  "displayName": "...", "style": "authored", "units": "m",
+  "coordinates": { "up": "+Y", "forward": "+Z", "handedness": "right" },
+  "files": { "model": "model.glb" },
+  "scene": {
+    "layout": {
+      "runs": [ { "pieces": "S16:start S16*39 SW144R:ashbyIn ..." }, { "from": "ashbyIn.branch", "pieces": "..." } ],
+      "stops": [ { "id": "stop-country-station", "name": "Ashby Vale", "type": "station", "serves": ["passenger"], "at": "ashby" } ]
+    },
+    "terrain": { "reliefM": 28, "grass": "#6f9a55", "fields": ["#c9b765", "#8aa860", "#a58a52"], "fieldSizeM": 140 },
+    "props": [ { "node": "tree_oak", "heightM": 11.5 } ],
+    "scatter": [
+      { "props": ["tree_oak", "tree_birch"], "count": 1400, "fromTrackM": [16, 900], "clump": 0.6,
+        "scale": [0.8, 1.3], "on": "grass" }
+    ],
+    "along": [
+      { "prop": "telegraph_pole", "everyM": 55, "offsetM": 7.5, "side": "left" },
+      { "prop": "fence_panel", "everyM": 3, "offsetM": 5.2, "side": "both" }
+    ],
+    "place": [
+      { "prop": "farmhouse", "near": "thornfield", "alongM": 60, "offsetM": 48, "turnDeg": 90 }
+    ]
+  },
+  "provenance": { "sourceType": "generated", "generator": "generators/<id>.mjs", "input": "<the crude input>" }
+}
+```
+
+- `layout`: the line, in the layout format documented at the top of `src/layout.js`, built from
+  the pieces in `src/pieces.js`. Every end must join: check it by compiling the layout in your
+  generator (`import { compile } from '../src/layout.js'`) and failing if `open` or `misses` is
+  not empty. The first piece must be labelled `start`; trains begin there. Each stop's `id` is a
+  stop pack and `at` a label in the layout; put stations on a straight at least 140 m long.
+  The whole layout must fit inside a square 2,400 m on a side.
+- `terrain`: the ground is level beside the track and rolls into hills further away.
+  `reliefM` is roughly the height of the biggest hills. `grass` is the base colour. `fields` is
+  a list of colours for a patchwork of fields about `fieldSizeM` across (leave it empty for
+  open grassland).
+- `props`: every prop node in the GLB, with its height. Nothing else in the GLB.
+- `scatter`: strew props over the country. `count` copies, chosen evenly from `props`, each
+  turned at random and scaled within `scale`, no nearer the track than `fromTrackM[0]` and no
+  further than `fromTrackM[1]`. `clump` runs from 0 (evenly spread) to 1 (tight woods with open
+  land between). `on` is `"grass"`, `"fields"` or `"any"`. Nothing is scattered at a stop.
+- `along`: repeat a prop beside every track, one each `everyM` metres, `offsetM` from the track
+  centreline, on the `left`, `right` or `both` sides (facing the way the layout was laid). The
+  engine leaves gaps at stops and wherever another track is in the way. Keep `offsetM` at least
+  4.5: the track corridor must stay clear.
+- `place`: stand one prop at a spot given from a layout label: `alongM` further along the run
+  from that label, `offsetM` to the side (positive is the right-hand side, so a station's
+  platform side; negative the left), turned `turnDeg` about the vertical from facing along the
+  track. Keep placed props at least 12 m from any track, and clear of the stop itself (a
+  station's buildings reach about 15 m from the track on its platform side).
+
 ## Before you hand back
 
 Re-read your GLB from disk and check, in a script, that: it parses; the bounding box matches the
