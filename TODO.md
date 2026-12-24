@@ -1,14 +1,67 @@
 # TODO
 
-- [ ] Add the Sketchfab "Steampunk Locomotive Animation" model, without trailers:
-      https://sketchfab.com/3d-models/steampunk-locomotive-animation-088de8fbadab4b59947c683d38e08cc5
-      (check its licence first and credit it in `assets/CREDITS.md`)
-- [ ] Add switch tracks (points), so the line can branch
+Planned as sprints, in order. Each sprint ends with screenshots checked (`tools/shot.sh`) and a
+local commit. Nothing here is an approved spec; details are settled at the start of each sprint.
+
+## Sprint 1: Cameras and input
+
+- [ ] Add more follow camera modes, and the ability to pan around the train while it is running.
+      Started: the Orbit camera pans round the train by drag and pinch; not yet driven by the space mouse
 - [ ] Add space mouse support.
       Started: `src/input.js` has a WebHID "Connect 3D mouse" path for the free camera, untested on hardware
-- [ ] Add LEGO train track support (L-gauge)
-- [ ] Find and add a Garratt locomotive
-- [ ] Find and add a more detailed scene
-- [ ] Add more follow camera modes, and the ability to pan around the train while it is running
-      (see space mouse support).
-      Started: the Orbit camera pans round the train by drag and pinch; not yet driven by the space mouse
+- [ ] Drive the Orbit camera (and any new follow mode) from the space mouse as well as Free
+
+Done when: the new modes are in the camera list, the space mouse works in Orbit and Free, and the
+user has tried it on real hardware (agents can only check stills and keyboard/gamepad paths).
+
+## Sprint 2: Piece-based track with points
+
+- [ ] Replace the single closed loop in `src/world.js` with a line laid out from track pieces:
+      straights, fixed-angle curves and points, joined into a network of sections
+- [ ] Add switch tracks (points), so the line can branch: at least one passing loop or branch,
+      with a way to set the route
+- [ ] Make the train, stops, terrain clearing and cameras work on any section, not just distance
+      `s` round one loop
+- [ ] Add LEGO train track support (L-gauge), as loose inspiration: the piece vocabulary follows
+      https://l-gauge.org/wiki/index.php?title=Track_Geometry
+
+L-gauge facts to build from (from that page): straight 16 studs; standard curve radius 40 studs,
+22.5 degrees per piece (16 to a circle); wider curves R56 to R120 at 22.5 or 11.25 degrees; points
+32 studs long with a 22.5 degree diverging route; 90 degree crossing 16 x 16 studs; parallel
+tracks 16 studs apart; most pieces align to a 16-stud grid; gauge 5 studs.
+
+Open design call (not yet agreed): L-gauge at true proportion gives an 11.5 m curve radius at
+standard gauge, far too tight for a 20 m locomotive. Proposal: keep the piece types, angles and
+grid, but pick the module and default radii so full-size trains look right, with true-proportion
+R40 available for a deliberately toy-like layout. No brick look, studs or branding (original work
+only).
+
+Done when: a layout is described as a list of pieces, the default line has working points, and a
+train runs both routes and still calls at its stops.
+
+## Sprint 3: Articulated locomotives
+
+- [ ] Let a pack hold several units that pivot independently on curves; update
+      `generators/INSTRUCTIONS.md` and the engine in the same change. This also closes the known
+      gap that the Pacific's tender cannot articulate
+- [ ] Find and add a Garratt locomotive: look for a CC0 or CC-BY model first, otherwise have Astra
+      generate one
+- [ ] Add a steampunk-looking locomotive, without trailers. The Sketchfab "Steampunk Locomotive
+      Animation" model first asked for
+      (https://sketchfab.com/3d-models/steampunk-locomotive-animation-088de8fbadab4b59947c683d38e08cc5)
+      is not downloadable and has no licence, so it cannot be used. Instead: find another CC0 or
+      CC-BY steampunk locomotive model, or find a free-licence reference image and have Astra
+      generate a pack from it with moving wheels and rods. Credit whichever is used in
+      `assets/CREDITS.md`
+
+Done when: a Garratt and a steampunk locomotive run round curves with their units pivoting and
+their wheels and rods moving.
+
+## Sprint 4: Scenery
+
+- [ ] Load scenery as a pack instead of the built-in procedural world (new pack kind, added to
+      `generators/INSTRUCTIONS.md`)
+- [ ] Find and add a more detailed scene (CC0 or CC-BY, or generated)
+
+Done when: the default world is a scenery pack that is visibly richer than today's, and the old
+procedural world still loads as a fallback.
