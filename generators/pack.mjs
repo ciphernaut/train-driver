@@ -1,0 +1,166 @@
+// All dimensions are metres. Merge by finish within each independently moving part.
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
+import assert from 'node:assert/strict';
+
+export const sides=[-1,1], pi=Math.PI;
+const finishes=[
+  ['Paint and masonry',0,.79],['Iron',.52,.48],['Glass',.23,.17],
+  ['Bright metal',.68,.32],['Lamp glass',0,.34]
+];
+const V=(...a)=>new T.Vector3(...a);
+const palette=new Map();
+let parts=[], part;
+export function node(name,translation=[0,0,0]){
+  parts.push(part={name,translation,batches:new Map()});
+}
+node('fixed');
+function surface(color,m){
+  if(!part.batches.has(m)) part.batches.set(m,{data:[],indices:[],lookup:new Map()});
+  const {data,indices,lookup}=part.batches.get(m);
+  if(!palette.has(color))palette.set(color,new T.Color(color).toArray().map(c=>Math.round(c*65535)/65535));
+  const rgb=palette.get(color);
+  return (p,n)=>{
+    const a=[...p,...n,...rgb].map(Math.fround), key=a.join(',');
+    if(!lookup.has(key)){lookup.set(key,data.length/9);data.push(...a)}
+    indices.push(lookup.get(key));
+  }
+}
+export function face(points,c,m=0){
+  const [a,b,d]=points.map(p=>V(...p)), n=b.sub(a).cross(d.sub(a)).normalize();
+  assert(n.lengthSq()>.99,JSON.stringify(points));
+  const put=surface(c,m);
+  for(let i=2;i<points.length;i++)for(const j of [0,i-1,i])put(points[j],n);
+}
+const cube=new T.BoxGeometry(), shapes=new Map();
+function shape(key,create){
+  if(!shapes.has(key))shapes.set(key,create());
+  return shapes.get(key);
+}
+function emit(g,center,size,q,c,m){
+  const put=surface(c,m), offset=V(...center),scale=V(...size);
+  const pos=g.attributes.position, norm=g.attributes.normal;
+  const p=V(),n=V();
+  for(const i of g.index.array){
+    p.fromBufferAttribute(pos,i).multiply(scale).applyQuaternion(q).add(offset);
+    n.fromBufferAttribute(norm,i).divide(scale).normalize().applyQuaternion(q);
+    put(p,n);
+  }
+}
+const rot=(x=0,y=0,z=0)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z));
+export function box(x,y,z,w,h,l,c,m=0,angles=[]){
+  emit(cube,[x,y,z],[w,h,l],rot(...angles),c,m);
+}
+function span(a,b){
+  const p=V(...a),d=V(...b).sub(p);
+  return [p.addScaledVector(d,.5).toArray(),d.length(),new T.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize())];
+}
+export function beam(a,b,w,l,c,m=0){
+  const [mid,h,q]=span(a,b);
+  emit(cube,mid,[w,h,l],q,c,m);
+}
+export function rod(a,b,r,c,m=1,k=10,top=1){
+  const [mid,h,q]=span(a,b);
+  emit(shape('c'+k+','+top,()=>new T.CylinderGeometry(top,1,1,k)),mid,[r,h,r],q,c,m);
+}
+export function ball(x,y,z,w,h,l,c,m=1,k=10){
+  emit(shape('s'+k,()=>new T.SphereGeometry(1,k,6)),[x,y,z],[w,h,l],rot(),c,m);
+}
+// Extrude a convex section in XY along Z, or in YZ along X.
+export function prism(section,start,end,c,m=0,axis='z'){
+  let pts=section.slice();
+  const next=i=>pts[(i+1)%pts.length];
+  if(pts.reduce((sum,[u,v],i)=>sum+u*next(i)[1]-v*next(i)[0],0)<0)pts.reverse();
+  const point=([u,v],t)=>axis==='z'?[u,v,t]:[t,u,v];
+  face(pts.map(p=>point(p,start)).reverse(),c,m);
+  face(pts.map(p=>point(p,end)),c,m);
+  pts.forEach((p,i)=>face([point(p,start),point(next(i),start),point(next(i),end),point(p,end)],c,m));
+}
+const round=n=>Math.round(n*1e5)/1e5;
+const bounds=b=>({min:b.min.toArray().map(round),max:b.max.toArray().map(round)});
+function encode(){
+  const doc={asset:{version:'2.0',generator:'Train Driver procedural pack writer'},scene:0,
+    scenes:[{nodes:[]}],nodes:[],meshes:[],materials:[],accessors:[],bufferViews:[],buffers:[]};
+  const chunks=[],used=new Map();
+  let bytes=0;
+  function accessor(array,type,count,extra={}){
+    const bufferView=doc.bufferViews.push({buffer:0,byteOffset:bytes,byteLength:array.byteLength})-1;
+    chunks.push(Buffer.from(array.buffer)); bytes+=array.byteLength;
+    return doc.accessors.push({bufferView,componentType:array instanceof Float32Array?5126:5125,type,count,...extra})-1;
+  }
+  for(const {name,translation,batches} of parts){
+    const primitives=[];
+    for(const [m,{data,indices}] of batches){
+      if(!used.has(m)){
+        const [name,metallicFactor,roughnessFactor]=finishes[m];
+        used.set(m,doc.materials.push({name,pbrMetallicRoughness:{metallicFactor,roughnessFactor},
+          ...(m===4?{emissiveFactor:[.42,.26,.1]}:{})})-1);
+      }
+      const count=data.length/9,attributes={};
+      for(const [j,key] of ['POSITION','NORMAL','COLOR_0'].entries()){
+        const arr=new Float32Array(count*3);
+        for(let i=0;i<count;i++)for(let t=0;t<3;t++)arr[i*3+t]=data[i*9+j*3+t];
+        const b=new T.Box3().setFromArray(arr);
+        attributes[key]=accessor(arr,'VEC3',count,j?{}:{min:b.min.toArray(),max:b.max.toArray()});
+      }
+      primitives.push({attributes,indices:accessor(new Uint32Array(indices),'SCALAR',indices.length),material:used.get(m)});
+    }
+    const mesh=doc.meshes.push({primitives})-1;
+    doc.scenes[0].nodes.push(doc.nodes.push({name,translation,mesh})-1);
+  }
+  doc.buffers.push({byteLength:bytes});
+  const json=Buffer.from(JSON.stringify(doc)), pad=Buffer.alloc((4-json.length%4)%4,32);
+  const words=(...a)=>Buffer.from(new Uint32Array(a).buffer),size=json.length+pad.length;
+  return Buffer.concat([words(0x46546c67,2,28+size+bytes,size,0x4e4f534a),json,pad,words(bytes,0x004e4942),...chunks]);
+}
+export async function save(id,displayName,input,details){
+  const train=!!details.role,kind=train?'train':'stop';
+  const dir=new URL('../packs/'+id+'/',import.meta.url);
+  mkdirSync(dir,{recursive:true});
+  const file=new URL('model.glb',dir),manifest=new URL('manifest.json',dir);
+  const extent=new T.Box3();
+  for(const {translation,batches} of parts)for(const {data} of batches.values())
+    for(let i=0;i<data.length;i+=9)extent.expandByPoint(V().fromArray(data,i).add(V(...translation)));
+  if(!train)details.extentM=bounds(extent);
+  writeFileSync(file,encode());
+  writeFileSync(manifest,JSON.stringify({schemaVersion:'1.0.0',id,kind,displayName,style:'authored',units:'m',
+    coordinates:{up:'+Y',forward:'+Z',handedness:'right'},files:{model:'model.glb'},[kind]:details,
+    provenance:{sourceType:'generated',generator:'generators/'+id+'.mjs',input}},null,2)+'\n');
+  const raw=readFileSync(file),meta=JSON.parse(readFileSync(manifest))[kind];
+  const {scene,parser}=await new GLTFLoader().parseAsync(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.length),'');
+  const b=new T.Box3().setFromObject(scene,true),materials=parser.json.materials.length;
+  let triangles=0;
+  scene.traverse(o=>{
+    if(!o.isMesh)return;
+    const g=o.geometry,p=g.attributes.position,v=V();
+    triangles+=g.index.count/3;
+    for(let i=0;i<p.count;i++){
+      v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);
+      assert(Number.isFinite(v.lengthSq()));
+      if(train&&v.y< -1e-6)assert(v.y>=-.030001&&Math.abs(Math.abs(v.x)-.65)<.025&&o.parent.name.startsWith('wheelset_'));
+      if(!train)assert(v.y>=-.350001 && (meta.platformSide==='left'?v.x:-v.x)>=1.75);
+    }
+  });
+  if(train){
+    assert(b.max.x<=1.55&&b.min.x>=-1.55&&b.max.y<=4.6);
+    assert.deepEqual(bounds(b),{min:[-meta.widthM/2,-.025,-meta.lengthM/2],max:[meta.widthM/2,meta.heightM,meta.lengthM/2]});
+    for(const {node,zM,radiusM} of meta.wheelsets){
+      const wheel=scene.getObjectByName(node);
+      assert.deepEqual(wheel.position.toArray(),[0,radiusM,zM]);
+      const contacts=new Set();
+      wheel.traverse(o=>{
+        if(!o.isMesh)return;
+        const p=o.geometry.attributes.position;
+        for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)+radiusM)<1e-6)contacts.add(round(p.getX(i)));
+      });
+      for(const s of sides)for(const x of [.665,.77])assert(contacts.has(s*x));
+    }
+  }else{
+    assert.deepEqual(bounds(b),meta.extentM);
+    assert.equal(round(b.max.z-b.min.z),meta.lengthM);
+    assert.equal(round(b.min.y),-.35);
+  }
+  assert(triangles<=(train?80000:60000)&&(!train||triangles>=15000)&&materials<=8&&raw.length<10000000);
+  console.log(id,{triangles,materials,bytes:raw.length,...bounds(b)});
+}

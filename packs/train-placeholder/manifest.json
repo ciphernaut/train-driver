@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "train-placeholder",
+  "kind": "train",
+  "displayName": "Placeholder tank engine",
+  "style": "painted-v1",
+  "units": "m",
+  "coordinates": { "up": "+Y", "forward": "+Z", "handedness": "right" },
+  "files": { "model": "model.glb" },
+  "train": { "gaugeM": 1.435, "lengthM": 11.6, "railheadYM": 0, "animation": "rigid", "scaleSource": "authored" },
+  "provenance": { "sourceType": "procedural", "pipelineVersion": "0.0.0" }
+}

@@ -1,0 +1,65 @@
+// Stations and depots: places on the line where trains of the matching kind halt.
+// A stop is drawn from a "stop" asset pack if one exists, otherwise from a plain placeholder.
+// Pack space: origin on the track centreline at rail-top, +Z along the track, +Y up;
+// facing +Z the right-hand side is -X.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RAIL_TOP, frameAt } from './world.js';
+
+function box(w, h, d, color, x, y, z, parent) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.9 }));
+  m.position.set(x, y, z);
+  m.castShadow = m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+function placeholder(type) {
+  const g = new THREE.Group();
+  if (type === 'depot') {            // loading dock and shed on the left (+X)
+    box(5, 1.45, 80, 0x8a8378, 4.25, 0.375, 0, g);
+    box(12, 7, 30, 0x6b4a32, 13, 3.15, -10, g);
+    box(13, 0.4, 31, 0x3d3a38, 13, 6.85, -10, g);
+    for (let i = 0; i < 6; i++) box(1.1, 1.1, 1.1, 0x9a7446, 3.4 + (i % 2) * 1.3, 1.65, 18 + i * 1.6, g);
+  } else {                           // platform and building on the right (-X)
+    box(4.5, 1.11, 120, 0x9a958c, -4, 0.205, 0, g);
+    box(6, 4.2, 16, 0x9b5a45, -9.5, 1.75, 0, g);
+    const roof = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.4, 17, 3, 1), new THREE.MeshStandardMaterial({ color: 0x4a4e57, roughness: 0.8 }));
+    roof.rotation.set(Math.PI / 2, 0, 0); roof.scale.set(1, 1, 0.45); roof.position.set(-9.5, 4.9, 0);
+    roof.castShadow = true; g.add(roof);
+    box(4.2, 0.15, 18, 0x4a4e57, -4.2, 3.6, 0, g);
+  }
+  return g;
+}
+
+/** def: { id, name, type: 'station'|'depot', serves: [...], s } -> stop with .object placed on the line */
+export async function buildStop(track, def) {
+  let object, meta = null;
+  try {
+    const url = `./packs/${def.id}`;
+    const res = await fetch(`${url}/manifest.json`);
+    if (!res.ok) throw new Error('no pack');
+    meta = await res.json();
+    if (meta.kind !== 'stop') throw new Error(`${def.id}: not a stop pack`);
+    object = (await new GLTFLoader().loadAsync(`${url}/${meta.files.model}`)).scene;
+    object.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  } catch (e) {
+    if (e.message !== 'no pack') console.warn(`stop pack ${def.id} failed, using placeholder:`, e.message);
+    object = placeholder(def.type);
+  }
+  const f = frameAt(track, def.s);
+  const z = f.tan.clone().setY(0).normalize();
+  const y = THREE.Object3D.DEFAULT_UP;
+  const x = new THREE.Vector3().crossVectors(y, z);
+  const holder = new THREE.Group();
+  holder.add(object);
+  holder.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+  holder.position.copy(f.pos).y += RAIL_TOP;
+  return {
+    ...def,
+    type: meta?.stop?.type || def.type,
+    serves: meta?.stop?.serves || def.serves,
+    pos: f.pos.clone(),
+    object: holder,
+  };
+}

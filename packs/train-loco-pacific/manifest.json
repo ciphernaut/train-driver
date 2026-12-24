@@ -1,0 +1,126 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "train-loco-pacific",
+  "kind": "train",
+  "displayName": "Pacific express steam locomotive with tender",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "locomotive",
+    "service": "passenger",
+    "gaugeM": 1.435,
+    "lengthM": 23.5,
+    "widthM": 3,
+    "heightM": 4.515,
+    "railheadYM": 0,
+    "bogieCentresZM": [
+      -7.62,
+      8.545
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": 9.65,
+        "radiusM": 0.49
+      },
+      {
+        "node": "wheelset_2",
+        "zM": 7.44,
+        "radiusM": 0.49
+      },
+      {
+        "node": "wheelset_3",
+        "zM": 4.84,
+        "radiusM": 1
+      },
+      {
+        "node": "wheelset_4",
+        "zM": 2.56,
+        "radiusM": 1
+      },
+      {
+        "node": "wheelset_5",
+        "zM": 0.28,
+        "radiusM": 1
+      },
+      {
+        "node": "wheelset_6",
+        "zM": -2.15,
+        "radiusM": 0.62
+      },
+      {
+        "node": "wheelset_7",
+        "zM": -4.98,
+        "radiusM": 0.49
+      },
+      {
+        "node": "wheelset_8",
+        "zM": -6.52,
+        "radiusM": 0.49
+      },
+      {
+        "node": "wheelset_9",
+        "zM": -8.72,
+        "radiusM": 0.49
+      },
+      {
+        "node": "wheelset_10",
+        "zM": -10.26,
+        "radiusM": 0.49
+      }
+    ],
+    "rods": [
+      {
+        "type": "coupling",
+        "node": "rod_coupling_R",
+        "wheelset": "wheelset_4",
+        "crankRadiusM": 0.345,
+        "phaseRad": -2.356194490192345
+      },
+      {
+        "type": "connecting",
+        "node": "rod_main_R",
+        "wheelset": "wheelset_4",
+        "crankRadiusM": 0.345,
+        "phaseRad": -2.356194490192345,
+        "lengthM": 3.77,
+        "axleYM": 1,
+        "axleZM": 2.56,
+        "crosshead": "crosshead_R"
+      },
+      {
+        "type": "coupling",
+        "node": "rod_coupling_L",
+        "wheelset": "wheelset_4",
+        "crankRadiusM": 0.345,
+        "phaseRad": -0.7853981633974483
+      },
+      {
+        "type": "connecting",
+        "node": "rod_main_L",
+        "wheelset": "wheelset_4",
+        "crankRadiusM": 0.345,
+        "phaseRad": -0.7853981633974483,
+        "lengthM": 3.77,
+        "axleYM": 1,
+        "axleZM": 2.56,
+        "crosshead": "crosshead_L"
+      }
+    ],
+    "animation": "rods",
+    "scaleSource": "authored"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-loco-pacific.mjs",
+    "input": "Original 1930s European express steam locomotive with tender, 4-6-2 Pacific wheel arrangement, about 23.5 m over buffers including the tender. Black boiler and cab, red frames and wheels, smoke deflectors, brass or copper details kept sparse. Large spoked driving wheels about 2.0 m diameter, leading bogie, trailing axle, three- or four-axle tender on its own wheels. It hauls dark green and cream coaches (see packs/train-coach-teak) and should look at home with them."
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "train-coach-teak",
+  "kind": "train",
+  "displayName": "Express corridor coach",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "coach",
+    "service": "passenger",
+    "gaugeM": 1.435,
+    "lengthM": 22,
+    "widthM": 2.98,
+    "heightM": 4.26,
+    "railheadYM": 0,
+    "bogieCentresZM": [
+      -7.92,
+      7.92
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": -9.105,
+        "radiusM": 0.47
+      },
+      {
+        "node": "wheelset_2",
+        "zM": -6.735,
+        "radiusM": 0.47
+      },
+      {
+        "node": "wheelset_3",
+        "zM": 6.735,
+        "radiusM": 0.47
+      },
+      {
+        "node": "wheelset_4",
+        "zM": 9.105,
+        "radiusM": 0.47
+      }
+    ],
+    "animation": "wheels",
+    "scaleSource": "authored"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-coach-teak.mjs",
+    "input": "1930s European express passenger coach, about 22 m, dark green with a cream band at window height, rows of windows, end doors, grey curved roof with ventilators, two 4-wheel bogies, buffers"
+  }
+}

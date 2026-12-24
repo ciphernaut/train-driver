@@ -1,0 +1,19 @@
+<!doctype html>
+<!-- Dev tool: exports the engine's own placeholder loco as a v1 train pack GLB (base64 in <pre>). -->
+<script type="importmap">
+{ "imports": { "three": "../node_modules/three/build/three.module.js",
+               "three/addons/": "../node_modules/three/examples/jsm/" } }
+</script>
+<body><pre id="out">pending</pre>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { placeholderLoco } from '../src/train.js';
+const loco = placeholderLoco();
+loco.rotation.y = -Math.PI / 2;           // engine +X forward -> pack +Z forward
+const root = new THREE.Scene(); root.add(loco);
+const buf = await new GLTFExporter().parseAsync(root, { binary: true });
+let s = ''; const b = new Uint8Array(buf);
+for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+document.getElementById('out').textContent = 'GLB:' + btoa(s) + ':END';
+</script></body>

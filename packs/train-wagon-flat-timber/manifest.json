@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "train-wagon-flat-timber",
+  "kind": "train",
+  "displayName": "Bogie timber flat",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "wagon",
+    "service": "freight",
+    "gaugeM": 1.435,
+    "lengthM": 15,
+    "widthM": 2.98,
+    "heightM": 3.65788,
+    "railheadYM": 0,
+    "bogieCentresZM": [
+      -4.85,
+      4.85
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": -5.85,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_2",
+        "zM": -3.8499999999999996,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_3",
+        "zM": 3.8499999999999996,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_4",
+        "zM": 5.85,
+        "radiusM": 0.45
+      }
+    ],
+    "animation": "wheels",
+    "scaleSource": "authored"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-wagon-flat-timber.mjs",
+    "input": "bogie flat wagon, about 15 m, loaded with a stack of sawn logs held by stanchions and chains"
+  }
+}

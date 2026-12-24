@@ -1,0 +1,48 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "train-wagon-van",
+  "kind": "train",
+  "displayName": "Oxide covered van",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "wagon",
+    "service": "freight",
+    "gaugeM": 1.435,
+    "lengthM": 10,
+    "widthM": 2.98,
+    "heightM": 3.99599,
+    "railheadYM": 0,
+    "bogieCentresZM": [
+      -2.65,
+      2.65
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": -2.65,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_2",
+        "zM": 2.65,
+        "radiusM": 0.45
+      }
+    ],
+    "animation": "wheels",
+    "scaleSource": "authored"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-wagon-van.mjs",
+    "input": "covered goods van, about 10 m, two axles, planked oxide-brown body with sliding door and diagonal bracing, grey roof"
+  }
+}

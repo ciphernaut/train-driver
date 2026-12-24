@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "train-br01",
+  "kind": "train",
+  "displayName": "BR 01 steam locomotive",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "gaugeM": 1.435,
+    "lengthM": 24,
+    "widthM": 3.488,
+    "heightM": 4.725,
+    "railheadYM": 0,
+    "animation": "rigid",
+    "scaleSource": "estimated"
+  },
+  "provenance": {
+    "sourceType": "third-party",
+    "licence": "CC-BY-4.0",
+    "author": "Tom Zimmermann (tomm8)",
+    "source": "https://sketchfab.com/3d-models/br-01-german-steam-locomotive-cdf7e415aa75441897c0b5dfb384302f"
+  }
+}

@@ -1,0 +1,4 @@
+node_modules/
+scratch/
+.env
+packs/train-br01/model.glb

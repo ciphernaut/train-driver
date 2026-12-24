@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "stop-goods-depot",
+  "kind": "stop",
+  "displayName": "Rural goods depot",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "stop": {
+    "type": "depot",
+    "serves": [
+      "freight"
+    ],
+    "lengthM": 80,
+    "platformSide": "left",
+    "extentM": {
+      "min": [
+        1.755,
+        -0.35,
+        -40
+      ],
+      "max": [
+        18.7315,
+        11.799,
+        40
+      ]
+    }
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/stop-goods-depot.mjs",
+    "input": "rural goods depot: 80 m loading dock on the left, timber goods shed with big sliding doors, a loading crane, stacked crates and barrels, a water tower"
+  }
+}

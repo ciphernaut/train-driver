@@ -1,0 +1,107 @@
+# Train Driver
+
+A relaxing 3D train-watching game for the browser (Android tablet later). The player watches
+trains run through countryside, switches cameras, and can drive. There is deliberately no
+dispatching, economy, upgrade tree, timers or monetisation.
+
+Content is generated: a text description (later a photo or sketch) goes to a generator agent,
+which returns an **asset pack** the engine loads with no engine change.
+
+Status: prototype. No spec has been approved; treat design choices in the code as provisional.
+
+## Hard rules
+
+- **Original work only.** Nothing from any existing train game: no assets, names, liveries,
+  regions or look. In particular, never copy anything out of the `pixelfederation-ts3` project,
+  even as a placeholder. Third-party assets must be CC0 or CC-BY and recorded in
+  `assets/CREDITS.md` (source, author, licence) in the same change that adds them.
+- **Secrets:** `.env` holds a Sketchfab API token. Never print it, commit it, or send it anywhere
+  except `api.sketchfab.com`.
+- **Never push, deploy or publish.** Commit only when asked.
+- Python through `uv` only. Never use the system temp directory; use `scratch/` (git-ignored).
+- Do not stop or reconfigure other workloads on this machine (the GPU is shared and usually full).
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `index.html`, `src/` | The engine: three.js, plain ES modules, no build step |
+| `src/world.js` | Track loop, rails, terrain |
+| `src/train.js` | Pack loading, placeholder vehicles, driving, wheel and rod animation |
+| `src/stops.js` | Stations and depots placed on the line |
+| `src/cameras.js`, `src/input.js` | Camera modes; keyboard, gamepad and 3D-mouse input |
+| `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
+| `packs/<id>/` | Asset packs: `manifest.json` + `model.glb` |
+| `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack |
+| `tools/` | Dev tools: screenshots, importing third-party models |
+| `assets/` | Shared third-party assets and `CREDITS.md` |
+| `serve.mjs` | Static dev server |
+
+## Running
+
+```
+npm install
+npm start                      # http://127.0.0.1:8123/, this machine only
+node serve.mjs 8123 0.0.0.0    # also serve the local network
+```
+
+When serving the network, other machines are read-only and get 403 for dot-files, `scratch/`,
+`tools/` and `generators/`. Keep it that way if you change `serve.mjs`. The host firewall (`ufw`)
+must allow the port; that needs root.
+
+Useful URLs: `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
+`/?loco=<pack>&consist=<pack>,<pack>`.
+
+## Checking your work
+
+There are no automated tests yet. Verify visually:
+
+```
+tools/shot.sh <name> 'cam=side&warp=30'     # needs the dev server on :8123
+```
+
+This saves `scratch/shots/<name>.png` after everything has loaded, and prints the train's state
+(position, speed, status, how many wheelsets are spinning). `warp=<seconds>` runs the simulation
+ahead first. Look at the image; do not report a visual change as working without doing so.
+Screenshots are stills: say so when motion or interaction has not been watched.
+
+WebGL works in headless Chrome here with `--use-angle=vulkan --enable-features=Vulkan`.
+Do not use `--virtual-time-budget` for screenshots: model and texture loads do not finish under it.
+
+## Asset packs
+
+`generators/INSTRUCTIONS.md` is the contract between generator and engine. Summary: metres,
++Y up, +Z forward along the track, rail-top at Y = 0, scale baked in, the engine draws the track.
+Kinds so far: `train` (one vehicle, optional spinning wheelsets and steam rods) and `stop`
+(station or depot). Trains call only at stops that serve their `service`.
+
+If the engine and the instructions disagree, fix both in the same change. `moveRod` in
+`src/train.js` and the "Wheels and rods" section must always agree exactly.
+
+Generated packs are reproducible: `node generators/<id>.mjs` rebuilds `packs/<id>/` byte for
+byte. Change the generator and re-run it; never hand-edit a generated `model.glb`.
+
+### Generating a new pack
+
+Generation is delegated to a Paseo agent on `codex/gpt-6.3-astra` ("Astra"). Brief it with:
+
+1. "Read `generators/INSTRUCTIONS.md` and follow it exactly."
+2. The pack id, kind and the crude input (description, and any photo or sketch path).
+3. Which existing helpers to reuse (`generators/pack.mjs`, `platform.mjs`, `wagon-parts.mjs`),
+   and that it must not change their behaviour or edit `src/`, `tools/`, `assets/`, other packs.
+4. A request to report any instruction that was ambiguous, so the instruction set gets fixed.
+
+The generator does structural checks only. The visual check with `tools/shot.sh` is yours.
+
+### Importing a third-party model
+
+`tools/import-model.sh <source.glb> <pack-id> <length-m> [flip|noflip] [drop-regex]` rescales a
+model, sits it on the rails and writes `packs/<id>/model.glb`; write the manifest by hand and add
+the credit. Downloads are untrusted: keep them under `scratch/research/`.
+
+## Known gaps
+
+- A pack is one rigid vehicle, so a locomotive's tender cannot articulate on curves.
+- Scenery is a built-in procedural loop, not packs; photo-to-scenery is not started.
+- Nothing has been run on a tablet. The 3D-mouse code is untested on hardware.
+- `train-br01` (CC-BY, 29 MB) and `train-cc0-transit-01` are early import tests, not defaults.

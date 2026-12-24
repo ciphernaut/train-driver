@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- Dev tool: turns any GLB into a v1 train pack model (metres, +Y up, +Z forward, origin at
+     mid-length on the track centreline at rail-top). Longest horizontal side is taken as the length.
+     ?src=<url>&id=<pack id>&length=<metres>&flip=1&drop=<regex of node names to remove>   Saves packs/<id>/model.glb via the dev server. -->
+<script type="importmap">
+{ "imports": { "three": "../node_modules/three/build/three.module.js",
+               "three/addons/": "../node_modules/three/examples/jsm/" } }
+</script>
+<body><pre id="out">pending</pre>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+const out = document.getElementById('out');
+try {
+  const q = new URLSearchParams(location.search);
+  const model = (await new GLTFLoader().loadAsync(q.get('src'))).scene;
+  if (q.get('drop')) {                                  // e.g. a display plinth or track section
+    const re = new RegExp(q.get('drop'), 'i'), gone = [];
+    model.traverse(o => { if (re.test(o.name)) gone.push(o); });
+    for (const o of gone) o.removeFromParent();
+  }
+  const box = () => new THREE.Box3().setFromObject(model);
+  const pivot = new THREE.Group(); pivot.add(model);
+  let size = box().getSize(new THREE.Vector3());
+  let turn = size.x > size.z ? -Math.PI / 2 : 0;       // lay the long side along Z
+  if (q.get('flip')) turn += Math.PI;
+  pivot.rotation.y = turn;
+  pivot.updateMatrixWorld(true);
+  size = box().getSize(new THREE.Vector3());
+  pivot.scale.setScalar(Number(q.get('length') || 20) / size.z);
+  pivot.updateMatrixWorld(true);
+  const b = box(), c = b.getCenter(new THREE.Vector3());
+  pivot.position.set(-c.x, -b.min.y, -c.z);
+  pivot.updateMatrixWorld(true);
+  size = box().getSize(new THREE.Vector3());
+  const root = new THREE.Scene(); root.add(pivot);
+  const buf = new Uint8Array(await new GLTFExporter().parseAsync(root, { binary: true }));
+  const id = q.get('id');
+  const train = { gaugeM: 1.435, lengthM: +size.z.toFixed(3), widthM: +size.x.toFixed(3), heightM: +size.y.toFixed(3),
+                  railheadYM: 0, animation: 'rigid', scaleSource: 'estimated' };
+  await fetch(`/packs/${id}/model.glb`, { method: 'PUT', body: buf });
+  await fetch(`/packs/${id}/import-result.json`, { method: 'PUT', body: JSON.stringify({ train }, null, 2) });
+  out.textContent = 'DONE ' + JSON.stringify(train);
+} catch (e) {
+  out.textContent = 'ERROR ' + e.stack;
+  await fetch(`/packs/${new URLSearchParams(location.search).get('id')}/import-result.json`, { method: 'PUT', body: JSON.stringify({ error: String(e.stack) }) });
+}
+</script></body>

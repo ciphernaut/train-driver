@@ -1,0 +1,11 @@
+{
+  "train": {
+    "gaugeM": 1.435,
+    "lengthM": 16,
+    "widthM": 4.839,
+    "heightM": 4.193,
+    "railheadYM": 0,
+    "animation": "rigid",
+    "scaleSource": "estimated"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "train-cc0-transit-01",
+  "kind": "train",
+  "displayName": "Transit train 01",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "gaugeM": 1.435,
+    "lengthM": 16,
+    "widthM": 4.839,
+    "heightM": 4.193,
+    "railheadYM": 0,
+    "animation": "rigid",
+    "scaleSource": "estimated"
+  },
+  "provenance": {
+    "sourceType": "third-party",
+    "licence": "CC0",
+    "author": "Polygonal Mind",
+    "source": "https://github.com/ToxSam/cc0-models-Polygonal-Mind/tree/main/projects/transit"
+  }
+}
