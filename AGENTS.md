@@ -21,6 +21,31 @@ Status: prototype. No spec has been approved; treat design choices in the code a
 - Python through `uv` only. Never use the system temp directory; use `scratch/` (git-ignored).
 - Do not stop or reconfigure other workloads on this machine (the GPU is shared and usually full).
 
+## Shared memory
+
+`memory/` holds what agents have learned about how the user wants this project run: one fact per
+file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provider.
+
+- **Read `memory/MEMORY.md` at the start of a session** and open any entry that bears on your task.
+- **Add an entry** when the user corrects you, states a standing preference, or tells you something
+  you would otherwise have to be told again. Not for task status, plans, or anything the code or
+  git history already records.
+- Format: a file `memory/<short-kebab-name>.md` with this header, then the fact, then for guidance
+  a `**Why:**` line and a `**How to apply:**` line. Link related entries as `[[their-name]]`.
+
+  ```
+  ---
+  name: <short-kebab-name>
+  description: <one line, used to decide whether the entry is relevant>
+  metadata:
+    type: user | feedback | project | reference
+  ---
+  ```
+
+  Then add one line to `memory/MEMORY.md`: `- [Title](file.md) — hook`.
+- Update an existing entry instead of adding a near-duplicate; delete one that turns out wrong.
+- The folder is committed: no secrets, tokens or personal details in it.
+
 ## Layout
 
 | Path | What it is |
@@ -35,6 +60,7 @@ Status: prototype. No spec has been approved; treat design choices in the code a
 | `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack |
 | `tools/` | Dev tools: screenshots, importing third-party models |
 | `assets/` | Shared third-party assets and `CREDITS.md` |
+| `memory/` | Shared agent memory (see above) |
 | `serve.mjs` | Static dev server |
 
 ## Running
