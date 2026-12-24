@@ -22,7 +22,7 @@ user has tried it on real hardware (agents can only check stills and keyboard/ga
       with a way to set the route
 - [ ] Make the train, stops, terrain clearing and cameras work on any section, not just distance
       `s` round one loop
-- [ ] Add LEGO train track support (L-gauge), as loose inspiration: the piece vocabulary follows
+- [ ] Add LEGO train track support (L-gauge): the pieces follow
       https://l-gauge.org/wiki/index.php?title=Track_Geometry
 
 L-gauge facts to build from (from that page): straight 16 studs; standard curve radius 40 studs,
