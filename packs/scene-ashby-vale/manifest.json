@@ -2019,6 +2019,496 @@
         "alongM": 10.7885,
         "offsetM": 49.085,
         "turnDeg": -90
+      },
+      {
+        "prop": "porter",
+        "near": "thornfield",
+        "alongM": -0.8,
+        "offsetM": 37.2,
+        "turnDeg": -79
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 1.13,
+        "offsetM": 39.7,
+        "turnDeg": 108
+      },
+      {
+        "prop": "constable",
+        "near": "thornfield",
+        "alongM": -1.9,
+        "offsetM": 41.5,
+        "turnDeg": -11
+      },
+      {
+        "prop": "basket_lady",
+        "near": "thornfield",
+        "alongM": 3.15,
+        "offsetM": 42.15,
+        "turnDeg": 10
+      },
+      {
+        "prop": "carter",
+        "near": "thornfield",
+        "alongM": 4.66,
+        "offsetM": 41.8,
+        "turnDeg": -163
+      },
+      {
+        "prop": "schoolboy",
+        "near": "thornfield",
+        "alongM": 3.98,
+        "offsetM": 43.07,
+        "turnDeg": -61
+      },
+      {
+        "prop": "shawl_lady",
+        "near": "thornfield",
+        "alongM": 17.41,
+        "offsetM": 44.86,
+        "turnDeg": -13
+      },
+      {
+        "prop": "alderman",
+        "near": "thornfield",
+        "alongM": 18.6,
+        "offsetM": 45.35,
+        "turnDeg": 150
+      },
+      {
+        "prop": "schoolgirl",
+        "near": "thornfield",
+        "alongM": 16.4,
+        "offsetM": 45.76,
+        "turnDeg": 23
+      },
+      {
+        "prop": "chimney_sweep",
+        "near": "thornfield",
+        "alongM": 33,
+        "offsetM": 45.58,
+        "turnDeg": 9
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 36.31,
+        "offsetM": 44.19,
+        "turnDeg": 178
+      },
+      {
+        "prop": "basket_lady",
+        "near": "thornfield",
+        "alongM": 61.36,
+        "offsetM": 51.19,
+        "turnDeg": 152
+      },
+      {
+        "prop": "schoolgirl",
+        "near": "thornfield",
+        "alongM": 61.64,
+        "offsetM": 52.21,
+        "turnDeg": 159
+      },
+      {
+        "prop": "shawl_lady",
+        "near": "thornfield",
+        "alongM": 62.56,
+        "offsetM": 50.63,
+        "turnDeg": -167
+      },
+      {
+        "prop": "alderman",
+        "near": "thornfield",
+        "alongM": 69.26,
+        "offsetM": 53.34,
+        "turnDeg": 25
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 70.37,
+        "offsetM": 52.55,
+        "turnDeg": -129
+      },
+      {
+        "prop": "carter",
+        "near": "thornfield",
+        "alongM": 70.08,
+        "offsetM": 54.42,
+        "turnDeg": 93
+      },
+      {
+        "prop": "perambulator",
+        "near": "thornfield",
+        "alongM": 65.36,
+        "offsetM": 57,
+        "turnDeg": -82
+      },
+      {
+        "prop": "schoolboy",
+        "near": "thornfield",
+        "alongM": 64.03,
+        "offsetM": 56.55,
+        "turnDeg": -105
+      },
+      {
+        "prop": "parasol_lady",
+        "near": "thornfield",
+        "alongM": 62.08,
+        "offsetM": 61.92,
+        "turnDeg": -5
+      },
+      {
+        "prop": "basket_lady",
+        "near": "thornfield",
+        "alongM": 63.82,
+        "offsetM": 62.32,
+        "turnDeg": 159
+      },
+      {
+        "prop": "porter",
+        "near": "thornfield",
+        "alongM": 69.78,
+        "offsetM": 63.12,
+        "turnDeg": -90
+      },
+      {
+        "prop": "carter",
+        "near": "thornfield",
+        "alongM": 70.08,
+        "offsetM": 64.82,
+        "turnDeg": 83
+      },
+      {
+        "prop": "schoolboy",
+        "near": "thornfield",
+        "alongM": 64.39,
+        "offsetM": 68.06,
+        "turnDeg": 145
+      },
+      {
+        "prop": "schoolgirl",
+        "near": "thornfield",
+        "alongM": 65.36,
+        "offsetM": 67.57,
+        "turnDeg": 163
+      },
+      {
+        "prop": "constable",
+        "near": "thornfield",
+        "alongM": 66.32,
+        "offsetM": 68.88,
+        "turnDeg": 146
+      },
+      {
+        "prop": "shawl_lady",
+        "near": "thornfield",
+        "alongM": 68.19,
+        "offsetM": 73.22,
+        "turnDeg": 15
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 69.63,
+        "offsetM": 73.69,
+        "turnDeg": 132
+      },
+      {
+        "prop": "alderman",
+        "near": "thornfield",
+        "alongM": 68.93,
+        "offsetM": 72.29,
+        "turnDeg": -84
+      },
+      {
+        "prop": "greengrocer",
+        "near": "thornfield",
+        "alongM": 57.43,
+        "offsetM": 81,
+        "turnDeg": 0
+      },
+      {
+        "prop": "basket_lady",
+        "near": "thornfield",
+        "alongM": 59.14,
+        "offsetM": 81.44,
+        "turnDeg": 165
+      },
+      {
+        "prop": "schoolgirl",
+        "near": "thornfield",
+        "alongM": 59.06,
+        "offsetM": 80.44,
+        "turnDeg": 178
+      },
+      {
+        "prop": "carter",
+        "near": "thornfield",
+        "alongM": 60.51,
+        "offsetM": 81.72,
+        "turnDeg": 153
+      },
+      {
+        "prop": "greengrocer",
+        "near": "thornfield",
+        "alongM": 73.89,
+        "offsetM": 78,
+        "turnDeg": 180
+      },
+      {
+        "prop": "shawl_lady",
+        "near": "thornfield",
+        "alongM": 72.32,
+        "offsetM": 77.64,
+        "turnDeg": -165
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 71.97,
+        "offsetM": 78.75,
+        "turnDeg": 24
+      },
+      {
+        "prop": "schoolboy",
+        "near": "thornfield",
+        "alongM": 70.98,
+        "offsetM": 78.19,
+        "turnDeg": -28
+      },
+      {
+        "prop": "porter",
+        "near": "thornfield",
+        "alongM": 55.81,
+        "offsetM": 84.69,
+        "turnDeg": 2
+      },
+      {
+        "prop": "carter",
+        "near": "thornfield",
+        "alongM": 57.75,
+        "offsetM": 84.74,
+        "turnDeg": 132
+      },
+      {
+        "prop": "constable",
+        "near": "thornfield",
+        "alongM": 68.86,
+        "offsetM": 86.13,
+        "turnDeg": -154
+      },
+      {
+        "prop": "alderman",
+        "near": "thornfield",
+        "alongM": 69.99,
+        "offsetM": 87.21,
+        "turnDeg": 135
+      },
+      {
+        "prop": "schoolboy",
+        "near": "thornfield",
+        "alongM": 61.67,
+        "offsetM": 90.96,
+        "turnDeg": -108
+      },
+      {
+        "prop": "schoolgirl",
+        "near": "thornfield",
+        "alongM": 60.83,
+        "offsetM": 90.71,
+        "turnDeg": -86
+      },
+      {
+        "prop": "basket_lady",
+        "near": "thornfield",
+        "alongM": 59.51,
+        "offsetM": 90.53,
+        "turnDeg": -59
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 63.52,
+        "offsetM": 90.49,
+        "turnDeg": -135
+      },
+      {
+        "prop": "carter",
+        "near": "thornfield",
+        "alongM": 65.83,
+        "offsetM": 92.61,
+        "turnDeg": -175
+      },
+      {
+        "prop": "shawl_lady",
+        "near": "thornfield",
+        "alongM": 66.11,
+        "offsetM": 93.63,
+        "turnDeg": 173
+      },
+      {
+        "prop": "parasol_lady",
+        "near": "thornfield",
+        "alongM": 66.38,
+        "offsetM": 96.12,
+        "turnDeg": -33
+      },
+      {
+        "prop": "alderman",
+        "near": "thornfield",
+        "alongM": 67.96,
+        "offsetM": 97.08,
+        "turnDeg": 141
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 68.37,
+        "offsetM": 95.81,
+        "turnDeg": 163
+      },
+      {
+        "prop": "alderman",
+        "near": "thornfield",
+        "alongM": 81.88,
+        "offsetM": 90.08,
+        "turnDeg": 175
+      },
+      {
+        "prop": "shawl_lady",
+        "near": "thornfield",
+        "alongM": 80.64,
+        "offsetM": 89.42,
+        "turnDeg": -58
+      },
+      {
+        "prop": "basket_lady",
+        "near": "thornfield",
+        "alongM": 81.03,
+        "offsetM": 90.87,
+        "turnDeg": 92
+      },
+      {
+        "prop": "schoolgirl",
+        "near": "thornfield",
+        "alongM": 81.96,
+        "offsetM": 91.64,
+        "turnDeg": 107
+      },
+      {
+        "prop": "perambulator",
+        "near": "thornfield",
+        "alongM": 79.48,
+        "offsetM": 86.04,
+        "turnDeg": 64
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 81.43,
+        "offsetM": 85.36,
+        "turnDeg": -151
+      },
+      {
+        "prop": "park_reader",
+        "near": "thornfield",
+        "alongM": 91,
+        "offsetM": 103,
+        "turnDeg": -90
+      },
+      {
+        "prop": "park_reader",
+        "near": "thornfield",
+        "alongM": 97,
+        "offsetM": 116,
+        "turnDeg": 90
+      },
+      {
+        "prop": "parasol_lady",
+        "near": "thornfield",
+        "alongM": 87.52,
+        "offsetM": 109.58,
+        "turnDeg": -4
+      },
+      {
+        "prop": "alderman",
+        "near": "thornfield",
+        "alongM": 88.96,
+        "offsetM": 110.81,
+        "turnDeg": 9
+      },
+      {
+        "prop": "schoolboy",
+        "near": "thornfield",
+        "alongM": 99.44,
+        "offsetM": 109.93,
+        "turnDeg": -179
+      },
+      {
+        "prop": "schoolgirl",
+        "near": "thornfield",
+        "alongM": 100.29,
+        "offsetM": 110.55,
+        "turnDeg": 175
+      },
+      {
+        "prop": "shawl_lady",
+        "near": "thornfield",
+        "alongM": 99.43,
+        "offsetM": 111.87,
+        "turnDeg": 161
+      },
+      {
+        "prop": "chimney_sweep",
+        "near": "thornfield",
+        "alongM": 86.48,
+        "offsetM": 69.45,
+        "turnDeg": -74
+      },
+      {
+        "prop": "carter",
+        "near": "thornfield",
+        "alongM": 88.49,
+        "offsetM": 70.13,
+        "turnDeg": 169
+      },
+      {
+        "prop": "schoolboy",
+        "near": "thornfield",
+        "alongM": 98.01,
+        "offsetM": 42.31,
+        "turnDeg": 90
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 99.09,
+        "offsetM": 42.51,
+        "turnDeg": 118
+      },
+      {
+        "prop": "engine_man",
+        "near": "thornfield",
+        "alongM": 45.81,
+        "offsetM": 65.22,
+        "turnDeg": 175
+      },
+      {
+        "prop": "engine_man",
+        "near": "thornfield",
+        "alongM": 144.67,
+        "offsetM": 91.43,
+        "turnDeg": 180
+      },
+      {
+        "prop": "engine_man",
+        "near": "thornfield",
+        "alongM": 132.13,
+        "offsetM": 49.43,
+        "turnDeg": -90
       }
     ],
     "packs": [
@@ -2754,12 +3244,81 @@
             "sizeM": 0.24
           }
         ]
+      },
+      {
+        "node": "alderman",
+        "heightM": 2.094
+      },
+      {
+        "node": "clerk",
+        "heightM": 1.994
+      },
+      {
+        "node": "carter",
+        "heightM": 1.94951
+      },
+      {
+        "node": "basket_lady",
+        "heightM": 2.04186
+      },
+      {
+        "node": "shawl_lady",
+        "heightM": 2.04186
+      },
+      {
+        "node": "parasol_lady",
+        "heightM": 2.46219
+      },
+      {
+        "node": "schoolboy",
+        "heightM": 1.42765
+      },
+      {
+        "node": "schoolgirl",
+        "heightM": 1.427
+      },
+      {
+        "node": "constable",
+        "heightM": 2.109
+      },
+      {
+        "node": "chimney_sweep",
+        "heightM": 2.81277
+      },
+      {
+        "node": "park_reader",
+        "heightM": 1.854
+      },
+      {
+        "node": "porter",
+        "heightM": 1.94951
+      },
+      {
+        "node": "greengrocer",
+        "heightM": 2.55033
+      },
+      {
+        "node": "perambulator",
+        "heightM": 2.04186
+      },
+      {
+        "node": "engine_man",
+        "heightM": 1.94951,
+        "moving": [
+          {
+            "node": "engine_man_can",
+            "kind": "rock",
+            "axis": "z",
+            "perMin": 26,
+            "swing": 17
+          }
+        ]
       }
     ]
   },
   "provenance": {
     "sourceType": "generated",
     "generator": "generators/scene-ashby-vale.mjs",
-    "input": "Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections. A quiet English lake and a farm pond in early summer, and broadleaf-and-conifer woodland beside a steam railway. At the water’s edge: clumps of reeds and bulrushes, a short weathered wooden jetty, a willow leaning over the water. On the water: a small wooden rowing boat at rest, a few ducks, a pair of swans, lily pads. In the woods: fallen logs, tree stumps, ferns and bracken, a stack of cut timber. Thornfield, about 1880: a cobbled high street from the station forecourt to a market square with a stone cross and horse trough. Brick terraces with slate roofs, sash windows and chimney pots, painted baker, ironmonger, chemist and draper shops with striped awnings, a pub with a hanging sign, town hall with clock turret and airship mast, chapel, workers’ cottages, foundry with tall chimney, brass-banded boiler and copper pipes, gas holder, gas lamps, red pillar box, horse cart, barrels, crates, garden walls, street trees and bandstand park. Brass gear weathervane, copper downpipes and a clockwork street-sweeper. Stationary engines powering the buildings: a mill engine and boiler, line shafts and steam mains, a beam pump, a flame-heated Stirling engine and a sun-and-planet foundry hoist. One of each engine around town with steam pipes to adjacent buildings, gauges, valves and occasional steam venting from cracks."
+    "input": "Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections. A quiet English lake and a farm pond in early summer, and broadleaf-and-conifer woodland beside a steam railway. At the water’s edge: clumps of reeds and bulrushes, a short weathered wooden jetty, a willow leaning over the water. On the water: a small wooden rowing boat at rest, a few ducks, a pair of swans, lily pads. In the woods: fallen logs, tree stumps, ferns and bracken, a stack of cut timber. Thornfield, about 1880: a cobbled high street from the station forecourt to a market square with a stone cross and horse trough. Brick terraces with slate roofs, sash windows and chimney pots, painted baker, ironmonger, chemist and draper shops with striped awnings, a pub with a hanging sign, town hall with clock turret and airship mast, chapel, workers’ cottages, foundry with tall chimney, brass-banded boiler and copper pipes, gas holder, gas lamps, red pillar box, horse cart, barrels, crates, garden walls, street trees and bandstand park. Brass gear weathervane, copper downpipes and a clockwork street-sweeper. Stationary engines powering the buildings: a mill engine and boiler, line shafts and steam mains, a beam pump, a flame-heated Stirling engine and a sun-and-planet foundry hoist. One of each engine around town with steam pipes to adjacent buildings, gauges, valves and occasional steam venting from cracks. People in the village: Victorian townsfolk at the shops, market, gardens and works."
   }
 }

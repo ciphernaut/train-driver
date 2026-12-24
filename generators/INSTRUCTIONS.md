@@ -275,6 +275,8 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   times: at most 600 triangles each, and at most 2 materials each. Keep `along` props far
   lighter (a fence panel under 60 triangles, a pole under 150). Placed props (buildings and the like) may use up to 6,000 triangles.
   The whole GLB: at most 60k triangles, 8 materials, 10 MB.
+  That is the only budget on the file: figures and other small placed props stood about many
+  times (townsfolk, barrows, stalls) count towards it like anything else, at most 900 triangles each.
 - Make a few variants of anything scattered in number (three or four trees, not one), so the
   result does not look stamped.
 

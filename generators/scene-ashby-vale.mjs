@@ -12,7 +12,7 @@ import { node, box, prism, rod, beam, face, sides, pi, save } from './pack.mjs';
 const id='scene-ashby-vale';
 const input='Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections. '+
   'A quiet English lake and a farm pond in early summer, and broadleaf-and-conifer woodland beside a steam railway. At the water’s edge: clumps of reeds and bulrushes, a short weathered wooden jetty, a willow leaning over the water. On the water: a small wooden rowing boat at rest, a few ducks, a pair of swans, lily pads. In the woods: fallen logs, tree stumps, ferns and bracken, a stack of cut timber. '+
-  'Thornfield, about 1880: a cobbled high street from the station forecourt to a market square with a stone cross and horse trough. Brick terraces with slate roofs, sash windows and chimney pots, painted baker, ironmonger, chemist and draper shops with striped awnings, a pub with a hanging sign, town hall with clock turret and airship mast, chapel, workers’ cottages, foundry with tall chimney, brass-banded boiler and copper pipes, gas holder, gas lamps, red pillar box, horse cart, barrels, crates, garden walls, street trees and bandstand park. Brass gear weathervane, copper downpipes and a clockwork street-sweeper. Stationary engines powering the buildings: a mill engine and boiler, line shafts and steam mains, a beam pump, a flame-heated Stirling engine and a sun-and-planet foundry hoist. One of each engine around town with steam pipes to adjacent buildings, gauges, valves and occasional steam venting from cracks.';
+  'Thornfield, about 1880: a cobbled high street from the station forecourt to a market square with a stone cross and horse trough. Brick terraces with slate roofs, sash windows and chimney pots, painted baker, ironmonger, chemist and draper shops with striped awnings, a pub with a hanging sign, town hall with clock turret and airship mast, chapel, workers’ cottages, foundry with tall chimney, brass-banded boiler and copper pipes, gas holder, gas lamps, red pillar box, horse cart, barrels, crates, garden walls, street trees and bandstand park. Brass gear weathervane, copper downpipes and a clockwork street-sweeper. Stationary engines powering the buildings: a mill engine and boiler, line shafts and steam mains, a beam pump, a flame-heated Stirling engine and a sun-and-planet foundry hoist. One of each engine around town with steam pipes to adjacent buildings, gauges, valves and occasional steam venting from cracks. People in the village: Victorian townsfolk at the shops, market, gardens and works.';
 const {runs,stops,fast,rejoin,high,yard,standing,shunt}=DEFAULT_LAYOUT;
 const layout={runs,stops,fast,rejoin,high,yard,standing,shunt};
 const net=compile(layout);
@@ -189,17 +189,23 @@ function checkVillage(scene,costs){
     report.maxTown=Math.max(report.maxTown,g.town);
     report.points++;
   }
-  function clear(a,b,l,r,name,connections){
+  function clear(a,b,l,r,name,connections,seat){
     // Pipes terminate inside their host lots. Test each section below
     // instead of reserving the whole empty rectangle inside a bend.
-    if(!connections)for(const lot of lots)assert(a>=lot.b||b<=lot.a||l>=lot.r||r<=lot.l,name+' overlaps '+JSON.stringify(lot)+' '+a+' '+l);
+    if(!connections)for(const lot of lots)if(lot!==seat)
+      assert(a>=lot.b||b<=lot.a||l>=lot.r||r<=lot.l,name+' overlaps '+JSON.stringify(lot)+' '+a+' '+l);
     for(let i=0;i<=Math.ceil((b-a)*2);i++)for(let j=0;j<=Math.ceil((r-l)*2);j++)
       sample(Math.min(a+i/2,b),Math.min(l+j/2,r));
   }
-  for(const item of [...village.filter(p=>!services.has(p.prop)),...packs,...village.filter(p=>services.has(p.prop))]){
+  const population={people:0,triangles:0,track:Infinity,viaduct:Infinity};
+  function checkLot(item){
     const {prop=item.pack,alongM,offsetM,turnDeg,scale=1}=item;
     const model=imports.get(prop);
-    if(!model){ // The village geometry budget covers the generated library.
+    const figure=folk.get(prop);
+    if(figure){
+      population.people+=figure.people;
+      population.triangles+=costs.get(prop);
+    }else if(!model){
       const cost=costs.get(prop);
       const house=houses.includes(prop)||/^(terrace|cottage)_/.test(prop);
       const limit=machines.has(prop)||services.has(prop)?6000:landmarks.includes(prop)?899:house?449:119;
@@ -207,14 +213,18 @@ function checkVillage(scene,costs){
       report.triangles+=cost;
     }
     const {min,max}=model?.bounds||new Box3().setFromObject(scene.getObjectByName(prop),true);
-    assert(turnDeg%90===0);
-    const c=Math.round(Math.cos(turnDeg*pi/180)),s=Math.round(Math.sin(turnDeg*pi/180));
+    assert(figure||turnDeg%90===0);
+    const exact=v=>figure?v:Math.round(v);
+    const c=exact(Math.cos(turnDeg*pi/180)),s=exact(Math.sin(turnDeg*pi/180));
     const corners=[min.x,max.x].flatMap(x=>[min.z,max.z].map(z=>[alongM+scale*(c*z-s*x),offsetM-scale*(c*x+s*z)]));
     const aa=corners.map(p=>p[0]),oo=corners.map(p=>p[1]);
     const a=Math.min(...aa),b=Math.max(...aa),l=Math.min(...oo),r=Math.max(...oo);
     assert(a>=-30&&b<=260&&l>=34&&r<=175,prop);
     const connections=services.get(prop);
-    clear(a,b,l,r,prop,connections);
+    const seat=prop==='park_reader'&&lots.find(lot=>lot.prop==='park_bench'&&lot.item.alongM===alongM
+      &&lot.item.offsetM===offsetM&&lot.item.turnDeg===turnDeg);
+    if(prop==='park_reader')assert(seat,'reader needs a matching bench');
+    clear(a,b,l,r,prop,connections,seat);
     if(connections)checkService(scene,item,connections,lots);
     lots.push({prop,a,b,l,r,item});
     report.station=Math.min(report.station,Math.hypot(Math.max(0,a-75,-75-b),l-30));
@@ -229,11 +239,26 @@ function checkVillage(scene,costs){
     }
     report.track=Math.min(report.track,track);
     report.viaduct=Math.min(report.viaduct,viaduct);
+    if(figure){
+      population.track=Math.min(population.track,track);
+      population.viaduct=Math.min(population.viaduct,viaduct);
+    }
     if(model)console.log(prop,{track,viaduct});
   }
+  for(const item of [...village.filter(p=>!services.has(p.prop)),...packs,...village.filter(p=>services.has(p.prop))])checkLot(item);
   // Seven clear metres from the forecourt into Market Place, plus both lanes.
   for(const [a,b,l,r] of [[-3.5,3.5,34,44.5],[0,69.5,37.5,44.5],[62.5,69.5,41,82],
     [83.5,90.5,41,73],[107.5,114.5,48,97]])clear(a,b,l,r,'street');
+  // Pedestrians can occupy a street, but need the same clearances as
+  // buildings, including the full rotated footprint of a hat or parasol.
+  for(const item of crowd)checkLot(item);
+  assert(population.people>=60&&population.people<=90);
+  for(const [prop,{people}] of folk){
+    const copies=crowd.filter(p=>p.prop===prop).length;
+    assert(copies>0,prop);
+    console.log(prop,{copies,people:people*copies});
+  }
+  console.log('Townsfolk',population);
   console.log('Thornfield',report);
   assert(report.triangles<45000&&report.lake>=230&&report.track>=12&&report.viaduct>=3.4&&report.station>=4);
 }
@@ -270,12 +295,12 @@ function check({scene,meta,costs}){
   for(const {pack,prop=pack,near,alongM,offsetM,scale=1} of [...meta.place,...meta.packs]){
     const p=position(near,alongM,offsetM),r=pack?radius(imports.get(pack).bounds)*scale:radii.get(prop);
     if(pack)for(const other of place){
-      if(village.includes(other))continue; // Checked by rectangles above.
+      if(village.includes(other)||crowd.includes(other))continue; // Checked by rectangles above.
       const q=position(other.near,other.alongM,other.offsetM);
       assert(Math.hypot(p.x-q.x,p.y-q.y)>r+radii.get(other.prop),pack+' / '+other.prop);
     }
     // Raised track is on a viaduct: keep clear of its deck only (checkVillage has done the village, by rectangles).
-    const inVillage=!!pack||village.some(v=>v.prop===prop&&v.alongM===alongM&&v.offsetM===offsetM);
+    const inVillage=!!pack||folk.has(prop)||village.some(v=>v.prop===prop&&v.alongM===alongM&&v.offsetM===offsetM);
     for(const s of samples){
       const d=Math.hypot(s.x-p.x,s.y-p.y)-r-.5;
       if(s.h>3){if(!inVillage)assert(d>=3.4,prop+' under the viaduct at '+near+' '+alongM+' '+offsetM);}
@@ -1441,6 +1466,7 @@ async function assembleWorks(){
   for(const prop of manifest.scene.props){
     if(prop.node==='foundry')prop.smoke=[{at:[-7,25.5,-4],perSecond:1.1,sizeM:1.48,shade:.24}];
     if(services.has(prop.node))prop.vents=services.get(prop.node).vents;
+    if(folk.get(prop.node)?.moving)prop.moving=folk.get(prop.node).moving;
     if(!machines.has(prop.node))continue;
     const b=new Box3().setFromObject(scene.getObjectByName(prop.node),true);
     prop.heightM=Number((b.max.y-b.min.y).toFixed(5));
@@ -1725,6 +1751,283 @@ function checkService(scene,item,{engine,building,route,port},lots){
       assert(bounds.min.x>=lot.b||bounds.max.x<=lot.a||bounds.min.z>=lot.r||bounds.max.z<=lot.l,name+' crosses '+lot.prop);
   });
 }
+
+// Thornfield's people. Heights here are above the setts, apart from
+// the concealed soles extending down to the placed prop's datum.
+const folk=new Map(),crowd=[];
+const ink=0x242433,navy=0x203754,umber=0x57362a,tweed=0x806047,russet=0xa64430,
+  wine=0x782949,moss=0x386350,honey=0xeab541,lace=0xfff0ce;
+function figure(prop,people=1){
+  node(prop);
+  folk.set(prop,{people});
+}
+// Oval sections give the tailcoats, fitted bodices, skirts and faces
+// distinct silhouettes. Knees and elbows can be posed independently.
+function person({x=0,z=0,size=1,coat,trim=lace,hat='cap',skin=0xd69264,hair=umber,
+  skirt=false,seated=false,apron=false,stride=.055,arms=[],beard=false}){
+  const P=(a,h,b)=>[x+a*size,.15+h*size,z+b*size];
+  const block=(a,h,b,w,t,d,c)=>box(...P(a,h,b),w*size,t*size,d*size,c);
+  // Open sleeves and trouser legs. Their ends are inside other parts of
+  // the figure. Carry a little extra length through the elbow or knee.
+  function limb(a,b,r,c,t=.83){
+    const p=new Vector3(...P(...a)),q=new Vector3(...P(...b)),d=q.clone().sub(p).normalize();
+    const u=d.clone().cross(new Vector3(0,0,1)).normalize(),v=d.clone().cross(u);
+    const ring=(o,w)=>Array.from({length:6},(_,i)=>o.clone()
+      .addScaledVector(u,w*Math.cos(i*pi/3)).addScaledVector(v,w*Math.sin(i*pi/3)).toArray());
+    band(ring(p.addScaledVector(d,-r*size*.38),r*size),ring(q.addScaledVector(d,r*size*.38),r*size*t),c);
+  }
+  function profile(c,rows,n=8,closed=false){
+    const rings=rows.map(([h,w,d,b=0])=>Array.from({length:n},(_,i)=>{
+      const a=i*pi*2/n;
+      return P(w*Math.sin(a),h,b+d*Math.cos(a));
+    }));
+    for(let j=1;j<rings.length;j++)band(rings[j-1],rings[j],c);
+    if(closed)face(rings.at(-1),c);
+  }
+  const hip=seated ? .77 : .91,dy=hip-.91;
+  for(const s of sides){
+    const foot=seated ? .49 : s*stride,knee=[s*.115,seated ? .69 : .47,seated ? .43 : foot*.6];
+    block(s*.115,.04,foot+.046,.151,.129,.282,ink);
+    box(x+s*.115*size,.08,z+foot*size,.124*size,.16,.14*size,ink);
+    if(!skirt){
+      const cloth=apron?navy:0x43404a;
+      limb([s*.105,hip,.006],knee,.117,cloth);
+      limb(knee,[s*.115,.068,foot],.095,cloth,.84);
+    }
+  }
+  if(skirt){
+    profile(coat,[[.1,.367,.34,-.04],[.4,.321,.302,-.052],[.86,.231,.22,-.05],[1.08,.16,.127]]);
+    profile(trim,[[.153,.365,.341,-.04],[.2,.36,.338,-.04]]);
+    if(apron)face([P(-.23,.21,.302),P(.23,.21,.302),P(.126,1.04,.147),P(-.126,1.04,.147)],lace);
+  }else{
+    const hem=hat==='top' ? .64 : hat==='helmet' ? .76 : hip-.074;
+    profile(coat,[[hem,.227,.173],[hip+.16,.183,.142]]);
+  }
+  profile(coat,[[hip,.203,.142],[hip+.16,.172,.134],[hip+.453,.246,.152],[hip+.542,.144,.118]],8,true);
+  // Shirt triangle and contrasting neckcloth.
+  face([P(0,1.15+dy,.156),P(.116,1.436+dy,.145),P(-.116,1.436+dy,.145)],lace);
+  block(0,1.41+dy,.149,.148,.058,.047,trim);
+  if(apron){
+    block(0,1.183+dy,.157,.237,.29,.032,skirt?lace:navy);
+    for(const s of sides)limb([s*.092,1.27+dy,.167],[s*.152,1.412+dy,.077],.026,skirt?lace:navy);
+  }
+  if(hat==='helmet'||hat==='top'){
+    for(const h of [1.09,1.18,1.27])block(0,h,.161,.038,.038,.023,brass);
+    if(hat==='helmet')profile(ink,[[.99,.21,.159],[1.056,.203,.16]]);
+  }
+  for(const [i,s] of sides.entries()){
+    const [elbow,hand]=arms[i]||[[s*.278,1.091+dy,-s*stride],[s*.273,.865+dy,.08-s*stride]];
+    limb([s*.191,1.35+dy,0],elbow,.096,coat);
+    limb(elbow,hand,.079,coat,.71);
+    tuft(...P(...hand),.072*size,.091*size,.071*size,skin);
+  }
+  limb([0,1.414+dy,0],[0,1.578+dy,0],.082,skin);
+  const head=1.613+dy;
+  profile(skin,[[head-.134,.082,.083,.029],[head-.026,.13,.126,.013],[head+.098,.132,.12]]);
+  tuft(...P(0,head+.047,-.068),.164*size,.164*size,.11*size,hair);
+  block(0,head-.017,.146,.042,.055,.044,skin);
+  for(const s of sides)block(.055*s,head+.012,.13,.024,.021,.018,hair);
+  if(beard)profile(hair,[[head-.189,.058,.062,.063],[head-.084,.123,.111,.042]]);
+  const h=head+.097;
+  if(hat==='bonnet'){
+    tuft(...P(0,head+.073,-.09),.212*size,.242*size,.16*size,trim);
+    profile(coat,[[h,.19,.182],[h+.086,.164,.154,-.024]],8,true);
+    for(const s of sides)limb([s*.148,h,.054],[s*.05,head-.15,.106],.021,trim);
+    block(0,head-.154,.125,.174,.06,.04,trim);
+    tuft(...P(.123,h+.065,.081),.06*size,.058*size,.058*size,trim);
+  }else{
+    const crown=hat==='top' ? .234 : hat==='helmet' ? .21 : hat==='bowler' ? .134 : .084;
+    const c=hat==='cap'||hat==='sailor'?coat:ink;
+    if(hat==='cap')block(0,h,.129,.24,.039,.183,ink);
+    else profile(c,[[h-.019,.207,.211],[h+.01,.212,.216]],10,true);
+    profile(c,[[h,.147,.15],[h+crown*.69,hat==='helmet' ? .11 : .16,.147],
+      [h+crown,hat==='top' ? .17 : .087,hat==='top' ? .17 : .095]],8,true);
+    if(hat==='helmet'){
+      block(0,h+.085,.15,.071,.086,.03,brass);
+      block(0,h+.225,0,.066,.048,.07,brass);
+    }else profile(trim,[[h+.008,.161,.162],[h+.041,.164,.164]]);
+  }
+}
+
+figure('alderman');
+person({coat:0x333040,hat:'top',trim:claret,beard:true,arms:[null,[[.31,1.14,.02],[.291,1.004,.29]]]});
+rod([.29,.13,.31],[.29,1.21,.29],.024,oak,0,5);
+box(.29,1.214,.29,.07,.047,.15,brass);
+figure('clerk');
+person({coat:0x475760,hat:'bowler',trim:verdigris,stride:.133,skin:0xad6748,
+  arms:[[[ -.3,1.11,.018],[-.32,.863,.015]],[[.29,1.101,.09],[.12,1.188,.25]]]});
+box(-.32,.805,.015,.14,.295,.42,oak);
+for(const s of sides)box(-.32,.805,s*.124,.15,.3,.041,brass);
+box(-.32,.972,.015,.052,.12,.166,ink);
+figure('carter');
+person({coat:tweed,trim:russet,skin:0xb67852,hair:ink,beard:true,
+  arms:[[[-.31,1.12,.04],[-.092,1.04,.24]],[[.342,1.13,.055],[.417,1.29,.26]]]});
+figure('basket_lady');
+person({coat:moss,trim:honey,skirt:true,hat:'bonnet',skin:0xc48153,
+  arms:[null,[[.357,1.085,.035],[.38,1.052,.242]]]});
+sleeve(.38,.23,.833,1.04,.145,.206,0xc7904c,8,true);
+for(const s of sides)beam([.38,1.037,.23+s*.18],[.38,1.23,.23],.025,.024,oak);
+for(const s of sides)tuft(.38+s*.077,1.056,.23,.084,.073,.089,s<0?russet:ivy);
+figure('shawl_lady');
+person({coat:wine,trim:0xe7b8a4,hat:'bonnet',skirt:true,skin:0xefbb93,
+  arms:sides.map(s=>[[s*.31,1.135,.02],[s*.062,1.075,.254]])});
+for(const s of sides)leaf([[0,1.258,.199],[s*.268,1.474,.085],[s*.12,1.591,.102]],0xe7b8a4);
+figure('parasol_lady');
+person({coat:0x58558a,trim:lace,hat:'bonnet',skirt:true,skin:0x8d543a,hair:ink,
+  arms:[[[ -.34,1.132,.105],[-.379,1.26,.206]]]});
+rod([-.382,1.247,.21],[-.466,2.458,-.05],.02,oak,0,5);
+for(let i=0;i<10;i++){
+  const rim=j=>[-.46+.59*Math.cos(j*pi/5),2.138,-.05+.59*Math.sin(j*pi/5)];
+  leaf([rim(i),rim(i+1),[-.46,2.411,-.05]],i%2?0xc25b62:lace);
+}
+figure('schoolboy');
+person({size:.71,coat:navy,trim:lace,hat:'sailor',stride:.14,
+  arms:[null,[[.34,1.34,.048],[.6,1.58,.28]]]});
+figure('schoolgirl');
+person({size:.675,coat:russet,trim:0xf6cf80,skirt:true,apron:true,hat:'bonnet',hair:0x903c21});
+figure('constable');
+person({coat:navy,hat:'helmet',trim:ink,skin:0xd59868,arms:[[[ -.31,1.094,-.07],[-.21,.927,-.167]],
+  [[.306,1.153,-.074],[.184,1.065,.118]]]});
+rod([-.218,.648,-.276],[-.215,1.16,-.141],.033,oak,0,6);
+figure('chimney_sweep');
+person({coat:0x484144,trim:russet,size:.95,skin:0xa66646,hair:ink,
+  arms:[[[-.31,1.068,.08],[-.105,.93,.283]],[[.329,1.177,.02],[.021,1.39,.29]]]});
+rod([-.344,.133,.265],[.368,2.75,.284],.029,oak,0,6);
+for(let i=0;i<6;i++)box(.346,2.68,.284,.572,.128,.068,ink,0,[0,i*pi/6,-.25]);
+figure('park_reader');
+person({coat:0x70473a,hat:'bowler',trim:oak,seated:true,z:.031,hair:0xaca69c,beard:true,
+  arms:sides.map(s=>[[s*.278,.953,.091],[s*.23,1.004,.373]])});
+for(const s of sides){
+  leaf([[0,1.066,.435],[s*.296,1.066,.387],[s*.313,1.386,.493],[0,1.39,.551]],lace);
+  for(let j=0;j<3;j++)box(.151*s,1.308-j*.034,.491-j*.011,.203,.012,.014,slate,0,[0,s*.18,0]);
+}
+
+// Small spoked wheels on a shared axle. Unpainted hubs and iron tyres.
+function cartAxle(z,r,gauge){
+  const y=.15+r;
+  rod([-gauge,y,z],[gauge,y,z],.033,oak,0,6);
+  for(const s of sides){
+    const x=s*gauge;
+    const rim=(a,w)=>Array.from({length:10},(_,i)=>[a,y+w*Math.cos(i*pi/5),z+w*Math.sin(i*pi/5)]);
+    const outer=rim(x+s*.032,r),inner=rim(x-s*.032,r);
+    band(s>0?inner:outer,s>0?outer:inner,iron);
+    const inside=rim(x+s*.032,r-.043);
+    band(s>0?outer:inside,s>0?inside:outer,iron);
+    const back=rim(x-s*.032,r-.043);
+    band(s>0?back:inner,s>0?inner:back,iron);
+    band(s>0?inside:back,s>0?back:inside,iron);
+    for(let i=0;i<3;i++)box(x,y,z,.037,.03,2*r-.038,wood,0,[i*pi/3]);
+  }
+}
+figure('porter');
+person({z:-.779,coat:navy,trim:brass,skin:0x9b5a3d,stride:.134,
+  arms:sides.map(s=>[[s*.273,1.102,.08],[s*.272,.945,.312]])});
+cartAxle(.471,.328,.416);
+for(const s of sides)beam([s*.27,1.1,-.55],[s*.27,.427,.561],.065,.072,oak);
+box(0,.701,.363,.748,.093,1.071,wood);
+box(0,.931,.386,.637,.41,.789,0xb57545);
+box(0,1.288,.394,.465,.309,.67,0x643f30);
+for(const s of sides)box(0,1.1,.396+s*.19,.656,.723,.045,ink);
+
+figure('greengrocer');
+person({z:-.491,coat:0x587869,trim:russet,hat:'cap',apron:true,
+  arms:[[[ -.33,1.138,.036],[-.348,1.023,.367]],[[.314,1.187,.043],[.42,1.354,.257]]]});
+for(const s of sides){
+  for(const t of sides){
+    const h=2.383-.066*t;
+    box(s*1.11,h/2,.444*t,.072,h,.072,oak);
+  }
+  box(0,1.161,.398+s*.34,2.331,.169,.058,wood);
+  box(s*1.129,1.161,.398,.068,.169,.679,wood);
+}
+box(0,1.079,.398,2.3,.13,.764,oak);
+box(0,.623,.711,2.2,.829,.064,0x346256);
+for(let i=0;i<9;i++){
+  const x=(i-4)*.299,c=i%2?0xa14338:lace;
+  box(x,2.383,0,.3,.055,1.888,c,0,[.149]);
+  box(x,2.149,.927,.3,.22,.056,c);
+}
+for(const s of sides)for(let i=0;i<7;i++)
+  tuft((i-3)*.308,1.246,.4+.147*s,.166,.144,.148,i<2?0x9ab340:i<5?0xd64923:honey);
+
+figure('perambulator',2);
+person({x:-.316,z:-.543,coat:0x33626a,hat:'bonnet',trim:lace,skirt:true,
+  arms:sides.map(s=>[[s*.265,1.157,.04],[s*.234,1.015,.347]])});
+person({x:.424,z:-.35,coat:0x595044,hat:'bowler',trim:claret,beard:true,stride:.107});
+for(const z of [.183,.864])cartAxle(z,.222,.344);
+for(const s of sides){
+  beam([-.316+s*.232,1.173,-.237],[s*.222,.369,.864],.041,.042,iron);
+  beam([s*.221,.37,.183],[s*.223,.786,.899],.044,.044,iron);
+}
+box(-.316,1.172,-.217,.575,.044,.048,oak);
+box(0,.77,.512,.62,.38,1.103,navy);
+box(0,.941,.512,.663,.071,1.14,brass);
+box(0,.983,.36,.554,.09,.73,lace);
+prism([[.97,.524],[.97,1.076],[1.292,1.043],[1.451,.832],[1.447,.548]],-.31,.31,moss,0,'x');
+
+figure('engine_man');
+person({coat:0x678295,apron:true,trim:russet,beard:true,skin:0xbd8057,
+  arms:[[[ -.289,1.062,.069],[-.036,1.094,.38]],[[.314,1.166,-.036],[.242,1.016,-.099]]]});
+// Pivot the whole can at the grip, keeping its spout inside the arm span.
+const oilKey='engine_man_can';
+folk.get('engine_man').moving=[{node:oilKey,kind:'rock',axis:'z',perMin:26,swing:17}];
+pivots.set(oilKey,{name:'engine_man',at:[-.036,1.244,.38],datum:.267});
+node(oilKey);
+sleeve(0,0,0,.159,.119,.105,0xc34820,8,true);
+sleeve(0,0,.159,.193,.109,.065,brass,8,true);
+for(const s of sides)beam([s*.084,.155,0],[s*.068,.269,0],.025,.031,iron);
+box(0,.268,0,.163,.028,.031,iron);
+rod([.07,.087,0],[.286,.245,0],.038,brass,0,6,.33);
+
+// Directions omitted in a conversation face the centre of the group.
+// A positive turn looks back towards the railway from this side of town.
+function gather(a,o,...group){
+  for(const [prop,alongM,offsetM,turnDeg=Math.round(Math.atan2(offsetM-o,a-alongM)*180/pi)] of group){
+    assert(folk.has(prop),prop);
+    const item={prop,near:'thornfield',alongM,offsetM,turnDeg};
+    crowd.push(item);
+    place.push(item);
+  }
+}
+// Forecourt, parcels and the terrace end of the station approach.
+gather(0,39,['porter',-.8,37.2,-79],['clerk',1.13,39.7,108],['constable',-1.9,41.5,-11]);
+gather(4,42,['basket_lady',3.15,42.15],['carter',4.66,41.8],['schoolboy',3.98,43.07, -61]);
+gather(18,45,['shawl_lady',17.41,44.86],['alderman',18.6,45.35],['schoolgirl',16.4,45.76,23]);
+gather(34,45,['chimney_sweep',33,45.58,9],['clerk',36.31,44.19,178]);
+
+// Looking in the bakery, calling across the shop doors and delivering goods.
+gather(61,51,['basket_lady',61.36,51.19],['schoolgirl',61.64,52.21,159],['shawl_lady',62.56,50.63]);
+gather(70,53,['alderman',69.26,53.34],['clerk',70.37,52.55],['carter',70.08,54.42]);
+gather(65,57,['perambulator',65.36,57,-82],['schoolboy',64.03,56.55,-105]);
+gather(63,62,['parasol_lady',62.08,61.92],['basket_lady',63.82,62.32]);
+gather(70,64,['porter',69.78,63.12,-90],['carter',70.08,64.82,83]);
+gather(65,68,['schoolboy',64.39,68.06,145],['schoolgirl',65.36,67.57,163],['constable',66.32,68.88]);
+gather(69,73,['shawl_lady',68.19,73.22],['clerk',69.63,73.69],['alderman',68.93,72.29]);
+
+// Produce stalls face inwards from opposite edges of Market Place.
+gather(59,81,['greengrocer',57.43,81,0],['basket_lady',59.14,81.44,165],
+  ['schoolgirl',59.06,80.44,178],['carter',60.51,81.72,153]);
+gather(72,78,['greengrocer',73.89,78,180],['shawl_lady',72.32,77.64,-165],
+  ['clerk',71.97,78.75,24],['schoolboy',70.98,78.19,-28]);
+gather(55,85,['porter',55.81,84.69,2],['carter',57.75,84.74,132]);
+gather(68,86,['constable',68.86,86.13,-154],['alderman',69.99,87.21,135]);
+gather(61,93,['schoolboy',61.67,90.96],['schoolgirl',60.83,90.71],['basket_lady',59.51,90.53],
+  ['clerk',63.52,90.49],['carter',65.83,92.61],['shawl_lady',66.11,93.63]);
+gather(66,96,['parasol_lady',66.38,96.12,-33],['alderman',67.96,97.08,141],
+  ['clerk',68.37,95.81,163]);
+
+// After the chapel service and among the bandstand audience.
+gather(81,90,['alderman',81.88,90.08],['shawl_lady',80.64,89.42],
+  ['basket_lady',81.03,90.87],['schoolgirl',81.96,91.64,107]);
+gather(80,86,['perambulator',79.48,86.04,64],['clerk',81.43,85.36, -151]);
+gather(94,110,['park_reader',91,103,-90],['park_reader',97,116,90],
+  ['parasol_lady',87.52,109.58],['alderman',88.96,110.81],
+  ['schoolboy',99.44,109.93],['schoolgirl',100.29,110.55],['shawl_lady',99.43,111.87]);
+gather(86,69,['chimney_sweep',86.48,69.45,-74],['carter',88.49,70.13,169]);
+gather(95,43,['schoolboy',98.01,42.31,90],['clerk',99.09,42.51,118]);
+// Oilers face the mill wall, walking beam and hoist respectively.
+gather(0,0,['engine_man',45.81,65.22,175],['engine_man',144.67,91.43,180],
+  ['engine_man',132.13,49.43,-90]);
 
 await save(id,'Ashby Vale',input,{layout,terrain,scatter:rules,along,place,packs,
   edges:[{props:['hedge','hedge','hedge_wild'],everyM:12,share:.7,maxFromTrackM:380}]});
