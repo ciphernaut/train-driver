@@ -8,6 +8,7 @@ import { buildStop } from './stops.js';
 import { CameraRig, MODES } from './cameras.js';
 import * as input from './input.js';
 import { Smoke } from './smoke.js';
+import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 
 // URL options:
 //   ?scene=<pack id>          the world: layout, stops, terrain and scenery (default scene-ashby-vale;
@@ -16,6 +17,7 @@ import { Smoke } from './smoke.js';
 //   ?loco=<pack id>           locomotive pack (default train-loco-pacific, then train-br01, then a placeholder)
 //   ?coach=<pack id>&n=4      coach pack and how many (default train-coach-teak)
 //   ?consist=<id>,<id>,...    exact list of vehicles behind the locomotive
+//   ?trains=1..3              how many trains run (default 2); N switches which one you follow and drive
 //   ?service=passenger|freight  freight runs a goods train that calls at depots, not stations
 //   ?s=<metres>               how far along the line from its start the train begins
 //   ?track=real|brick         how the track is drawn: ballasted railway, or studded toy-brick track (K switches)
@@ -90,24 +92,48 @@ async function vehicle(ids, fallback) {
 const freight = params.get('service') === 'freight';
 const WAGONS = ['train-wagon-van', 'train-wagon-open', 'train-wagon-tank', 'train-wagon-flat-timber',
                 'train-wagon-open', 'train-wagon-van', 'train-wagon-tank', 'train-wagon-van'];
-const vehicles = [await vehicle([params.get('loco'), 'train-loco-pacific', 'train-br01'].filter(Boolean), placeholderLoco)];
-const rake = params.get('consist') ? params.get('consist').split(',')
-  : freight ? WAGONS
-  : Array(Number(params.get('n') || 4)).fill(params.get('coach') || 'train-coach-teak');
-for (const [i, id] of rake.entries()) {
-  vehicles.push(await vehicle([id, ...(freight ? ['train-coach-teak'] : [])], () => placeholderCoach(i === 2 ? 0x24507a : 0x7a2230)));
+const COACHES = n => Array(n).fill(params.get('coach') || 'train-coach-teak');
+async function makeTrain({ locos, rake, service, at }) {
+  const goods = service === 'freight';
+  const vehicles = [await vehicle(locos, placeholderLoco)];
+  for (const [i, id] of rake.entries()) {
+    vehicles.push(await vehicle([id, ...(goods ? ['train-coach-teak'] : [])], () => placeholderCoach(i === 2 ? 0x24507a : 0x7a2230)));
+  }
+  const t = new Train(track, vehicles, stops);
+  t.service = service;
+  const loco = (vehicles[0].userData.meta?.id || 'train').replace(/^train-(loco-)?/, '');
+  t.name = `${loco[0].toUpperCase()}${loco.slice(1)} ${goods ? 'goods' : 'passenger'}`;
+  t.place(locate(track, 'start'));
+  t.s = at;
+  scene.add(t.group);
+  return t;
 }
-const train = new Train(track, vehicles, stops);
-if (params.get('service')) train.service = params.get('service');
 for (const pair of (params.get('points') || '').split(',').filter(Boolean)) {
   const [name, mode] = pair.split(':'), sw = track.switches.find(x => x.id === name);
   if (sw && ['straight', 'branch'].includes(mode)) sw.mode = mode;
   else console.warn(`?points: cannot set "${pair}"`);
 }
-train.place(locate(track, 'start'));
-train.s = Number(params.get('s') || 60);
+// The first train is the one the URL describes. Others follow round the line, spaced out,
+// alternating goods and passenger so they have different stops to call at.
+buildBlocks(track, locate(track, 'start'));
+const others = [
+  { locos: ['train-loco-garratt', 'train-loco-pacific'], rake: WAGONS, service: 'freight' },
+  { locos: ['train-loco-steampunk', 'train-loco-pacific'], rake: COACHES(3), service: 'passenger' },
+  { locos: ['train-loco-pacific'], rake: COACHES(4), service: 'passenger' },
+].filter(o => o.service !== (freight ? 'freight' : 'passenger') || o.locos[0] !== (params.get('loco') || 'train-loco-pacific'));
+const count = THREE.MathUtils.clamp(Number(params.get('trains') || 2), 1, 3);
+const first = Number(params.get('s') || 60);
+const trains = [await makeTrain({
+  locos: [params.get('loco'), 'train-loco-pacific', 'train-br01'].filter(Boolean),
+  rake: params.get('consist') ? params.get('consist').split(',') : freight ? WAGONS : COACHES(Number(params.get('n') || 4)),
+  service: params.get('service') || (freight ? 'freight' : 'passenger'), at: first,
+})];
+for (let i = 1; i < count; i++) trains.push(await makeTrain({ ...others[i - 1], at: first + (track.length * 0.8 * i) / count }));
+for (const t of trains) t.update(0);          // take up their blocks before anything moves
+let train = trains[0];                          // the train the cameras follow and the controls drive
 train.speed = Number(params.get('speed') || 0);
-scene.add(train.group);
+const signals = buildSignals(track, ground);
+scene.add(signals);
 const smoke = new Smoke();
 scene.add(smoke.object);
 
@@ -128,6 +154,12 @@ const actions = {
   brake: on => { train.auto = false; train.brake = on ? 1 : 0; if (on) train.throttle = 0; },
   reverse: () => { if (Math.abs(train.speed) < 0.5) { train.auto = false; train.dir *= -1; } },
   attach: () => rig.toggleAttached(),
+  // Follow and drive the next train; the one left behind carries on under its auto-driver.
+  nextTrain: () => {
+    Object.assign(train, { auto: true, throttle: 0, brake: 0, dir: 1 });
+    train = trains[(trains.indexOf(train) + 1) % trains.length];
+    rig.train = train; rig.snap = true; rig.spot = null;
+  },
   trackStyle: () => {
     trackStyle = TRACK_STYLES[(TRACK_STYLES.indexOf(trackStyle) + 1) % TRACK_STYLES.length];
     scene.remove(trackMesh);
@@ -136,9 +168,9 @@ const actions = {
   // Cycle the next points ahead: chosen by the train, straight on, diverging.
   points: () => {
     const sw = train.nextPoints()?.sw;
-    if (!sw || train.occupies(sw)) return;
+    if (!sw || trains.some(t => t.occupies(sw))) return;
     sw.mode = { auto: 'straight', straight: 'branch', branch: 'auto' }[sw.mode];
-    train.reroute();
+    for (const t of trains) t.reroute();
   },
   puck: async () => {
     try { $('puck').textContent = (await input.connectSpaceMouse()) || 'Connect 3D mouse'; }
@@ -158,6 +190,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyT') actions.attach();
   else if (e.code === 'KeyP') actions.points();
   else if (e.code === 'KeyK') actions.trackStyle();
+  else if (e.code === 'KeyN') actions.nextTrain();
   else if (e.code === 'BracketLeft') actions.camPrev();
   else if (e.code === 'BracketRight') actions.camNext();
 });
@@ -185,16 +218,25 @@ function hud() {
   $('auto').textContent = train.auto ? 'Auto' : 'Manual';
   const pts = train.nextPoints();
   $('points').hidden = !pts;
-  if (pts) $('points').textContent = `Points ${pts.sw.id} in ${pts.distance.toFixed(0)} m: ${pts.sw.state === 'straight' ? 'straight on' : 'diverging'}${pts.sw.mode === 'auto' ? ' (auto)' : ''}`;
+  if (pts) $('points').textContent = `Points ${pts.sw.id} in ${pts.distance.toFixed(0)} m: ${pts.leg === 'straight' ? 'straight on' : 'diverging'}${pts.sw.mode === 'auto' ? ' (auto)' : ''}`;
   updatePoints(track);
+  $('train').hidden = trains.length < 2;
+  $('train').textContent = `${train.name} (${trains.indexOf(train) + 1}/${trains.length})`;
   if (params.get('puck') === 'debug') $('help').textContent = input.spaceMouseDebug();
 }
 
 // --- main loop ---------------------------------------------------------------
 // ?warp=<seconds> runs the simulation ahead before the first frame (used by tests and screenshots).
-for (let t = Number(params.get('warp') || 0); t > 0; t -= 0.05) train.update(0.05);
-train.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
-window.game = { train, rig, stops, track, smoke, scenery };
+// The nearest any two trains have come to each other, to show the signalling keeps them apart.
+let closest = Infinity;
+function gap() {
+  for (let i = 0; i < trains.length; i++) for (let j = i + 1; j < trains.length; j++) {
+    for (const a of trains[i].vehicles) for (const b of trains[j].vehicles) closest = Math.min(closest, a.position.distanceTo(b.position));
+  }
+}
+for (let t = Number(params.get('warp') || 0); t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); gap(); }
+for (const t of trains) t.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
+window.game = { get train() { return train; }, trains, rig, stops, track, smoke, scenery };
 
 $('loading').remove();
 const timer = new THREE.Timer();
@@ -202,7 +244,8 @@ let frames = 0;
 renderer.setAnimationLoop(() => {
   timer.update();
   const dt = Math.min(timer.getDelta(), 0.1);
-  train.update(dt);
+  for (const t of trains) t.update(dt);
+  updateSignals(track);
   rig.update(dt);
   smoke.update(dt, renderer);
   sun.target.position.copy(train.lead.position);   // keep the shadow box centred on the train
@@ -210,7 +253,8 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
   if (frames % 6 === 0) hud();
   if (skyReady && ++frames === Number(params.get('frames') || 20) && params.get('shot')) {
-    const state = { scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
+    gap();
+    const state = { closestM: Math.round(closest), trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), status: t.status, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
     renderer.domElement.toBlob(async png => {   // same tick as the render, so the buffer is still valid
       await fetch(`/scratch/shots/${params.get('shot')}.png`, { method: 'PUT', body: png });
       await fetch(`/scratch/shots/${params.get('shot')}.done`, { method: 'PUT', body: JSON.stringify(state) });

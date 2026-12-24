@@ -185,6 +185,9 @@ export class Train {
     this._a = {}; this._b = {};
     this._m = new THREE.Matrix4(); this._x = new THREE.Vector3(); this._z = new THREE.Vector3(); this._y = new THREE.Vector3();
     this._p = new THREE.Vector3(); this._q = new THREE.Vector3();
+    this.claims = new Set();   // blocks set for this train that it has yet to enter
+    this.owned = new Set();    // every block this train holds, entered or not
+    this.waiting = false;      // standing at a signal
     this.smoke = null;   // a Smoke pool to draw exhaust into, if the scene has one
     this._was = 0;       // last frame's speed, to tell working hard from coasting
   }
@@ -195,20 +198,25 @@ export class Train {
     this.s = 0;
   }
 
-  /** Which way to go where the line divides. Points on "auto" are set for a stop this train serves. */
+  /**
+   * Which way to go where the line divides: the player's setting for those points, or on
+   * "auto" the route to a stop this train serves. This only plans the route; the points are
+   * moved when the train is given the block (see `_signals`).
+   */
   _pick(conns, ahead) {
     if (conns.length === 1) return conns[0];
     const sw = conns[0].seg.sw;
-    if (sw.mode !== 'auto') sw.state = sw.mode;
+    let leg = sw.state;
+    if (sw.mode !== 'auto') leg = sw.mode;
     else if (ahead) {
       let best = Infinity;
-      sw.state = 'straight';
+      leg = 'straight';
       for (const c of conns) {
         const d = this._stopBeyond(c);
-        if (d < best - 1) { best = d; sw.state = c.seg.leg; }
+        if (d < best - 1) { best = d; leg = c.seg.leg; }
       }
     }
-    return conns.find(c => c.seg.leg === sw.state) || conns[0];
+    return conns.find(c => c.seg.leg === leg) || conns[0];
   }
 
   /** Distance to the first stop this train serves going on through a connection, following points as set. */
@@ -273,7 +281,7 @@ export class Train {
   nextPoints() {
     for (let i = this._at(this.s); i < this.path.length; i++) {
       const e = this.path[i], conns = e.seg.ends[e.dir > 0 ? 1 : 0];
-      if (conns.length > 1) return { sw: conns[0].seg.sw, distance: e.s0 + e.seg.len - this.s };
+      if (conns.length > 1) return { sw: conns[0].seg.sw, distance: e.s0 + e.seg.len - this.s, leg: this.path[i + 1]?.seg.leg || conns[0].seg.sw.state };
     }
     return null;
   }
@@ -281,6 +289,8 @@ export class Train {
   /** Forget the route worked out beyond the train, after points have been changed. */
   reroute() {
     this.path = this.path.filter(e => e.s0 <= this.s && e.s0 + e.seg.len >= this.s - this.length);
+    for (const b of this.claims) { b.owner = null; this.owned.delete(b); }   // hand back what was set for the old route
+    this.claims.clear();
     this._extend();
   }
 
@@ -302,6 +312,60 @@ export class Train {
     return best;
   }
 
+  /** Hold the blocks the train is standing in, and give up those its tail has left. */
+  _hold() {
+    const here = new Set();
+    for (let i = this._at(this.s - this.length); i < this.path.length && this.path[i].s0 <= this.s; i++) {
+      const b = this.path[i].seg.block;
+      if (b) here.add(b);
+    }
+    for (const b of here) { b.owner = this; this.owned.add(b); this.claims.delete(b); }
+    for (const b of this.owned) {
+      if (here.has(b) || this.claims.has(b)) continue;
+      if (b.owner === this) b.owner = null;
+      this.owned.delete(b);
+    }
+  }
+
+  /**
+   * Look at the signals ahead. Blocks within braking distance are asked for; one that cannot
+   * be had is a red signal, and the distance to the stopping point before it is returned
+   * (Infinity when the road is clear). Points are taken together with the section beyond them,
+   * and are set for this train as it gets them.
+   */
+  _signals() {
+    const path = this.path;
+    // Ask only as far as the train is about to run: not past a stop it will call at, and
+    // nothing while it stands there, so the points beyond stay free for a train overtaking.
+    let need = this.speed * this.speed / (2 * SERVICE_BRAKE * 0.8) + 150;
+    if (this.auto) {
+      const call = this.dwell > 0 ? null : this.nextStop();
+      if (this.dwell > 0) need = 0;
+      else if (call) need = Math.min(need, call.distance + this.length / 2 + 2);
+    }
+    let i = this._at(this.s), cur = path[i].seg.block;
+    if (!cur) return Infinity;                       // no signalling on this line
+    for (i++; i < path.length; i++) {
+      const e = path[i], b = e.seg.block;
+      if (b === cur) continue;
+      const d = e.s0 - this.s;
+      if (b.owner !== this) {
+        if (d > need) return Infinity;
+        const want = [b];
+        if (b.kind === 'points') {
+          const beyond = path.slice(i).find(x => x.seg.block !== b)?.seg.block;
+          if (beyond && beyond.owner !== this) want.push(beyond);
+        }
+        if (!want.every(x => !x.owner)) return d - 10;
+        for (const x of want) { x.owner = this; this.claims.add(x); this.owned.add(x); }
+        b.via = path[i - 1].seg;
+        if (b.kind === 'points') b.sw.state = e.seg.leg;
+      }
+      cur = b;
+    }
+    return Infinity;
+  }
+
   /** The fastest the auto-driver may go now so as to be slow enough for every curve ahead. */
   _limit() {
     let limit = CRUISE;
@@ -312,6 +376,7 @@ export class Train {
     }
     const last = this.path.at(-1), room = last.s0 + last.seg.len - this.s;
     if (room < AHEAD - 1) limit = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * 0.8 * Math.max(room - 4, 0)));
+    if (this._red < Infinity) limit = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * 0.8 * Math.max(this._red, 0)));
     return limit;
   }
 
@@ -322,6 +387,9 @@ export class Train {
       const drag = (0.03 + this.brake * 1.1 + 0.0003 * this.speed * this.speed) * dt;
       this.speed -= Math.sign(this.speed) * Math.min(Math.abs(this.speed), drag);
       this.speed = THREE.MathUtils.clamp(this.speed, -15, 45);
+      // Train protection: the brakes come on rather than let the driver pass a red signal.
+      if (this._red < Infinity) this.speed = Math.min(this.speed, Math.sqrt(2 * 0.9 * Math.max(this._red, 0)));
+      if (this.waiting) { this.status = 'held at a red signal'; return; }
       this.status = next ? `next: ${next.stop.name} ${Math.max(0, next.distance).toFixed(0)} m` : '';
       return;
     }
@@ -342,12 +410,18 @@ export class Train {
       want = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * Math.max(d, 0)) + 0.25);
       this.status = `next: ${next.stop.name} ${Math.max(0, d).toFixed(0)} m`;
     } else this.status = limit === 0 ? 'end of the line' : 'non-stop';
+    if (this.waiting) this.status = 'waiting at a red signal';
     const dv = THREE.MathUtils.clamp(want - this.speed, -0.9 * dt, 0.32 * dt);
     this.speed += dv;
   }
 
   update(dt) {
     this._extend();
+    this._hold();
+    this._red = this._signals();
+    const was = this.waiting;
+    this.waiting = this._red < 14 && Math.abs(this.speed) < 0.3;
+    if (this.waiting && !was) this.holds = (this.holds || 0) + 1;
     this._drive(dt);
     // Never run off either end of the line.
     const first = this.path[0], last = this.path.at(-1);
@@ -360,6 +434,7 @@ export class Train {
       const seg = this.path[i].seg;
       if (seg.sw) seg.sw.state = seg.leg;
     }
+    this._hold();
     const pull = dt > 0 ? (Math.abs(this.speed) - Math.abs(this._was)) / dt : 0;
     this._was = this.speed;
     for (const v of this.vehicles) {

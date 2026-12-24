@@ -103,11 +103,15 @@ their wheels and rods moving.
 
 Added by the user on 2026-12-24 (their wording kept; the notes after each are an agent's reading):
 
-- [ ] Ability to run multiple trains. Needs trains to keep clear of each other: today there is
-      one train, and nothing stops two meeting on a single line or at points
+- [x] Ability to run multiple trains: up to three (`?trains=`), kept apart by block working with
+      signals and loop-exit gantries (`src/signals.js`). Checked by long simulated runs (4000 s,
+      three trains, never closer than 150 m, goods train held at red 18 times); not watched live
+  - [ ] Trains all run the same way round; no protection for a train driven backwards
+  - [ ] Signals are colour lights only; semaphores, distant signals and a signal box are open
 - [ ] Different tracks: more than one layout to choose from. A scene pack already carries its
       own layout, so this is mostly more scenes plus a way to pick one in the game
-- [ ] Switch between running and non-displayed trains: choose which train the cameras follow,
+- [ ] (partly: N or the Train button changes the followed train; stabling out of sight is open)
+      Switch between running and non-displayed trains: choose which train the cameras follow,
       and keep trains running that are not on screen (or stabled out of sight)
 - [ ] A train engine workshop with turntable: a turntable is a new kind of track piece that
       moves, with engine-shed roads off it

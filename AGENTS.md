@@ -57,6 +57,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/world.js` | Draws the track network; terrain |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/smoke.js` | Exhaust puffs |
+| `src/signals.js` | Block sections, and the signals and gantries that guard them |
 | `src/scene.js` | Scene packs: loads the world's layout, terrain settings and scenery props, and places the props |
 | `src/stops.js` | Stations and depots placed on the line |
 | `src/cameras.js`, `src/input.js` | Camera modes; keyboard, gamepad and 3D-mouse input |
@@ -82,7 +83,8 @@ must allow the port; that needs root.
 
 Useful URLs: `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
-`train-loco-steampunk`), `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`.
+`train-loco-steampunk`), `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,
+`/?trains=1` (one to three trains; default two).
 
 ## Checking your work
 
@@ -115,6 +117,13 @@ Record where a piece's numbers come from in a comment beside it, and mark invent
 
 Trains follow the points. Points left on "auto" are set by the approaching train for a stop it
 serves; the player can override them (P, or the Points button).
+
+Several trains run at once under block working (`src/signals.js`). Each set of points is a block,
+plain line is cut into sections of about 450 m, and a train must claim a block before entering
+it; points are claimed together with the section beyond, so a train never stops across them.
+A train claims no further than its next station call. Signals show red, yellow or green, and
+stand on a gantry where two roads run side by side. N or the Train button changes which train
+the cameras follow.
 
 The track is drawn in one of two looks, `real` (ballast, timber sleepers) or `brick` (studded
 toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must keep working.
@@ -160,7 +169,9 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
   hills. Photo-to-scenery is not started. The default scene draws about a million scenery
   triangles, untried on a tablet.
 - Points have blades, check rails and a lamp but no modelled frog (the inner rails just cross).
-  Crossings are not in the piece table. One train only: nothing stops two trains meeting.
+  Crossings are not in the piece table.
+- Block working assumes every train runs the same way round. Nothing protects a train that is
+  driven backwards, and a driven train is only braked for a red signal, not for buffer stops.
 - Full-size 20 m coaches still swing noticeably on the R144 corners (41 m radius at game scale).
 - `train-br01` and `train-cc0-transit-01` are rigid imports with no trucks or exhaust.
 - Nothing has been run on a tablet. The 3D-mouse code is untested on hardware.
