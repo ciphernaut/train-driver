@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 export const sides=[-1,1], pi=Math.PI;
 const finishes=[
   ['Paint and masonry',0,.79],['Iron',.52,.48],['Glass',.23,.17],
-  ['Bright metal',.68,.32],['Lamp glass',0,.34],['Molten',.6,.6]
+  ['Bright metal',.68,.32],['Lamp glass',0,.34],['Molten',0,.6]
 ];
 const V=(...a)=>new T.Vector3(...a);
 const palette=new Map();
