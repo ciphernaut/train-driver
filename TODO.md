@@ -116,7 +116,8 @@ their wheels and rods moving.
       page with three trains running, otherwise simulated
   - [x] Works buildings: pack `stop-engine-works` from Astra (workshop, chimney, water tower,
         coaling stage, yard). Seen in stills
-  - [ ] The crane is still a stand-in until pack `train-crane-steam` arrives (another agent)
+  - [x] Crane model: pack `train-crane-steam` (built in another session). Seen in two stills,
+        berthed at the works and with its jib over a wreck
   - [ ] Workshops proper: sheds on several roads, and the turntable (below)
   - [ ] A wreck on the outer line is reached from the main line only if a crossover lies
         between the works and the wreck; otherwise the crane works from the signal behind it
