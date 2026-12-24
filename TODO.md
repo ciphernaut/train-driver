@@ -126,7 +126,9 @@ Added by the user on 2026-12-24 (their wording kept; the notes after each are an
 - [x] Lakes or ponds: `terrain.lakes` in a scene pack; the engine sinks a hollow, paints a
       strand and draws rippling water. Ashby Vale has a lake by Thornfield and a pond near
       Ashby. Stills only: the ripples have not been watched moving
-  - [ ] Water props (reeds, boat, jetty, ducks) via `on: "shore"` and `on: "water"` scatter
+  - [x] Water and woodland props (reeds, jetty, willow, boat, ducks, swans, lilies, logs,
+        stumps, ferns, timber) from Astra. Seen in stills from the lake, pond and forest
+  - [ ] Shorelines are angular close up: the ground is modelled every 10 m
   - [ ] The hills are still the engine's own; a scene cannot give its own landform
 - [x] Forests: `terrain.forests` with a painted floor, filled by `on: "forest"` scatter. Two in
       Ashby Vale. Scenery is now about 1.2 million triangles: cheaper far-off trees are open

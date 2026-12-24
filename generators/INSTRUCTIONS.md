@@ -267,7 +267,7 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
     set out from the line exactly as `place` is (below). The engine gives each a wavering
     outline of about that radius, sinks it in a hollow, lays a muddy strand round it and draws
     the water. Optional `depthM` (default 3). The ground is reshaped out to 1.8 times the
-    radius, so keep the centre at least `1.8 × radiusM + 30` m from every track and stop, and
+    radius, so keep the centre at least `1.8 × radiusM` m from every track and stop, and
     lakes clear of each other. Use a radius of 30 m or more: the ground is modelled every 10 m.
   - `forests`: woodland, each given the same way. The engine paints a forest floor and keeps
     fields, hedgerows and ordinary scatter out; fill it with `"on": "forest"` scatter rules.
@@ -275,13 +275,15 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
 - `props`: every prop node in the GLB, with its height (top to lowest point, including any
   part below ground). Nothing else in the GLB. The bounding-box check in "Before you hand back"
   means this height for a scene pack.
-- `scatter`: strew props over the country. `count` copies, chosen evenly from `props`, each
+- `scatter`: strew props over the country. `count` copies, each picked at random from `props` (so the split between them is only roughly
+  even: budget triangles for the dearest), sunk 0.25 m into the ground, each
   turned at random and scaled within `scale`, no nearer the track than `fromTrackM[0]` and no
   further than `fromTrackM[1]`. `clump` runs from 0 (evenly spread) to 1 (tight woods with open
   land between). `on` is `"grass"`, `"fields"` or `"any"`: none of these puts anything in a forest or a lake.
   Three more values draw their spots from the terrain's forests and lakes and ignore `clump`:
   `"forest"` (inside a forest: about one tree to 60 m² reads as woodland), `"shore"` (the
-  strand at the water's edge, half in and half out: reeds, a jetty) and `"water"` (afloat, well
+  strand at the water's edge, from just inside the waterline to a few metres up the bank, so
+  most spots are dry: reeds, a jetty) and `"water"` (afloat, well
   out from the bank; the prop's Y = 0 is the waterline). Nothing is scattered at a stop.
 - `edges`: run a prop along the boundaries between fields (hedgerows, walls): one copy each
   `everyM` metres, which should be the prop's length along Z, turned to follow the boundary.

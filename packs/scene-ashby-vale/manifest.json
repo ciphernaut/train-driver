@@ -296,6 +296,186 @@
           1.08
         ],
         "on": "fields"
+      },
+      {
+        "props": [
+          "reeds",
+          "bulrushes"
+        ],
+        "count": 215,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.8,
+          1.35
+        ],
+        "on": "shore"
+      },
+      {
+        "props": [
+          "jetty"
+        ],
+        "count": 1,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          1,
+          1
+        ],
+        "on": "shore"
+      },
+      {
+        "props": [
+          "willow"
+        ],
+        "count": 7,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.85,
+          1.25
+        ],
+        "on": "shore"
+      },
+      {
+        "props": [
+          "rowing_boat"
+        ],
+        "count": 1,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          1,
+          1
+        ],
+        "on": "water"
+      },
+      {
+        "props": [
+          "duck",
+          "drake"
+        ],
+        "count": 8,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.9,
+          1.15
+        ],
+        "on": "water"
+      },
+      {
+        "props": [
+          "swan_pair"
+        ],
+        "count": 1,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          1,
+          1
+        ],
+        "on": "water"
+      },
+      {
+        "props": [
+          "lilies",
+          "lilies_bloom"
+        ],
+        "count": 60,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.8,
+          1.4
+        ],
+        "on": "water"
+      },
+      {
+        "props": [
+          "fallen_log"
+        ],
+        "count": 54,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.9,
+          1.4
+        ],
+        "on": "forest"
+      },
+      {
+        "props": [
+          "stump"
+        ],
+        "count": 74,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.8,
+          1.35
+        ],
+        "on": "forest"
+      },
+      {
+        "props": [
+          "fern",
+          "bracken"
+        ],
+        "count": 440,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.8,
+          1.5
+        ],
+        "on": "forest"
+      },
+      {
+        "props": [
+          "timber_stack"
+        ],
+        "count": 4,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.9,
+          1.1
+        ],
+        "on": "forest"
       }
     ],
     "along": [
@@ -1147,12 +1327,72 @@
       {
         "node": "windmill",
         "heightM": 21.87684
+      },
+      {
+        "node": "reeds",
+        "heightM": 2.37388
+      },
+      {
+        "node": "bulrushes",
+        "heightM": 2.83388
+      },
+      {
+        "node": "jetty",
+        "heightM": 1.54
+      },
+      {
+        "node": "willow",
+        "heightM": 8.69615
+      },
+      {
+        "node": "rowing_boat",
+        "heightM": 0.66988
+      },
+      {
+        "node": "swan_pair",
+        "heightM": 1.28221
+      },
+      {
+        "node": "duck",
+        "heightM": 0.48173
+      },
+      {
+        "node": "drake",
+        "heightM": 0.48173
+      },
+      {
+        "node": "lilies",
+        "heightM": 0.199
+      },
+      {
+        "node": "lilies_bloom",
+        "heightM": 0.278
+      },
+      {
+        "node": "timber_stack",
+        "heightM": 1.50229
+      },
+      {
+        "node": "fallen_log",
+        "heightM": 1.15209
+      },
+      {
+        "node": "stump",
+        "heightM": 1.16
+      },
+      {
+        "node": "fern",
+        "heightM": 0.9919
+      },
+      {
+        "node": "bracken",
+        "heightM": 1.4388
       }
     ]
   },
   "provenance": {
     "sourceType": "generated",
     "generator": "generators/scene-ashby-vale.mjs",
-    "input": "Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections."
+    "input": "Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections. A quiet English lake and a farm pond in early summer, and broadleaf-and-conifer woodland beside a steam railway. At the water’s edge: clumps of reeds and bulrushes, a short weathered wooden jetty, a willow leaning over the water. On the water: a small wooden rowing boat at rest, a few ducks, a pair of swans, lily pads. In the woods: fallen logs, tree stumps, ferns and bracken, a stack of cut timber."
   }
 }

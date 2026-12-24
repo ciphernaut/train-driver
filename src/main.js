@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
-import { buildTrack, buildTrackMesh, buildTerrain, makeGround, updatePoints, TRACK_STYLES } from './world.js';
+import { segFrame, buildTrack, buildTrackMesh, buildTerrain, makeGround, updatePoints, TRACK_STYLES } from './world.js';
 import { loadScene, buildScenery } from './scene.js';
 import { locate } from './layout.js';
 import { Train, placeholderLoco, placeholderCoach, loadPackVehicle } from './train.js';
@@ -29,7 +29,10 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //   ?drive=<0..1>             start under the player's hand with the regulator this far open
 //   ?pan=<yaw>,<pitch>,<zoom> swing a follow camera round from its home position (degrees, degrees, distance factor)
 //   ?puck=debug               show the 3D mouse's raw axes, for checking a device
-// Dev: ?shot=<name> saves one frame to scratch/shots/<name>.png once everything has loaded.
+// Dev: ?at=<label>,<alongM>,<offsetM>,<heightM>,<turnDeg>,<pitchDeg> stands the free camera at a spot set out
+//      from the line as a scene's `place` rule is (offset positive to the right), that high above the
+//      ground, turned from facing along the track (positive to the left) and tilted (negative is down).
+//      ?shot=<name> saves one frame to scratch/shots/<name>.png once everything has loaded.
 //      ?frames=<n> waits that many frames first (default 20), to let smoke or motion develop.
 const params = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -146,6 +149,14 @@ scene.add(smoke.object);
 
 const rig = new CameraRig(camera, train, track, renderer.domElement);
 rig.setMode(params.get('cam') || 'chase');
+if (params.get('at')) {
+  const [label, ...n] = params.get('at').split(','), [along = 0, off = 0, high = 3, turn = 0, pitch = 0] = n.map(Number);
+  const loc = locate(track, label, along), f = segFrame(loc.seg, loc.d, loc.dir, {});
+  const x = f.pos.x + f.side.x * off, z = f.pos.z + f.side.z * off;
+  rig.setMode('free');
+  rig.free.pos.set(x, ground.at(x, z).y + high, z);
+  Object.assign(rig.free, { yaw: Math.atan2(-f.tan.x, -f.tan.z) + turn * Math.PI / 180, pitch: pitch * Math.PI / 180, attached: false });
+}
 if (params.get('pan')) {
   const [yaw = 0, pitch = 0, zoom = 1] = params.get('pan').split(',').map(Number);
   Object.assign(rig.pan, { yaw: yaw * Math.PI / 180, pitch: pitch * Math.PI / 180, zoom });

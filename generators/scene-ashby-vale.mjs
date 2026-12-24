@@ -8,7 +8,8 @@ import { DEFAULT_LAYOUT, compile, locate, pose } from '../src/layout.js';
 import { node, box, prism, rod, beam, face, sides, pi, save } from './pack.mjs';
 
 const id='scene-ashby-vale';
-const input='Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections.';
+const input='Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections. '+
+  'A quiet English lake and a farm pond in early summer, and broadleaf-and-conifer woodland beside a steam railway. At the water’s edge: clumps of reeds and bulrushes, a short weathered wooden jetty, a willow leaning over the water. On the water: a small wooden rowing boat at rest, a few ducks, a pair of swans, lily pads. In the woods: fallen logs, tree stumps, ferns and bracken, a stack of cut timber.';
 const {runs,stops,fast}=DEFAULT_LAYOUT;
 const layout={runs,stops,fast};
 const net=compile(layout);
@@ -45,6 +46,21 @@ const leaves=['oak','ash','beech'];
 function scatter(props,count,fromTrackM,clump,scale,on){
   return {props,count,fromTrackM,clump,scale,on};
 }
+// Append these after the existing scatter so its seeded placements stay the same.
+const watersideAndFloor=[
+  // With this many clumps the next seeded spot straddles the pond's bank.
+  scatter(['reeds','bulrushes'],215,[20,900],0,[.8,1.35],'shore'),
+  scatter(['jetty'],1,[20,900],0,[1,1],'shore'),
+  scatter(['willow'],7,[20,900],0,[.85,1.25],'shore'),
+  scatter(['rowing_boat'],1,[20,900],0,[1,1],'water'),
+  scatter(['duck','drake'],8,[20,900],0,[.9,1.15],'water'),
+  scatter(['swan_pair'],1,[20,900],0,[1,1],'water'),
+  scatter(['lilies','lilies_bloom'],60,[20,900],0,[.8,1.4],'water'),
+  scatter(['fallen_log'],54,[20,900],0,[.9,1.4],'forest'),
+  scatter(['stump'],74,[20,900],0,[.8,1.35],'forest'),
+  scatter(['fern','bracken'],440,[20,900],0,[.8,1.5],'forest'),
+  scatter(['timber_stack'],4,[20,900],0,[.9,1.1],'forest'),
+];
 const rules=[
   scatter(leaves,1300,[25,840],.94,[.75,1.32],'grass'),
   scatter(['spruce','fir'],600,[125,865],1,[.8,1.42],'grass'),
@@ -57,6 +73,7 @@ const rules=[
   scatter(['haystack','hayrick'],34,[26,120],.76,[.8,1.12],'fields'),
   scatter(['sheep','ewe'],60,[18,78],.94,[.87,1.07],'fields'),
   scatter(['cow','heifer'],32,[20,85],.91,[.92,1.08],'fields'),
+  ...watersideAndFloor,
 ];
 const along=[
   {prop:'fence_panel',everyM:3,offsetM:5.2,side:'both'},
@@ -109,6 +126,14 @@ function check({scene,meta,costs}){
   assert.deepEqual(meta.layout,layout);
   const total=meta.scatter.reduce((n,r)=>n+r.count*r.props.reduce((s,p)=>s+costs.get(p),0)/r.props.length,0);
   assert(total<=900000,String(total));
+  // Budget for the most expensive variant at every spot, regardless of the seed.
+  const added=watersideAndFloor.reduce((n,r)=>n+r.count*Math.max(...r.props.map(p=>costs.get(p))),0);
+  assert(added<60000,String(added));
+  const small=new Set(['reeds','bulrushes','lilies','lilies_bloom','fern','bracken']);
+  for(const {props,on} of watersideAndFloor)for(const name of props){
+    assert(costs.get(name)<(small.has(name)?60:150),name);
+    if(on==='water')assert(new Box3().setFromObject(scene.getObjectByName(name),true).min.y<0,name);
+  }
   assert(costs.get('fence_panel')<60&&costs.get('telegraph_pole')<150);
   for(const r of meta.along)assert(r.offsetM>=4.5);
   const radii=new Map();
@@ -128,7 +153,7 @@ function check({scene,meta,costs}){
     }
   }
   assert(clearance>=12);
-  console.log({scatterTriangles:total,minClearanceM:clearance});
+  console.log({expectedScatterTriangles:total,maxAddedTriangles:added,minClearanceM:clearance});
 }
 
 // Twenty facets per tuft. Turn each independently to break up repeated highlights.
@@ -386,6 +411,159 @@ for(let i=0;i<4;i++){
   sail(6.31,.9,1.67,7.25,.09,cream,4.61);
   sail(6.31,1.74,.125,7.43,.13,wood,4.7);
   for(let j=0;j<=9;j++)sail(2.71+j*.8,.9,2.04,.096,.14,wood,4.73);
+}
+
+// The matte finish culls back faces. Give thin blades and fronds a reverse face.
+function leaf(points,c){
+  face(points,c);
+  face([...points].reverse(),c);
+}
+for(const tall of [false,true]){
+  node(tall?'bulrushes':'reeds');
+  for(let i=0;i<8;i++){
+    const a=i*2.4,x=Math.sin(a),z=Math.cos(a),r=.12+.09*(i%4);
+    const head=i===0||i===5;
+    const h=(tall?1.88:1.42)-.13*(i%5)+(head ? .48 : 0);
+    const tip=r+(head ? .13 : tall ? .33 : .65);
+    const point=(d,y,w)=>[x*d+z*w,y,z*d-x*w];
+    const c=[0x83963c,0x667d32,0xa6ad50,0x516934][i%4];
+    const left=point(r+.1,h*.57,-.073),right=point(r+.1,h*.57,.073);
+    leaf([point(r,-.18,0),left,right],c);
+    leaf([left,point(tip,h,0),right],c);
+    if(head)rod(point(tip,h-.04,0),point(tip+.03,h+.29,0),.062,tall?0x69452e:0xb3914d,0,3,.78);
+  }
+}
+
+// A symmetric little landing with paired bearers and four mooring posts.
+node('jetty');
+for(const s of sides){
+  box(s*.57,.53,0,.16,.2,2.76,bark);
+  for(const t of sides)box(s*.81,.32,t*1.14,.18,1.54,.18,post);
+}
+for(let i=0;i<6;i++)box(0,.69,(i-2.5)*.46,1.49+.04*(i%3),.13,.443,
+  [0x99866d,0xb09c80,0x887763,0xa39279][i%4]);
+
+node('willow');
+rod([-.48,-.27,0],[1.21,5.47,.23],.65,bark,0,5,.54);
+tuft(1.14,6.33,0,3.5,2.25,3.28,0x88a54a);
+for(let i=0;i<4;i++){
+  const a=i*pi/2,x=Math.sin(a),z=Math.cos(a);
+  const c=[0x77933e,0x688645,0x98ae54,0x597b3e][i];
+  tuft(1+2.1*x,4.56+.3*(i%2),2.14*z,1.95,3.21,1.93,c);
+  // Tapering curtains hanging from the outer edge of each bough.
+  for(let j=-2;j<=2;j++){
+    const b=a+j*.185,u=Math.sin(b),v=Math.cos(b);
+    face([[1+3.21*u-.46*v,4.98,3.21*v+.46*u],[1+3.68*u,.72+.33*((j+i+2)%4),3.68*v],
+      [1+3.21*u+.46*v,4.98,3.21*v-.46*u]],c);
+  }
+}
+
+// Join corresponding corners of two rings, wound counterclockwise from the far end.
+function band(lower,upper,c){
+  lower.forEach((p,i)=>{
+    const j=(i+1)%lower.length;
+    face([p,lower[j],upper[j],upper[i]],c);
+  });
+}
+
+node('rowing_boat');
+// Flared clinker hull, pointed bow, square transom and a raised sole above the water.
+const outline=[[0,1.87],[.53,1.08],[.75,.13],[.68,-1.12],[.49,-1.78],
+  [-.49,-1.78],[-.68,-1.12],[-.75,.13],[-.53,1.08]];
+const hull=(w,l,h,rise=0)=>outline.map(([x,z])=>[x*w,h+rise*z*z,z*l]);
+const keel=hull(.54,.84,-.21),chine=hull(.89,.96,.16),rim=hull(1,1,.32,.04);
+const inside=hull(.9,.955,.32,.04),sole=hull(.63,.82,.055);
+face([...keel].reverse(),bark);
+band(keel,chine,0x82452e);
+band(chine,rim,0xb16c40);
+band(rim,inside,0xe3b875);
+band(inside,sole,wood);
+face(sole,0x604334);
+for(const z of [-.85,.52])box(0,.255,z,1.29,.071,.29,0xc6945a);
+for(const s of sides){
+  beam([s*.35,.31,-1.13],[s*.47,.31,1.06],.052,.055,0xe4c08c);
+  leaf([[s*.32,.31,-1.04],[s*.24,.31,-1.49],[s*.41,.31,-1.49],[s*.39,.31,-1.04]],0xc6945a);
+}
+
+// The two swans share one origin so scatter can't split the pair.
+node('swan_pair');
+for(const s of sides){
+  const x=s*.57,z=s*.27,white=0xfffae7;
+  tuft(x,.14,z,.39,.32,.75,white,0);
+  // Four-sided sections trace the S of the neck into the head and bill.
+  const neck=(y,d,r)=>[[x,y,z+d+r],[x+r,y,z+d],[x,y,z+d-r],[x-r,y,z+d]];
+  const rings=[neck(.23,.39,.16),neck(.47,.55,.092),neck(.7,.42,.072),
+    neck(.92,.43,.075),neck(1.04,.55,.12)];
+  for(let i=1;i<rings.length;i++)band(rings[i-1],rings[i],white);
+  const crown=neck(1.15,.57,.08);
+  band(rings.at(-1),crown,white);
+  face(crown,white);
+  rod([x,1.065,z+.63],[x,1.02,z+.82],.067,0xdb772e,0,3,.36);
+}
+for(const male of [false,true]){
+  node(male?'drake':'duck');
+  tuft(0,.071,-.035,.183,.158,.36,male?0xb2a899:0x956e49,0);
+  tuft(0,.145,.139,.147,.155,.15,male?0x783e2c:0xb68a55,0);
+  tuft(0,.312,.217,.118,.125,.136,male?0x235447:0x785334,0);
+  box(0,.293,.365,.116,.044,.146,0xe3a33f);
+  for(const s of sides)tuft(s*.113,.122,-.087,.073,.086,.234,male?0x535c63:0x614d38,0);
+}
+
+for(const bloom of [false,true]){
+  node(bloom?'lilies_bloom':'lilies');
+  // Leave a wedge out of each pad. The petioles dip below the surface.
+  for(let i=0;i<(bloom?4:5);i++){
+    const a=i*2.4,r=.18+.036*(i%3),d=i===0?0:.51+.06*(i%2);
+    const x=d*Math.sin(a),z=d*Math.cos(a),y=.023+i*.006;
+    const edge=j=>[x+r*Math.sin(a+j*.72),y,z+r*Math.cos(a+j*.72)];
+    for(let j=0;j<8;j++)face([[x,y+.012,z],edge(j),edge(j+1)],i%2?0x558341:0x386a40);
+    leaf([[x-.02,y+.012,z],[x+.02,y+.012,z],[x,-.14,z+.03]],0x416331);
+  }
+  if(bloom)rod([0,.032,0],[0,.138,0],.045,0xfff2cd,0,4,2.2);
+}
+
+// Bark sleeve with pale sawn ends. The hexagons lie flat on a stack.
+function log(x,y,z,r,length,c){
+  const end=t=>Array.from({length:6},(_,i)=>[x+r*Math.cos(i*pi/3),y+r*Math.sin(i*pi/3),z+t*length/2]);
+  const back=end(-1),front=end(1);
+  band(back,front,c);
+  face(back.reverse(),0xc49761);
+  face(front,0xe1b878);
+}
+node('timber_stack');
+for(let row=0;row<3;row++)for(let j=0;j<3-row;j++)
+  log((j-1+row*.5)*.58,.25+row*.5,.07*(j-row),.29,3.6+.13*j,(row+j)%2?wood:bark);
+
+node('fallen_log');
+log(0,.34,0,.42,4.35,bark);
+rod([0,.4,-.7],[.65,.88,-.56],.16,post,0,5,.55);
+rod([0,.43,1.23],[-.33,1.08,1.06],.19,bark,0,5,.52);
+tuft(-.08,.68,.23,.33,.15,.84,0x70823c);
+
+node('stump');
+rod([0,-.21,0],[0,.93,0],.57,bark,0,8,.69);
+rod([0,.929,0],[0,.95,0],.34,0xd2a66b,0,7);
+for(let i=0;i<5;i++){
+  const a=i*2*pi/5;
+  rod([.93*Math.sin(a),.01,.93*Math.cos(a)],[0,.68,0],.19,post,0,4,.78);
+}
+
+for(const high of [false,true]){
+  node(high?'bracken':'fern');
+  for(let i=0;i<4;i++){
+    const a=i*pi/2+.21*(i%2),x=Math.sin(a),z=Math.cos(a);
+    const h=(high?1.32:.91)-i*.071,l=high ? .82 : 1.07;
+    const point=(d,y,w=0)=>[x*d*l+z*w,y*h,z*d*l-x*w];
+    const c=(high?[0x82973a,0xa1ad49]:[0x39723b,0x65963e])[i%2];
+    const base=point(0,-.09),knee=point(.48,1),end=point(1,high ? .93 : .63);
+    const left=point(.48,1,-.081),right=point(.48,1,.081);
+    leaf([base,left,right],c);
+    leaf([left,end,right],c);
+    for(const s of sides){
+      leaf([point(.24,.455),point(.53,.82,s*.29),knee],c);
+      leaf([knee,point(.87,.74,s*.23),point(.74,high ? .965 : .815)],c);
+    }
+  }
 }
 
 const result=await save(id,'Ashby Vale',input,{layout,terrain,scatter:rules,along,place,
