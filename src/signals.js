@@ -40,6 +40,12 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
     seg.fwd = dir;
     for (const c of seg.ends[dir > 0 ? 1 : 0]) todo.push([c.seg, c.end === 0 ? 1 : -1]);
   }
+  // A road that only joins the line (it trails in, like the road off shed) runs towards the join.
+  const known = net.segments.filter(seg => seg.fwd);
+  while (known.length) {
+    const seg = known.pop();
+    for (const c of seg.ends[seg.fwd > 0 ? 0 : 1]) if (!c.seg.fwd) { c.seg.fwd = c.end === 1 ? 1 : -1; known.push(c.seg); }
+  }
   for (const seg of net.segments) seg.fwd ||= 1;
   const ahead = seg => seg.ends[seg.fwd > 0 ? 1 : 0], behind = seg => seg.ends[seg.fwd > 0 ? 0 : 1];
 

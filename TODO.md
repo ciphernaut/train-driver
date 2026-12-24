@@ -182,10 +182,10 @@ Added by the user on 2026-12-24 (their wording kept; the notes after each are an
       dead-end sidings at Ashby yard with standing wagons, and a shunting yard with a pilot
       sorting three cuts of wagons over four roads (`src/shunt.js`). Open: joining the yard and
       the shed to the running lines; real coupling; goods trains setting down and picking up.
-- [ ] (partly: a turntable, six shed roads, two slanting approach roads and a roundhouse stand beyond the works, with two
-      spare engines turned and moved about on them, `src/yard.js`. Open: joining it to the
-      running lines so trains go on and come off shed, which needs dead ends and reversing in
-      the auto-driver and block working)
+- [x] (a turntable, six shed roads and a roundhouse beyond the works, joined to the outer line
+      by two R104 roads: spare engines come off shed, run a lap light and go back on,
+      `src/yard.js`. Open: train engines changing at the shed, the shunting yard joined up,
+      the player driving on to the table)
       A train engine workshop with turntable: a turntable is a new kind of track piece that
       moves, with engine-shed roads off it
 - [x] Lakes or ponds: `terrain.lakes` in a scene pack; the engine sinks a hollow, paints a

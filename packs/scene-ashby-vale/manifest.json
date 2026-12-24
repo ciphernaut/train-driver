@@ -25,11 +25,19 @@
         },
         {
           "from": "goodsIn.branch",
-          "pieces": "SW144L@branch:goodsJoin S16*24 S16:millbrook S16*25 SW144R:goodsLeave S16*36 R160R*8 S16*15 SW600L@straight:fastJoin S16*15 SW144L:highIn S16*173 SW600R:fastLeave S16*15 R160R*8 S16*20 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*33 R160R*8 S16*115 SW144L:yardIn S16*117 R160R*8 S16*23"
+          "pieces": "SW144L@branch:goodsJoin S16*24 S16:millbrook S16*25 SW144R:goodsLeave S16*36 R160R*8 S16*15 SW600L@straight:fastJoin S16*15 SW144L:highIn S16*173 SW600R:fastLeave S16*15 R160R*8 S16*20 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*8 R160R*8 S16*115 SW144L:yardIn S16*117 R160R*8 S16*23"
         },
         {
           "from": "worksIn.branch",
           "pieces": "RS144R S16*24 S16:works S16*25 RS144L@b"
+        },
+        {
+          "from": "shedIn.branch",
+          "pieces": "R104AL R104L S16*3 S8 S2 S1 TTE:shedArr"
+        },
+        {
+          "from": "shedOut.branch",
+          "pieces": "R104AR R104R S16*3 S8 S2 S1 TTE:shedDep"
         },
         {
           "from": "yardIn.branch",
@@ -98,9 +106,8 @@
         "service": "freight"
       },
       "yard": {
-        "at": "works",
-        "alongM": 78,
-        "offsetM": -48,
+        "arrive": "shedArr",
+        "depart": "shedDep",
         "stalls": 6
       },
       "standing": [

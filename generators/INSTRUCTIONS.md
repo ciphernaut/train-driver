@@ -324,10 +324,12 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   `shunt: { "at": <label>, "alongM", "offsetM" }` asks for a shunting yard (four roads 16 studs
   apart fanning to the left over 195 m, built by the engine): keep 4.6 m between its first road
   and any other track, and the strip clear of stops, lakes, forests and props.
-  `yard: { "at": <label>, "alongM", "offsetM", "stalls" }` asks for an engine shed (a turntable
-  and that many shed roads; the engine builds it and levels 61 m of ground round its middle; two approach roads slant
-  back towards the line and end 39 m nearer it than the middle):
-  keep its middle 48 m or more from any track and clear of stops, lakes, forests and props.
+  `yard: { "arrive": <label>, "depart": <label>, "stalls" }` asks for an engine shed: the labels
+  are two `TTE` pieces, the ends of a road on shed (off facing points) and a road off shed
+  (into trailing points). The turntable stands where their lines cross, which must be 48 studs
+  beyond each end; the engine builds it and that many shed roads fanned away from the line, and
+  levels 56 m of ground round its middle. See the default layout in `src/layout.js` for the
+  R104 arrangement that does this, and keep the shed clear of stops, lakes, forests and props.
   `high: { "points": [...], "service": "freight" }` names points that lead to a line of its
   own, which trains of that service take after every other call. Every end must join: check it by compiling the layout in your
   generator (`import { compile } from '../src/layout.js'`) and failing if `open` or `misses` is

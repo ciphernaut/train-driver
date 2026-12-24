@@ -102,7 +102,11 @@ let levers = buildLevers(track, trackStyle);
 scene.add(levers);
 const terrain = buildTerrain(ground, { trees: !scenePack });
 scene.add(trackMesh, terrain);
-const yard = yardDef ? buildYard(track, yardDef, trackStyle) : null;
+// An engine off shed is one more train on the line until it is back on the turntable.
+const yard = yardDef ? buildYard(track, yardDef, trackStyle, {
+  leave: t => { if (!trains.includes(t)) trains.push(t); },
+  arrive: t => { const i = trains.indexOf(t); if (i >= 0) trains.splice(i, 1); },
+}) : null;
 if (yard) scene.add(yard.group);
 const shunt = shuntRails ? buildShunt(shuntRails, trackStyle) : null;
 if (shunt) scene.add(shunt.group);
@@ -182,7 +186,12 @@ if (yard) {
   const spare = ['train-loco-steampunk', 'train-loco-saddle', 'train-loco-pacific', 'train-loco-garratt'].filter(id => !out.has(id));
   for (const id of [...spare, 'train-loco-saddle', 'train-loco-pacific']) {
     if (yard.engines.length >= 2) break;
-    try { yard.addEngine(await loadPackVehicle(id)); } catch (e) { console.warn(`shed: ${e.message}`); }
+    try {
+      const t = yard.addEngine(await loadPackVehicle(id));
+      if (!t) continue;
+      t.engine = engineFor(id); t.name = t.engine.name;
+      t.groundY = (x, z) => ground.at(x, z).y;
+    } catch (e) { console.warn(`shed: ${e.message}`); }
   }
 }
 // The shunting yard's pilot and three cuts of wagons for it to sort.
@@ -208,7 +217,7 @@ for (const t of trains) t.update(0);          // take up their blocks before any
 let train = trains[0];                          // the train the cameras follow and the controls drive
 train.speed = Number(params.get('speed') || 0);
 if (params.get('drive')) Object.assign(train, { auto: false, throttle: THREE.MathUtils.clamp(Number(params.get('drive')), 0, 1) });
-const signals = buildSignals(track, ground, sideTrack);
+const signals = buildSignals(track, ground, [...sideTrack, ...(yard ? yard.roads.map(r => r.seg) : [])]);
 scene.add(signals);
 const smoke = new Smoke();
 scene.add(smoke.object);
