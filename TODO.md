@@ -30,11 +30,20 @@ L-gauge facts to build from (from that page): straight 16 studs; standard curve 
 32 studs long with a 22.5 degree diverging route; 90 degree crossing 16 x 16 studs; parallel
 tracks 16 studs apart; most pieces align to a 16-stud grid; gauge 5 studs.
 
-Open design call (not yet agreed): L-gauge at true proportion gives an 11.5 m curve radius at
-standard gauge, far too tight for a 20 m locomotive. Proposal: keep the piece types, angles and
-grid, but pick the module and default radii so full-size trains look right, with true-proportion
-R40 available for a deliberately toy-like layout. No brick look, studs or branding (original work
-only).
+Decided by the user (2026-12-24): the track is L-gauge based. Pieces are defined in studs with
+true L-gauge geometry, and we are free to invent new pieces where the standard ones do not do the
+job (for example wide curves so a long locomotive looks right; true R40 is about 11.5 m radius at
+standard gauge). The pieces may later be exported and 3D printed, so:
+
+- [ ] Keep each piece's geometry exact and in studs (8 mm), separate from how the engine draws
+      it; the engine scales studs to metres (5 studs = 1.435 m gauge, so 1 stud = 0.287 m)
+- [ ] Invented pieces must still join up with standard ones: same gauge, ends that meet standard
+      pieces, and layouts that close on the 16-stud grid where practical
+- [ ] Give every piece an id and its parameters (length, radius, angle, handedness) in one piece
+      table, so an export-for-printing tool can be added later without reworking the layout format
+
+Not in this sprint: the print export itself, rail profile and connector detail. No brick look,
+studs on show, or branding in the game (original work only).
 
 Done when: a layout is described as a list of pieces, the default line has working points, and a
 train runs both routes and still calls at its stops.
