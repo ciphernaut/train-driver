@@ -101,6 +101,21 @@ their wheels and rods moving.
       right now"). Not investigated; likely the bogie frames sitting clear of the body or of the
       rails after Astra's clearance changes, or trucks never tilting
 
+Added by the user on 2026-12-24 (their wording kept; the notes after each are an agent's reading):
+
+- [ ] Ability to run multiple trains. Needs trains to keep clear of each other: today there is
+      one train, and nothing stops two meeting on a single line or at points
+- [ ] Different tracks: more than one layout to choose from. A scene pack already carries its
+      own layout, so this is mostly more scenes plus a way to pick one in the game
+- [ ] Switch between running and non-displayed trains: choose which train the cameras follow,
+      and keep trains running that are not on screen (or stabled out of sight)
+- [ ] A train engine workshop with turntable: a turntable is a new kind of track piece that
+      moves, with engine-shed roads off it
+- [ ] Lakes or ponds: water is not in the scene contract yet, and the landform is fixed
+- [ ] Forests: denser, larger woods than today's scattered clumps; ties in with scenery cost
+- [ ] A train driver console, with a toggle to go to full scenery: a cab driving view with
+      working controls and gauges, and one key or button to hide it
+
 ## Sprint 4: Scenery
 
 - [x] Load scenery as a pack: new pack kind `scene` (layout, stops, terrain, props and rules to
