@@ -1,0 +1,101 @@
+{
+  "schemaVersion": "1.1.0",
+  "id": "train-loco-saddle",
+  "kind": "train",
+  "displayName": "Saddle tank 0-6-0",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "locomotive",
+    "service": "freight",
+    "gaugeM": 1.435,
+    "lengthM": 9.2,
+    "widthM": 2.971,
+    "heightM": 3.94,
+    "railheadYM": 0,
+    "restsOnZM": [
+      1.75,
+      -1.75
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": 1.75,
+        "radiusM": 0.61
+      },
+      {
+        "node": "wheelset_2",
+        "zM": 0,
+        "radiusM": 0.61
+      },
+      {
+        "node": "wheelset_3",
+        "zM": -1.75,
+        "radiusM": 0.61
+      }
+    ],
+    "animation": "rods",
+    "rods": [
+      {
+        "type": "coupling",
+        "node": "rod_coupling_R",
+        "wheelset": "wheelset_2",
+        "crankRadiusM": 0.23,
+        "phaseRad": -2.356194490192345
+      },
+      {
+        "type": "connecting",
+        "node": "rod_main_R",
+        "wheelset": "wheelset_2",
+        "crankRadiusM": 0.23,
+        "phaseRad": -2.356194490192345,
+        "lengthM": 2.79,
+        "axleYM": 0.61,
+        "axleZM": 0,
+        "crosshead": "crosshead_R"
+      },
+      {
+        "type": "coupling",
+        "node": "rod_coupling_L",
+        "wheelset": "wheelset_2",
+        "crankRadiusM": 0.23,
+        "phaseRad": -0.7853981633974483
+      },
+      {
+        "type": "connecting",
+        "node": "rod_main_L",
+        "wheelset": "wheelset_2",
+        "crankRadiusM": 0.23,
+        "phaseRad": -0.7853981633974483,
+        "lengthM": 2.79,
+        "axleYM": 0.61,
+        "axleZM": 0,
+        "crosshead": "crosshead_L"
+      }
+    ],
+    "exhausts": [
+      {
+        "type": "steam",
+        "positionM": [
+          0,
+          3.94,
+          3.02
+        ]
+      }
+    ],
+    "scaleSource": "authored"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-loco-saddle.mjs",
+    "input": "An original 0-6-0 saddle tank industrial shunting engine, about 9.2 m over buffers: three coupled axles with spoked wheels about 1.22 m diameter, outside cylinders driving the middle axle, a curved saddle tank draped over the boiler with a filler lid, a tall chimney, a steam dome and safety valves, an open-backed cab with a coal bunker behind, sprung buffers, footsteps and handrails. Deep green tank and cab lined in pale yellow, black smokebox and frames, red buffer beams. No lettering, numbers or logos."
+  }
+}
