@@ -359,7 +359,7 @@ test('hiss', () => { assert.deepEqual(hissPlan(voiceFor(null, [])), { type: 'hig
 **Interfaces:**
 - Consumes: `new Sound({ ctx, solo })`, `setCatalogue`, `loadVoices`, `engineFor`, the measuring functions.
 - Produces:
-  - `tools/voice-render.sh <engine pack id> <exhaust|whistle|hiss> [speed m/s=8] [throttle=0.7] [secs=6]` — env `PORT` (default 8123), `VOICES` (default `voices/`). Writes `scratch/voices/<engine>-<part>.wav` (mono, 44.1 kHz) and `.json` (the voice used, speed, expected beats a second) and prints the JSON.
+  - `tools/voice-render.sh <engine pack id> <exhaust|whistle|hiss> [speed m/s=8] [throttle=0.7] [secs=6]` — env `PORT` (default 8123), `VOICES` (default `voices/`), `PIN` (an entry id to pin for this render; the page sets `engine.voice` from its `pin` query). Writes `scratch/voices/<engine>-<part>.wav` (mono, 44.1 kHz) and `.json` (the `from` of the voice used, its exhaust and whistle scale factors, speed, expected beats a second) and prints the JSON.
   - `measure_voice.py <our.wav> --part P --compare <entry.json> [--scale F]` — measures ours and prints, per number, the entry's value (band and partial Hz multiplied by `--scale`), ours and the difference (percent, or cents for pitch). Reports only: exit 0 whatever the differences.
   - `compare(part, entry_part, ours) -> list[dict]` with `name, want, got, diff, unit`.
 
@@ -367,11 +367,11 @@ test('hiss', () => { assert.deepEqual(hissPlan(voiceFor(null, [])), { type: 'hig
 
 - [ ] **Step 2: Run** the Python tests. Expected: FAIL. **Implement** `compare` and the `--compare` flag. **Run.** Expected: PASS.
 
-- [ ] **Step 3: Write `tools/voice-test.html`.** Query: `engine`, `part`, `speed`, `throttle`, `secs`, `voices`, `out`. It makes an `OfflineAudioContext(1, secs * 44100, 44100)`, a `Sound({ ctx, solo: part })` with the loaded catalogue, and a stand-in train: `{ name, engine: engineFor(id), lead: { position: new THREE.Vector3(), userData: { length: 12, exhausts: [{ type: 'steam' }], wheels, rods } }, speed, throttle, s, brake: 0, dwell: 0, auto: false, derailed: null, overdrive: false, home: null }` with one wheel per engine unit of radius `facts.driverMm / 2000` (0.7 m with no facts), each named by a rod (`rods: wheels.map(wheel => ({ wheel }))`). Before `startRendering()`, schedule `ctx.suspend(k / 60)` for every frame; in each, advance `s` and the wheel angles by `speed / 60`, call `sound.update(1 / 60, [train], camera)` and `ctx.resume()`. For `part=whistle`, call `sound.whistle(train, secs - 1)` at 0.3 s. `hiss` renders with speed 0. Encode the result as a 16-bit WAV, `PUT` it to `out`, then `PUT` the JSON summary to `out` with `.json` in place of `.wav`.
+- [ ] **Step 3: Write `tools/voice-test.html`.** Query: `engine`, `part`, `speed`, `throttle`, `secs`, `voices`, `pin`, `out`. It makes an `OfflineAudioContext(1, secs * 44100, 44100)`, a `Sound({ ctx, solo: part })` with the loaded catalogue, and a stand-in train: `{ name, engine: engineFor(id), lead: { position: new THREE.Vector3(), userData: { length: 12, exhausts: [{ type: 'steam' }], wheels, rods } }, speed, throttle, s, brake: 0, dwell: 0, auto: false, derailed: null, overdrive: false, home: null }` with one wheel per engine unit of radius `facts.driverMm / 2000` (0.7 m with no facts), each named by a rod (`rods: wheels.map(wheel => ({ wheel }))`). Before `startRendering()`, schedule `ctx.suspend(k / 60)` for every frame; in each, advance `s` and the wheel angles by `speed / 60`, call `sound.update(1 / 60, [train], camera)` and `ctx.resume()`. For `part=whistle`, call `sound.whistle(train, secs - 1)` at 0.3 s. `hiss` renders with speed 0. Encode the result as a 16-bit WAV, `PUT` it to `out`, then `PUT` the JSON summary to `out` with `.json` in place of `.wav`.
 
 - [ ] **Step 4: Write `tools/voice-render.sh`,** modelled on `tools/shot.sh`: starts headless Chrome on the page, waits up to 60 s for the `.json`, kills Chrome, prints the JSON, exits 1 with `NO RENDER` if it never appears.
 
-- [ ] **Step 5: End-to-end check with the fixture voice.** Pin it for this run only: add `&pin=test-two-cyl` to the page's query (the page sets `engine.voice` from it) and `VOICES=tests/fixtures/voices/`:
+- [ ] **Step 5: End-to-end check with the fixture voice.** Pin it for this run only:
 
 ```
 PORT=8124 VOICES=tests/fixtures/voices/ PIN=test-two-cyl tools/voice-render.sh train-loco-saddle exhaust 8 0.7 6
