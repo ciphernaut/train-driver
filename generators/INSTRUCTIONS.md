@@ -390,6 +390,12 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   - `smoke`: a chimney top, `at` in the prop's own coordinates (metres). `perSecond` puffs
     (2 or fewer), each starting `sizeM` across and drifting up and downwind; `shade` runs
     from 0 (black) to 1 (white steam). Six chimneys in a scene at most.
+  - `"vents": [ { "at": [x, y, z], "dir": [x, y, z], "everyS": 30, "sizeM": 0.3 } ]`: a leak (a
+    cracked pipe, a weeping joint, a safety valve). About every `everyS` seconds (15 or more;
+    the engine varies it) it blows white steam for two seconds or so from `at`, along `dir`
+    (the prop's own axes; up if left out), each puff starting `sizeM` across. Twenty vents in
+    a scene at most, counting every copy of the prop. The player can turn chimneys and vents
+    off (V), so nothing may depend on them.
 - `scatter`: strew props over the country. `count` copies, each picked at random from `props` (so the split between them is only roughly
   even: budget triangles for the dearest), sunk 0.25 m into the ground, each
   turned at random and scaled within `scale`, no nearer the track than `fromTrackM[0]` and no

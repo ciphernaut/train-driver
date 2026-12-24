@@ -34,6 +34,7 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //   ?crane=off                no breakdown crane: a derailed train rights itself after five minutes
 //   ?follow=<n>               start with the cameras on the n-th train (the breakdown crane is the last)
 //   ?sound=off                start silent (U or the Sound button turns it on)
+//   ?steam=off                no smoke from the scenery's chimneys or steam from its leaks (V or the Steam button)
 //   ?speed=<m/s>              start already moving
 //   ?drive=<0..1>             start under the player's hand with the regulator this far open
 //   ?pan=<yaw>,<pitch>,<zoom> swing a follow camera round from its home position (degrees, degrees, distance factor)
@@ -110,6 +111,7 @@ const shunt = params.get('yard') !== 'off' && track.layout.shunt ? buildShunt(sh
 if (shunt) scene.add(shunt.group);
 let scenery = null;
 if (scenePack) scene.add(scenery = buildScenery(scenePack, track, ground));
+if (scenery && params.get('steam') === 'off') scenery.userData.steam = false;
 for (const st of stops) scene.add(st.object);
 
 // --- the train ---------------------------------------------------------------
@@ -264,6 +266,7 @@ function setView(v) {
 }
 const actions = {
   sound: () => sound.toggle(),
+  steam: () => { if (scenery) scenery.userData.steam = !scenery.userData.steam; },
   // Overdrive: the engine gives far more than it was built for, as long as the player is driving.
   overdrive: () => { train.overdrive = !train.overdrive; if (train.overdrive) { train.auto = false; train.brake = 0; } },
   card: () => (card.open ? card.hide() : card.show(train.engine)),
@@ -324,6 +327,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyO') actions.overdrive();
   else if (e.code === 'KeyG') actions.card();
   else if (e.code === 'KeyU') actions.sound();
+  else if (e.code === 'KeyV') actions.steam();
   else if (e.code === 'KeyH') actions.scenery();
   else if (e.code === 'BracketLeft') actions.camPrev();
   else if (e.code === 'BracketRight') actions.camNext();
@@ -368,6 +372,8 @@ function hud() {
   $('speed').textContent = `${Math.abs(train.speed * 3.6).toFixed(0)} km/h`;
   $('auto').textContent = train.auto ? 'Auto' : 'Manual';
   $('snd').textContent = sound.on ? 'Sound on' : 'Sound off';
+  $('steam').hidden = !scenery?.userData.tick;
+  $('steam').textContent = scenery?.userData.steam ? 'Steam on' : 'Steam off';
   $('drive').textContent = train.status;
   const pts = train.nextPoints();
   $('points').hidden = !pts;
