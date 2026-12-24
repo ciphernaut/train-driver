@@ -108,34 +108,64 @@ export function buildSignals(net, ground) {
     sig.head.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.side.clone().negate(), THREE.Object3D.DEFAULT_UP, f.tan.clone()));
     group.add(sig.head);
   }
+  // Where a leg or post may stand: far enough from every track, not only the signal's own.
+  const pts = [];
+  for (const seg of net.segments) {
+    const n = Math.ceil(seg.len);                  // a point every metre or less: some pieces are 28 m long
+    for (let i = 0; i <= n; i++) { const p = segFrame(seg, (i / n) * seg.len, 1, g).pos; pts.push(p.x, p.z); }
+  }
+  const clear = p => {
+    for (let i = 0; i < pts.length; i += 2) if ((pts[i] - p.x) ** 2 + (pts[i + 1] - p.z) ** 2 < 2.6 * 2.6) return false;
+    return true;
+  };
+  /** The nearest clear spot going sideways from `from` metres off a signal's track, in steps the way `step` points. */
+  const stand = (sig, from, step) => {
+    for (let x = from; Math.abs(x - from) <= 16; x += step) if (clear(sig.pos.clone().addScaledVector(sig.side, x))) return x;
+    return null;
+  };
+  const TOP = 7.2;
   const done = new Set();
   for (const sig of net.signals) {
     if (done.has(sig)) continue;
-    const mates = net.signals.filter(o => o !== sig && !done.has(o) && o.pos.distanceTo(sig.pos) < 9 && o.tan.dot(sig.tan) > 0.9);
-    if (mates.length) {
-      // A gantry: legs outside the outermost tracks, a boom across, a head over each track.
-      const all = [sig, ...mates], off = all.map(o => o.pos.clone().sub(sig.pos).dot(sig.side));
-      const lo = Math.min(...off) - 3.4, hi = Math.max(...off) + 3.4, top = 7.2;
-      const at = (x, y) => sig.pos.clone().addScaledVector(sig.side, x).setY(sig.pos.y + y);
-      for (const x of [lo, hi]) { bar(at(x, 0), at(x, top), 0.26); bar(at(x, top - 1.1), at(x + (x === lo ? 1.1 : -1.1), top), 0.12); }
-      for (const y of [top, top - 0.7]) bar(at(lo, y), at(hi, y), 0.2);
-      for (let x = lo; x < hi - 0.5; x += 1.4) bar(at(x, top - 0.7), at(Math.min(x + 1.4, hi), top), 0.08);
-      all.forEach((o, i) => {
-        o.head.position.copy(at(off[i], top - 1.75)).addScaledVector(sig.tan, -0.3);
-        bar(at(off[i], top - 0.7), at(off[i], top - 0.9), 0.1);
-        done.add(o);
-      });
-    } else {
-      // A post on whichever side has no other track close by (the left for choice).
-      let side = -1;
-      for (const s of [-1, 1]) {
-        const p = sig.pos.clone().addScaledVector(sig.side, s * 3.3);
-        if (ground.at(p.x, p.z, g).dist > 2.6) { side = s; break; }
+    // Signals abreast of each other share a structure: gather them track by track across the line.
+    const all = [sig];
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const o of net.signals) {
+        if (done.has(o) || all.includes(o) || o.tan.dot(sig.tan) < 0.9) continue;
+        if (Math.abs(o.pos.clone().sub(sig.pos).dot(sig.tan)) < 6 && all.some(m => o.pos.distanceTo(m.pos) < 9)) { all.push(o); grew = true; }
       }
-      const foot = sig.pos.clone().addScaledVector(sig.side, side * 3.3);
+    }
+    const at = (x, y) => sig.pos.clone().addScaledVector(sig.side, x).setY(sig.pos.y + y);
+    const off = all.map(o => o.pos.clone().sub(sig.pos).dot(sig.side));
+    const left = stand(sig, Math.min(...off) - 3.3, -0.5), right = stand(sig, Math.max(...off) + 3.3, 0.5);
+    const hang = () => all.forEach((o, i) => {          // a head under the boom over each track
+      o.head.position.copy(at(off[i], TOP - 1.75)).addScaledVector(sig.tan, -0.3);
+      bar(at(off[i], TOP - 0.7), at(off[i], TOP - 0.9), 0.1);
+      done.add(o);
+    });
+    const boom = (lo, hi) => {
+      for (const y of [TOP, TOP - 0.7]) bar(at(lo, y), at(hi, y), 0.2);
+      for (let x = lo; x < hi - 0.5; x += 1.4) bar(at(x, TOP - 0.7), at(Math.min(x + 1.4, hi), TOP), 0.08);
+    };
+    const leg = (x, inward) => { bar(at(x, 0), at(x, TOP), 0.26); bar(at(x, TOP - 1.1), at(x + inward * 1.1, TOP), 0.12); };
+    if (all.length === 1 && (left === -3.3 || right === 3.3)) {
+      // A post beside the track, on the left for choice.
+      const side = left === -3.3 ? -1 : 1, foot = at(side * 3.3, 0);
       bar(foot, foot.clone().setY(foot.y + 5.6), 0.2);
       sig.head.position.copy(foot).setY(foot.y + 5.1).addScaledVector(sig.tan, -0.22);
       done.add(sig);
+    } else if (left !== null && right !== null && right - left < 34) {
+      // A gantry: a leg clear of the tracks on each side and a boom across.
+      leg(left, 1); leg(right, -1); boom(left, right);
+      hang();
+    } else if (left !== null || right !== null) {
+      // Room on one side only: a boom reaching out from a single leg.
+      const x = left !== null && (right === null || -left <= right) ? left : right, far = x < 0 ? Math.max(...off) + 1.2 : Math.min(...off) - 1.2;
+      leg(x, x < 0 ? 1 : -1); boom(Math.min(x, far), Math.max(x, far));
+      hang();
+    } else {
+      hang();                                            // nowhere to stand: heads only
     }
   }
   updateSignals(net);
