@@ -13,6 +13,7 @@ import { Sound } from './sound.js';
 import { engineFor, trailingT } from './roster.js';
 import { buildCard } from './card.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
+import { buildYard, yardPlace, YARD_CLEAR } from './yard.js';
 import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 
 // URL options:
@@ -86,13 +87,19 @@ const SUN_DIR = new THREE.Vector3(0.55, 0.62, 0.35).normalize();
 const scenePack = params.get('scene') === 'none' ? null : await loadScene(params.get('scene') || 'scene-ashby-vale');
 const track = buildTrack(scenePack?.layout);
 const stops = await Promise.all(track.layout.stops.map(def => buildStop(track, def)));
-const ground = makeGround(track, stops.map(st => ({ pos: st.pos, radius: st.clearM || 70 })), scenePack?.terrain);
+// The engine shed (a turntable and its roads, src/yard.js) needs level, open ground too.
+const yardDef = params.get('yard') === 'off' ? null : track.layout.yard;
+const clearings = stops.map(st => ({ pos: st.pos, radius: st.clearM || 70 }));
+if (yardDef) clearings.push({ pos: yardPlace(track, yardDef).pos, radius: YARD_CLEAR });
+const ground = makeGround(track, clearings, scenePack?.terrain);
 let trackStyle = TRACK_STYLES.includes(params.get('track')) ? params.get('track') : 'real';
 let trackMesh = buildTrackMesh(track, trackStyle);
 let levers = buildLevers(track, trackStyle);
 scene.add(levers);
 const terrain = buildTerrain(ground, { trees: !scenePack });
 scene.add(trackMesh, terrain);
+const yard = yardDef ? buildYard(track, yardDef, trackStyle) : null;
+if (yard) scene.add(yard.group);
 let scenery = null;
 if (scenePack) scene.add(scenery = buildScenery(scenePack, track, ground));
 for (const st of stops) scene.add(st.object);
@@ -162,6 +169,15 @@ if (params.get('crane') !== 'off' && params.get('accidents') !== 'off' && track.
   crane = await makeTrain({ locos: ['train-crane-steam'], lead: placeholderCrane, rake: ['train-wagon-van'], service: 'breakdown', label: home.at, name: 'Breakdown crane' });
   Object.assign(crane, { home: true, outer: true, accidents: false });
   trains.push(crane);
+}
+// Spare engines on shed: two that are not out on the line, if they fit the turntable.
+if (yard) {
+  const out = new Set(trains.map(t => t.vehicles[0].userData.meta?.id));
+  const spare = ['train-loco-steampunk', 'train-loco-saddle', 'train-loco-pacific', 'train-loco-garratt'].filter(id => !out.has(id));
+  for (const id of [...spare, 'train-loco-saddle', 'train-loco-pacific']) {
+    if (yard.engines.length >= 2) break;
+    try { yard.addEngine(await loadPackVehicle(id)); } catch (e) { console.warn(`shed: ${e.message}`); }
+  }
 }
 for (const t of trains) t.update(0);          // take up their blocks before anything moves
 let train = trains[0];                          // the train the cameras follow and the controls drive
@@ -243,6 +259,7 @@ const actions = {
     scene.add(trackMesh = buildTrackMesh(track, trackStyle));
     scene.remove(levers);
     scene.add(levers = buildLevers(track, trackStyle));
+    yard?.setStyle(trackStyle);
   },
   // Cycle the next points ahead: chosen by the train, straight on, diverging.
   points: () => {
@@ -378,10 +395,11 @@ function gap() {
     for (const a of trains[i].vehicles) for (const b of trains[j].vehicles) closest = Math.min(closest, a.position.distanceTo(b.position));
   }
 }
-for (let t = Number(params.get('warp') || 0); t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); breakdown(0.05); gap(); }
+for (let t = Number(params.get('warp') || 0); t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); breakdown(0.05); yard?.update(0.05); gap(); }
+if (yard) for (const e of yard.engines) e.train.smoke = smoke;
 for (const t of trains) t.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
 train = followed;
-window.game = { camera, sound, get train() { return train; }, trains, rig, stops, track, smoke, scenery };
+window.game = { camera, sound, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard };
 
 $('loading').remove();
 const timer = new THREE.Timer();
@@ -391,6 +409,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(timer.getDelta(), 0.1);
   for (const t of trains) t.update(dt);
   breakdown(dt);
+  yard?.update(dt);
   updateLevers(track, dt);
   sound.update(dt, trains, camera);
   updateSignals(track);

@@ -56,6 +56,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/layout.js` | The layout format, the default line, and the compiler from pieces to the track network |
 | `src/world.js` | Draws the track network; terrain |
 | `src/viaduct.js` | The brick viaduct under raised track |
+| `src/yard.js` | The engine shed: turntable, shed roads, roundhouse, and the spare engines moved about on them |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind), and the in-game card that changes them |
 | `src/smoke.js` | Exhaust puffs |
@@ -94,7 +95,8 @@ Useful URLs: `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?trains=1..4` (one to four trains; default two), `/?view=console` (the driver's desk, C),
 `/?view=scenery` (nothing on screen but the view, H), `/?s=1680&drive=1` (start under the
 player's hand flat out just before the fast line), `/?s=1560&speed=54&drive=0.6&trains=1` (derail
-at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, `/?crane=off`.
+at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, `/?crane=off`, `/?yard=off`,
+`/?at=works,40,-18,12,36,-14` (stand by the turntable).
 
 ## Checking your work
 
@@ -228,7 +230,11 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
   Crossings are not in the piece table.
 - Accidents are derailments only: trains cannot collide (a driven train is braked at red, which
   also makes derailing speed hard to reach with another train close ahead).
-- The works (`stop-engine-works`) is buildings beside one siding: no shed roads, no turntable.
+- The engine shed beyond the works (layout key `yard`, `?yard=off`) is a show of its own: a
+  turntable, six shed roads, two approach roads at 45 degrees (the user's choice) and two spare engines that are turned and moved between roads every
+  half minute or so. Its rails are not joined to the running lines, so no train goes on or comes
+  off shed, the cameras cannot follow a shed engine, and the pit is painted on level ground.
+  It has been run headless and seen in stills only.
   `placeholderCrane` in `src/train.js` only shows if the crane pack fails to load.
 - Raised track is always on a viaduct: no embankments, cuttings, tunnels or bridges over water,
   and the land itself never rises with the line. The viaduct is plain flat colour, and a train

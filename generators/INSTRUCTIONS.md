@@ -319,6 +319,10 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   it crosses, and the ground under it stays at the level of the main line: allow 6 m of
   height (21 studs or more) to cross another track, keep points and stops on the level, and
   keep `place`d props 3.4 m clear of raised track (12 m of track on the level, as below).
+  `yard: { "at": <label>, "alongM", "offsetM", "stalls" }` asks for an engine shed (a turntable
+  and that many shed roads; the engine builds it and levels 61 m of ground round its middle; two approach roads slant
+  back towards the line and end 39 m nearer it than the middle):
+  keep its middle 48 m or more from any track and clear of stops, lakes, forests and props.
   `high: { "points": [...], "service": "freight" }` names points that lead to a line of its
   own, which trains of that service take after every other call. Every end must join: check it by compiling the layout in your
   generator (`import { compile } from '../src/layout.js'`) and failing if `open` or `misses` is

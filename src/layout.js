@@ -9,6 +9,8 @@
 //                                  being driven flat out is turned onto it, others keep off
 //     rejoin: [ 'label', ... ],    points on the outer line whose diverging route leads back to
 //                                  the main line: taken by everything but a train driven flat out
+//     yard: { at: 'label', alongM, offsetM, stalls },   an engine shed: a turntable with that many
+//                                  shed roads, its middle set out from a label (see yard.js)
 //     high: { points: [ 'label', ... ], service } }   points whose diverging routes lead onto a
 //                                  line of its own (the high line): a train of that service takes
 //                                  them after every other station call
@@ -243,6 +245,8 @@ export const DEFAULT_LAYOUT = {
     { from: 'highIn.branch', pieces: 'RS144R R144L*8 R144R*8 S16*70^26 S16*2 R144R*8 S16*52 S16*70^0 S16*12 R144R*8 S16*12 RS144R@b' },
   ],
   high: { points: ['fastIn', 'highIn'], service: 'freight' },
+  // The engine shed beyond the works: a turntable and six shed roads (src/yard.js).
+  yard: { at: 'works', alongM: 78, offsetM: -48, stalls: 6 },
   fast: ['fastIn'],
   rejoin: ['goodsLeave', 'fastLeave'],
   stops: [

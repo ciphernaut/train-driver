@@ -178,7 +178,11 @@ Added by the user on 2026-12-24 (their wording kept; the notes after each are an
 - [ ] (partly: N or the Train button changes the followed train; stabling out of sight is open)
       Switch between running and non-displayed trains: choose which train the cameras follow,
       and keep trains running that are not on screen (or stabled out of sight)
-- [ ] A train engine workshop with turntable: a turntable is a new kind of track piece that
+- [ ] (partly: a turntable, six shed roads, two slanting approach roads and a roundhouse stand beyond the works, with two
+      spare engines turned and moved about on them, `src/yard.js`. Open: joining it to the
+      running lines so trains go on and come off shed, which needs dead ends and reversing in
+      the auto-driver and block working)
+      A train engine workshop with turntable: a turntable is a new kind of track piece that
       moves, with engine-shed roads off it
 - [x] Lakes or ponds: `terrain.lakes` in a scene pack; the engine sinks a hollow, paints a
       strand and draws rippling water. Ashby Vale has a lake by Thornfield and a pond near

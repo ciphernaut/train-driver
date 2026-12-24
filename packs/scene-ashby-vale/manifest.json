@@ -88,6 +88,12 @@
           "highIn"
         ],
         "service": "freight"
+      },
+      "yard": {
+        "at": "works",
+        "alongM": 78,
+        "offsetM": -48,
+        "stalls": 6
       }
     },
     "terrain": {
