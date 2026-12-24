@@ -205,8 +205,8 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
 ## Known gaps
 
 - Sound is synthesised and has only been checked by level meter and spectrogram: no agent can
-  hear it. Tuning by ear is the user's. No ambient sound (birds, wind, water), no station or
-  crane sounds. Recordings may only be added if CC0 or CC-BY (see Hard rules).
+  hear it. Tuning by ear is the user's. Ambient sound is wind, birdsong and lake water only; no station,
+  village or crane sounds. Recordings may only be added if CC0 or CC-BY (see Hard rules).
 
 - A locomotive and its tender are one pack; tender, bogies, trailing axles and a Garratt's
   engine units swing as "trucks".

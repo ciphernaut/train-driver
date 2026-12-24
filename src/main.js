@@ -192,6 +192,7 @@ if (params.get('pan')) {
 // Sound is synthesised (src/sound.js). Browsers keep it silent until the player first clicks,
 // taps or presses a key, so it is started from the first of those.
 const sound = new Sound();
+sound.setCountry(ground);
 if (params.get('sound') === 'off') sound.on = false;
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.start(), { capture: true });
 // What is on screen over the 3D view: the plain buttons ('hud'), the driver's desk ('console'),

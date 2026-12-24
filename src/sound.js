@@ -37,6 +37,48 @@ export class Sound {
     for (let i = 0; i < n; i++) { seed = (seed * 1664525 + 1013904223) >>> 0; d[i] = seed / 2147483648 - 1; }
   }
 
+  /** Tell the sound where the lakes and forests are ({ cx, cz, r } each), for water and birdsong. */
+  setCountry({ lakes = [], forests = [] } = {}) { this.lakes = lakes; this.forests = forests; }
+
+  /** The country round the camera: wind, birds (more of them near a wood), water lapping by a lake. */
+  _ambient(dt, camera) {
+    const ctx = this.ctx, now = ctx.currentTime, p = camera.position;
+    const a = this.amb ||= {
+      wind: this._stream(this.master, 420, 0.4, 'lowpass'), water: this._stream(this.master, 1500, 0.7, 'bandpass'),
+      bird: 1.5, t: 0,
+    };
+    a.t += dt;
+    // Wind comes and goes, and there is more of it high up.
+    const gust = 0.5 + 0.3 * Math.sin(a.t * 0.23) + 0.2 * Math.sin(a.t * 0.71 + 1.3);
+    a.wind.gain.gain.setTargetAtTime((0.02 + 0.03 * Math.min(1, Math.max(0, p.y - 10) / 80)) * gust, now, 0.5);
+    a.wind.filter.frequency.setTargetAtTime(300 + 260 * gust, now, 0.5);
+    const near = (list, reach) => {                 // 1 inside a patch, falling to 0 `reach` metres outside it
+      let best = 0;
+      for (const o of list || []) best = Math.max(best, 1 - Math.max(0, Math.hypot(p.x - o.cx, p.z - o.cz) - o.r) / reach);
+      return Math.max(0, best);
+    };
+    const low = 1 - Math.min(1, Math.max(0, p.y - 25) / 60);      // neither is heard from high in the air
+    a.water.gain.gain.setTargetAtTime(0.05 * near(this.lakes, 60) * low * (0.7 + 0.3 * Math.sin(a.t * 1.9)), now, 0.3);
+    // Birds: a phrase of a few quick notes now and then, each bird with its own pitch and turn of phrase.
+    a.bird -= dt * (1 + 3 * near(this.forests, 80)) * low;
+    if (a.bird > 0) return;
+    a.bird = 0.5 + Math.random() * 3.5;
+    const out = ctx.createGain(), pan = ctx.createStereoPanner();
+    out.gain.value = 0.02 + 0.035 * Math.random(); pan.pan.value = Math.random() * 1.6 - 0.8;
+    out.connect(pan).connect(this.master);
+    const base = 2300 + 2600 * Math.random(), notes = 2 + Math.floor(Math.random() * 5), step = 0.07 + 0.09 * Math.random(), bend = Math.random() < 0.5 ? 1.25 : 0.8;
+    for (let i = 0; i < notes; i++) {
+      const t = now + i * step * 1.3, osc = ctx.createOscillator(), g = ctx.createGain(), f = base * (1 + 0.12 * Math.sin(i * 2.1));
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(f * bend, t + step);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(1, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, t + step);
+      osc.connect(g).connect(out);
+      osc.start(t); osc.stop(t + step + 0.02);
+    }
+  }
+
   toggle() {
     this.on = !this.on;
     this.start();
@@ -173,6 +215,7 @@ export class Sound {
     this.camera = camera;
     if (!this.ctx || this.ctx.state !== 'running' || dt <= 0) return;
     const now = this.ctx.currentTime;
+    this._ambient(dt, camera);
     for (const train of trains) {
       const v = this._voice(train), lead = train.lead, u = lead.userData;
       const { gain, side } = this._hear(lead.position);
