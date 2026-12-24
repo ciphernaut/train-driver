@@ -213,8 +213,9 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   stands on it, and it may reach 0.5 m below so it still meets sloping ground.
 - +Z is the prop's front. For props set along the track the engine turns +Z to face along the
   track, so a fence panel or a hedge runs along Z and a telegraph pole's arms run across X.
-- Scattered props are drawn hundreds or thousands of times: at most 600 triangles each, and at
-  most 2 materials each. Placed props (buildings and the like) may use up to 6,000 triangles.
+- Scattered props, and props used in `along` or `edges`, are drawn hundreds or thousands of
+  times: at most 600 triangles each, and at most 2 materials each. Keep `along` props far
+  lighter (a fence panel under 60 triangles, a pole under 150). Placed props (buildings and the like) may use up to 6,000 triangles.
   The whole GLB: at most 60k triangles, 8 materials, 10 MB.
 - Make a few variants of anything scattered in number (three or four trees, not one), so the
   result does not look stamped.
@@ -238,6 +239,7 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
       { "props": ["tree_oak", "tree_birch"], "count": 1400, "fromTrackM": [16, 900], "clump": 0.6,
         "scale": [0.8, 1.3], "on": "grass" }
     ],
+    "edges": [ { "props": ["hedge", "hedge_wild"], "everyM": 12, "share": 0.7, "maxFromTrackM": 380 } ],
     "along": [
       { "prop": "telegraph_pole", "everyM": 55, "offsetM": 7.5, "side": "left" },
       { "prop": "fence_panel", "everyM": 3, "offsetM": 5.2, "side": "both" }
@@ -260,11 +262,18 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   `reliefM` is roughly the height of the biggest hills. `grass` is the base colour. `fields` is
   a list of colours for a patchwork of fields about `fieldSizeM` across (leave it empty for
   open grassland).
-- `props`: every prop node in the GLB, with its height. Nothing else in the GLB.
+- `props`: every prop node in the GLB, with its height (top to lowest point, including any
+  part below ground). Nothing else in the GLB. The bounding-box check in "Before you hand back"
+  means this height for a scene pack.
 - `scatter`: strew props over the country. `count` copies, chosen evenly from `props`, each
   turned at random and scaled within `scale`, no nearer the track than `fromTrackM[0]` and no
   further than `fromTrackM[1]`. `clump` runs from 0 (evenly spread) to 1 (tight woods with open
   land between). `on` is `"grass"`, `"fields"` or `"any"`. Nothing is scattered at a stop.
+- `edges`: run a prop along the boundaries between fields (hedgerows, walls): one copy each
+  `everyM` metres, which should be the prop's length along Z, turned to follow the boundary.
+  `share` (0 to 1) is how many of the boundaries get one; `maxFromTrackM` keeps them to land
+  near the line, since every copy costs triangles. Needs `terrain.fields`. Do not scatter
+  hedges or walls at random: they only look right on a boundary.
 - `along`: repeat a prop beside every track, one each `everyM` metres, `offsetM` from the track
   centreline, on the `left`, `right` or `both` sides (facing the way the layout was laid). The
   engine leaves gaps at stops and wherever another track is in the way. Keep `offsetM` at least
@@ -272,8 +281,9 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
 - `place`: stand one prop at a spot given from a layout label: `alongM` further along the run
   from that label, `offsetM` to the side (positive is the right-hand side, so a station's
   platform side; negative the left), turned `turnDeg` about the vertical from facing along the
-  track. Keep placed props at least 12 m from any track, and clear of the stop itself (a
-  station's buildings reach about 15 m from the track on its platform side).
+  track (positive turns it to the left, anticlockwise seen from above). Keep every part of a placed prop at least 12 m from any track, and clear of the stop itself
+  (read the stop pack's `extentM`; the country station reaches about 18.5 m from the track on
+  its platform side).
 
 ## Before you hand back
 

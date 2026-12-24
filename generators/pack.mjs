@@ -152,14 +152,25 @@ export function checkTrucks(scene,{restsOnZM,trucks=[],wheelsets}){
 }
 
 export async function save(id,displayName,input,details){
-  const train=!!details.role,kind=train?'train':'stop';
+  const train=!!details.role,kind=train?'train':details.layout?'scene':'stop';
   const dir=new URL('../packs/'+id+'/',import.meta.url);
   mkdirSync(dir,{recursive:true});
   const file=new URL('model.glb',dir),manifest=new URL('manifest.json',dir);
   const extent=new T.Box3();
   for(const {translation,batches} of parts)for(const {data} of batches.values())
     for(let i=0;i<data.length;i+=9)extent.expandByPoint(V().fromArray(data,i).add(V(...translation)));
-  if(!train)details.extentM=bounds(extent);
+  if(kind==='stop')details.extentM=bounds(extent);
+  if(kind==='scene'){
+    // A scenery library has no shared 'fixed' mesh. Heights include the buried footing.
+    if(!parts[0].batches.size)parts.shift();
+    details.props=parts.map(({name,batches})=>{
+      let lo=Infinity,hi=-Infinity;
+      for(const {data} of batches.values())for(let i=1;i<data.length;i+=9){
+        lo=Math.min(lo,data[i]); hi=Math.max(hi,data[i]);
+      }
+      return {node:name,heightM:round(hi-lo)};
+    });
+  }
   writeFileSync(file,encode());
   const schemaVersion=details.restsOnZM||details.trucks||details.exhausts?'1.1.0':'1.0.0';
   writeFileSync(manifest,JSON.stringify({schemaVersion,id,kind,displayName,style:'authored',units:'m',
@@ -177,9 +188,10 @@ export async function save(id,displayName,input,details){
       v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);
       assert(Number.isFinite(v.lengthSq()));
       if(train&&v.y< -1e-6)assert(v.y>=-.030001&&Math.abs(Math.abs(v.x)-.65)<.025&&o.parent.name.startsWith('wheelset_'));
-      if(!train)assert(v.y>=-.350001 && (meta.platformSide==='left'?v.x:-v.x)>=1.75);
+      if(kind==='stop')assert(v.y>=-.350001 && (meta.platformSide==='left'?v.x:-v.x)>=1.75);
     }
   });
+  assert(triangles<=(train?80000:60000)&&(!train||triangles>=15000)&&materials<=8&&raw.length<10000000);
   if(train){
     checkTrucks(scene,meta);
     assert(b.max.x<=1.55&&b.min.x>=-1.55&&b.max.y<=4.6);
@@ -195,11 +207,34 @@ export async function save(id,displayName,input,details){
       });
       for(const s of sides)for(const x of [.665,.77])assert(contacts.has(s*x));
     }
-  }else{
+  }else if(kind==='stop'){
     assert.deepEqual(bounds(b),meta.extentM);
     assert.equal(round(b.max.z-b.min.z),meta.lengthM);
     assert.equal(round(b.min.y),-.35);
+  }else{
+    assert.equal(parser.json.nodes.length,meta.props.length);
+    assert.deepEqual(scene.children.map(o=>o.name),meta.props.map(p=>p.node));
+    assert.equal(new Set(meta.props.map(p=>p.node)).size,meta.props.length);
+    const repeated=new Set([...meta.scatter.flatMap(r=>r.props),...meta.along.map(r=>r.prop)]);
+    const costs=new Map();
+    for(const {node,heightM} of meta.props){
+      const prop=scene.getObjectByName(node);
+      assert.deepEqual(prop.quaternion.toArray(),[0,0,0,1]);
+      assert.deepEqual(prop.scale.toArray(),[1,1,1]);
+      assert.deepEqual(prop.position.toArray(),[0,0,0]);
+      const box=new T.Box3().setFromObject(prop,true), finishes=new Set();
+      assert(box.min.y>=-.5&&box.min.y<=0&&Math.abs(box.max.y-box.min.y-heightM)<.01,node);
+      let count=0;
+      prop.traverse(o=>{
+        if(o.isMesh){count+=o.geometry.index.count/3; finishes.add(o.material)}
+      });
+      assert(count>0&&count<=(repeated.has(node)?600:6000),node);
+      if(repeated.has(node))assert(finishes.size<=2,node);
+      costs.set(node,count);
+    }
+    for(const name of [...repeated,...meta.place.map(r=>r.prop)])assert(costs.has(name),name);
+    console.log(id,{triangles,materials,bytes:raw.length});
+    return {scene,meta,costs};
   }
-  assert(triangles<=(train?80000:60000)&&(!train||triangles>=15000)&&materials<=8&&raw.length<10000000);
   console.log(id,{triangles,materials,bytes:raw.length,...bounds(b)});
 }

@@ -72,6 +72,11 @@ export function buildScenery(scene, track, ground, size = 2600) {
     }
   }
 
+  // Hedgerows and walls along the boundaries between fields.
+  for (const rule of scene.edges || []) {
+    ground.edges(rule.everyM, rule.share ?? 1, size / 2 - 40, rule.maxFromTrackM ?? 400, (x, z, yaw, n) => put(rule.props[n % rule.props.length], x, z, yaw, 1, 0.2));
+  }
+
   for (const item of scene.place || []) {
     try {
       const loc = locate(track, item.near, item.alongM || 0);

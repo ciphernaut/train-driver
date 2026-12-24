@@ -1,0 +1,1071 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "scene-ashby-vale",
+  "kind": "scene",
+  "displayName": "Ashby Vale",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "scene": {
+    "layout": {
+      "runs": [
+        {
+          "pieces": "S16:start S16*39 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*133 R144R*8 S16*20 SW144L:goodsIn S16*56 SW144R@straight:goodsOut S16*33 R144R*8 S16*117 S16:thornfield S16*117 R144R*8 S16*115 R144R*8"
+        },
+        {
+          "from": "ashbyIn.branch",
+          "pieces": "RS144L S16*24 S16:ashby S16*25 RS144R@b"
+        },
+        {
+          "from": "goodsIn.branch",
+          "pieces": "RS144R S16*24 S16:millbrook S16*25 RS144L@b"
+        }
+      ],
+      "stops": [
+        {
+          "id": "stop-country-station",
+          "name": "Ashby Vale",
+          "type": "station",
+          "serves": [
+            "passenger"
+          ],
+          "at": "ashby"
+        },
+        {
+          "id": "stop-goods-depot",
+          "name": "Millbrook Goods",
+          "type": "depot",
+          "serves": [
+            "freight"
+          ],
+          "at": "millbrook"
+        },
+        {
+          "id": "stop-country-station",
+          "name": "Thornfield",
+          "type": "station",
+          "serves": [
+            "passenger"
+          ],
+          "at": "thornfield"
+        }
+      ]
+    },
+    "terrain": {
+      "reliefM": 24,
+      "grass": "#78a45b",
+      "fields": [
+        "#cbbb68",
+        "#92b45a",
+        "#9da84e",
+        "#729949",
+        "#d3bb73",
+        "#abb961"
+      ],
+      "fieldSizeM": 118
+    },
+    "scatter": [
+      {
+        "props": [
+          "oak",
+          "ash",
+          "beech"
+        ],
+        "count": 2100,
+        "fromTrackM": [
+          25,
+          840
+        ],
+        "clump": 0.94,
+        "scale": [
+          0.75,
+          1.32
+        ],
+        "on": "grass"
+      },
+      {
+        "props": [
+          "spruce",
+          "fir"
+        ],
+        "count": 950,
+        "fromTrackM": [
+          125,
+          865
+        ],
+        "clump": 1,
+        "scale": [
+          0.8,
+          1.42
+        ],
+        "on": "grass"
+      },
+      {
+        "props": [
+          "oak",
+          "ash",
+          "beech"
+        ],
+        "count": 135,
+        "fromTrackM": [
+          18,
+          240
+        ],
+        "clump": 0,
+        "scale": [
+          0.8,
+          1.23
+        ],
+        "on": "fields"
+      },
+      {
+        "props": [
+          "hazel",
+          "thorn"
+        ],
+        "count": 500,
+        "fromTrackM": [
+          13,
+          275
+        ],
+        "clump": 0.45,
+        "scale": [
+          0.65,
+          1.4
+        ],
+        "on": "any"
+      },
+      {
+        "props": [
+          "wall",
+          "wall_old"
+        ],
+        "count": 62,
+        "fromTrackM": [
+          20,
+          160
+        ],
+        "clump": 0.22,
+        "scale": [
+          0.87,
+          1.08
+        ],
+        "on": "fields"
+      },
+      {
+        "props": [
+          "haystack",
+          "hayrick"
+        ],
+        "count": 34,
+        "fromTrackM": [
+          26,
+          120
+        ],
+        "clump": 0.76,
+        "scale": [
+          0.8,
+          1.12
+        ],
+        "on": "fields"
+      },
+      {
+        "props": [
+          "sheep",
+          "ewe"
+        ],
+        "count": 60,
+        "fromTrackM": [
+          18,
+          78
+        ],
+        "clump": 0.94,
+        "scale": [
+          0.87,
+          1.07
+        ],
+        "on": "fields"
+      },
+      {
+        "props": [
+          "cow",
+          "heifer"
+        ],
+        "count": 32,
+        "fromTrackM": [
+          20,
+          85
+        ],
+        "clump": 0.91,
+        "scale": [
+          0.92,
+          1.08
+        ],
+        "on": "fields"
+      }
+    ],
+    "along": [
+      {
+        "prop": "fence_panel",
+        "everyM": 3,
+        "offsetM": 5.2,
+        "side": "both"
+      },
+      {
+        "prop": "telegraph_pole",
+        "everyM": 48,
+        "offsetM": 7.6,
+        "side": "left"
+      }
+    ],
+    "place": [
+      {
+        "prop": "cottage_rose",
+        "near": "ashby",
+        "alongM": 1,
+        "offsetM": 34,
+        "turnDeg": 97
+      },
+      {
+        "prop": "cottage_flint",
+        "near": "ashby",
+        "alongM": 15,
+        "offsetM": 32,
+        "turnDeg": 88
+      },
+      {
+        "prop": "cottage_rose",
+        "near": "ashby",
+        "alongM": 29,
+        "offsetM": 33,
+        "turnDeg": 78
+      },
+      {
+        "prop": "church",
+        "near": "ashby",
+        "alongM": 53,
+        "offsetM": 35,
+        "turnDeg": 94
+      },
+      {
+        "prop": "farmhouse",
+        "near": "thornfield",
+        "alongM": 15,
+        "offsetM": 33,
+        "turnDeg": 82
+      },
+      {
+        "prop": "barn",
+        "near": "thornfield",
+        "alongM": 39,
+        "offsetM": 33,
+        "turnDeg": 95
+      },
+      {
+        "prop": "haystack",
+        "near": "thornfield",
+        "alongM": 53,
+        "offsetM": 30,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hayrick",
+        "near": "thornfield",
+        "alongM": 58,
+        "offsetM": 32,
+        "turnDeg": 22
+      },
+      {
+        "prop": "windmill",
+        "near": "thornfield",
+        "alongM": 102,
+        "offsetM": -68,
+        "turnDeg": -78
+      },
+      {
+        "prop": "wall",
+        "near": "ashby",
+        "alongM": 4,
+        "offsetM": 23,
+        "turnDeg": 0
+      },
+      {
+        "prop": "wall_old",
+        "near": "ashby",
+        "alongM": 12,
+        "offsetM": 23,
+        "turnDeg": 0
+      },
+      {
+        "prop": "wall_old",
+        "near": "ashby",
+        "alongM": 24,
+        "offsetM": 23,
+        "turnDeg": 0
+      },
+      {
+        "prop": "wall",
+        "near": "ashby",
+        "alongM": 32,
+        "offsetM": 23,
+        "turnDeg": 0
+      },
+      {
+        "prop": "wall",
+        "near": "ashby",
+        "alongM": 40,
+        "offsetM": 23,
+        "turnDeg": 0
+      },
+      {
+        "prop": "wall_old",
+        "near": "ashby",
+        "alongM": 48,
+        "offsetM": 23,
+        "turnDeg": 0
+      },
+      {
+        "prop": "wall",
+        "near": "ashby",
+        "alongM": 56,
+        "offsetM": 23,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 6,
+        "offsetM": 43,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 18,
+        "offsetM": 43,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 30,
+        "offsetM": 43,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 42,
+        "offsetM": 43,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 54,
+        "offsetM": 43,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 6,
+        "offsetM": 25.5,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 30,
+        "offsetM": 25.5,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 42,
+        "offsetM": 25.5,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 54,
+        "offsetM": 25.5,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 170,
+        "offsetM": 38,
+        "turnDeg": -17
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 181,
+        "offsetM": 41.4,
+        "turnDeg": -17
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 192,
+        "offsetM": 44.8,
+        "turnDeg": -17
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 203,
+        "offsetM": 48.2,
+        "turnDeg": -17
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 214,
+        "offsetM": 51.6,
+        "turnDeg": -17
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 225,
+        "offsetM": 55.1,
+        "turnDeg": -17
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 236,
+        "offsetM": 58.5,
+        "turnDeg": -17
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 247,
+        "offsetM": 61.9,
+        "turnDeg": -17
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 258,
+        "offsetM": 65.3,
+        "turnDeg": -17
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 269,
+        "offsetM": 68.7,
+        "turnDeg": -17
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 280,
+        "offsetM": 73.5,
+        "turnDeg": -24
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 291,
+        "offsetM": 78.4,
+        "turnDeg": -24
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 302,
+        "offsetM": 83.4,
+        "turnDeg": -24
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 313,
+        "offsetM": 88.4,
+        "turnDeg": -24
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 324,
+        "offsetM": 93.3,
+        "turnDeg": -24
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 335,
+        "offsetM": 98.3,
+        "turnDeg": -24
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 613.1,
+        "offsetM": 256.5,
+        "turnDeg": -98
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 613.8,
+        "offsetM": 262.1,
+        "turnDeg": -57
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 614.5,
+        "offsetM": 267.7,
+        "turnDeg": -16
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 617.8,
+        "offsetM": 250.2,
+        "turnDeg": -120
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 618.5,
+        "offsetM": 255.8,
+        "turnDeg": -79
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 619.2,
+        "offsetM": 261.4,
+        "turnDeg": -38
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 619.9,
+        "offsetM": 267,
+        "turnDeg": 3
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 620.6,
+        "offsetM": 272.6,
+        "turnDeg": 44
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 623.2,
+        "offsetM": 249.5,
+        "turnDeg": -101
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 623.9,
+        "offsetM": 255.1,
+        "turnDeg": -60
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 624.6,
+        "offsetM": 260.7,
+        "turnDeg": -19
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 625.3,
+        "offsetM": 266.3,
+        "turnDeg": 22
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 626,
+        "offsetM": 271.9,
+        "turnDeg": 63
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 628.6,
+        "offsetM": 248.8,
+        "turnDeg": -82
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 629.3,
+        "offsetM": 254.4,
+        "turnDeg": -41
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 630,
+        "offsetM": 260,
+        "turnDeg": 0
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 630.7,
+        "offsetM": 265.6,
+        "turnDeg": 41
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 631.4,
+        "offsetM": 271.2,
+        "turnDeg": 82
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 634,
+        "offsetM": 248.1,
+        "turnDeg": -63
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 634.7,
+        "offsetM": 253.7,
+        "turnDeg": -22
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 635.4,
+        "offsetM": 259.3,
+        "turnDeg": 19
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 636.1,
+        "offsetM": 264.9,
+        "turnDeg": 60
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 636.8,
+        "offsetM": 270.5,
+        "turnDeg": 101
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 639.4,
+        "offsetM": 247.4,
+        "turnDeg": -44
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 640.1,
+        "offsetM": 253,
+        "turnDeg": -3
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 640.8,
+        "offsetM": 258.6,
+        "turnDeg": 38
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 641.5,
+        "offsetM": 264.2,
+        "turnDeg": 79
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 642.2,
+        "offsetM": 269.8,
+        "turnDeg": 120
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 645.5,
+        "offsetM": 252.3,
+        "turnDeg": 16
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 646.2,
+        "offsetM": 257.9,
+        "turnDeg": 57
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 646.9,
+        "offsetM": 263.5,
+        "turnDeg": 98
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 0.1,
+        "offsetM": 250.5,
+        "turnDeg": -98
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 0.8,
+        "offsetM": 256.1,
+        "turnDeg": -57
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 1.5,
+        "offsetM": 261.7,
+        "turnDeg": -16
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 4.8,
+        "offsetM": 244.2,
+        "turnDeg": -120
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 5.5,
+        "offsetM": 249.8,
+        "turnDeg": -79
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 6.2,
+        "offsetM": 255.4,
+        "turnDeg": -38
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 6.9,
+        "offsetM": 261,
+        "turnDeg": 3
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 7.6,
+        "offsetM": 266.6,
+        "turnDeg": 44
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 10.2,
+        "offsetM": 243.5,
+        "turnDeg": -101
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 10.9,
+        "offsetM": 249.1,
+        "turnDeg": -60
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 11.6,
+        "offsetM": 254.7,
+        "turnDeg": -19
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 12.3,
+        "offsetM": 260.3,
+        "turnDeg": 22
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 13,
+        "offsetM": 265.9,
+        "turnDeg": 63
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 15.6,
+        "offsetM": 242.8,
+        "turnDeg": -82
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 16.3,
+        "offsetM": 248.4,
+        "turnDeg": -41
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 17,
+        "offsetM": 254,
+        "turnDeg": 0
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 17.7,
+        "offsetM": 259.6,
+        "turnDeg": 41
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 18.4,
+        "offsetM": 265.2,
+        "turnDeg": 82
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 21,
+        "offsetM": 242.1,
+        "turnDeg": -63
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 21.7,
+        "offsetM": 247.7,
+        "turnDeg": -22
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 22.4,
+        "offsetM": 253.3,
+        "turnDeg": 19
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 23.1,
+        "offsetM": 258.9,
+        "turnDeg": 60
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 23.8,
+        "offsetM": 264.5,
+        "turnDeg": 101
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 26.4,
+        "offsetM": 241.4,
+        "turnDeg": -44
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 27.1,
+        "offsetM": 247,
+        "turnDeg": -3
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 27.8,
+        "offsetM": 252.6,
+        "turnDeg": 38
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 28.5,
+        "offsetM": 258.2,
+        "turnDeg": 79
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 29.2,
+        "offsetM": 263.8,
+        "turnDeg": 120
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 32.5,
+        "offsetM": 246.3,
+        "turnDeg": 16
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 33.2,
+        "offsetM": 251.9,
+        "turnDeg": 57
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 33.9,
+        "offsetM": 257.5,
+        "turnDeg": 98
+      }
+    ],
+    "edges": [
+      {
+        "props": [
+          "hedge",
+          "hedge",
+          "hedge_wild"
+        ],
+        "everyM": 12,
+        "share": 0.7,
+        "maxFromTrackM": 380
+      }
+    ],
+    "props": [
+      {
+        "node": "oak",
+        "heightM": 10.37503
+      },
+      {
+        "node": "ash",
+        "heightM": 13.35037
+      },
+      {
+        "node": "beech",
+        "heightM": 12.06157
+      },
+      {
+        "node": "spruce",
+        "heightM": 14.4
+      },
+      {
+        "node": "fir",
+        "heightM": 11.4
+      },
+      {
+        "node": "hazel",
+        "heightM": 2.05857
+      },
+      {
+        "node": "thorn",
+        "heightM": 2.05857
+      },
+      {
+        "node": "hedge",
+        "heightM": 2.37961
+      },
+      {
+        "node": "hedge_wild",
+        "heightM": 2.89851
+      },
+      {
+        "node": "fence_panel",
+        "heightM": 1.5
+      },
+      {
+        "node": "telegraph_pole",
+        "heightM": 8.25
+      },
+      {
+        "node": "wall",
+        "heightM": 1.83339
+      },
+      {
+        "node": "wall_old",
+        "heightM": 1.83339
+      },
+      {
+        "node": "haystack",
+        "heightM": 3.7
+      },
+      {
+        "node": "hayrick",
+        "heightM": 4.45
+      },
+      {
+        "node": "sheep",
+        "heightM": 0.97433
+      },
+      {
+        "node": "ewe",
+        "heightM": 0.97433
+      },
+      {
+        "node": "cow",
+        "heightM": 1.62914
+      },
+      {
+        "node": "heifer",
+        "heightM": 1.62914
+      },
+      {
+        "node": "farmhouse",
+        "heightM": 10.66
+      },
+      {
+        "node": "cottage_rose",
+        "heightM": 7.96
+      },
+      {
+        "node": "cottage_flint",
+        "heightM": 9.66
+      },
+      {
+        "node": "barn",
+        "heightM": 8.87
+      },
+      {
+        "node": "church",
+        "heightM": 13.35
+      },
+      {
+        "node": "windmill",
+        "heightM": 21.87684
+      }
+    ]
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/scene-ashby-vale.mjs",
+    "input": "Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections."
+  }
+}

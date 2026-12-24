@@ -56,6 +56,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/world.js` | Draws the track network; terrain |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/smoke.js` | Exhaust puffs |
+| `src/scene.js` | Scene packs: loads the world's layout, terrain settings and scenery props, and places the props |
 | `src/stops.js` | Stations and depots placed on the line |
 | `src/cameras.js`, `src/input.js` | Camera modes; keyboard, gamepad and 3D-mouse input |
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
@@ -80,7 +81,7 @@ must allow the port; that needs root.
 
 Useful URLs: `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
-`train-loco-steampunk`), `/?points=ashbyIn:straight` (set points by hand).
+`train-loco-steampunk`), `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`.
 
 ## Checking your work
 
@@ -121,7 +122,8 @@ toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must 
 
 `generators/INSTRUCTIONS.md` is the contract between generator and engine. Summary: metres,
 +Y up, +Z forward along the track, rail-top at Y = 0, scale baked in, the engine draws the track.
-Kinds so far: `train` (one vehicle, optional spinning wheelsets, steam rods, trucks that swing on
+Kinds so far: `scene` (a whole world: layout, stops, terrain and scenery props with placement
+rules; default `scene-ashby-vale`, `?scene=none` for the plain built-in world), `train` (one vehicle, optional spinning wheelsets, steam rods, trucks that swing on
 curves, and exhaust outlets) and `stop`
 (station or depot). Trains call only at stops that serve their `service`.
 
@@ -153,7 +155,9 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
 
 - A locomotive and its tender are one pack; tender, bogies, trailing axles and a Garratt's
   engine units swing as "trucks".
-- Scenery is built-in and procedural, not packs; photo-to-scenery is not started.
+- Scenery comes from a scene pack, but the ground shape itself is still the engine's built-in
+  hills. Photo-to-scenery is not started. The default scene draws about a million scenery
+  triangles, untried on a tablet.
 - Points have blades, check rails and a lamp but no modelled frog (the inner rails just cross).
   Crossings are not in the piece table. One train only: nothing stops two trains meeting.
 - Full-size 20 m coaches still swing noticeably on the R144 corners (41 m radius at game scale).

@@ -277,14 +277,53 @@ export function makeGround(track, clearings = [], terrain = {}) {
   const grass = terrain.grass ? new THREE.Color(terrain.grass).getHSL({}) : null;
   const hash = (i, j) => { const h = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return h - Math.floor(h); };
 
+  // Fields are the cells of a grid that is turned and gently bent, so the parcels do not line
+  // up with the track. (u, v) are a point's coordinates in that grid, in metres.
+  const SU = size, SV = size * 0.8;
+  const toGrid = (x, z) => [x * 0.92 + z * 0.39 + 38 * Math.sin(z * 0.006), z * 0.92 - x * 0.39 + 38 * Math.sin(x * 0.005)];
+  function fromGrid(u, v) {
+    let x = 0, z = 0;
+    for (let i = 0; i < 8; i++) {
+      const a = u - 38 * Math.sin(z * 0.006), b = v - 38 * Math.sin(x * 0.005);
+      x = (0.92 * a - 0.39 * b) / 0.9985; z = (0.39 * a + 0.92 * b) / 0.9985;
+    }
+    return [x, z];
+  }
+  const cell = (i, j) => { const h = hash(i, j); return h < 0.3 ? -1 : Math.floor(((h - 0.3) / 0.7) * fields.length); };
+
   /** Which field a point is in: an index into the field colours, or -1 for plain grass. */
   function fieldAt(x, z) {
     if (!fields.length) return -1;
-    // Turn and gently bend the grid so the parcels do not line up with the track.
-    const u = (x * 0.92 + z * 0.39 + 38 * Math.sin(z * 0.006)) / size;
-    const v = (z * 0.92 - x * 0.39 + 38 * Math.sin(x * 0.005)) / (size * 0.8);
-    const h = hash(Math.floor(u), Math.floor(v));
-    return h < 0.3 ? -1 : Math.floor(((h - 0.3) / 0.7) * fields.length);
+    const [u, v] = toGrid(x, z);
+    return cell(Math.floor(u / SU), Math.floor(v / SV));
+  }
+
+  /**
+   * Walk the boundaries between fields in steps of `every` metres, calling
+   * visit(x, z, yaw, n) for each step that separates two different parcels (n numbers the steps).
+   * `share` (0..1) is how many of the boundaries get visited at all.
+   */
+  function edges(every, share, reach, maxFromTrack, visit) {
+    if (!fields.length) return;
+    const R = reach * 1.4, g = {};
+    let n = 0;
+    for (const alongV of [true, false]) {                       // boundaries of constant u, then of constant v
+      const [S, T] = alongV ? [SU, SV] : [SV, SU];
+      for (let i = Math.ceil(-R / S); i <= R / S; i++) {
+        for (let t = -R; t < R; t += every) {
+          const j = Math.floor((t + every / 2) / T);
+          const [a, b] = alongV ? [cell(i - 1, j), cell(i, j)] : [cell(j, i - 1), cell(j, i)];
+          if (a === b || hash(i * 7 + (alongV ? 3 : 11), j) > share) continue;
+          const [x0, z0] = alongV ? fromGrid(i * S, t) : fromGrid(t, i * S);
+          const [x1, z1] = alongV ? fromGrid(i * S, t + every) : fromGrid(t + every, i * S);
+          const x = (x0 + x1) / 2, z = (z0 + z1) / 2;
+          if (Math.abs(x) > reach || Math.abs(z) > reach) continue;
+          at(x, z, g);
+          if (g.dist < 14 || g.dist > maxFromTrack || g.open < 0.6) continue;   // clear of the line and of stops
+          visit(x, z, Math.atan2(x1 - x0, z1 - z0), n++);
+        }
+      }
+    }
   }
 
   function at(x, z, out = {}) {
@@ -307,7 +346,7 @@ export function makeGround(track, clearings = [], terrain = {}) {
     out.field = d > 14 && open > 0.5 ? fieldAt(x, z) : -1;
     return out;
   }
-  return { at, fields, grass };
+  return { at, fieldAt, toGrid, edges, fields, grass };
 }
 
 export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = {}) {
@@ -318,19 +357,49 @@ export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = 
   const col = new THREE.Color(), g = {};
   const dist = new Float32Array(pos.count), clear = new Float32Array(pos.count);
   const base = ground.grass || { h: 0.27, s: 0.42, l: 0.33 };
+  const painted = ground.fields.length > 0;     // fields are painted in a texture; the vertices only shade it
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
-    const { y, field } = ground.at(x, z, g);
+    const { y } = ground.at(x, z, g);
     dist[i] = g.dist; clear[i] = g.open;
     pos.setY(i, y);
     const shade = 0.07 * Math.sin(y * 0.11) + 0.05 * Math.sin(x * 0.05) * Math.cos(z * 0.06);
-    if (field >= 0) col.copy(ground.fields[field]).offsetHSL(0, 0, shade * 0.5);
+    if (painted) col.setScalar(0.86 + shade * 1.6);
     else col.setHSL(base.h + 0.04 * Math.sin(x * 0.02 + z * 0.013), base.s, base.l + shade);
     colors.set([col.r, col.g, col.b], i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+  if (painted) {
+    // A picture of the fields, fine enough for crisp boundaries (about 1.3 m a pixel).
+    const N = 2048, px = new Uint8Array(N * N * 4), row = seg + 1;
+    const grid = (arr, x, z) => {                 // what the vertex pass worked out, blended between vertices
+      const u = THREE.MathUtils.clamp((x / size + 0.5) * seg, 0, seg - 1e-6), v = THREE.MathUtils.clamp((z / size + 0.5) * seg, 0, seg - 1e-6);
+      const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, k = j * row + i;
+      return (arr[k] * (1 - fu) + arr[k + 1] * fu) * (1 - fv) + (arr[k + row] * (1 - fu) + arr[k + row + 1] * fu) * fv;
+    };
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = ((i + 0.5) / N - 0.5) * size, z = (0.5 - (j + 0.5) / N) * size;
+      const field = grid(dist, x, z) > 14 && grid(clear, x, z) > 0.5 ? ground.fieldAt(x, z) : -1;
+      if (field >= 0) {
+        // Each parcel is worked in rows, in its own direction.
+        const [u, v] = ground.toGrid(x, z);
+        col.copy(ground.fields[field]).offsetHSL(0, 0, 0.018 * Math.sin((field % 2 ? u : v) * 1.4));
+      } else col.setHSL(base.h + 0.03 * Math.sin(x * 0.02 + z * 0.013), base.s, base.l + 0.04);
+      col.convertLinearToSRGB();
+      px.set([col.r * 255, col.g * 255, col.b * 255, 255], (j * N + i) * 4);
+    }
+    const map = new THREE.DataTexture(px, N, N);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.generateMipmaps = true;
+    map.minFilter = THREE.LinearMipmapLinearFilter;
+    map.magFilter = THREE.LinearFilter;
+    map.anisotropy = 8;
+    map.needsUpdate = true;
+    material.map = map;
+  }
+  const mesh = new THREE.Mesh(geo, material);
   mesh.receiveShadow = true;
   const group = new THREE.Group();
   group.add(mesh);
