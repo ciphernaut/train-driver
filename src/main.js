@@ -9,6 +9,7 @@ import { CameraRig, MODES } from './cameras.js';
 import * as input from './input.js';
 import { Smoke } from './smoke.js';
 import { buildConsole } from './console.js';
+import { Sound } from './sound.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
 import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 
@@ -28,6 +29,7 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //   ?accidents=off            a train taken far too fast round a curve stays on the rails
 //   ?crane=off                no breakdown crane: a derailed train rights itself after five minutes
 //   ?follow=<n>               start with the cameras on the n-th train (the breakdown crane is the last)
+//   ?sound=off                start silent (U or the Sound button turns it on)
 //   ?speed=<m/s>              start already moving
 //   ?drive=<0..1>             start under the player's hand with the regulator this far open
 //   ?pan=<yaw>,<pitch>,<zoom> swing a follow camera round from its home position (degrees, degrees, distance factor)
@@ -181,6 +183,11 @@ if (params.get('pan')) {
 }
 
 // --- controls ----------------------------------------------------------------
+// Sound is synthesised (src/sound.js). Browsers keep it silent until the player first clicks,
+// taps or presses a key, so it is started from the first of those.
+const sound = new Sound();
+if (params.get('sound') === 'off') sound.on = false;
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.start(), { capture: true });
 // What is on screen over the 3D view: the plain buttons ('hud'), the driver's desk ('console'),
 // or nothing at all but a faint button to come back ('scenery').
 let view = 'hud', viewBefore = 'hud';
@@ -201,6 +208,8 @@ function setView(v) {
   frame();
 }
 const actions = {
+  sound: () => sound.toggle(),
+  whistle: () => { sound.start(); sound.whistle(train); },
   console: () => setView(view === 'console' ? 'hud' : 'console'),
   scenery: () => setView(view === 'scenery' ? viewBefore : 'scenery'),
   camPrev: () => rig.cycle(-1),
@@ -251,6 +260,8 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyK') actions.trackStyle();
   else if (e.code === 'KeyN') actions.nextTrain();
   else if (e.code === 'KeyC') actions.console();
+  else if (e.code === 'KeyB') actions.whistle();
+  else if (e.code === 'KeyU') actions.sound();
   else if (e.code === 'KeyH') actions.scenery();
   else if (e.code === 'BracketLeft') actions.camPrev();
   else if (e.code === 'BracketRight') actions.camNext();
@@ -263,6 +274,7 @@ watchLevers(renderer.domElement, camera, () => levers, sw => {
   if (on.some(t => Math.abs(t.speed) < 1 || !t.accidents || t.derailed)) return;
   sw.mode = sw.state === 'straight' ? 'branch' : 'straight';
   sw.state = sw.mode;
+  sound.clunk(sw.lever.hit.getWorldPosition(new THREE.Vector3()));
   for (const t of on) t.derail(sw.mode === 'branch' ? 1 : -1);
   for (const t of trains) t.reroute();
 });
@@ -291,6 +303,7 @@ function hud() {
   $('attach').hidden = rig.mode !== 'free';
   $('speed').textContent = `${Math.abs(train.speed * 3.6).toFixed(0)} km/h`;
   $('auto').textContent = train.auto ? 'Auto' : 'Manual';
+  $('snd').textContent = sound.on ? 'Sound on' : 'Sound off';
   $('drive').textContent = train.status;
   const pts = train.nextPoints();
   $('points').hidden = !pts;
@@ -352,7 +365,7 @@ function gap() {
 for (let t = Number(params.get('warp') || 0); t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); breakdown(0.05); gap(); }
 for (const t of trains) t.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
 train = followed;
-window.game = { camera, get train() { return train; }, trains, rig, stops, track, smoke, scenery };
+window.game = { camera, sound, get train() { return train; }, trains, rig, stops, track, smoke, scenery };
 
 $('loading').remove();
 const timer = new THREE.Timer();
@@ -363,6 +376,7 @@ renderer.setAnimationLoop(() => {
   for (const t of trains) t.update(dt);
   breakdown(dt);
   updateLevers(track, dt);
+  sound.update(dt, trains, camera);
   updateSignals(track);
   rig.update(dt);
   if (view === 'console') desk.update(train, { name: train.name, points: pointsText, several: trains.length > 1 }, dt);

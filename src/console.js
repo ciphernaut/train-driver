@@ -61,6 +61,7 @@ export function buildConsole(drive) {
     <div class="switches">
       <button data-act="auto" class="auto"></button>
       <button data-act="reverse" class="rev"></button>
+      <button data-act="whistle">Whistle</button>
     </div>
     ${dial()}
     <div class="repeater" aria-label="Signal ahead">

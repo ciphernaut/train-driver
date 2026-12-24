@@ -57,6 +57,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/world.js` | Draws the track network; terrain |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/smoke.js` | Exhaust puffs |
+| `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, brakes, whistle, crash |
 | `src/console.js` | The driver's desk: levers, speedometer, signal repeater (DOM and SVG, styled in `index.html`) |
 | `src/levers.js` | Trackside point levers the player clicks or taps to throw the points |
 | `src/signals.js` | Block sections, and the signals and gantries that guard them |
@@ -189,6 +190,10 @@ model, sits it on the rails and writes `packs/<id>/model.glb`; write the manifes
 the credit. Downloads are untrusted: keep them under `scratch/research/`.
 
 ## Known gaps
+
+- Sound is synthesised and has only been checked by level meter and spectrogram: no agent can
+  hear it. Tuning by ear is the user's. No ambient sound (birds, wind, water), no station or
+  crane sounds. Recordings may only be added if CC0 or CC-BY (see Hard rules).
 
 - A locomotive and its tender are one pack; tender, bogies, trailing axles and a Garratt's
   engine units swing as "trucks".
