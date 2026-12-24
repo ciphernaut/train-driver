@@ -529,6 +529,13 @@ export class Train {
     if (w.back <= 0) { this.derailed = null; this.auto = true; this.dir = 1; this.brake = 0; }
   }
 
+  /** Throw the train off the rails where it is, to fall to the right (+1) or left (-1). */
+  derail(out) {
+    if (this.derailed) return;
+    this.derailed = { t: 0, p: 0, out, v: this.speed, slide: 0, lift: false, back: 1, drag: Math.max(9, this.speed * this.speed / 90) };   // it ploughs on 45 m at most
+    this.speed = 0;
+  }
+
   /** Is the train going too fast for a curve it is standing on? Returns the way it will fall (+1 right, -1 left) or 0. */
   _tooFast() {
     const v2 = this.speed * this.speed;
@@ -616,15 +623,15 @@ export class Train {
     const ds = to - this.s;
     if (Math.abs(ds - this.speed * dt) > 1e-9) this.speed = 0;
     this.s = to;
-    // Points under the train lie the way the train is standing on them.
-    for (let i = this._at(this.s - this.length); i < this.path.length && this.path[i].s0 <= this.s; i++) {
+    // Points under the train lie the way the train is standing on them (a wreck no longer holds them).
+    for (let i = this._at(this.s - this.length); !this.derailed && i < this.path.length && this.path[i].s0 <= this.s; i++) {
       const seg = this.path[i].seg;
       if (seg.sw) seg.sw.state = seg.leg;
     }
     this._hold();
     if (this.accidents && !this.derailed) {
       const out = this._tooFast();
-      if (out) { this.derailed = { t: 0, p: 0, out, v: this.speed, slide: 0, lift: false, back: 1, drag: Math.max(9, this.speed * this.speed / 90) /* it ploughs on 45 m at most */ }; this.speed = 0; }
+      if (out) this.derail(out);
     }
     const pull = dt > 0 ? (Math.abs(this.speed) - Math.abs(this._was)) / dt : 0;
     this._was = this.speed;

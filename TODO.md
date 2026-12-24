@@ -122,6 +122,28 @@ their wheels and rods moving.
   - [ ] A wreck on the outer line is reached from the main line only if a crossover lies
         between the works and the wreck; otherwise the crane works from the signal behind it
 
+- [x] (user, 2026-12-24) "some trackside switch points esp in lego mode, which can also lead to
+      accidents": a lever beside every set of points, clicked or tapped to throw them; thrown
+      under a moving train it derails it. Clicked in a live headless page; not tried by touch
+  - [ ] Points set by hand never go back to "auto" from the lever (P or the Points button does)
+  - [ ] Running through trailing points set the wrong way does nothing yet
+
+Asked for by the user on 2026-12-24, not started (their wording, then an agent's reading):
+
+- [ ] "a victorian village with steampunk trainstation, and maybe have the rail fly over the
+      village like a Berlin S bahn (and maybe cross a freight line too)". Three parts: village
+      props and a steampunk station are pack work for Astra and fit today's engine; the viaduct
+      over the village and the crossing of a freight line need track at different heights,
+      which is the "inclines and fly-overs" item above (rail height per segment, ground and
+      scenery that respect it, viaduct piers drawn under raised track, signals and cameras)
+- [ ] "a generative world like minecraft to make a never ending journey. follow rivers, go
+      through villages and deserts, etc.": the line and the land generated in chunks ahead of
+      the train and dropped behind it, with biomes. Today everything assumes one closed layout
+      compiled and decorated at load (track mesh, blocks, signals, terrain texture, scenery
+      instances), so this is a second kind of world beside the scene packs, not a tweak:
+      layout pieces already compose procedurally, which helps. Needs per-chunk track, terrain
+      and scenery, a route generator, and biome prop sets from Astra
+
 Added by the user on 2026-12-24 (their wording kept; the notes after each are an agent's reading):
 
 - [x] Ability to run multiple trains: up to three (`?trains=`), kept apart by block working with

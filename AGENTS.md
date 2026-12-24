@@ -58,6 +58,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/smoke.js` | Exhaust puffs |
 | `src/console.js` | The driver's desk: levers, speedometer, signal repeater (DOM and SVG, styled in `index.html`) |
+| `src/levers.js` | Trackside point levers the player clicks or taps to throw the points |
 | `src/signals.js` | Block sections, and the signals and gantries that guard them |
 | `src/scene.js` | Scene packs: loads the world's layout, terrain settings and scenery props, and places the props |
 | `src/stops.js` | Stations and depots placed on the line |
@@ -124,7 +125,9 @@ Record where a piece's numbers come from in a comment beside it, and mark invent
 `invented: true`. Do not guess a commercial piece's dimensions: look them up.
 
 Trains follow the points. Points left on "auto" are set by the approaching train for a stop it
-serves; the player can override them (P, or the Points button).
+serves; the player can override them (P, or the Points button), or click the lever beside any
+set of points (`src/levers.js`; a bigger toy lever in the brick look). A lever thrown under a
+moving train derails it; under a standing train it is locked.
 
 Several trains run at once under block working (`src/signals.js`). Each set of points is a block,
 plain line is cut into sections of about 450 m, and a train must claim a block before entering

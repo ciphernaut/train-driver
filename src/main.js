@@ -9,6 +9,7 @@ import { CameraRig, MODES } from './cameras.js';
 import * as input from './input.js';
 import { Smoke } from './smoke.js';
 import { buildConsole } from './console.js';
+import { buildLevers, updateLevers, watchLevers } from './levers.js';
 import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 
 // URL options:
@@ -84,6 +85,8 @@ const stops = await Promise.all(track.layout.stops.map(def => buildStop(track, d
 const ground = makeGround(track, stops.map(st => ({ pos: st.pos, radius: 70 })), scenePack?.terrain);
 let trackStyle = TRACK_STYLES.includes(params.get('track')) ? params.get('track') : 'real';
 let trackMesh = buildTrackMesh(track, trackStyle);
+let levers = buildLevers(track, trackStyle);
+scene.add(levers);
 const terrain = buildTerrain(ground, { trees: !scenePack });
 scene.add(trackMesh, terrain);
 let scenery = null;
@@ -218,6 +221,8 @@ const actions = {
     trackStyle = TRACK_STYLES[(TRACK_STYLES.indexOf(trackStyle) + 1) % TRACK_STYLES.length];
     scene.remove(trackMesh);
     scene.add(trackMesh = buildTrackMesh(track, trackStyle));
+    scene.remove(levers);
+    scene.add(levers = buildLevers(track, trackStyle));
   },
   // Cycle the next points ahead: chosen by the train, straight on, diverging.
   points: () => {
@@ -251,6 +256,16 @@ addEventListener('keydown', e => {
   else if (e.code === 'BracketRight') actions.camNext();
 });
 addEventListener('keyup', e => { if (e.code === 'Space') actions.brake(false); });
+// A lever by the track throws its points by hand, whatever is on them. Thrown under a moving
+// train, the points split it and it comes off; under a standing one the lever is locked.
+watchLevers(renderer.domElement, camera, () => levers, sw => {
+  const on = trains.filter(t => t.occupies(sw));
+  if (on.some(t => Math.abs(t.speed) < 1 || !t.accidents || t.derailed)) return;
+  sw.mode = sw.state === 'straight' ? 'branch' : 'straight';
+  sw.state = sw.mode;
+  for (const t of on) t.derail(sw.mode === 'branch' ? 1 : -1);
+  for (const t of trains) t.reroute();
+});
 const desk = buildConsole({
   regulator: v => { train.auto = false; train.throttle = v; if (v > 0) train.brake = 0; },
   brake: v => { train.auto = false; train.brake = v; if (v > 0) train.throttle = 0; },
@@ -337,7 +352,7 @@ function gap() {
 for (let t = Number(params.get('warp') || 0); t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); breakdown(0.05); gap(); }
 for (const t of trains) t.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
 train = followed;
-window.game = { get train() { return train; }, trains, rig, stops, track, smoke, scenery };
+window.game = { camera, get train() { return train; }, trains, rig, stops, track, smoke, scenery };
 
 $('loading').remove();
 const timer = new THREE.Timer();
@@ -347,6 +362,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(timer.getDelta(), 0.1);
   for (const t of trains) t.update(dt);
   breakdown(dt);
+  updateLevers(track, dt);
   updateSignals(track);
   rig.update(dt);
   if (view === 'console') desk.update(train, { name: train.name, points: pointsText, several: trains.length > 1 }, dt);
