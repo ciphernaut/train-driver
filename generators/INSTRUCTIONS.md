@@ -319,6 +319,11 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   it crosses, and the ground under it stays at the level of the main line: allow 6 m of
   height (21 studs or more) to cross another track, keep points and stops on the level, and
   keep `place`d props 3.4 m clear of raised track (12 m of track on the level, as below).
+  A siding ends with the piece `BUF` (buffer stops), the one end that need not join.
+  `standing: [{ "at": <label>, "alongM", "rake": [pack ids] }]` leaves wagons standing there, and
+  `shunt: { "at": <label>, "alongM", "offsetM" }` asks for a shunting yard (four roads 16 studs
+  apart fanning to the left over 195 m, built by the engine): keep 4.6 m between its first road
+  and any other track, and the strip clear of stops, lakes, forests and props.
   `yard: { "at": <label>, "alongM", "offsetM", "stalls" }` asks for an engine shed (a turntable
   and that many shed roads; the engine builds it and levels 61 m of ground round its middle; two approach roads slant
   back towards the line and end 39 m nearer it than the middle):

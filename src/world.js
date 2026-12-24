@@ -131,6 +131,29 @@ export function buildTrackMesh(net, style = 'real') {
     sw.frog = sw.spread.find(s => Math.abs(s[1]) >= GAUGE) || sw.spread.at(-1);   // where the inner rails cross
   }
 
+  // Buffer stops: two raked posts and a beam, at the far end of each BUF piece.
+  const red = new THREE.MeshStandardMaterial({ color: brick ? 0xc63a2b : 0x9c2f26, roughness: 0.8 });
+  const timber = new THREE.MeshStandardMaterial({ color: brick ? 0x30343a : 0x3b332c, roughness: 0.9 });
+  for (const seg of net.segments) {
+    if (seg.piece !== 'BUF' || seg.ends[1].length) continue;
+    segFrame(seg, seg.len, 1, f);
+    const stop = new THREE.Group();
+    stop.position.copy(f.pos);
+    stop.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.tan, THREE.Object3D.DEFAULT_UP, f.side));
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.45, 2.7), red);
+    beam.position.set(-0.15, RAIL_TOP + 0.75, 0);
+    stop.add(beam);
+    for (const z of [-GAUGE / 2, GAUGE / 2]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.3, 0.22), timber);
+      post.position.set(0.05, RAIL_TOP + 0.35, z);
+      const stay = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.16, 0.16), timber);
+      stay.position.set(0.75, RAIL_TOP + 0.4, z); stay.rotation.z = -0.62;
+      stop.add(post, stay);
+    }
+    stop.traverse(o => { o.castShadow = true; });
+    group.add(stop);
+  }
+
   if (!brick) {
     const ballast = new THREE.Mesh(
       sweep(all, [[-2.75, 0.0], [-1.75, 0.2], [1.75, 0.2], [2.75, 0.0]], 2),
@@ -269,10 +292,11 @@ export function updatePoints(net) {
  *   clearings: [{ pos: Vector3, radius }] level, open ground for stations and depots
  *   terrain: { reliefM, grass, fields: [colours], fieldSizeM } from a scene pack (all optional)
  */
-export function makeGround(track, clearings = [], terrain = {}) {
+export function makeGround(track, clearings = [], terrain = {}, others = []) {
   const samples = [], f = {};
-  for (const seg of track.segments) {
-    const n = Math.max(1, Math.round(seg.len / 9));
+  // `others`: segments of track that is not part of the running lines (yards), levelled the same.
+  for (const seg of [...track.segments, ...others]) {
+    const n = Math.max(1, Math.round(seg.len / (others.includes(seg) ? 4.5 : 9)));   // yards closer: fences are kept off them by this
     for (let i = 0; i < n; i++) { const p = segFrame(seg, (i / n) * seg.len, 1, f).pos; samples.push(p.x, p.z); }
   }
   const relief = (terrain.reliefM ?? 28) / 28;

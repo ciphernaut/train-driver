@@ -121,6 +121,10 @@ for (const [r, long] of [[120, 48], [144, 48], [600, 112]]) {
   }
 }
 
+// Buffer stops: the end of a siding. Invented: 4 studs of track with the stops on the far end,
+// which is the one end in a layout that need not join anything. (`BUF@b` begins a run with one.)
+add('BUF', { kind: 'buffer', invented: true, paths: [{ to: 'b', prims: [{ len: 4 }] }] });
+
 /** Add a piece that is not in the table yet (for layouts that invent their own). */
 export function definePiece(id, def) {
   if (table[id]) throw new Error(`piece ${id} already exists`);

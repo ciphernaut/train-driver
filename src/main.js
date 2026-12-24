@@ -14,6 +14,7 @@ import { engineFor, trailingT } from './roster.js';
 import { buildCard } from './card.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
 import { buildYard, yardPlace, YARD_CLEAR } from './yard.js';
+import { shuntNet, buildShunt } from './shunt.js';
 import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 
 // URL options:
@@ -91,7 +92,10 @@ const stops = await Promise.all(track.layout.stops.map(def => buildStop(track, d
 const yardDef = params.get('yard') === 'off' ? null : track.layout.yard;
 const clearings = stops.map(st => ({ pos: st.pos, radius: st.clearM || 70 }));
 if (yardDef) clearings.push({ pos: yardPlace(track, yardDef).pos, radius: YARD_CLEAR });
-const ground = makeGround(track, clearings, scenePack?.terrain);
+// The shunting yard (src/shunt.js) has a network of its own; the land is levelled under it as under the line.
+const shuntRails = params.get('yard') !== 'off' && track.layout.shunt ? shuntNet(track, track.layout.shunt) : null;
+const sideTrack = shuntRails ? shuntRails.segments : [];
+const ground = makeGround(track, clearings, scenePack?.terrain, sideTrack);
 let trackStyle = TRACK_STYLES.includes(params.get('track')) ? params.get('track') : 'real';
 let trackMesh = buildTrackMesh(track, trackStyle);
 let levers = buildLevers(track, trackStyle);
@@ -100,6 +104,8 @@ const terrain = buildTerrain(ground, { trees: !scenePack });
 scene.add(trackMesh, terrain);
 const yard = yardDef ? buildYard(track, yardDef, trackStyle) : null;
 if (yard) scene.add(yard.group);
+const shunt = shuntRails ? buildShunt(shuntRails, trackStyle) : null;
+if (shunt) scene.add(shunt.group);
 let scenery = null;
 if (scenePack) scene.add(scenery = buildScenery(scenePack, track, ground));
 for (const st of stops) scene.add(st.object);
@@ -179,11 +185,30 @@ if (yard) {
     try { yard.addEngine(await loadPackVehicle(id)); } catch (e) { console.warn(`shed: ${e.message}`); }
   }
 }
+// The shunting yard's pilot and three cuts of wagons for it to sort.
+if (shunt) {
+  try {
+    shunt.addEngine(await vehicle(['train-loco-saddle'], placeholderLoco));
+    for (const cut of [[0, 1, 2], [3, 4], [5, 6, 7]]) shunt.addCut(await Promise.all(cut.map(i => vehicle([WAGONS[i]], () => placeholderCoach(0x7a2230)))));
+  } catch (e) { console.warn(`shunting yard: ${e.message}`); }
+}
+// Wagons left standing in sidings (layout `standing`). They are scenery on rails: they hold no
+// block, so a driven train can be taken into the siding beside or (nothing collides) through them.
+for (const def of track.layout.standing || []) {
+  try {
+    const t = new Train(track, await Promise.all(def.rake.map(id => vehicle([id], () => placeholderCoach(0x7a2230)))), []);
+    t.accidents = false;
+    t.place(locate(track, def.at, def.alongM || 0));
+    t.update(0);
+    for (const b of t.owned) if (b.owner === t) b.owner = null;
+    scene.add(t.group);
+  } catch (e) { console.warn(`standing wagons: ${e.message}`); }
+}
 for (const t of trains) t.update(0);          // take up their blocks before anything moves
 let train = trains[0];                          // the train the cameras follow and the controls drive
 train.speed = Number(params.get('speed') || 0);
 if (params.get('drive')) Object.assign(train, { auto: false, throttle: THREE.MathUtils.clamp(Number(params.get('drive')), 0, 1) });
-const signals = buildSignals(track, ground);
+const signals = buildSignals(track, ground, sideTrack);
 scene.add(signals);
 const smoke = new Smoke();
 scene.add(smoke.object);
@@ -260,6 +285,7 @@ const actions = {
     scene.remove(levers);
     scene.add(levers = buildLevers(track, trackStyle));
     yard?.setStyle(trackStyle);
+    shunt?.setStyle(trackStyle);
   },
   // Cycle the next points ahead: chosen by the train, straight on, diverging.
   points: () => {
@@ -395,11 +421,12 @@ function gap() {
     for (const a of trains[i].vehicles) for (const b of trains[j].vehicles) closest = Math.min(closest, a.position.distanceTo(b.position));
   }
 }
-for (let t = Number(params.get('warp') || 0); t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); breakdown(0.05); yard?.update(0.05); gap(); }
+for (let t = Number(params.get('warp') || 0); t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); breakdown(0.05); yard?.update(0.05); shunt?.update(0.05); gap(); }
 if (yard) for (const e of yard.engines) e.train.smoke = smoke;
+if (shunt?.engine) shunt.engine.smoke = smoke;
 for (const t of trains) t.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
 train = followed;
-window.game = { camera, sound, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard };
+window.game = { camera, sound, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt };
 
 $('loading').remove();
 const timer = new THREE.Timer();
@@ -410,6 +437,7 @@ renderer.setAnimationLoop(() => {
   for (const t of trains) t.update(dt);
   breakdown(dt);
   yard?.update(dt);
+  shunt?.update(dt);
   updateLevers(track, dt);
   sound.update(dt, trains, camera);
   updateSignals(track);

@@ -11,6 +11,10 @@
 //                                  the main line: taken by everything but a train driven flat out
 //     yard: { at: 'label', alongM, offsetM, stalls },   an engine shed: a turntable with that many
 //                                  shed roads, its middle set out from a label (see yard.js)
+//     standing: [ { at: 'label', alongM, rake: [pack ids] } ]   wagons left standing with their
+//                                  front that far beyond a label (in a siding: they block nothing)
+//     shunt: { at: 'label', alongM, offsetM }   a shunting yard with rails of its own, its
+//                                  headshunt's buffers set out from a label (see shunt.js)
 //     high: { points: [ 'label', ... ], service } }   points whose diverging routes lead onto a
 //                                  line of its own (the high line): a train of that service takes
 //                                  them after every other station call
@@ -19,6 +23,7 @@
 //   *count  repeat the piece
 //   @port   enter the piece by this port, not by `a` (for example  SW104L@straight  to run
 //           through points from the heel towards the toe)
+//   BUF     buffer stops: the end of a siding, and the only end that may be left unjoined
 //   :label  name the piece, so runs can start from it, stops can stand at it, and points have a name
 //   ^height the line climbs (or falls) over these pieces to end `height` studs above the level
 //           of the main line, easing in and out of the gradient; pieces after it stay at that
@@ -163,9 +168,26 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
       near.push({ a, b, gapM: gap, gapStuds: gap / scale, angleDeg: (Math.acos(-Math.cos(a.th - b.th)) * 180) / Math.PI });
     }
   }
-  const open = ends.filter(e => !e.seg.ends[e.end].length);
+  // An end that joins nothing is a mistake, unless it is the far end of a buffer-stop piece.
+  const loose = ends.filter(e => !e.seg.ends[e.end].length);
+  const buffers = loose.filter(e => e.seg.piece === 'BUF' && e.end === 1), open = loose.filter(e => !buffers.includes(e));
   // Only misses between ends that are still open matter (a joined end has neighbours close by).
-  const misses = near.filter(n => !n.a.seg.ends[n.a.end].length && !n.b.seg.ends[n.b.end].length);
+  const misses = near.filter(n => open.some(e => e.seg === n.a.seg && e.end === n.a.end) && open.some(e => e.seg === n.b.seg && e.end === n.b.end));
+  // Points that lead only to buffers: `dead` names the leg. Nothing runs that way by itself.
+  let steps = 0;
+  const ends_in_buffers = (seg, end) => {
+    for (;;) {
+      if (++steps > 20000) return false;                       // round and round: a running line
+      const on = seg.ends[end];
+      if (!on.length) return seg.piece === 'BUF';
+      if (on.length > 1) return on.every(c => ends_in_buffers(c.seg, 1 - c.end));
+      seg = on[0].seg; end = 1 - on[0].end;
+    }
+  };
+  for (const sw of switches) for (const leg of ['straight', 'branch']) {
+    steps = 0;
+    if (ends_in_buffers(sw.legs[leg].at(-1), 1)) sw.dead = leg;
+  }
 
   if (centre) {                                               // put the middle of the layout at the origin
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
@@ -188,7 +210,7 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
   }
   const count = {};
   for (const item of placed) count[item.id] = (count[item.id] || 0) + 1;
-  return { segments, switches, labels, open, misses, pieces: count, scale,
+  return { segments, switches, labels, open, misses, buffers, pieces: count, scale,
            length: segments.reduce((sum, seg) => sum + seg.len, 0) };
 }
 
@@ -233,10 +255,15 @@ export const DEFAULT_LAYOUT = {
       'SW144L@branch:goodsJoin S16*24 S16:millbrook S16*25 SW144R:goodsLeave S16*36', outer,
       'S16*15 SW600L@straight:fastJoin S16*15 SW144L:highIn S16*173 SW600R:fastLeave S16*15', outer,
       'S16*20 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*33', outer,
-      'S16*235', outer, 'S16*23',
+      'S16*115 SW144L:yardIn S16*117', outer, 'S16*23',
     ].join(' ') },
     // The works siding, outside the outer line: home of the breakdown crane.
     { from: 'worksIn.branch', pieces: 'RS144R S16*24 S16:works S16*25 RS144L@b' },
+    // Ashby yard: two sidings outside the outer line, ending at buffer stops. Nothing runs
+    // into them by itself; the player can, with the lever. (The shunting yard beside them,
+    // `shunt` below, has rails of its own.)
+    { from: 'yardIn.branch', pieces: 'RS144R S16*3 SW144L:yardFan S16*50 BUF' },
+    { from: 'yardFan.branch', pieces: 'RS144R S16*44 BUF' },
     // The high line, for goods trains: out from the outer line and up a 320 m bank beside it,
     // round over both running lines 115 m beyond Thornfield station, through the village on
     // arches 26 studs (7.5 m) up, down across the middle of the loop and back into the main
@@ -247,6 +274,10 @@ export const DEFAULT_LAYOUT = {
   high: { points: ['fastIn', 'highIn'], service: 'freight' },
   // The engine shed beyond the works: a turntable and six shed roads (src/yard.js).
   yard: { at: 'works', alongM: 78, offsetM: -48, stalls: 6 },
+  // Ashby yard: wagons standing at the far end of the first siding, and the shunting yard
+  // (src/shunt.js) outside the two sidings, its first road 64 studs from the main line.
+  standing: [{ at: 'yardFan', alongM: 236, rake: ['train-wagon-open', 'train-wagon-van', 'train-wagon-tank', 'train-wagon-open', 'train-wagon-flat-timber'] }],
+  shunt: { at: 'start', alongM: 566, offsetM: -18.37 },
   fast: ['fastIn'],
   rejoin: ['goodsLeave', 'fastLeave'],
   stops: [

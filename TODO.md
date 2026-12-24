@@ -178,6 +178,10 @@ Added by the user on 2026-12-24 (their wording kept; the notes after each are an
 - [ ] (partly: N or the Train button changes the followed train; stabling out of sight is open)
       Switch between running and non-displayed trains: choose which train the cameras follow,
       and keep trains running that are not on screen (or stabled out of sight)
+- [x] Sidings, a shunting yard and buffer stops (user, 2026-12-25): the `BUF` piece, two
+      dead-end sidings at Ashby yard with standing wagons, and a shunting yard with a pilot
+      sorting three cuts of wagons over four roads (`src/shunt.js`). Open: joining the yard and
+      the shed to the running lines; real coupling; goods trains setting down and picking up.
 - [ ] (partly: a turntable, six shed roads, two slanting approach roads and a roundhouse stand beyond the works, with two
       spare engines turned and moved about on them, `src/yard.js`. Open: joining it to the
       running lines so trains go on and come off shed, which needs dead ends and reversing in

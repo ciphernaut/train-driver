@@ -109,7 +109,7 @@ function head() {
 }
 
 /** Draw the signals: a post beside the track, or one gantry over tracks whose signals stand side by side. */
-export function buildSignals(net, ground) {
+export function buildSignals(net, ground, others = []) {
   const group = new THREE.Group();
   const steel = new THREE.MeshStandardMaterial({ color: 0x3a4147, roughness: 0.6, metalness: 0.5 });
   const f = {}, g = {};
@@ -129,7 +129,7 @@ export function buildSignals(net, ground) {
   }
   // Where a leg or post may stand: far enough from every track, not only the signal's own.
   const pts = [];
-  for (const seg of net.segments) {
+  for (const seg of [...net.segments, ...others]) {   // others: yard track that is not part of the running lines
     const n = Math.ceil(seg.len);                  // a point every metre or less: some pieces are 28 m long
     for (let i = 0; i <= n; i++) { const p = segFrame(seg, (i / n) * seg.len, 1, g).pos; pts.push(p.x, p.z); }
   }

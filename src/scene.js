@@ -100,6 +100,8 @@ export function buildScenery(scene, track, ground, size = 2600) {
       const loc = locate(track, item.near, item.alongM || 0);
       segFrame(loc.seg, loc.d, loc.dir, f);
       const off = item.offsetM || 0;
+      // Track laid since the scene was made (a yard, a new siding) wins over a prop standing on it.
+      if (ground.at(f.pos.x + f.side.x * off, f.pos.z + f.side.z * off).dist < 3.5) continue;
       put(item.prop, f.pos.x + f.side.x * off, f.pos.z + f.side.z * off,
           Math.atan2(f.tan.x, f.tan.z) + THREE.MathUtils.degToRad(item.turnDeg || 0), item.scale || 1, 0.15);
     } catch (e) { console.warn(`scene ${scene.id}: cannot place ${item.prop}: ${e.message}`); }

@@ -262,7 +262,8 @@ export class Train {
     if (conns.length === 1) return conns[0];
     const sw = conns[0].seg.sw;
     let leg = sw.state;
-    if (sw.mode !== 'auto') leg = sw.mode;
+    // Set by hand: but the auto-driver will not be sent up a siding to stand at the buffers for ever.
+    if (sw.mode !== 'auto') leg = sw.dead === sw.mode && this.auto && ahead ? (sw.mode === 'branch' ? 'straight' : 'branch') : sw.mode;
     else if (ahead && this.errand && !this.errand.arrived) leg = this._errandLeg(conns);
     else if (ahead && sw.high && !this.express && !this.outer && this.highTurn && this.service === sw.high) leg = 'branch';
     else if (ahead && sw.fast) leg = this.express || this.outer ? 'branch' : 'straight';
@@ -666,7 +667,11 @@ export class Train {
     const first = this.path[0], last = this.path.at(-1);
     const to = THREE.MathUtils.clamp(this.s + this.speed * dt, first.s0 + this.length + 0.5, last.s0 + last.seg.len - 0.5);
     const ds = to - this.s;
-    if (Math.abs(ds - this.speed * dt) > 1e-9) this.speed = 0;
+    if (Math.abs(ds - this.speed * dt) > 1e-9) {
+      // The end of a siding. Into the buffers at more than a walking pace and it comes off.
+      const hard = Math.abs(this.speed) > 4 && this.accidents && !this.derailed;
+      if (hard) { this.speed *= 0.3; this.derail(1); } else this.speed = 0;
+    }
     this.s = to;
     // Points under the train lie the way the train is standing on them (a wreck no longer holds them).
     for (let i = this._at(this.s - this.length); !this.derailed && i < this.path.length && this.path[i].s0 <= this.s; i++) {

@@ -56,6 +56,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/layout.js` | The layout format, the default line, and the compiler from pieces to the track network |
 | `src/world.js` | Draws the track network; terrain |
 | `src/viaduct.js` | The brick viaduct under raised track |
+| `src/shunt.js` | The shunting yard: a ladder of points and four roads with rails of its own, a pilot engine sorting cuts of wagons |
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse, and the spare engines moved about on them |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind), and the in-game card that changes them |
@@ -96,7 +97,9 @@ Useful URLs: `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?view=scenery` (nothing on screen but the view, H), `/?s=1680&drive=1` (start under the
 player's hand flat out just before the fast line), `/?s=1560&speed=54&drive=0.6&trains=1` (derail
 at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, `/?crane=off`, `/?yard=off`,
-`/?at=works,40,-18,12,36,-14` (stand by the turntable).
+`/?at=works,40,-18,12,36,-14` (stand by the turntable), `/?at=start,545,-40,16,-20,-14` (Ashby yard),
+`/?s=1680&drive=1&points=yardIn:branch&trains=1` (flat out round to the siding and into the buffers).
+`?yard=off` leaves out both the engine shed and the shunting yard.
 
 ## Checking your work
 
@@ -150,6 +153,13 @@ The default line has a high line for goods trains (layout key `high`): it leaves
 before Thornfield, climbs a 320 m bank, crosses over both running lines beyond the station, runs
 through the village on arches 7.5 m up and comes down across the middle of the loop to rejoin
 after Ashby Vale. A goods train takes it after every other call at Millbrook; it is one block.
+
+A siding ends at buffer stops: the `BUF` piece, whose far end is the only end a layout may
+leave unjoined. Points that lead only to buffers are `dead`: the auto-driver never takes them,
+even set by hand, but a driven train does, and it comes off if it meets the buffers at more
+than 4 m/s. Ashby yard, outside the outer line opposite Ashby Vale, has two such sidings
+(wagons stand on one: layout `standing`, scenery on rails that holds no block) and beside them
+the shunting yard (layout `shunt`), which like the engine shed has rails of its own.
 
 The default line is double: an outer line runs right round, 16 studs outside the main line
 (R160 corners outside R144). A crossover is two sets of points, branch to branch. A layout names
@@ -239,8 +249,11 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
 - Raised track is always on a viaduct: no embankments, cuttings, tunnels or bridges over water,
   and the land itself never rises with the line. The viaduct is plain flat colour, and a train
   that derails on it has not been watched (it should slide off and lie on the ground below).
+- The shunting yard and the engine shed are not joined to the running lines: nothing is
+  exchanged with them, their engines cannot be followed or driven, and wagons are "coupled" by
+  standing buffer to buffer. Both were run headless and seen in stills only.
 - Block working assumes every train runs the same way round. Nothing protects a train that is
-  driven backwards, and a driven train is only braked for a red signal, not for buffer stops.
+  driven backwards.
 - Full-size 20 m coaches still swing noticeably on the R144 corners (41 m radius at game scale).
 - `train-br01` and `train-cc0-transit-01` are rigid imports with no trucks or exhaust.
 - The slag pot does not tip.
