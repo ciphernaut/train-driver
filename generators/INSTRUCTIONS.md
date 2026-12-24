@@ -321,9 +321,9 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   keep `place`d props 3.4 m clear of raised track (12 m of track on the level, as below).
   A siding ends with the piece `BUF` (buffer stops), the one end that need not join.
   `standing: [{ "at": <label>, "alongM", "rake": [pack ids] }]` leaves wagons standing there, and
-  `shunt: { "root": <label>, "points": [<label>, ...] }` makes a shunting yard of sidings you
+  `shunt: { "root": <label> }` makes a shunting yard of sidings you
   lay yourself: `root` labels the first piece of the headshunt (55 m or more of plain track
-  before the first points), `points` is the ladder in order, and every road beyond must end
+  before the first points), and every road beyond must end
   in `BUF`. Track from the root on carries no blocks or signals; the engine supplies the
   pilot and wagons.
   `yard: { "arrive": <label>, "depart": <label>, "stalls" }` asks for an engine shed: the labels

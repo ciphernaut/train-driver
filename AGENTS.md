@@ -159,8 +159,8 @@ leave unjoined. Points that lead only to buffers are `dead`: the auto-driver nev
 even set by hand, but a driven train does, and it comes off if it meets the buffers at more
 than 4 m/s. Ashby yard, outside the outer line opposite Ashby Vale, has a siding with wagons
 standing on it (layout `standing`: scenery on rails that holds no block) and, off the same
-points, the shunting yard (layout `shunt: { root, points }`): a 55 m headshunt and a ladder of
-four points fanning five roads. Yard track is `yard` in the network: it holds no blocks, has no
+points, the shunting yard (layout `shunt: { root }`): a 55 m headshunt and a straight diagonal ladder
+of right-hand points fanning five roads 15.78 studs apart. Yard track is `yard` in the network: it holds no blocks, has no
 signals and no levers, and the pilot sets its points.
 
 The engine shed's roads end at the turntable with the `TTE` piece (the other end a layout may

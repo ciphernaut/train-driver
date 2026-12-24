@@ -3,10 +3,10 @@
 // of the layout, joined to the line like any siding, but holds no blocks (the compiler marks
 // it `yard`), so the shunting touches neither the signalling nor the trains out on the line.
 //
-// A layout asks for one with  shunt: { root: 'label', points: [...] }: the labelled piece is
-// where the headshunt begins (the track before the first points, where cuts are drawn back
-// to), and the points are the ladder in order: road 0 is straight on through all of them, road
-// r leaves by the branch of the first r. Every road must end at buffers.
+// A layout asks for one with  shunt: { root: 'label' }: the labelled piece is where the
+// headshunt begins (the track before the first points, where cuts are drawn back to). Every
+// way on from there is a road, and must end at buffers; road 0 is straight on through all the
+// points.
 // Coupling is by standing buffer to buffer: a cut moves when the engine moves.
 import * as THREE from 'three';
 import { Train } from './train.js';
@@ -17,7 +17,6 @@ const GAP = 0.6;           // buffers to buffers
 /** Find the yard in the track network: its roads, and how to set the points for one. */
 export function shuntNet(track, def) {
   const net = { track, switches: track.switches };
-  const LADDER = def.points;
   // How far each end of every segment is from the root: the yard is a tree, so that one
   // number, `u`, says where anything is and which way is further in.
   const at = track.labels[def.root].at, root = at.seg, far = at.dir > 0 ? 1 : 0;
@@ -31,21 +30,29 @@ export function shuntNet(track, def) {
       todo.push([c.seg, 1 - c.end]);
     }
   }
-  const sw = id => track.switches.find(x => x.id === id);
-  // The roads: road r is reached with the first r points of the ladder set for the branch.
-  net.roads = LADDER.map((_, r) => r).concat(LADDER.length).map(r => {
-    const set = LADDER.map((id, i) => (i < r ? 'branch' : 'straight'));
-    const segs = [root];
-    for (let seg = root, end = far; ;) {
+  // The roads: every way through the points to a set of buffers, the straight way first.
+  net.roads = [];
+  const walk = (seg, end, segs, set) => {
+    for (;;) {
       const on = seg.ends[end];
-      if (!on.length) { if (seg.piece !== 'BUF') throw new Error('shunt: a road does not end at buffers'); break; }
-      const c = on.length === 1 ? on[0] : on.find(x => x.seg.leg === set[LADDER.indexOf(x.seg.sw.id)]);
-      segs.push(c.seg); seg = c.seg; end = 1 - c.end;
+      if (!on.length) {
+        if (seg.piece !== 'BUF') throw new Error('shunt: a road does not end at buffers');
+        net.roads.push({ set, segs, end: Math.max(...seg.u), cut: null });
+        return;
+      }
+      if (on.length > 1) {
+        for (const leg of ['straight', 'branch']) {
+          const c = on.find(x => x.seg.leg === leg);
+          walk(c.seg, 1 - c.end, [...segs, c.seg], [...set, [c.seg.sw, leg]]);
+        }
+        return;
+      }
+      seg = on[0].seg; end = 1 - on[0].end; segs.push(seg);
     }
-    return { set, segs, end: Math.max(...segs.at(-1).u), cut: null };
-  });
-  net.toe = Math.min(...sw(LADDER[0]).legs.straight[0].u);
-  net.setRoad = r => LADDER.forEach((id, i) => { sw(id).mode = sw(id).state = net.roads[r].set[i]; });
+  };
+  walk(root, far, [root], []);
+  net.toe = Math.min(...track.switches.filter(x => x.yard).map(x => Math.min(...x.legs.straight[0].u)));
+  net.setRoad = r => { for (const [sw, leg] of net.roads[r].set) sw.mode = sw.state = leg; };
   /** Where on road r a point u metres from the root is: { seg, d, dir } facing further in. */
   net.spot = (r, u) => {
     const seg = net.roads[r].segs.find(x => Math.min(...x.u) <= u && u <= Math.max(...x.u)) || net.roads[r].segs.at(-1);

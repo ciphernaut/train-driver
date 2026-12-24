@@ -14,9 +14,9 @@
 //                                  (see yard.js). Engines come on shed by one and go off by the other
 //     standing: [ { at: 'label', alongM, rake: [pack ids] } ]   wagons left standing with their
 //                                  front that far beyond a label (in a siding: they block nothing)
-//     shunt: { root: 'label', points: [ 'label', ... ] }   a shunting yard (see shunt.js): the
-//                                  sidings beyond the labelled piece, fanned by that ladder of
-//                                  points. Its track holds no blocks and has no signals
+//     shunt: { root: 'label' }     a shunting yard (see shunt.js): the labelled piece begins its
+//                                  headshunt, and every siding beyond is one of its roads.
+//                                  Its track holds no blocks and has no signals
 //     high: { points: [ 'label', ... ], service } }   points whose diverging routes lead onto a
 //                                  line of its own (the high line): a train of that service takes
 //                                  them after every other station call
@@ -231,7 +231,6 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
   if (layout.shunt) {
     const root = labels[layout.shunt.root];
     if (!root) throw new Error(`shunt: nothing called "${layout.shunt.root}"`);
-    for (const id of layout.shunt.points) if (!switches.some(x => x.id === id)) throw new Error(`shunt: no points called "${id}"`);
     const todo = [[root.at.seg, root.at.dir > 0 ? 1 : 0]];
     root.at.seg.yard = true;
     while (todo.length) {
@@ -301,11 +300,14 @@ export const DEFAULT_LAYOUT = {
     // `shunt` below, has rails of its own.)
     { from: 'yardIn.branch', pieces: 'RS144R S16*3 SW144L:yardFan S16*50 BUF' },
       // The shunting yard: the second siding is its first road, and its stem the headshunt.
+    // The ladder runs straight on through right-hand points set toe to heel on the diagonal
+    // (19.19 degrees, the angle SW144 diverges at): each road leaves by a branch, which turns it
+    // back parallel, 48 sin 19.19 = 15.78 studs from the last.
     { from: 'yardFan.branch', pieces: 'RS144R S16:shuntRoot S16*11 SW144L:shunt1 S16*31 BUF' },
-    { from: 'shunt1.branch', pieces: 'RS144R SW144L:shunt2 S16*26 BUF' },
-    { from: 'shunt2.branch', pieces: 'RS144R SW144L:shunt3 S16*20 BUF' },
-    { from: 'shunt3.branch', pieces: 'RS144R SW144L:shunt4 S16*14 BUF' },
-    { from: 'shunt4.branch', pieces: 'RS144R S16*11 BUF' },
+    { from: 'shunt1.branch', pieces: 'SW144R:shunt2 SW144R:shunt3 SW144R:shunt4 RS144R S16*19 BUF' },
+    { from: 'shunt2.branch', pieces: 'S16*28 BUF' },
+    { from: 'shunt3.branch', pieces: 'S16*25 BUF' },
+    { from: 'shunt4.branch', pieces: 'S16*22 BUF' },
     // The high line, for goods trains: out from the outer line and up a 320 m bank beside it,
     // round over both running lines 115 m beyond Thornfield station, through the village on
     // arches 26 studs (7.5 m) up, down across the middle of the loop and back into the main
@@ -319,7 +321,7 @@ export const DEFAULT_LAYOUT = {
   // Ashby yard: wagons standing at the far end of the first siding, and the shunting yard
   // (src/shunt.js) outside the two sidings, its first road 64 studs from the main line.
   standing: [{ at: 'yardFan', alongM: 236, rake: ['train-wagon-open', 'train-wagon-van', 'train-wagon-tank', 'train-wagon-open', 'train-wagon-flat-timber'] }],
-  shunt: { root: 'shuntRoot', points: ['shunt1', 'shunt2', 'shunt3', 'shunt4'] },
+  shunt: { root: 'shuntRoot' },
   fast: ['fastIn'],
   rejoin: ['goodsLeave', 'fastLeave'],
   stops: [
