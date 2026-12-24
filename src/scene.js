@@ -32,6 +32,55 @@ export async function loadScene(id) {
   }
 }
 
+const TILE = 400;             // scenery is drawn in square patches this wide, each left out when out of sight
+const FAR = 420;              // beyond this a patch of much-copied props is drawn from lighter stand-ins
+const SEEN = 350;             // a prop is drawn out to this many times its own size (never less than 260 m)
+
+/**
+ * A lighter stand-in for a much-copied prop, to draw far off: corners that fall in the same
+ * cell of a coarse grid become one, and the faces that collapse are dropped. Parts of one colour
+ * are kept apart, and a part too thin to survive (a trunk) becomes a plain box. Null if the
+ * mesh is not vertex-coloured, or would not come out much lighter.
+ */
+function lighter(geo, cells = 4) {
+  if (!geo.attributes.color || geo.attributes.uv) return null;
+  const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, C = g.attributes.color;
+  g.computeBoundingBox();
+  const cell = Math.max(...g.boundingBox.getSize(new THREE.Vector3()).toArray()) / cells;
+  const parts = new Map();
+  const key = i => `${Math.round(C.getX(i) * 24)},${Math.round(C.getY(i) * 24)},${Math.round(C.getZ(i) * 24)}`;
+  for (let t = 0; t < P.count; t += 3) { const k = key(t); if (!parts.has(k)) parts.set(k, []); parts.get(k).push(t); }
+  const pos = [], col = [];
+  for (const tris of parts.values()) {
+    const c = [C.getX(tris[0]), C.getY(tris[0]), C.getZ(tris[0])];
+    // Where each cell's corners come to rest: the middle of those that fell in it.
+    const sum = new Map(), id = i => `${Math.floor(P.getX(i) / cell)},${Math.floor(P.getY(i) / cell)},${Math.floor(P.getZ(i) / cell)}`;
+    const box = new THREE.Box3();
+    for (const t of tris) for (let i = t; i < t + 3; i++) {
+      const k = id(i), s = sum.get(k) || sum.set(k, [0, 0, 0, 0]).get(k);
+      s[0] += P.getX(i); s[1] += P.getY(i); s[2] += P.getZ(i); s[3]++;
+      box.expandByPoint(new THREE.Vector3(P.getX(i), P.getY(i), P.getZ(i)));
+    }
+    let kept = 0;
+    for (const t of tris) {
+      const k = [id(t), id(t + 1), id(t + 2)];
+      if (k[0] === k[1] || k[1] === k[2] || k[0] === k[2]) continue;
+      for (const kk of k) { const s = sum.get(kk); pos.push(s[0] / s[3], s[1] / s[3], s[2] / s[3]); col.push(...c); }
+      kept++;
+    }
+    if (!kept) {                                  // too thin for the grid: its bounding box instead
+      const b = new THREE.BoxGeometry(...box.getSize(new THREE.Vector3()).toArray()).toNonIndexed(), mid = box.getCenter(new THREE.Vector3());
+      for (let i = 0; i < b.attributes.position.count; i++) { pos.push(b.attributes.position.getX(i) + mid.x, b.attributes.position.getY(i) + mid.y, b.attributes.position.getZ(i) + mid.z); col.push(...c); }
+    }
+  }
+  if (pos.length > P.count * 3 * 0.6) return null;
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  out.computeVertexNormals();
+  return out;
+}
+
 /** Put the scene's props on the ground by its scatter, along and place rules. Returns one Group. */
 export function buildScenery(scene, track, ground, size = 2600) {
   const group = new THREE.Group();
@@ -147,7 +196,8 @@ export function buildScenery(scene, track, ground, size = 2600) {
   // "Moving parts and smoke" in generators/INSTRUCTIONS.md. Each moving node's meshes are
   // instanced apart from the rest of the prop and their matrices rewritten every frame.
   let copies = 0, triangles = 0;
-  const movers = [], stacks = [], vents = [];
+  const movers = [], stacks = [], vents = [], patches = [];
+  const count = geo => (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
   const turned = new THREE.Matrix3();
   const AXES = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
   for (const [name, list] of spots) {
@@ -164,24 +214,56 @@ export function buildScenery(scene, track, ground, size = 2600) {
     node.updateMatrixWorld(true);
     node.traverse(o => {
       if (!o.isMesh) return;
-      const mesh = new THREE.InstancedMesh(o.geometry, o.material, list.length);
-      list.forEach((mat, i) => mesh.setMatrixAt(i, m.multiplyMatrices(mat, o.matrixWorld)));
+      const make = (geo, mats) => {
+        const mesh = new THREE.InstancedMesh(geo, o.material, mats.length);
+        mats.forEach((mat, i) => mesh.setMatrixAt(i, m.multiplyMatrices(mat, o.matrixWorld)));
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.computeBoundingSphere();
+        group.add(mesh);
+        return mesh;
+      };
+      triangles += list.length * count(o.geometry);
       let part = null, how = null;
       for (let a = o; a && a !== node && !how; a = a.parent) { how = spec?.moving?.find(x => x.node === a.name); part = a; }
       if (how && AXES[how.axis]) {
+        const mesh = make(o.geometry, list);
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         mesh.frustumCulled = false;                 // its bounds move
         movers.push({ mesh, list, how, base: part.matrixWorld.clone(), rest: part.matrixWorld.clone().invert().multiply(o.matrixWorld) });
+        return;
       }
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.computeBoundingSphere();
-      group.add(mesh);
-      triangles += list.length * (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+      // Everything else is drawn patch by patch, so that what is behind the camera, outside the
+      // sun's shadow box or too far off to make out costs nothing; and a prop with many copies
+      // (the trees) is drawn from a lighter stand-in in the patches far away.
+      const sorted = new Map();
+      for (const mat of list) {
+        const k = `${Math.floor(mat.elements[12] / TILE)},${Math.floor(mat.elements[14] / TILE)}`;
+        if (!sorted.has(k)) sorted.set(k, []);
+        sorted.get(k).push(mat);
+      }
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      const light = list.length >= 24 && count(o.geometry) >= 100 ? lighter(o.geometry) : null;
+      for (const mats of sorted.values()) {
+        const near = make(o.geometry, mats), far = light ? make(light, mats) : null;
+        if (far) far.visible = false;
+        patches.push({ near, far, at: near.boundingSphere.center, r: near.boundingSphere.radius, reach: Math.max(260, o.geometry.boundingSphere.radius * SEEN) });
+      }
     });
     copies += list.length;
   }
   group.userData = { copies, triangles: Math.round(triangles + extra), moving: movers.length, chimneys: stacks.length, vents: vents.length, models: mixers.length, steam: true };
+  /** Call before drawing: shows each patch of scenery, in full or as stand-ins, or not at all, by how far the camera is. */
+  group.userData.cull = camera => {
+    let shown = 0;
+    for (const t of patches) {
+      const d = camera.position.distanceTo(t.at) - t.r, seen = d < t.reach;
+      t.near.visible = seen && !(t.far && d > FAR);
+      if (t.far) t.far.visible = seen && d > FAR;
+      if (seen) shown++;
+    }
+    group.userData.patches = `${shown}/${patches.length}`;
+  };
   let clock = 0;
   const turn = new THREE.Matrix4(), a = new THREE.Matrix4(), v = new THREE.Vector3();
   if (movers.length || stacks.length || vents.length || mixers.length) group.userData.tick = (dt, smoke) => {

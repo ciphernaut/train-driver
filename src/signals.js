@@ -8,6 +8,7 @@
 // This file works out the blocks and signals and draws the signals. Trains claim and release
 // blocks themselves (train.js, `_signals` and `_hold`).
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { segFrame } from './world.js';
 
 const SIGNAL_BACK = 4;        // a signal stands this far before the block it protects
@@ -120,12 +121,12 @@ export function buildSignals(net, ground, others = []) {
   const group = new THREE.Group();
   const steel = new THREE.MeshStandardMaterial({ color: 0x3a4147, roughness: 0.6, metalness: 0.5 });
   const f = {}, g = {};
-  const bar = (a, b, w = 0.16) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, a.distanceTo(b), w), steel);
-    m.position.copy(a).lerp(b, 0.5);
-    m.quaternion.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, b.clone().sub(a).normalize());
-    m.castShadow = true;
-    group.add(m);
+  const uprights = [];                           // where every post and leg stands, for tools/check-signals.mjs
+  const bars = [], bm = new THREE.Matrix4(), bq = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
+  const bar = (a, b, w = 0.16) => {              // all the steelwork is gathered into one mesh at the end
+    bq.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, b.clone().sub(a).normalize());
+    if (b.y - a.y > 5 && Math.hypot(b.x - a.x, b.z - a.z) < 0.05) uprights.push(a.clone());   // a post or a gantry leg
+    bars.push(new THREE.BoxGeometry(w, a.distanceTo(b), w).applyMatrix4(bm.compose(a.clone().lerp(b, 0.5), bq, one)));
   };
   for (const sig of net.signals) {
     segFrame(sig.seg, sig.d, sig.seg.fwd, f);
@@ -194,6 +195,12 @@ export function buildSignals(net, ground, others = []) {
       hang();                                            // nowhere to stand: heads only
     }
   }
+  if (bars.length) {
+    const all = new THREE.Mesh(mergeGeometries(bars), steel);
+    all.castShadow = true;
+    group.add(all);
+  }
+  group.userData.uprights = uprights;
   updateSignals(net);
   return group;
 }

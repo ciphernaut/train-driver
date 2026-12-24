@@ -46,6 +46,7 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //      from the line as a scene's `place` rule is (offset positive to the right), that high above the
 //      ground, turned from facing along the track (positive to the left) and tilted (negative is down).
 //      ?card=1 opens the engine card (G).
+//      ?hide=scenery,track,terrain,trains,stops,signals,yard leaves those out, to see what each costs to draw.
 //      ?blow=1 starts with every engine's safety valves lifting.
 //      ?shot=<name> saves one frame to scratch/shots/<name>.png once everything has loaded.
 //      ?frames=<n> waits that many frames first (default 20), to let smoke or motion develop.
@@ -457,9 +458,14 @@ for (const t of trains) t.smoke = smoke;   // only now, so a warp does not leave
 train = followed;
 window.game = { camera, sound, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt };
 
+// Dev: ?hide=scenery,track,terrain,trains,stops,signals,yard leaves those out of the picture, to see what each costs.
+for (const name of (params.get('hide') || '').split(',').filter(Boolean)) {
+  const what = { scenery: [scenery], track: [trackMesh, levers], terrain: [terrain], trains: [...trains.map(t => t.group), shunt?.group], stops: stops.map(st => st.object), signals: [signals], yard: [yard?.group] }[name] || [];
+  for (const o of what) if (o) o.visible = false;
+}
 $('loading').remove();
 const timer = new THREE.Timer();
-let frames = 0;
+let frames = 0, cost = 0;
 renderer.setAnimationLoop(() => {
   timer.update();
   const dt = Math.min(timer.getDelta(), 0.1);
@@ -477,11 +483,14 @@ renderer.setAnimationLoop(() => {
   scenery?.userData.tick?.(dt, smoke);   // flywheels turning and chimneys smoking
   sun.target.position.copy(train.lead.position);   // keep the shadow box centred on the train
   sun.position.copy(train.lead.position).addScaledVector(SUN_DIR, 200);
+  scenery?.userData.cull?.(camera);       // scenery out of sight or too far off to make out is not drawn
+  const t0 = performance.now();
   renderer.render(scene, camera);
+  cost += (performance.now() - t0 - cost) * 0.05;       // what drawing a frame costs the processor, smoothed
   if (frames % 6 === 0) hud();
   if (skyReady && ++frames === Number(params.get('frames') || 20) && params.get('shot')) {
     gap();
-    const state = { closestM: Math.round(closest), clashes, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), duty: t.duty, status: t.status, express: t.express, derailed: !!t.derailed, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
+    const state = { render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawMs: +cost.toFixed(2) }, closestM: Math.round(closest), clashes, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), duty: t.duty, status: t.status, express: t.express, derailed: !!t.derailed, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
     renderer.domElement.toBlob(async png => {   // same tick as the render, so the buffer is still valid
       await fetch(`/scratch/shots/${params.get('shot')}.png`, { method: 'PUT', body: png });
       await fetch(`/scratch/shots/${params.get('shot')}.done`, { method: 'PUT', body: JSON.stringify(state) });
