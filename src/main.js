@@ -451,6 +451,7 @@ renderer.setAnimationLoop(() => {
   if (view === 'console') desk.update(train, { name: train.name, points: pointsText, several: trains.length > 1 }, dt);
   smoke.update(dt, renderer);
   terrain.userData.tick?.(dt);   // ripples on the water
+  scenery?.userData.tick?.(dt, smoke);   // flywheels turning and chimneys smoking
   sun.target.position.copy(train.lead.position);   // keep the shadow box centred on the train
   sun.position.copy(train.lead.position).addScaledVector(SUN_DIR, 200);
   renderer.render(scene, camera);

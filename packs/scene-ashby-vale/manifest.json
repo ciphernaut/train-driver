@@ -993,7 +993,7 @@
       {
         "prop": "gasholder",
         "near": "thornfield",
-        "alongM": 129,
+        "alongM": 131.3,
         "offsetM": 94,
         "turnDeg": 180
       },
@@ -1934,6 +1934,55 @@
         "alongM": 33.9,
         "offsetM": 257.5,
         "turnDeg": 98
+      },
+      {
+        "prop": "mill_engine",
+        "near": "thornfield",
+        "alongM": 39,
+        "offsetM": 65,
+        "turnDeg": 90
+      },
+      {
+        "prop": "boiler_house",
+        "near": "thornfield",
+        "alongM": 28.5,
+        "offsetM": 65,
+        "turnDeg": 90
+      },
+      {
+        "prop": "steam_main",
+        "near": "thornfield",
+        "alongM": 28.5,
+        "offsetM": 59.67,
+        "turnDeg": 90
+      },
+      {
+        "prop": "line_shaft",
+        "near": "thornfield",
+        "alongM": 42.5,
+        "offsetM": 60,
+        "turnDeg": 0
+      },
+      {
+        "prop": "beam_pump",
+        "near": "thornfield",
+        "alongM": 121,
+        "offsetM": 94,
+        "turnDeg": 180
+      },
+      {
+        "prop": "caloric_engine",
+        "near": "thornfield",
+        "alongM": 60.9,
+        "offsetM": 94.25,
+        "turnDeg": 90
+      },
+      {
+        "prop": "planet_hoist",
+        "near": "thornfield",
+        "alongM": 129.8,
+        "offsetM": 55,
+        "turnDeg": 90
       }
     ],
     "edges": [
@@ -2159,7 +2208,19 @@
       },
       {
         "node": "foundry",
-        "heightM": 25.93
+        "heightM": 25.93,
+        "smoke": [
+          {
+            "at": [
+              -7,
+              25.5,
+              -4
+            ],
+            "perSecond": 1.1,
+            "sizeM": 1.48,
+            "shade": 0.24
+          }
+        ]
       },
       {
         "node": "gasholder",
@@ -2216,12 +2277,231 @@
       {
         "node": "sweeper",
         "heightM": 2.2662
+      },
+      {
+        "node": "mill_engine",
+        "heightM": 16.67,
+        "moving": [
+          {
+            "node": "mill_engine_driver",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          },
+          {
+            "node": "mill_engine_takeoff",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          },
+          {
+            "node": "mill_engine_head",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          },
+          {
+            "node": "mill_engine_foot",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          },
+          {
+            "node": "mill_engine_wheel",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          },
+          {
+            "node": "mill_engine_crosshead",
+            "kind": "slide",
+            "axis": "x",
+            "perMin": 42,
+            "swing": 0.84,
+            "phase": 90
+          }
+        ]
+      },
+      {
+        "node": "boiler_house",
+        "heightM": 18.43,
+        "smoke": [
+          {
+            "at": [
+              2.54,
+              18,
+              -1
+            ],
+            "perSecond": 1.45,
+            "sizeM": 1.28,
+            "shade": 0.32
+          }
+        ]
+      },
+      {
+        "node": "steam_main",
+        "heightM": 4.41
+      },
+      {
+        "node": "line_shaft",
+        "heightM": 6.05,
+        "moving": [
+          {
+            "node": "line_shaft_lower_west",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          },
+          {
+            "node": "line_shaft_upper_west",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          },
+          {
+            "node": "line_shaft_lower_east",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          },
+          {
+            "node": "line_shaft_upper_east",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          }
+        ]
+      },
+      {
+        "node": "beam_pump",
+        "heightM": 8.06,
+        "moving": [
+          {
+            "node": "beam_pump_wheel",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 27,
+            "phase": 0
+          },
+          {
+            "node": "beam_pump_walking_beam",
+            "kind": "rock",
+            "axis": "z",
+            "perMin": 27,
+            "swing": 14.900596687829877,
+            "phase": 0
+          },
+          {
+            "node": "beam_pump_pitman",
+            "kind": "slide",
+            "axis": "y",
+            "perMin": 27,
+            "swing": 0.81,
+            "phase": 0
+          },
+          {
+            "node": "beam_pump_plunger",
+            "kind": "slide",
+            "axis": "y",
+            "perMin": 27,
+            "swing": -0.81,
+            "phase": 0
+          }
+        ]
+      },
+      {
+        "node": "caloric_engine",
+        "heightM": 6.39,
+        "moving": [
+          {
+            "node": "caloric_engine_wheel",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 51,
+            "phase": 0
+          },
+          {
+            "node": "caloric_engine_displacer",
+            "kind": "slide",
+            "axis": "y",
+            "perMin": 51,
+            "swing": 0.58,
+            "phase": 0
+          },
+          {
+            "node": "caloric_engine_power",
+            "kind": "slide",
+            "axis": "x",
+            "perMin": 51,
+            "swing": 0.58,
+            "phase": 90
+          }
+        ]
+      },
+      {
+        "node": "planet_hoist",
+        "heightM": 7.9875,
+        "moving": [
+          {
+            "node": "planet_hoist_flywheel",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 32,
+            "phase": 0
+          },
+          {
+            "node": "planet_hoist_rod",
+            "kind": "slide",
+            "axis": "x",
+            "perMin": 32,
+            "swing": 1.2,
+            "phase": 90
+          },
+          {
+            "node": "planet_hoist_drum",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 32,
+            "phase": 0
+          },
+          {
+            "node": "planet_hoist_head",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 32,
+            "phase": 0
+          },
+          {
+            "node": "planet_hoist_return",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 32,
+            "phase": 0
+          },
+          {
+            "node": "planet_hoist_skip",
+            "kind": "slide",
+            "axis": "y",
+            "perMin": 32,
+            "swing": 0.91,
+            "phase": 0
+          }
+        ]
       }
     ]
   },
   "provenance": {
     "sourceType": "generated",
     "generator": "generators/scene-ashby-vale.mjs",
-    "input": "Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections. A quiet English lake and a farm pond in early summer, and broadleaf-and-conifer woodland beside a steam railway. At the water’s edge: clumps of reeds and bulrushes, a short weathered wooden jetty, a willow leaning over the water. On the water: a small wooden rowing boat at rest, a few ducks, a pair of swans, lily pads. In the woods: fallen logs, tree stumps, ferns and bracken, a stack of cut timber. Thornfield, about 1880: a cobbled high street from the station forecourt to a market square with a stone cross and horse trough. Brick terraces with slate roofs, sash windows and chimney pots, painted baker, ironmonger, chemist and draper shops with striped awnings, a pub with a hanging sign, town hall with clock turret and airship mast, chapel, workers’ cottages, foundry with tall chimney, brass-banded boiler and copper pipes, gas holder, gas lamps, red pillar box, horse cart, barrels, crates, garden walls, street trees and bandstand park. Brass gear weathervane, copper downpipes and a clockwork street-sweeper."
+    "input": "Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections. A quiet English lake and a farm pond in early summer, and broadleaf-and-conifer woodland beside a steam railway. At the water’s edge: clumps of reeds and bulrushes, a short weathered wooden jetty, a willow leaning over the water. On the water: a small wooden rowing boat at rest, a few ducks, a pair of swans, lily pads. In the woods: fallen logs, tree stumps, ferns and bracken, a stack of cut timber. Thornfield, about 1880: a cobbled high street from the station forecourt to a market square with a stone cross and horse trough. Brick terraces with slate roofs, sash windows and chimney pots, painted baker, ironmonger, chemist and draper shops with striped awnings, a pub with a hanging sign, town hall with clock turret and airship mast, chapel, workers’ cottages, foundry with tall chimney, brass-banded boiler and copper pipes, gas holder, gas lamps, red pillar box, horse cart, barrels, crates, garden walls, street trees and bandstand park. Brass gear weathervane, copper downpipes and a clockwork street-sweeper. Stationary engines powering the buildings: a mill engine and boiler, line shafts and steam mains, a beam pump, a flame-heated Stirling engine and a sun-and-planet foundry hoist."
   }
 }

@@ -364,6 +364,32 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
 - `props`: every prop node in the GLB, with its height (top to lowest point, including any
   part below ground). Nothing else in the GLB. The bounding-box check in "Before you hand back"
   means this height for a scene pack.
+  **Moving parts and smoke** (for `place`d props only, and no more than a dozen copies of
+  each): a prop's entry may add `"moving"` and `"smoke"`:
+
+  ```json
+  { "node": "mill_engine", "heightM": 7.2,
+    "moving": [ { "node": "mill_engine_flywheel", "kind": "spin", "axis": "x", "perMin": 45 },
+                { "node": "mill_engine_beam", "kind": "rock", "axis": "x", "perMin": 45, "swing": 12, "phase": 90 },
+                { "node": "mill_engine_piston", "kind": "slide", "axis": "y", "perMin": 45, "swing": 0.5 } ],
+    "smoke": [ { "at": [2.0, 14.5, -3.0], "perSecond": 1.5, "sizeM": 1.2, "shade": 0.3 } ] }
+  ```
+
+  - A moving node is a named descendant of the prop node (any depth), with no rotation and
+    unit scale, its origin at the pivot (an axle centre, a beam's trunnion) or, for a slide,
+    anywhere. Everything under it moves with it. A moving node may not be inside another.
+    Node names are unique in the GLB, so prefix them with the prop's name.
+  - With `p = 2π × perMin/60 × seconds + phase°`: `spin` turns the node by `p` about `axis`
+    (`"x"`, `"y"` or `"z"`, the prop's own axes; right-handed, negative `perMin` for the other
+    way); `rock` turns it by `swing` degrees × sin `p`; `slide` moves it `swing` metres × sin `p`
+    along the axis. Parts of one machine share `perMin`, and `phase` sets them against each
+    other: with a crank drawn at its node's +Z and spun about X, the crank pin is at height
+    `−r sin p`, so a vertical rod on that pin slides on Y with `swing = −r` and the same
+    phase. There are no linkages: a connecting rod can only spin, rock or slide, so hide what
+    cannot be faked (a cased crank, a rod that rocks a little while its end is out of sight).
+  - `smoke`: a chimney top, `at` in the prop's own coordinates (metres). `perSecond` puffs
+    (2 or fewer), each starting `sizeM` across and drifting up and downwind; `shade` runs
+    from 0 (black) to 1 (white steam). Six chimneys in a scene at most.
 - `scatter`: strew props over the country. `count` copies, each picked at random from `props` (so the split between them is only roughly
   even: budget triangles for the dearest), sunk 0.25 m into the ground, each
   turned at random and scaled within `scale`, no nearer the track than `fromTrackM[0]` and no
