@@ -319,6 +319,11 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
     the water. Optional `depthM` (default 3). The ground is reshaped out to 1.8 times the
     radius, so keep the centre at least `1.8 × radiusM` m from every track and stop, and
     lakes clear of each other. Use a radius of 30 m or more: the ground is modelled every 10 m.
+  - `towns`: built-up ground, each given the same way: the engine paints setts in place of
+    grass and keeps fields, hedgerows and ordinary scatter out. It does not level the ground or
+    draw streets: put a town beside a stop whose `clearM` in the layout is wide enough to hold
+    it (the ground is level out to `clearM` from the stop), and stand its buildings with
+    `place`. A town may overlap a stop but must stay clear of lakes and forests.
   - `forests`: woodland, each given the same way. The engine paints a forest floor and keeps
     fields, hedgerows and ordinary scatter out; fill it with `"on": "forest"` scatter rules.
     Keep the edge (centre less `1.2 × radiusM`) at least 40 m from every track.

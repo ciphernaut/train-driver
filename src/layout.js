@@ -4,7 +4,7 @@
 //
 // Layout format:
 //   { runs: [ { from: 'label.port', pieces: 'S16*40 SW104R:in S16*8 R120R*8 ...' }, ... ],
-//     stops: [ { at: 'label', ... } ],
+//     stops: [ { at: 'label', clearM: 70, ... } ],   clearM: how far round the stop the ground is levelled
 //     fast: [ 'label', ... ],      points whose diverging route leads to the outer line: a train
 //                                  being driven flat out is turned onto it, others keep off
 //     rejoin: [ 'label', ... ] }   points on the outer line whose diverging route leads back to
@@ -212,7 +212,7 @@ export const DEFAULT_LAYOUT = {
   stops: [
     { id: 'stop-country-station', name: 'Ashby Vale', type: 'station', serves: ['passenger'], at: 'ashby' },
     { id: 'stop-goods-depot', name: 'Millbrook Goods', type: 'depot', serves: ['freight'], at: 'millbrook' },
-    { id: 'stop-country-station', name: 'Thornfield', type: 'station', serves: ['passenger'], at: 'thornfield' },
+    { id: 'stop-country-station', name: 'Thornfield', type: 'station', serves: ['passenger'], at: 'thornfield', clearM: 190 },
     { id: 'stop-engine-works', name: 'Ashby Works', type: 'depot', serves: ['breakdown'], at: 'works' },
   ],
 };

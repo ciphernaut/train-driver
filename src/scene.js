@@ -62,7 +62,7 @@ export function buildScenery(scene, track, ground, size = 2600) {
         placed++;
         continue;
       }
-      if (g.wet || g.wood) continue;
+      if (g.wet || g.wood || g.built) continue;
       if ((on === 'grass' && g.field >= 0) || (on === 'fields' && g.field < 0)) continue;
       // Woods: a slow pattern, different for each rule, that the clump setting sharpens.
       const wood = 0.5 + 0.5 * Math.sin(x * 0.0083 + n * 1.7) * Math.cos(z * 0.0091 - n * 2.3);

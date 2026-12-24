@@ -320,7 +320,7 @@ export function makeGround(track, clearings = [], terrain = {}) {
           const x = (x0 + x1) / 2, z = (z0 + z1) / 2;
           if (Math.abs(x) > reach || Math.abs(z) > reach) continue;
           at(x, z, g);
-          if (g.dist < 14 || g.dist > maxFromTrack || g.open < 0.6 || g.wet || g.wood) continue;   // clear of the line, stops, water and forest
+          if (g.dist < 14 || g.dist > maxFromTrack || g.open < 0.6 || g.wet || g.wood || g.town < 1.1) continue;   // clear of the line, stops, water, forest and town
           visit(x, z, Math.atan2(x1 - x0, z1 - z0), n++);
         }
       }
@@ -344,6 +344,7 @@ export function makeGround(track, clearings = [], terrain = {}) {
     catch (e) { console.warn(`terrain: cannot place a ${kind}: ${e.message}`); return []; }
   });
   const lakes = safe(terrain.lakes, 'lake'), forests = safe(terrain.forests, 'forest');
+  const towns = (terrain.towns || []).flatMap((def, n) => { try { return [patch(def, n + 80)]; } catch (e) { console.warn(`terrain: cannot place a town: ${e.message}`); return []; } });
   // A lake lies in a hollow: its level is just under the lowest ground round about, and the
   // land within reach is drawn down to meet it.
   for (const lake of lakes) {
@@ -357,7 +358,8 @@ export function makeGround(track, clearings = [], terrain = {}) {
   }
   /** What covers the ground here, apart from fields: nearness to water and to forest (under 1 is inside). */
   function cover(x, z, out = {}) {
-    out.lake = Infinity; out.forest = Infinity; out.at = null;
+    out.lake = Infinity; out.forest = Infinity; out.town = Infinity; out.at = null;
+    for (const tn of towns) out.town = Math.min(out.town, tn.w(x, z));
     for (const l of lakes) { const w = l.w(x, z); if (w < out.lake) { out.lake = w; out.at = l; } }
     for (const fo of forests) out.forest = Math.min(out.forest, fo.w(x, z));
     return out;
@@ -377,7 +379,8 @@ export function makeGround(track, clearings = [], terrain = {}) {
     out.shore = out.lake > 0.96 && out.lake < 1.16;
     out.wet = out.lake < 1.16;
     out.wood = out.forest < 1;
-    if (out.wet || out.wood) out.field = -1;
+    out.built = out.town < 1;                  // streets and yards: no fields, hedges or stray trees
+    if (out.wet || out.wood || out.town < 1.1) out.field = -1;
     return out;
   }
 
@@ -394,14 +397,15 @@ export function makeGround(track, clearings = [], terrain = {}) {
       flat = Math.max(flat, 6 + 34 * k);
       open = Math.min(open, 1 - k);
     }
-    const t = THREE.MathUtils.smoothstep(d, flat, flat + 64);   // 0 on the line, 1 in open country
+    // 0 on the line and all round a stop (level out to its clearing), 1 in open country
+    const t = Math.min(THREE.MathUtils.smoothstep(d, flat, flat + 64), open);
     out.y = THREE.MathUtils.lerp(TRACK_Y, hills(x, z) * relief + 6, t);   // rail-top is RAIL_TOP above this
     out.dist = d;            // metres to the nearest track
     out.open = open;         // 0 at a stop, 1 away from every stop
     out.field = d > 14 && open > 0.5 ? fieldAt(x, z) : -1;
     return out;
   }
-  return { at, fieldAt, toGrid, edges, fields, grass, cover, lakes, forests };
+  return { at, fieldAt, toGrid, edges, fields, grass, cover, lakes, forests, towns };
 }
 
 /** A small tileable picture of ripples, as a normal map. */
@@ -459,7 +463,8 @@ export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = 
   const dist = new Float32Array(pos.count), clear = new Float32Array(pos.count);
   const base = ground.grass || { h: 0.27, s: 0.42, l: 0.33 };
   // Fields, shores and forest floor are painted in a texture; the vertices only shade it.
-  const painted = ground.fields.length > 0 || ground.lakes.length > 0 || ground.forests.length > 0;
+  const painted = ground.fields.length > 0 || ground.lakes.length > 0 || ground.forests.length > 0 || ground.towns.length > 0;
+  const setts = new THREE.Color(0x8a8378);
   const cv = {}, floor = new THREE.Color(0x3d5230), mud = new THREE.Color(0x8d8a5e), bed = new THREE.Color(0x4b5640);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
@@ -484,7 +489,7 @@ export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = 
     };
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const x = ((i + 0.5) / N - 0.5) * size, z = (0.5 - (j + 0.5) / N) * size;
-      const field = grid(dist, x, z) > 14 && grid(clear, x, z) > 0.5 ? ground.fieldAt(x, z) : -1;
+      const field = grid(dist, x, z) > 14 && grid(clear, x, z) > 0.5 && ground.cover(x, z, cv).town > 1.1 ? ground.fieldAt(x, z) : -1;
       if (field >= 0) {
         // Each parcel is worked in rows, in its own direction.
         const [u, v] = ground.toGrid(x, z);
@@ -494,6 +499,8 @@ export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = 
       const speck = 0.5 + 0.5 * Math.sin(x * 1.7 + 3 * Math.sin(z * 0.9)) * Math.sin(z * 1.9 + 2 * Math.sin(x * 0.7));
       // Leaf litter under the trees, fading out a little way past the last of them.
       if (cv.forest < 1.12) col.lerp(floor, (1 - THREE.MathUtils.smoothstep(cv.forest, 0.9, 1.12)) * (0.75 + 0.25 * speck));
+      // A town stands on setts and trodden earth, not grass.
+      if (cv.town < 1.1) col.lerp(setts, (1 - THREE.MathUtils.smoothstep(cv.town, 0.92, 1.1)) * (0.8 + 0.2 * speck));
       // A muddy strand round the water, and the bed showing through the shallows.
       if (cv.lake < 1.2) col.lerp(cv.lake < 1 ? bed : mud, cv.lake < 1 ? 1 : (1 - THREE.MathUtils.smoothstep(cv.lake, 1.04, 1.2)) * 0.85);
       col.convertLinearToSRGB();

@@ -86,7 +86,7 @@ const SUN_DIR = new THREE.Vector3(0.55, 0.62, 0.35).normalize();
 const scenePack = params.get('scene') === 'none' ? null : await loadScene(params.get('scene') || 'scene-ashby-vale');
 const track = buildTrack(scenePack?.layout);
 const stops = await Promise.all(track.layout.stops.map(def => buildStop(track, def)));
-const ground = makeGround(track, stops.map(st => ({ pos: st.pos, radius: 70 })), scenePack?.terrain);
+const ground = makeGround(track, stops.map(st => ({ pos: st.pos, radius: st.clearM || 70 })), scenePack?.terrain);
 let trackStyle = TRACK_STYLES.includes(params.get('track')) ? params.get('track') : 'real';
 let trackMesh = buildTrackMesh(track, trackStyle);
 let levers = buildLevers(track, trackStyle);

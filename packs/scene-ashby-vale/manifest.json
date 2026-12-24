@@ -58,7 +58,8 @@
           "serves": [
             "passenger"
           ],
-          "at": "thornfield"
+          "at": "thornfield",
+          "clearM": 190
         },
         {
           "id": "stop-engine-works",
