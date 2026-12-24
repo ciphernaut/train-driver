@@ -15,7 +15,17 @@ export async function loadScene(id) {
     if (meta.kind !== 'scene') throw new Error('not a scene pack');
     if (String(meta.schemaVersion || '1').split('.')[0] !== '1') throw new Error(`unsupported schema ${meta.schemaVersion}`);
     const gltf = await new GLTFLoader().loadAsync(`${url}/${meta.files.model}`);
-    return { id, ...meta.scene, props3d: gltf.scene };
+    // Prop packs the scene stands about (`packs`): a model each, with any animation it carries.
+    const models = {};
+    for (const pid of new Set((meta.scene.packs || []).map(p => p.pack))) {
+      try {
+        const pm = await (await fetch(`./packs/${pid}/manifest.json`)).json();
+        if (pm.kind !== 'prop') throw new Error('not a prop pack');
+        const g = await new GLTFLoader().loadAsync(`./packs/${pid}/${pm.files.model}`);
+        models[pid] = { scene: g.scene, clips: g.animations };
+      } catch (e) { console.warn(`scene ${id}: prop pack ${pid}: ${e.message}`); }
+    }
+    return { id, ...meta.scene, props3d: gltf.scene, models };
   } catch (e) {
     console.warn(`scene ${id}: ${e.message}; using the built-in world`);
     return null;
@@ -108,6 +118,31 @@ export function buildScenery(scene, track, ground, size = 2600) {
   }
 
   // One instanced mesh per mesh of each prop, so thousands of copies cost a handful of draw calls.
+  // Prop packs: one copy of the pack's model at each spot, its animation playing round and round.
+  const mixers = [];
+  let extra = 0;
+  for (const item of scene.packs || []) {
+    const model = scene.models?.[item.pack];
+    if (!model) continue;
+    try {
+      const loc = locate(track, item.near, item.alongM || 0);
+      segFrame(loc.seg, loc.d, loc.dir, f);
+      const off = item.offsetM || 0, x = f.pos.x + f.side.x * off, z = f.pos.z + f.side.z * off;
+      if (ground.at(x, z, g).dist < 3.5) continue;
+      const copy = model.scene.clone(true);
+      copy.position.set(x, g.y, z);
+      copy.rotation.y = Math.atan2(f.tan.x, f.tan.z) + THREE.MathUtils.degToRad(item.turnDeg || 0);
+      copy.scale.setScalar(item.scale || 1);
+      copy.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; extra += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
+      group.add(copy);
+      if (model.clips.length) {
+        const mixer = new THREE.AnimationMixer(copy);
+        for (const clip of model.clips) mixer.clipAction(clip).play();
+        mixers.push(mixer);
+      }
+    } catch (e) { console.warn(`scene ${scene.id}: cannot place ${item.pack}: ${e.message}`); }
+  }
+
   // A prop may have moving parts (a flywheel, a rocking beam) and chimneys that smoke: see
   // "Moving parts and smoke" in generators/INSTRUCTIONS.md. Each moving node's meshes are
   // instanced apart from the rest of the prop and their matrices rewritten every frame.
@@ -140,11 +175,12 @@ export function buildScenery(scene, track, ground, size = 2600) {
     });
     copies += list.length;
   }
-  group.userData = { copies, triangles: Math.round(triangles), moving: movers.length, chimneys: stacks.length };
+  group.userData = { copies, triangles: Math.round(triangles + extra), moving: movers.length, chimneys: stacks.length, models: mixers.length };
   let clock = 0;
   const turn = new THREE.Matrix4(), a = new THREE.Matrix4(), v = new THREE.Vector3();
-  if (movers.length || stacks.length) group.userData.tick = (dt, smoke) => {
+  if (movers.length || stacks.length || mixers.length) group.userData.tick = (dt, smoke) => {
     clock += dt;
+    for (const mixer of mixers) mixer.update(dt);
     for (const { mesh, list, how, base, rest } of movers) {
       const angle = clock * (how.perMin || 0) * Math.PI / 30 + THREE.MathUtils.degToRad(how.phase || 0), axis = AXES[how.axis];
       if (how.kind === 'spin') turn.makeRotationAxis(axis, angle);

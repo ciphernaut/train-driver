@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "prop-stirling-engine",
+  "kind": "prop",
+  "displayName": "Hot-air engine (after \"A Stirling 60\")",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 10.13,
+    "widthM": 5.03,
+    "heightM": 8.48,
+    "cycleS": 1.5,
+    "scaleSource": "invented: a tabletop model enlarged 55 times"
+  },
+  "provenance": {
+    "sourceType": "third-party",
+    "licence": "CC-BY-4.0",
+    "author": "WayneC2e",
+    "source": "https://blendswap.com/blend/31971",
+    "changes": "motion baked to keyframes, plain materials, enlarged"
+  }
+}

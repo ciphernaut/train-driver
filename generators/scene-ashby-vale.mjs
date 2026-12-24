@@ -1481,7 +1481,13 @@ async function assembleWorks(){
   console.log({triangles,materials,bytes:glb.length,chimneys,moving:moving.size});
   check({scene,meta,costs});
 }
-await save(id,'Ashby Vale',input,{layout,terrain,scatter:rules,along,place,
+// Third-party models (prop packs, see assets/CREDITS.md) stood beside the generated engines:
+// the hot-air engine in the market place by the town hall, the geared engine below the foundry hoist.
+const packs=[
+  {pack:'prop-stirling-engine',near:'thornfield',alongM:47,offsetM:99,turnDeg:90},
+  {pack:'prop-geared-steam-engine',near:'thornfield',alongM:131,offsetM:42,turnDeg:90},
+];
+await save(id,'Ashby Vale',input,{layout,terrain,scatter:rules,along,place,packs,
   edges:[{props:['hedge','hedge','hedge_wild'],everyM:12,share:.7,maxFromTrackM:380}]});
 await assembleWorks();
 // Rebuild with independent module state, including the writer's geometry batches.

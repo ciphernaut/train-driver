@@ -1985,6 +1985,22 @@
         "turnDeg": 90
       }
     ],
+    "packs": [
+      {
+        "pack": "prop-stirling-engine",
+        "near": "thornfield",
+        "alongM": 47,
+        "offsetM": 99,
+        "turnDeg": 90
+      },
+      {
+        "pack": "prop-geared-steam-engine",
+        "near": "thornfield",
+        "alongM": 131,
+        "offsetM": 42,
+        "turnDeg": 90
+      }
+    ],
     "edges": [
       {
         "props": [

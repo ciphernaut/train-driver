@@ -203,7 +203,8 @@ locomotive pack; without one it runs on middling defaults and is called "Engine"
 
 `generators/INSTRUCTIONS.md` is the contract between generator and engine. Summary: metres,
 +Y up, +Z forward along the track, rail-top at Y = 0, scale baked in, the engine draws the track.
-Kinds so far: `scene` (a whole world: layout, stops, terrain and scenery props with placement
+Kinds so far: `prop` (one third-party model with its own animation, stood about by a scene's
+`packs` list; not generated), `scene` (a whole world: layout, stops, terrain and scenery props with placement
 rules; default `scene-ashby-vale`, `?scene=none` for the plain built-in world), `train` (one vehicle, optional spinning wheelsets, steam rods, trucks that swing on
 curves, and exhaust outlets) and `stop`
 (station or depot). Trains call only at stops that serve their `service`.
@@ -227,6 +228,12 @@ Generation is delegated to a Paseo agent on `codex/gpt-6.3-astra` ("Astra"). Bri
 The generator does structural checks only. The visual check with `tools/shot.sh` is yours.
 
 ### Importing a third-party model
+
+A rigged Blender file becomes a `prop` pack with `tools/blend-to-glb.py` (run through
+`uv run --python 3.11 --with bpy==4.2.0 python -I tools/blend-to-glb.py -- <in.blend> <out.glb>
+<first frame> <frames per cycle, 0 to measure> <samples> <seconds per cycle> <scale> <drop regex>`):
+it opens the file with its scripts disabled, bakes one cycle of the rig's motion into plain
+keyframes and writes a GLB the engine loops. Vehicles go through the tool below.
 
 `tools/import-model.sh <source.glb> <pack-id> <length-m> [flip|noflip] [drop-regex]` rescales a
 model, sits it on the rails and writes `packs/<id>/model.glb`; write the manifest by hand and add
