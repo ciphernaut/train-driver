@@ -109,6 +109,16 @@ their wheels and rods moving.
       overspeed on curves, with recovery. Stills only; the tumble has not been watched in motion
   - [ ] No collisions, no dust or sound, no breakdown crane drawn
 
+- [x] (user, 2026-12-24) derail speeds about three times higher; the wreck ploughs straight on
+      instead of following the corner; "an extra track all the way around so that the steam
+      crane can come along to fix it"; the crane's "home at some siding with workshops".
+      Outer line, works siding and crane logic done; rescue watched once in a live headless
+      page with three trains running, otherwise simulated
+  - [ ] Crane and works are stand-in models: packs `train-crane-steam`, `stop-engine-works`
+  - [ ] Workshops proper: sheds on several roads, and the turntable (below)
+  - [ ] A wreck on the outer line is reached from the main line only if a crossover lies
+        between the works and the wreck; otherwise the crane works from the signal behind it
+
 Added by the user on 2026-12-24 (their wording kept; the notes after each are an agent's reading):
 
 - [x] Ability to run multiple trains: up to three (`?trains=`), kept apart by block working with

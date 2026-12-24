@@ -5,8 +5,10 @@
 // Layout format:
 //   { runs: [ { from: 'label.port', pieces: 'S16*40 SW104R:in S16*8 R120R*8 ...' }, ... ],
 //     stops: [ { at: 'label', ... } ],
-//     fast: [ 'label', ... ] }     points whose diverging route is a fast line: a train being
-//                                  driven flat out is turned onto it, everything else keeps off
+//     fast: [ 'label', ... ],      points whose diverging route leads to the outer line: a train
+//                                  being driven flat out is turned onto it, others keep off
+//     rejoin: [ 'label', ... ] }   points on the outer line whose diverging route leads back to
+//                                  the main line: taken by everything but a train driven flat out
 // A run lays pieces end to end. The first run starts at the origin heading +x; later runs start
 // at a port of a labelled piece (`from`). Each token is  ID[*count][@port][:label] :
 //   *count  repeat the piece
@@ -148,10 +150,10 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     for (const item of placed) for (const p of Object.values(item.ports)) { p.x -= dx; p.y -= dy; }
   }
 
-  for (const id of layout.fast || []) {
+  for (const key of ['fast', 'rejoin']) for (const id of layout[key] || []) {
     const sw = switches.find(x => x.id === id);
-    if (!sw) throw new Error(`fast: no points called "${id}"`);
-    sw.fast = true;
+    if (!sw) throw new Error(`${key}: no points called "${id}"`);
+    sw[key] = true;
   }
   const count = {};
   for (const item of placed) count[item.id] = (count[item.id] || 0) + 1;
@@ -182,7 +184,7 @@ export function locate(net, label, offsetM = 0) {
 //   side D  plain
 // Points entered by the toe are right- or left-handed by the side the loop leaves on; the points
 // that bring it back are entered by the heel, so they are the opposite hand.
-const corner = 'R144R*8';
+const corner = 'R144R*8', outer = 'R160R*8';
 export const DEFAULT_LAYOUT = {
   runs: [
     { pieces: [
@@ -192,14 +194,25 @@ export const DEFAULT_LAYOUT = {
       'S16*115', corner,
     ].join(' ') },
     { from: 'ashbyIn.branch', pieces: 'RS144L S16*24 S16:ashby S16*25 RS144R@b' },
-    { from: 'goodsIn.branch', pieces: 'RS144R S16*24 S16:millbrook S16*25 RS144L@b' },
-    // The fast line: past Thornfield on the side away from the platform, for a train in a hurry.
-    { from: 'fastIn.branch', pieces: 'RS600R S16*191 RS600L@b' },
+    // The outer line: a second track all the way round, 16 studs outside the main line. It is
+    // the fast line, it carries the goods depot, and the breakdown crane uses it to reach a
+    // train in trouble on the main line. Each crossover is two sets of points, branch to branch:
+    // the main line's, and one on the outer line turned end for end.
+    { from: 'goodsIn.branch', pieces: [
+      'SW144L@branch:goodsJoin S16*24 S16:millbrook S16*25 SW144R:goodsLeave S16*36', outer,
+      'S16*15 SW600L@straight:fastJoin S16*191 SW600R:fastLeave S16*15', outer,
+      'S16*20 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*33', outer,
+      'S16*235', outer, 'S16*23',
+    ].join(' ') },
+    // The works siding, outside the outer line: home of the breakdown crane.
+    { from: 'worksIn.branch', pieces: 'RS144R S16*24 S16:works S16*25 RS144L@b' },
   ],
   fast: ['fastIn'],
+  rejoin: ['goodsLeave', 'fastLeave'],
   stops: [
     { id: 'stop-country-station', name: 'Ashby Vale', type: 'station', serves: ['passenger'], at: 'ashby' },
     { id: 'stop-goods-depot', name: 'Millbrook Goods', type: 'depot', serves: ['freight'], at: 'millbrook' },
     { id: 'stop-country-station', name: 'Thornfield', type: 'station', serves: ['passenger'], at: 'thornfield' },
+    { id: 'stop-goods-depot', name: 'Ashby Works', type: 'depot', serves: ['breakdown'], at: 'works' },
   ],
 };

@@ -87,7 +87,8 @@ Useful URLs: `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `train-loco-steampunk`), `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,
 `/?trains=1` (one to three trains; default two), `/?view=console` (the driver's desk, C),
 `/?view=scenery` (nothing on screen but the view, H), `/?s=1680&drive=1` (start under the
-player's hand flat out just before the fast line), `/?accidents=off`.
+player's hand flat out just before the fast line), `/?s=1560&speed=54&drive=0.6&trains=1` (derail
+at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, `/?crane=off`.
 
 ## Checking your work
 
@@ -129,13 +130,21 @@ A train claims no further than its next station call. Signals show red, yellow o
 stand on a gantry where two roads run side by side. N or the Train button changes which train
 the cameras follow.
 
-A layout can name points as `fast`: their diverging route is a fast line (the default line has
-one past Thornfield, entered by invented R600 points). A train driven with the regulator at 95%
-or more is turned onto it and stays until the regulator drops below half; the auto-driver never
-uses it. A train whose speed gives more than 6.5 m/s² sideways on a curve derails (`_tooFast`,
-`_wreck` in `src/train.js`): it slides to a stand heeled over, keeps its blocks so the signals
-protect it, and is set back on the rails after about ten seconds. `?accidents=off` disables it.
-The auto-driver stays far inside that limit.
+The default line is double: an outer line runs right round, 16 studs outside the main line
+(R160 corners outside R144). A crossover is two sets of points, branch to branch. A layout names
+points as `fast` (main to outer) and `rejoin` (outer back to main): a train driven with the
+regulator at 95% or more takes the fast points and stays on the outer line until the regulator
+drops below half; everything else leaves the outer line at the next `rejoin` points. The goods
+depot is on the outer line, and a works siding outside it is the breakdown crane's home.
+
+A train whose speed gives more than 58.5 m/s² sideways on a curve derails (`_tooFast`, `_wreck`
+in `src/train.js`; the figure is the user's choice, see `memory/accidents-wanted.md`): 177 km/h
+on an R144 corner. It ploughs straight on up to 45 m and lies there, keeping its blocks so the
+signals protect it. The breakdown crane (a train with `home`, `outer` and an `errand`; worked
+by `breakdown()` in `src/main.js`) runs from the works to stand abeam on the other track, swings
+its jib over, and the train is drawn back on; with no crane (`?crane=off`) it rights itself
+after five minutes. `?accidents=off` disables derailing. A driven engine tops out near
+209 km/h; the auto-driver stays far inside the limit.
 
 The track is drawn in one of two looks, `real` (ballast, timber sleepers) or `brick` (studded
 toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must keep working.
@@ -182,10 +191,13 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
   scene draws about 1.2 million scenery triangles, untried on a tablet.
 - Points have blades, check rails and a lamp but no modelled frog (the inner rails just cross).
   Crossings are not in the piece table.
-- Accidents are derailments only: trains cannot collide (a driven train is braked at red).
+- Accidents are derailments only: trains cannot collide (a driven train is braked at red, which
+  also makes derailing speed hard to reach with another train close ahead).
+- The breakdown crane and the works are stand-ins (`placeholderCrane`, the goods depot's model)
+  until packs `train-crane-steam` and `stop-engine-works` exist.
 - Block working assumes every train runs the same way round. Nothing protects a train that is
   driven backwards, and a driven train is only braked for a red signal, not for buffer stops.
 - Full-size 20 m coaches still swing noticeably on the R144 corners (41 m radius at game scale).
 - `train-br01` and `train-cc0-transit-01` are rigid imports with no trucks or exhaust.
-- Nothing has been run on a tablet. The 3D-mouse code is untested on hardware.
+- The user ran it on a tablet on 2026-12-24 and said it looks good; no frame rate was measured.
 - `train-br01` (CC-BY, 29 MB) and `train-cc0-transit-01` are early import tests, not defaults.

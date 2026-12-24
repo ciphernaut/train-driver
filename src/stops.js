@@ -60,7 +60,7 @@ export async function buildStop(track, def) {
   const stop = {
     ...def,
     type: meta?.stop?.type || def.type,
-    serves: meta?.stop?.serves || def.serves,
+    serves: def.serves || meta?.stop?.serves,   // the layout says who calls here; the pack only suggests
     pos: f.pos.clone(),
     seg: loc.seg, d: loc.d,              // where a train's middle stands when it calls here
     object: holder,

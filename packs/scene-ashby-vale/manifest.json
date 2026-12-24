@@ -25,11 +25,11 @@
         },
         {
           "from": "goodsIn.branch",
-          "pieces": "RS144R S16*24 S16:millbrook S16*25 RS144L@b"
+          "pieces": "SW144L@branch:goodsJoin S16*24 S16:millbrook S16*25 SW144R:goodsLeave S16*36 R160R*8 S16*15 SW600L@straight:fastJoin S16*191 SW600R:fastLeave S16*15 R160R*8 S16*20 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*33 R160R*8 S16*235 R160R*8 S16*23"
         },
         {
-          "from": "fastIn.branch",
-          "pieces": "RS600R S16*191 RS600L@b"
+          "from": "worksIn.branch",
+          "pieces": "RS144R S16*24 S16:works S16*25 RS144L@b"
         }
       ],
       "stops": [
@@ -59,10 +59,23 @@
             "passenger"
           ],
           "at": "thornfield"
+        },
+        {
+          "id": "stop-goods-depot",
+          "name": "Ashby Works",
+          "type": "depot",
+          "serves": [
+            "breakdown"
+          ],
+          "at": "works"
         }
       ],
       "fast": [
         "fastIn"
+      ],
+      "rejoin": [
+        "goodsLeave",
+        "fastLeave"
       ]
     },
     "terrain": {

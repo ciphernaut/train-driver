@@ -3,7 +3,7 @@ import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { segFrame, buildTrack, buildTrackMesh, buildTerrain, makeGround, updatePoints, TRACK_STYLES } from './world.js';
 import { loadScene, buildScenery } from './scene.js';
 import { locate } from './layout.js';
-import { Train, placeholderLoco, placeholderCoach, loadPackVehicle } from './train.js';
+import { Train, placeholderLoco, placeholderCoach, placeholderCrane, loadPackVehicle } from './train.js';
 import { buildStop } from './stops.js';
 import { CameraRig, MODES } from './cameras.js';
 import * as input from './input.js';
@@ -25,6 +25,8 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //   ?points=<name>:<straight|branch>,...  set points by hand (names are labels in the layout)
 //   ?view=console|scenery     start at the driver's desk (C), or with nothing on screen but the view (H)
 //   ?accidents=off            a train taken far too fast round a curve stays on the rails
+//   ?crane=off                no breakdown crane: a derailed train rights itself after five minutes
+//   ?follow=<n>               start with the cameras on the n-th train (the breakdown crane is the last)
 //   ?speed=<m/s>              start already moving
 //   ?drive=<0..1>             start under the player's hand with the regulator this far open
 //   ?pan=<yaw>,<pitch>,<zoom> swing a follow camera round from its home position (degrees, degrees, distance factor)
@@ -101,19 +103,20 @@ const freight = params.get('service') === 'freight';
 const WAGONS = ['train-wagon-van', 'train-wagon-open', 'train-wagon-tank', 'train-wagon-flat-timber',
                 'train-wagon-open', 'train-wagon-van', 'train-wagon-tank', 'train-wagon-van'];
 const COACHES = n => Array(n).fill(params.get('coach') || 'train-coach-teak');
-async function makeTrain({ locos, rake, service, at }) {
-  const goods = service === 'freight';
-  const vehicles = [await vehicle(locos, placeholderLoco)];
+async function makeTrain({ locos, rake, service, at, label = 'start', name, lead = placeholderLoco }) {
+  const goods = service !== 'passenger';
+  const vehicles = [await vehicle(locos, lead)];
   for (const [i, id] of rake.entries()) {
     vehicles.push(await vehicle([id, ...(goods ? ['train-coach-teak'] : [])], () => placeholderCoach(i === 2 ? 0x24507a : 0x7a2230)));
   }
   const t = new Train(track, vehicles, stops);
   t.service = service;
   t.accidents = params.get('accidents') !== 'off';
+  t.groundY = (x, z) => ground.at(x, z).y;
   const loco = (vehicles[0].userData.meta?.id || 'train').replace(/^train-(loco-)?/, '');
-  t.name = `${loco[0].toUpperCase()}${loco.slice(1)} ${goods ? 'goods' : 'passenger'}`;
-  t.place(locate(track, 'start'));
-  t.s = at;
+  t.name = name || `${loco[0].toUpperCase()}${loco.slice(1)} ${goods ? 'goods' : 'passenger'}`;
+  t.place(locate(track, label));
+  t.s = at ?? t.length / 2;                     // by default, standing with its middle at the label
   scene.add(t.group);
   return t;
 }
@@ -137,7 +140,16 @@ const trains = [await makeTrain({
   rake: params.get('consist') ? params.get('consist').split(',') : freight ? WAGONS : COACHES(Number(params.get('n') || 4)),
   service: params.get('service') || (freight ? 'freight' : 'passenger'), at: first,
 })];
-for (let i = 1; i < count; i++) trains.push(await makeTrain({ ...others[i - 1], at: first + (track.length * 0.8 * i) / count }));
+for (let i = 1; i < count; i++) trains.push(await makeTrain({ ...others[i - 1], at: first + (track.length * 0.35 * i) / count }));
+// The breakdown crane waits in steam at the works (a stop that serves 'breakdown') until a train
+// comes off the rails; see breakdown() below.
+let crane = null;
+if (params.get('crane') !== 'off' && params.get('accidents') !== 'off' && track.layout.stops.some(st => st.serves?.includes('breakdown'))) {
+  const home = track.layout.stops.find(st => st.serves.includes('breakdown'));
+  crane = await makeTrain({ locos: ['train-crane-steam'], lead: placeholderCrane, rake: ['train-wagon-van'], service: 'breakdown', label: home.at, name: 'Breakdown crane' });
+  Object.assign(crane, { home: true, outer: true, accidents: false });
+  trains.push(crane);
+}
 for (const t of trains) t.update(0);          // take up their blocks before anything moves
 let train = trains[0];                          // the train the cameras follow and the controls drive
 train.speed = Number(params.get('speed') || 0);
@@ -147,7 +159,8 @@ scene.add(signals);
 const smoke = new Smoke();
 scene.add(smoke.object);
 
-const rig = new CameraRig(camera, train, track, renderer.domElement);
+const followed = trains[Number(params.get('follow') || 1) - 1] || train;
+const rig = new CameraRig(camera, followed, track, renderer.domElement);
 rig.setMode(params.get('cam') || 'chase');
 if (params.get('at')) {
   const [label, ...n] = params.get('at').split(','), [along = 0, off = 0, high = 3, turn = 0, pitch = 0] = n.map(Number);
@@ -276,6 +289,40 @@ function hud() {
 // ?warp=<seconds> runs the simulation ahead before the first frame (used by tests and screenshots).
 // The nearest any two trains have come to each other, to show the signalling keeps them apart.
 // `clashes` counts the checks at which two trains stood on the same piece of track: it must stay 0.
+// The breakdown crane's work: when a train lies derailed the crane is sent to stand abeam of
+// where it left the rails (on the other track if it can get there), swings its jib over, and
+// the train is drawn back on. Then the crane runs on round to the works.
+const part = { yaw: 0, lift: 0 }, rel = new THREE.Vector3();
+function breakdown(dt) {
+  if (!crane) return;
+  const job = crane.errand;
+  if (!job) {
+    const wreck = trains.find(t => t.derailed && t.derailed.v === 0 && !t.derailed.lift);
+    if (wreck) {
+      crane.errand = { train: wreck, pos: wreck.frameAt(wreck.s - wreck.length / 2).pos.clone(), stop: { name: 'the derailment' }, arrived: false, work: 0 };
+      crane.dwell = 0;
+      crane.served = null;          // so it calls at the works again when it gets back
+      crane.reroute();
+    }
+  } else if (!job.train.derailed) {
+    crane.errand = null;
+    crane.reroute();
+  } else if (job.arrived && (job.work += dt) > 6) job.train.derailed.lift = true;
+  const gear = crane.lead.userData.crane;
+  if (!gear) return;
+  let yaw = 0, lift = 0;
+  if (job?.arrived) {
+    // Which side the work is on: the jib swings out over it, or stays ahead if it is on this track.
+    const z = rel.copy(job.pos).sub(crane.lead.position).applyQuaternion(crane.lead.quaternion.clone().invert()).z;
+    yaw = Math.abs(z) < 2 ? 0 : z > 0 ? -Math.PI / 2 : Math.PI / 2;
+    lift = 0.3 + 0.25 * Math.min(1, Math.max(0, job.work - 6) / 5);
+  }
+  const k = Math.min(1, dt * 0.9);
+  part.yaw += (yaw - part.yaw) * k; part.lift += (lift - part.lift) * k;
+  gear.slew.rotation.y = part.yaw;
+  gear.jib.rotation.x = -part.lift;
+}
+
 let closest = Infinity, clashes = 0;
 const under = t => { const set = new Set(); for (let i = t._at(t.s - t.length); i < t.path.length && t.path[i].s0 <= t.s; i++) set.add(t.path[i].seg); return set; };
 function gap() {
@@ -285,8 +332,9 @@ function gap() {
     for (const a of trains[i].vehicles) for (const b of trains[j].vehicles) closest = Math.min(closest, a.position.distanceTo(b.position));
   }
 }
-for (let t = Number(params.get('warp') || 0); t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); gap(); }
+for (let t = Number(params.get('warp') || 0); t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); breakdown(0.05); gap(); }
 for (const t of trains) t.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
+train = followed;
 window.game = { get train() { return train; }, trains, rig, stops, track, smoke, scenery };
 
 $('loading').remove();
@@ -296,6 +344,7 @@ renderer.setAnimationLoop(() => {
   timer.update();
   const dt = Math.min(timer.getDelta(), 0.1);
   for (const t of trains) t.update(dt);
+  breakdown(dt);
   updateSignals(track);
   rig.update(dt);
   if (view === 'console') desk.update(train, { name: train.name, points: pointsText, several: trains.length > 1 }, dt);
@@ -307,7 +356,7 @@ renderer.setAnimationLoop(() => {
   if (frames % 6 === 0) hud();
   if (skyReady && ++frames === Number(params.get('frames') || 20) && params.get('shot')) {
     gap();
-    const state = { closestM: Math.round(closest), clashes, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), status: t.status, express: t.express, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
+    const state = { closestM: Math.round(closest), clashes, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), status: t.status, express: t.express, derailed: !!t.derailed, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
     renderer.domElement.toBlob(async png => {   // same tick as the render, so the buffer is still valid
       await fetch(`/scratch/shots/${params.get('shot')}.png`, { method: 'PUT', body: png });
       await fetch(`/scratch/shots/${params.get('shot')}.done`, { method: 'PUT', body: JSON.stringify(state) });

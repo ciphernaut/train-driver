@@ -173,12 +173,36 @@ rails on them, so say which parts follow the track by themselves.
 diesel's exhaust stack, with `"type": "diesel"`). The engine draws the smoke; never model it.
 A steam locomotive puffs four times per turn of the first wheelset named in `rods`.
 
+### Cranes
+
+A breakdown crane is a train pack with two more moving parts, named in `train.crane`:
+
+```json
+"crane": { "slew": "<node name>", "jib": "<node name>" }
+```
+
+- `slew` is everything that turns: cab, boiler, counterweight, and the jib as its child. Its
+  origin is on the turning centre. The engine turns it about +Y: 0 is travelling position with
+  the jib pointing forward (+Z) along the vehicle; a positive angle swings the jib to the left
+  (+X), and the engine uses plus and minus 90 degrees.
+- `jib` is a child of `slew` with its origin at the jib's foot pin. Model it lying along +Z,
+  lowered for travel. The engine raises it by turning it about its own X axis by up to 0.55
+  radians (the tip rises). Hook, block and ropes are children of the jib and simply go with it.
+- Keep both nodes out of `trucks` and `wheelsets`. With the jib lowered and forward the whole
+  vehicle must fit the usual envelope; the jib may overhang the front buffers by up to 4 m (the
+  engine couples a wagon behind the crane, not in front).
+- The default line expects the id `train-crane-steam`, a self-propelled steam crane, with
+  `"service": "breakdown"`.
+
 ## kind: "stop" (a station or depot the train halts at)
 
 - Origin on the track centreline at rail-top, at the middle of the stopping place.
 - The track corridor must stay clear: nothing inside |X| < 1.75 below Y = 5.0
   (platform edges start at |X| >= 1.75; platform surface about Y = 0.76).
 - Everything stands on ground at Y = -0.35 (the engine's ground level beside the track).
+- `serves` is a suggestion: the layout that places the stop decides which trains call there.
+  A stop may stand on a siding with another track 16 studs (4.6 m) away on one side; the
+  layout's author must put its buildings on the clear side.
 
 ```json
 {
@@ -254,7 +278,8 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
 
 - `layout`: the line, in the layout format documented at the top of `src/layout.js`, built from
   the pieces in `src/pieces.js`. It may list points as `fast` (see that file): their diverging
-  route is a fast line that only a train driven flat out takes. Every end must join: check it by compiling the layout in your
+  route leads to an outer line that only a train driven flat out takes, and as `rejoin` the
+  points that lead back from it. Every end must join: check it by compiling the layout in your
   generator (`import { compile } from '../src/layout.js'`) and failing if `open` or `misses` is
   not empty. The first piece must be labelled `start`; trains begin there. Each stop's `id` is a
   stop pack and `at` a label in the layout; put stations on a straight at least 140 m long.

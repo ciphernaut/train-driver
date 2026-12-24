@@ -49,8 +49,10 @@ for (const [r, deg] of Object.entries(CURVES)) {
 
 // Invented: an R144 curve, wider than any corner the makers sell at this sector angle, because
 // full-size coaches look toy-like on R120. Same 11.25 degree sector, so 32 make a circle.
-for (const [hand, turn] of [['L', 1], ['R', -1]]) {
-  add(`R144${hand}`, { kind: 'curve', invented: true, paths: [{ to: 'b', prims: [{ r: 144, deg: 11.25, turn }] }] });
+// Invented with it: R160 and R176, the same sector one and two track spacings (16 studs) further
+// out, so a second and a third track can run round the outside of an R144 corner.
+for (const r of [144, 160, 176]) for (const [hand, turn] of [['L', 1], ['R', -1]]) {
+  add(`R${r}${hand}`, { kind: 'curve', invented: true, paths: [{ to: 'b', prims: [{ r, deg: 11.25, turn }] }] });
 }
 
 // The wide points diverge through atan(5/12) = 22.62 degrees, not 22.5, so two matching curves

@@ -15,4 +15,11 @@ stays a relaxing one to watch.
 **How to apply:** keep accidents to the train being driven, recoverable without a restart, and
 switchable off (`?accidents=off`). The "relaxing" brief rules out timers, scores and penalties,
 not danger. This is an agent's reading; collisions have not been asked for or ruled out.
+
+Later the same day, after trying it: derailing came too easily. The user asked for derail
+speeds "about 3 times higher", for the wreck not to slide round the corner along the track, for
+"an extra track all the way around so that the steam crane can come along to fix it", and for
+the crane to "have a home at some siding with workshops". All built. Also: they tested on a
+tablet and it "looks good".
+
 See [[dispatching-not-signalling]].

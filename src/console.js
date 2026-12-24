@@ -3,7 +3,7 @@
 // and a plate for the next call. Plain DOM and SVG over the 3D view; styled in index.html.
 // The design is this project's own and copies no real or game cab.
 
-const MAX_KMH = 160, SWEEP = 270;                 // the dial runs from -135 to +135 degrees
+const MAX_KMH = 220, SWEEP = 270;                 // the dial runs from -135 to +135 degrees
 const angle = kmh => -SWEEP / 2 + Math.min(Math.max(kmh, 0), MAX_KMH) / MAX_KMH * SWEEP;
 const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 
