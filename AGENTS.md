@@ -134,7 +134,8 @@ moving train derails it; under a standing train it is locked.
 Several trains run at once under block working (`src/signals.js`). Each set of points is a block,
 plain line is cut into sections of about 450 m, and a train must claim a block before entering
 it; points are claimed together with the section beyond, so a train never stops across them.
-A train claims no further than its next station call. Signals show red, yellow or green, and
+A train claims no further than its next station call. No plain section ends, so no signal
+stands, within half a stop's length plus 20 m of it (stations may roof the track). Signals show red, yellow or green, and
 stand on a gantry where two roads run side by side. N or the Train button changes which train
 the cameras follow.
 

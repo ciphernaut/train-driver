@@ -12,8 +12,17 @@ import { segFrame } from './world.js';
 
 const SIGNAL_BACK = 4;        // a signal stands this far before the block it protects
 
-/** Divide the network into blocks and place the signals. Trains run the way `start` faces. */
-export function buildBlocks(net, start, maxLen = 450) {
+/**
+ * Divide the network into blocks and place the signals. Trains run the way `start` faces.
+ * `keepClear` is a list of { pos, radius }: no plain section ends (so no signal stands) inside
+ * one, which keeps signals out of station buildings and train sheds.
+ */
+export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
+  const f = {};
+  const busy = seg => {                             // is the forward end of this segment inside a stop?
+    const p = segFrame(seg, seg.fwd > 0 ? seg.len : 0, 1, f).pos;
+    return keepClear.some(k => Math.hypot(p.x - k.pos.x, p.z - k.pos.z) < k.radius);
+  };
   // Which way is forward along each segment: follow every route on from the start.
   const todo = [[start.seg, start.dir]];
   while (todo.length) {
@@ -46,7 +55,7 @@ export function buildBlocks(net, start, maxLen = 450) {
     let run = 0, from = 0, made = 0;
     chain.forEach((s, i) => {
       run += s.len;
-      if (i < chain.length - 1 && run < (total / parts) * (made + 1) - 1e-6) return;
+      if (i < chain.length - 1 && (run < (total / parts) * (made + 1) - 1e-6 || busy(s))) return;
       block('plain', chain.slice(from, i + 1));
       from = i + 1; made++;
     });

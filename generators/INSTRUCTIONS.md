@@ -217,10 +217,19 @@ A breakdown crane is a train pack with two more moving parts, named in `train.cr
 - Origin on the track centreline at rail-top, at the middle of the stopping place.
 - The track corridor must stay clear: nothing inside |X| < 1.75 below Y = 5.0
   (platform edges start at |X| >= 1.75; platform surface about Y = 0.76).
+- A stop may roof the track (a train shed, a footbridge): nothing over a track below Y = 6.0.
+  Where the brief says a second track runs beside the stop it gives that track's centreline X,
+  and the same corridor applies about it. The stop check in `generators/pack.mjs` knows neither:
+  it holds the whole model to the platform's side of the track at every height, and checks one
+  track only. For such a stop, check both corridors in your own generator, through the
+  insides of triangles and not only at their corners (see `generators/stop-steampunk-station.mjs`).
+- No signal stands within `lengthM / 2 + 20` m of a stop's origin, so a shed need not leave room for one.
 - Everything stands on ground at Y = -0.35 (the engine's ground level beside the track). A
   surfaced yard is a slab from Y = -0.35 up to about Y = -0.27, with everything standing on it.
 - `lengthM` is the platform's length along Z; for a stop with no platform, the model's whole
-  extent along Z.
+  extent along Z. (The check in `pack.mjs` wants the whole model to be that long, so let the
+  platform be the longest thing in a stop.)
+- There is no clear glass: the Glass finish is opaque. Draw glazing as a pale blue-grey with its framing.
 - `platformSide: "none"` or `"both"`: the corridor check in `generators/pack.mjs` only knows
   left and right. Run it for the side your buildings are on and check the other side in your
   own generator.
@@ -319,11 +328,16 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
     the water. Optional `depthM` (default 3). The ground is reshaped out to 1.8 times the
     radius, so keep the centre at least `1.8 × radiusM` m from every track and stop, and
     lakes clear of each other. Use a radius of 30 m or more: the ground is modelled every 10 m.
+    The outline wavers by up to 30% of the radius, so the hollow can reach further than 1.8
+    times it on one side: when something must stand near a lake, ask the engine
+    (`makeGround(...).at(x, z)` in `src/world.js`) rather than trust the distance alone.
   - `towns`: built-up ground, each given the same way: the engine paints setts in place of
     grass and keeps fields, hedgerows and ordinary scatter out. It does not level the ground or
     draw streets: put a town beside a stop whose `clearM` in the layout is wide enough to hold
     it (the ground is level out to `clearM` from the stop), and stand its buildings with
-    `place`. A town may overlap a stop but must stay clear of lakes and forests.
+    `place`. A town may overlap a stop but must stay clear of lakes and forests. Its outline
+    wavers by up to 30% of `radiusM` like a lake's: the setts reach to where the engine's
+    `town` figure is 1, and scatter is kept out a little beyond (to 1.1).
   - `forests`: woodland, each given the same way. The engine paints a forest floor and keeps
     fields, hedgerows and ordinary scatter out; fill it with `"on": "forest"` scatter rules.
     Keep the edge (centre less `1.2 × radiusM`) at least 40 m from every track.
@@ -349,7 +363,8 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   centreline, on the `left`, `right` or `both` sides (facing the way the layout was laid). The
   engine leaves gaps at stops and wherever another track is in the way. Keep `offsetM` at least
   4.5: the track corridor must stay clear.
-- `place`: stand one prop at a spot given from a layout label: `alongM` further along the run
+- `place`: stand one prop (sunk 0.15 m into the ground, so give wheels, feet and small things
+  that much footing) at a spot given from a layout label: `alongM` further along the run
   from that label, `offsetM` to the side (positive is the right-hand side, so a station's
   platform side; negative the left), turned `turnDeg` about the vertical from facing along the
   track (positive turns it to the left, anticlockwise seen from above). Keep every part of a placed prop at least 12 m from any track, and clear of the stop itself
@@ -361,3 +376,5 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
 Re-read your GLB from disk and check, in a script, that: it parses; the bounding box matches the
 manifest; nothing breaks the clearance rules above; triangle and material counts are in budget.
 Report the numbers. Do not start a browser or a server; the visual check is done separately.
+  A negative `alongM` measures back along the labelled piece's own line, straight on past its
+  end: it does not follow the track round a curve behind it, so use it only on a straight.

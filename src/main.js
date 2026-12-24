@@ -139,7 +139,7 @@ for (const pair of (params.get('points') || '').split(',').filter(Boolean)) {
 }
 // The first train is the one the URL describes. Others follow round the line, spaced out,
 // alternating goods and passenger so they have different stops to call at.
-buildBlocks(track, locate(track, 'start'));
+buildBlocks(track, locate(track, 'start'), stops.map(st => ({ pos: st.pos, radius: st.lengthM / 2 + 20 })));
 const others = [
   { locos: ['train-loco-saddle', 'train-loco-garratt'], rake: WORKS, service: 'freight', name: 'Works train' },
   { locos: ['train-loco-garratt', 'train-loco-pacific'], rake: WAGONS, service: 'freight' },

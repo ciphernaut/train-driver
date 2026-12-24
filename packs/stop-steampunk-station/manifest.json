@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "stop-steampunk-station",
+  "kind": "stop",
+  "displayName": "Steampunk station",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "stop": {
+    "type": "station",
+    "serves": [
+      "passenger"
+    ],
+    "platformSide": "right",
+    "lengthM": 120,
+    "extentM": {
+      "min": [
+        -29,
+        -0.35,
+        -60
+      ],
+      "max": [
+        8.585,
+        21.67,
+        60
+      ]
+    }
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/stop-steampunk-station.mjs",
+    "input": "A Victorian railway station reimagined as steampunk, for a small town. A long platform under a grand arched train shed of riveted iron ribs and glass that spans the tracks, with brass finials and a row of round porthole windows in the end screens. A station building in brick and dark stone along the platform with tall arched windows, a copper-clad mansard roof gone part green, and a clock tower with a big brass clock face with exposed gears, a weathervane and a pair of copper steam vents on top. Exposed copper pipework and pressure gauges along the walls, a brass pneumatic message tube, a great cog-wheel ornament over the entrance, gas lamps with brass fittings, iron benches, a ticket booth, luggage trolleys and trunks, a signal bell, flower tubs."
+  }
+}

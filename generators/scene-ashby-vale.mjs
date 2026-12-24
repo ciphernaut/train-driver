@@ -4,12 +4,14 @@ import { readFileSync } from 'node:fs';
 import { Worker, isMainThread } from 'node:worker_threads';
 import { once } from 'node:events';
 import { Box3, IcosahedronGeometry, Vector3 } from 'three';
+import { makeGround, TRACK_Y } from '../src/world.js';
 import { DEFAULT_LAYOUT, compile, locate, pose } from '../src/layout.js';
 import { node, box, prism, rod, beam, face, sides, pi, save } from './pack.mjs';
 
 const id='scene-ashby-vale';
 const input='Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections. '+
-  'A quiet English lake and a farm pond in early summer, and broadleaf-and-conifer woodland beside a steam railway. At the water’s edge: clumps of reeds and bulrushes, a short weathered wooden jetty, a willow leaning over the water. On the water: a small wooden rowing boat at rest, a few ducks, a pair of swans, lily pads. In the woods: fallen logs, tree stumps, ferns and bracken, a stack of cut timber.';
+  'A quiet English lake and a farm pond in early summer, and broadleaf-and-conifer woodland beside a steam railway. At the water’s edge: clumps of reeds and bulrushes, a short weathered wooden jetty, a willow leaning over the water. On the water: a small wooden rowing boat at rest, a few ducks, a pair of swans, lily pads. In the woods: fallen logs, tree stumps, ferns and bracken, a stack of cut timber. '+
+  'Thornfield, about 1880: a cobbled high street from the station forecourt to a market square with a stone cross and horse trough. Brick terraces with slate roofs, sash windows and chimney pots, painted baker, ironmonger, chemist and draper shops with striped awnings, a pub with a hanging sign, town hall with clock turret and airship mast, chapel, workers’ cottages, foundry with tall chimney, brass-banded boiler and copper pipes, gas holder, gas lamps, red pillar box, horse cart, barrels, crates, garden walls, street trees and bandstand park. Brass gear weathervane, copper downpipes and a clockwork street-sweeper.';
 const {runs,stops,fast,rejoin}=DEFAULT_LAYOUT;
 const layout={runs,stops,fast,rejoin};
 const net=compile(layout);
@@ -41,6 +43,7 @@ const stopBounds=stops.map(({id,at,type})=>{
 
 const terrain={reliefM:24,grass:'#78a45b',fields:['#cbbb68','#92b45a','#9da84e','#729949','#d3bb73','#abb961'],fieldSizeM:118,
   lakes:[{near:'thornfield',alongM:-140,offsetM:230,radiusM:120},{near:'ashby',alongM:420,offsetM:-150,radiusM:42}],
+  towns:[{near:'thornfield',alongM:23,offsetM:46,radiusM:40},{near:'thornfield',alongM:88,offsetM:78,radiusM:62}],
   forests:[{near:'thornfield',alongM:330,offsetM:-290,radiusM:200},{near:'millbrook',alongM:-80,offsetM:-300,radiusM:170}]};
 const leaves=['oak','ash','beech'];
 function scatter(props,count,fromTrackM,clump,scale,on){
@@ -88,14 +91,63 @@ put('ashby','cottage_rose',1,34,97);
 put('ashby','cottage_flint',15,32,88);
 put('ashby','cottage_rose',29,33,78);
 put('ashby','church',53,35,94);
-put('thornfield','farmhouse',15,33,82);
-put('thornfield','barn',39,33,95);
-put('thornfield','haystack',53,30,0);
-put('thornfield','hayrick',58,32,22);
+// Across the railway, between the mill and the station's approach.
+put('thornfield','farmhouse',15,-54,-90);
+put('thornfield','barn',39,-54,-90);
+put('thornfield','haystack',53,-51,0);
+put('thornfield','hayrick',58,-53,22);
 put('thornfield','windmill',102,-68,-78);
 for(const a of [4,12,24,32,40,48,56])put('ashby',a%3?'wall':'wall_old',a,23,0);
-for(const a of [6,18,30,42,54])put('thornfield',a===30?'hedge_wild':'hedge',a,43,0);
-for(const a of [6,30,42,54])put('thornfield','hedge_wild',a,25.5,0);
+for(const a of [6,18,30,42,54])put('thornfield',a===30?'hedge_wild':'hedge',a,-64,0);
+for(const a of [6,30,42,54])put('thornfield','hedge_wild',a,-44,0);
+// The lake closes the end of the station approach. Turn along the station at
+// offset 41, then out again at along 66. Market Place ends at the clock tower.
+const village=[];
+function street(prop,alongM,offsetM,turnDeg=0){
+  const item={prop,near:'thornfield',alongM,offsetM,turnDeg};
+  village.push(item);
+  place.push(item);
+}
+for(const [i,p] of ['red','buff','rose','buff','red'].entries())
+  street('terrace_'+p,17+i*6,53,90);
+for(const [i,p] of ['baker','terrace_rose','chemist','terrace_red'].entries())street(p,55,52+i*6,0);
+for(const [i,p] of ['draper','terrace_buff','ironmonger','terrace_rose'].entries())street(p,77,52+i*6,180);
+street('public_house',48,81,0);
+street('town_hall',66,106,90);
+street('market_cross',66,87,90);
+street('trough',56,87,0);
+street('chapel',92,90,180);
+
+// Back lane parallel to High Street at along 87. Beyond the rear gardens
+// a works road at along 111 leads to the foundry gates and gas yard.
+for(let i=0;i<6;i++){
+  street(i%2?'cottage_sage':'cottage_russet',97,47+i*6,180);
+  street('garden_wall',106,47+i*6,90);
+}
+street('garden_wall',102.7,81);
+street('foundry',129,71,180);
+street('gasholder',129,94,180);
+
+// A walled public garden behind the chapel, open towards the square.
+street('bandstand',94,110,180);
+for(const a of [91,97]){
+  street('park_bench',a,103,-90);
+  street('park_bench',a,116,90);
+}
+for(const a of [81,85,89,93,97,101,105])street('rose_bed',a,100,90);
+for(const a of [81,87,93,99,105])street('garden_wall',a,118);
+for(const o of [103,109,115])street('garden_wall',108.3,o,90);
+for(const [a,o] of [[82,104],[86,114],[102,106],[103,114],[78,93],[47,48],[11,47.5],[87,77]])
+  street('lime_tree',a,o);
+for(const [a,o] of [[-5,36],[5,36],[22,46],[42,46],[60,46],[72,46],[61,58],[71,70],
+  [56,77],[76,77],[56,97],[76,97],[91.5,55],[91.5,72],[81,110],[105,102],[116,66]])
+  street('gas_lamp',a,o);
+street('pillar_box',7,46,90);
+street('sweeper',61.8,67,90);
+street('horse_cart',72,83,90);
+for(const [a,o] of [[55,79],[55,80],[117,74],[117,75]])street('barrel',a,o);
+for(const [a,o] of [[55,82],[55,83],[117,71],[117,72]])street('crate',a,o);
+
 // Follow the bend between the pale crop and pasture on the Thornfield straight.
 // These surveyed positions, like the mill and the plantations, depend on today's terrain.
 for(let i=0;i<16;i++){
@@ -117,12 +169,65 @@ const samples=net.segments.flatMap(seg=>{
   return Array.from({length:n+1},(_,i)=>pose(seg,i*seg.len/n));
 });
 for(const axis of ['x','y'])assert(Math.max(...samples.map(p=>p[axis]))-Math.min(...samples.map(p=>p[axis]))+1<=2400);
+// On this straight, right angles keep even the eaves and projecting signs
+// inside simple rectangles in Thornfield's along/right coordinates.
+function checkVillage(scene,costs){
+  const ground=makeGround(net,stopBounds.map(({x,y},i)=>({
+    pos:{x,z:-y},radius:stops[i].clearM||70
+  })),terrain);
+  for(const town of ground.towns)for(const p of [...ground.lakes,...ground.forests])
+    assert(Math.hypot(town.cx-p.cx,town.cz-p.cz)>1.3*(town.r+p.r));
+  const lots=[],report={triangles:0,points:0,track:Infinity,station:Infinity,lake:Infinity,maxTown:0};
+  const [lake]=terrain.lakes;
+  const landmarks=['town_hall','chapel','foundry','gasholder','bandstand'];
+  const houses=['public_house','baker','chemist','draper','ironmonger'];
+  const gap=(lo,hi,v)=>Math.max(0,lo-v,v-hi);
+  function sample(a,o){
+    const {x,y}=position('thornfield',a,o),g=ground.at(x,-y);
+    assert(g.built&&!g.wet&&!g.wood&&g.y===TRACK_Y,JSON.stringify({a,o,town:g.town,y:g.y}));
+    report.maxTown=Math.max(report.maxTown,g.town);
+    report.points++;
+  }
+  function clear(a,b,l,r,name){
+    for(const lot of lots)assert(a>=lot.b||b<=lot.a||l>=lot.r||r<=lot.l,name+' overlaps '+JSON.stringify(lot)+' '+a+' '+l);
+    for(let i=0;i<=Math.ceil((b-a)*2);i++)for(let j=0;j<=Math.ceil((r-l)*2);j++)
+      sample(Math.min(a+i/2,b),Math.min(l+j/2,r));
+  }
+  for(const {prop,alongM,offsetM,turnDeg} of village){
+    const cost=costs.get(prop);
+    const house=houses.includes(prop)||/^(terrace|cottage)_/.test(prop);
+    assert(cost<(landmarks.includes(prop)?900:house?450:120),prop+' '+cost);
+    report.triangles+=cost;
+    const {min,max}=new Box3().setFromObject(scene.getObjectByName(prop),true);
+    assert(turnDeg%90===0);
+    const c=Math.round(Math.cos(turnDeg*pi/180)),s=Math.round(Math.sin(turnDeg*pi/180));
+    const corners=[min.x,max.x].flatMap(x=>[min.z,max.z].map(z=>[alongM+c*z-s*x,offsetM-c*x-s*z]));
+    const aa=corners.map(p=>p[0]),oo=corners.map(p=>p[1]);
+    const a=Math.min(...aa),b=Math.max(...aa),l=Math.min(...oo),r=Math.max(...oo);
+    assert(a>=-30&&b<=260&&l>=34&&r<=175,prop);
+    clear(a,b,l,r,prop);
+    lots.push({prop,a,b,l,r});
+    report.station=Math.min(report.station,Math.hypot(Math.max(0,a-75,-75-b),l-30));
+    report.lake=Math.min(report.lake,Math.hypot(gap(a,b,lake.alongM),gap(l,r,lake.offsetM)));
+    // Bound continuous track clearance from below as in check().
+    const p=position('thornfield',a,l),q=position('thornfield',b,r);
+    for(const t of samples)report.track=Math.min(report.track,Math.hypot(
+      gap(Math.min(p.x,q.x),Math.max(p.x,q.x),t.x),gap(Math.min(p.y,q.y),Math.max(p.y,q.y),t.y))-.5);
+  }
+  // Seven clear metres from the forecourt into Market Place, plus both lanes.
+  for(const [a,b,l,r] of [[-3.5,3.5,34,44.5],[0,69.5,37.5,44.5],[62.5,69.5,41,82],
+    [83.5,90.5,41,73],[107.5,114.5,48,97]])clear(a,b,l,r,'street');
+  console.log('Thornfield',report);
+  assert(report.triangles<45000&&report.lake>=230&&report.track>=12&&report.station>=4);
+}
+
 function position(label,alongM,offsetM){
-  assert(net.labels[label]&&alongM>=0,label);
+  assert(net.labels[label],label);
   const {seg,d,dir}=locate(net,label,alongM),{x,y,th}=pose(seg,d);
   return {x:x+dir*offsetM*Math.sin(th),y:y-dir*offsetM*Math.cos(th)};
 }
 function check({scene,meta,costs}){
+  checkVillage(scene,costs);
   assert.deepEqual(meta.layout,layout);
   const total=meta.scatter.reduce((n,r)=>n+r.count*r.props.reduce((s,p)=>s+costs.get(p),0)/r.props.length,0);
   assert(total<=900000,String(total));
@@ -565,6 +670,338 @@ for(const high of [false,true]){
     }
   }
 }
+
+// Thornfield. Thin mouldings and sash bars are relief layers facing out of
+// the masonry. Save the solid geometry for silhouettes and projecting sills.
+const copper=0xbb6941,brass=0xe4ae48,iron=0x253539,verdigris=0x467f76,claret=0x822d38;
+function panel(x,y,z,w,h,c){
+  const a=w/2,b=h/2;
+  const points=[[x-a,y-b,z],[x+a,y-b,z],[x+a,y+b,z],[x-a,y+b,z]];
+  face(z<0?points.reverse():points,c);
+}
+function sash(x,y,z,w=1.24,h=1.74){
+  const d=Math.sign(z)*.025;
+  panel(x,y,z+d,w,h,cream);
+  panel(x,y,z+2*d,w-.18,h-.18,glass);
+  panel(x,y,z+3*d,w-.12,.088,cream);
+  panel(x,y,z+4*d,.055,h-.14,cream);
+  panel(x,y+h/2+.12,z+d,w+.32,.21,dressed);
+  panel(x,y-h/2,z+2*d,w+.3,.14,dressed);
+}
+function door(x,z,c){
+  box(x,1.32,z,1.53,2.64,.25,dressed);
+  panel(x,1.29,z+.14,1.24,2.5,c);
+  panel(x,2.27,z+.16,1.03,.35,glass);
+  for(const s of sides)panel(x+s*.255,1.36,z+.16,.4,1.08,iron);
+  box(x,.215,z+.21,1.7,.28,.6,limestone);
+}
+function shell(w,h,wall,roof){
+  prism([[0,-4],[0,4],[h,4],[h+2.14,0],[h,-4]],-w/2,w/2,wall,0,'x');
+  for(const s of sides){
+    box(0,h+1.08,s*2.13,w,.21,4.86,roof,0,[s*.491]);
+    box(0,h-.055,s*4.21,w,.22,.19,iron);
+    box(0,.32,s*4,w,.54,.12,0x674638);
+  }
+  box(0,h+2.24,0,w,.19,.28,tile);
+  chimney(w/2-.76,0,h+3.08);
+  box(-w/2+.17,h/2,4.12,.14,h,.16,copper);
+}
+for(const [name,wall,paint,roof,hand] of [
+  ['terrace_red',brick,verdigris,slate,1],['terrace_buff',0xc49569,claret,0x525560,-1],
+  ['terrace_rose',0xaf6252,0x344c67,0x3c4855,-1],
+  ['cottage_sage',0xb27a59,ivy,slate,1],['cottage_russet',0x954a39,claret,slate,-1]
+]){
+  node(name);
+  const low=name.startsWith('cottage');
+  shell(6,low?4.9:6.3,wall,roof);
+  door(hand*1.56,4,paint);
+  sash(-hand*1.02,1.64,4,1.64);
+  for(const s of sides){
+    sash(s*1.44,low?3.82:4.68,4,1.23,low?1.32:1.84);
+    for(const y of [1.64,low?3.82:4.68])sash(s*1.44,y,-4,1.12,1.38);
+  }
+  if(!low){
+    box(0,3.17,4,6,.18,.21,dressed);
+    box(hand*1.56,2.83,4.2,2,.19,.79,roof,0,[.19]);
+  }
+}
+for(const [name,paint,stripe] of [['baker',0x96392a,0xde7639],['chemist',0x195c53,0x329678],
+  ['draper',0x344664,0x506daa],['ironmonger',iron,0x9b3734],['public_house',claret,brass]]){
+  node(name);
+  const pub=name==='public_house',w=pub?10:6;
+  shell(w,6.7,pub?0xe1c596:brick,slate);
+  for(const x of pub?[-3.3,0,3.3]:[-1.42,1.42]){
+    sash(x,5.05,4);
+    sash(x,5.05,-4);
+    sash(x,1.67,-4);
+  }
+  box(0,1.87,4.07,w-.08,3.45,.28,paint);
+  panel(0,3.21,4.24,w-.33,.52,brass);
+  panel(0,3.21,4.26,w-.43,.42,paint);
+  door(pub?0:1.92,4.24,oak);
+  for(const x of pub?[-3,3]:[-.86]){
+    panel(x,1.69,4.23,3.54,1.94,glass);
+    for(const i of [-1,0,1])panel(x+i*.88,1.69,4.25,.075,1.94,cream);
+    panel(x,2.19,4.27,3.54,.09,cream);
+    box(x,.68,4.27,3.72,.14,.24,brass);
+  }
+  if(pub){
+    box(3.8,4.1,5.15,.13,.13,2.4,iron);
+    box(3.8,3.28,5.76,.18,1.56,1.18,brass);
+    for(const s of sides){
+      const x=3.8+s*.1;
+      const board=[[x,2.59,5.25],[x,3.97,5.25],[x,3.97,6.27],[x,2.59,6.27]];
+      face(s>0?board:board.reverse(),paint);
+    }
+    rod([3.68,3.28,5.76],[3.92,3.28,5.76],.37,brass,0,6);
+  }else{
+    for(let i=0;i<11;i++){
+      const x=(i-5)*.51,c=i%2?cream:stripe;
+      leaf([[x-.255,2.5,5.66],[x+.255,2.5,5.66],[x+.255,2.96,4.2],[x-.255,2.96,4.2]],c);
+      panel(x,2.39,5.66,.51,.23,c);
+    }
+    // Trade emblems on the fascia: loaf, apothecary cross, cloth bolts, hammer.
+    if(name==='baker')face([[-.59,3.08,4.29],[.59,3.08,4.29],[.42,3.33,4.29],[0,3.39,4.29],[-.42,3.33,4.29]],cream);
+    if(name==='chemist'){
+      panel(0,3.21,4.29,.13,.4,cream);
+      panel(0,3.21,4.3,.41,.13,cream);
+    }
+    if(name==='draper')for(const i of [-1,0,1])panel(i*.22,3.21,4.29,.17,.34,i?cream:stripe);
+    if(name==='ironmonger'){
+      panel(0,3.2,4.29,.08,.34,brass);
+      panel(0,3.33,4.3,.46,.12,brass);
+    }
+  }
+}
+
+node('town_hall');
+gable(0,0,16,11,8.6,3.2,0xa34d38,slate);
+for(const s of sides){
+  for(const x of [-6,-3,0,3,6]){
+    sash(x,6.38,s*5.5,1.57,2.32);
+    if(x)sash(x,2.37,s*5.5,1.56,2.52);
+  }
+  for(const y of [.43,4.31,8.4])box(0,y,s*5.52,16.2,.37,.41,dressed);
+  for(const z of [-4,4])box(s*8,4.35,z,.46,8.7,.64,limestone);
+}
+arch(0,0,5.61,2.86,4.05,dressed);
+arch(0,0,5.68,2.34,3.73,oak);
+for(const x of [-2.5,-1.68,1.68,2.5])rod([x,0,6.82],[x,4.46,6.82],.265,dressed,0,5);
+box(0,.23,6.5,6.4,.46,2.86,limestone);
+prism([[-3.33,4.26],[3.33,4.26],[0,6.05]],5.5,7.48,dressed);
+box(0,12.25,0,4,5.5,4,limestone);
+box(0,15,0,4.56,.41,4.56,iron);
+for(const s of sides){
+  rod([0,13.35,s*1.99],[0,13.35,s*2.12],1.36,iron,0,10);
+  rod([0,13.35,s*2.11],[0,13.35,s*2.15],1.16,cream,0,10);
+  beam([0,13.35,s*2.2],[.65,14.11,s*2.2],.1,.1,iron);
+  beam([0,13.35,s*2.2],[-.58,13.74,s*2.2],.14,.14,iron);
+}
+rod([0,15.18,0],[0,18.45,0],3.24,verdigris,0,8,.15);
+// A gold docking collar on a stayed mast.
+rod([0,18,0],[0,23,0],.24,iron,0,6,.67);
+for(const s of sides)beam([s*2.1,15.3,0],[0,21,0],.12,.12,brass);
+rod([0,22.5,0],[0,23.44,0],.43,brass,0,8,1.64);
+
+node('chapel');
+prism([[-4.5,0],[4.5,0],[4.5,6.6],[0,10.62],[-4.5,6.6]],-8,8,0xbd9272);
+for(const s of sides){
+  box(s*2.38,8.64,0,6.48,.26,16.6,slate,0,[0,0,-s*.73]);
+  arch(s*2.93,1.35,7.99,1.54,4.85,dressed);
+  arch(s*2.93,1.51,8.04,1.23,4.38,glass);
+  for(const z of [-6,-2,2,6]){
+    prism([[1.3,z-.97],[1.3,z+.97],[4.47,z+.97],[5.76,z],[4.47,z-.97]],s*4.5-.05,s*4.5+.05,glass,0,'x');
+    box(s*4.58,3.27,z,.14,3.95,.1,cream);
+    box(s*4.53,3,z+1.6,.79,6,.58,limestone);
+  }
+}
+arch(0,0,8,3.35,4.5,dressed);
+arch(0,0,8.06,2.74,4.05,oak);
+rod([0,6.82,8],[0,6.82,8.2],1.31,dressed,0,12);
+rod([0,6.82,8.2],[0,6.82,8.24],1.09,glass,0,12);
+for(let i=0;i<4;i++)box(0,6.82,8.29,.1,2.2,.09,cream,0,[0,0,i*pi/4]);
+box(0,10.65,6.7,2.32,3.6,2.32,limestone);
+arch(0,10.3,7.83,1.35,1.83,iron);
+rod([0,12.4,6.7],[0,16,6.7],1.84,slate,0,8,.04);
+box(0,16.27,6.7,.14,1.54,.14,brass);
+box(0,16.52,6.7,.93,.14,.14,brass);
+
+node('foundry');
+gable(0,-2,18,10,6.6,3.25,0x884432,slate);
+for(const x of [-7,-4,4,7]){
+  for(const z of [3,-7])sash(x,3.54,z,2.22,3.24);
+  box(x-1.45,3.25,3,.46,6.5,.58,brick);
+}
+box(0,2.6,3,4.45,5.2,.36,iron);
+for(const s of sides)beam([0,.52,3.2],[s*2,4.91,3.2],.16,.14,copper);
+rod([-7,0,-4],[-7,25,-4],1.61,brick,0,12,.56);
+for(const y of [20,24,25])rod([-7,y,-4],[-7,y+.45,-4],1.14,0x563635,0,8);
+rod([-7,25.45,-4],[-7,25.5,-4],.78,iron,0,10);
+// Horizontal boiler in front of the engine room.
+rod([3,2,5.27],[8,2,5.27],1.47,iron,0,12);
+for(const x of [3.3,5.5,7.7]){
+  rod([x,2,5.27],[x+.22,2,5.27],1.53,brass,0,8);
+  box(x,.52,5.27,.55,1.04,2.22,limestone);
+}
+for(const x of [4,7]){
+  rod([x,3,5.27],[x,6,5.27],.22,copper,0,5);
+  rod([x,5.81,5.47],[x,5.81,3],.22,copper,0,5);
+}
+// A toothed sun and pinion on the foundry's wind arrow.
+box(0,11.28,-2,.15,3.63,.15,brass);
+box(0,12.84,-2,4,.14,.17,brass);
+prism([[1.6,12.36],[2.61,12.84],[1.6,13.32]],-2.1,-1.9,brass);
+for(const [x,r] of [[-.52,.74],[.69,.42]]){
+  rod([x,11.68,-2.11],[x,11.68,-1.89],r,brass,0,10);
+  for(let i=0;i<10;i++){
+    const a=i*pi/5;
+    const tooth=(u,v)=>[x+r*(u*Math.sin(a)+v*Math.cos(a)),11.68+r*(u*Math.cos(a)-v*Math.sin(a)),-2];
+    leaf([tooth(.9,-.14),tooth(1.18,-.14),tooth(1.18,.14),tooth(.9,.14)],brass);
+  }
+}
+node('gasholder');
+rod([0,0,0],[0,9.85,0],7.65,0x526763,0,16);
+rod([0,9.85,0],[0,11.11,0],7.65,0x697c78,0,16,.27);
+for(const y of [.3,4.9,9.57])rod([0,y,0],[0,y+.24,0],8.1,iron,0,16);
+// The guide frame continues above the bell. Only the rim is solid at the top.
+for(let i=0;i<12;i++){
+  const pt=(j,y)=>[8*Math.sin(j*pi/6),y,8*Math.cos(j*pi/6)];
+  beam(pt(i,13.88),pt(i+1,13.88),.28,.26,iron);
+  beam(pt(i,0),pt(i,14.42),.26,.26,iron);
+  beam(pt(i,9.71),pt(i+1,13.88),.14,.14,iron);
+  beam(pt(i,13.88),pt(i+1,9.71),.14,.14,iron);
+}
+
+node('bandstand');
+rod([0,0,0],[0,.68,0],4.2,limestone,0,8);
+rod([0,.68,0],[0,.92,0],4,claret,0,8);
+for(let i=0;i<8;i++){
+  const pt=(j,y)=>[3.64*Math.sin(j*pi/4),y,3.64*Math.cos(j*pi/4)];
+  rod(pt(i,.9),pt(i,4.95),.116,iron,0,5);
+  beam(pt(i,4.86),pt(i+1,4.86),.24,.22,brass);
+  if(i!==0){
+    beam(pt(i,1.87),pt(i+1,1.87),.1,.1,iron);
+    for(let j=1;j<=3;j++){
+      const [x,,z]=pt(i,0).map((v,k)=>v+(pt(i+1,0)[k]-v)*j/4);
+      beam([x,.91,z],[x,1.89,z],.066,.066,iron);
+    }
+  }
+}
+rod([0,4.86,0],[0,6.83,0],4.44,verdigris,0,8,.19);
+rod([0,6.82,0],[0,8.23,0],.86,brass,0,8,.05);
+
+// Light fittings and yard goods. Open sleeves share their end rings.
+function sleeve(x,z,y,h,r,t,c,n=8,cap=false){
+  const ring=(level,radius)=>Array.from({length:n},(_,i)=>[x+radius*Math.sin(i*2*pi/n),level,z+radius*Math.cos(i*2*pi/n)]);
+  const upper=ring(h,t);
+  band(ring(y,r),upper,c);
+  if(cap)face(upper,c);
+}
+node('market_cross');
+for(let i=0;i<3;i++)box(0,.15+i*.3,0,3-i*.56,.3,3-i*.56,limestone);
+sleeve(0,0,.9,1.76,.84,.62,dressed,8,true);
+sleeve(0,0,1.76,5.52,.38,.25,limestone);
+box(0,5.63,0,.92,.32,.92,dressed);
+box(0,6.58,0,.34,1.74,.34,limestone);
+box(0,6.78,0,1.52,.35,.36,limestone);
+node('trough');
+box(0,.47,0,3.43,.99,1.3,limestone);
+box(0,.99,0,3.13,.08,1,0x527a7b);
+for(const s of sides){
+  box(0,1,s*.6,3.5,.29,.2,dressed);
+  box(s*1.65,1,0,.2,.29,1,dressed);
+}
+box(-1.54,1.16,0,.44,1.63,.44,limestone);
+rod([-1.35,1.66,0],[-.97,1.66,0],.095,brass,0,6);
+node('gas_lamp');
+sleeve(0,0,0,.9,.26,.18,iron);
+sleeve(0,0,.9,3.68,.14,.086,iron);
+sleeve(0,0,3.59,3.79,.12,.29,brass);
+sleeve(0,0,3.79,4.48,.28,.42,0xffe49a,4);
+sleeve(0,0,4.48,4.83,.51,.04,iron,4,true);
+for(const s of sides)for(const [x,z] of [[s,0],[0,s]])
+  beam([x*.28,3.79,z*.28],[x*.42,4.48,z*.42],.04,.04,iron);
+node('pillar_box');
+sleeve(0,0,0,.38,.35,.35,iron);
+sleeve(0,0,.38,1.56,.31,.31,0xc92b26,10);
+sleeve(0,0,1.56,1.72,.4,.4,0xa52222,10);
+sleeve(0,0,1.72,1.88,.4,.09,0xe13825,10,true);
+panel(0,1.33,.317,.39,.1,iron);
+panel(0,1.01,.317,.23,.31,cream);
+node('garden_wall');
+box(0,.66,0,.33,1.32,6,brick);
+box(0,1.36,0,.44,.17,6,limestone);
+for(const s of sides){
+  box(0,.79,s*2.75,.5,1.58,.5,brick);
+  box(0,1.63,s*2.75,.56,.14,.5,dressed);
+}
+node('lime_tree');
+sleeve(0,0,0,4.41,.31,.16,bark,6);
+for(const s of sides){
+  beam([0,2.85,0],[s*1.26,4.7,.4],.2,.19,bark);
+  tuft(s*1.09,5.12,.38,1.77,1.97,2.06,s>0?0x698734:0x577631);
+}
+tuft(.13,6.44,-.4,2.25,2.21,2.14,0x8aa340);
+tuft(.16,4.76,-1.28,1.75,1.48,1.47,0x607e33);
+node('park_bench');
+for(const s of sides){
+  box(s*.82,.39,0,.13,.78,.52,iron);
+  box(s*.82,.9,-.25,.12,.86,.1,iron);
+}
+for(const z of [-.19,0,.19])box(0,.77,z,2.18,.085,.17,wood);
+for(const y of [1.06,1.28])box(0,y,-.18,2.18,.17,.08,wood);
+node('rose_bed');
+box(0,.28,0,3.9,.56,1.22,limestone);
+box(0,.75,0,3.8,.61,1.13,ivy);
+for(const x of [-1.39,-.51,.48,1.33])tuft(x,1.1,.14*Math.sin(x),.46,.28,.44,x>0?claret:0xd46250);
+node('barrel');
+sleeve(0,0,0,.59,.34,.42,wood);
+sleeve(0,0,.59,1.13,.42,.34,wood,8,true);
+for(const y of [.31,.88])sleeve(0,0,y,y+.08,.403,.403,iron);
+node('crate');
+box(0,.53,0,.92,1.06,.9,wood);
+for(const s of sides){
+  for(const y of [.26,.99])box(0,y,s*.47,.95,.11,.08,0xc99a65);
+  beam([-.39,.26,s*.47],[.39,.99,s*.47],.1,.08,0xc99a65);
+}
+
+// Silhouettes seen from either side of the cart. Square-section legs
+// and shafts have no end caps where they meet the body or the setts.
+function spar(a,b,w,c){
+  const d=new Vector3(...b).sub(new Vector3(...a)).normalize();
+  const u=d.clone().cross(new Vector3(1,0,0)).normalize(),v=d.clone().cross(u);
+  const ring=p=>[u,v,u.clone().negate(),v.clone().negate()].map(t=>new Vector3(...p).addScaledVector(t,w).toArray());
+  band(ring(a),ring(b),c);
+}
+node('horse_cart');
+box(0,1.07,-1.2,1.48,.67,1.98,0x985633);
+for(const s of sides){
+  const wheel=Array.from({length:8},(_,i)=>[s*.75,.8+.65*Math.sin(i*pi/4),-1.19+.65*Math.cos(i*pi/4)]);
+  face(s>0?wheel.reverse():wheel,iron);
+  leaf([[s*.13,1.92,1.62],[s*.16,2.21,1.57],[s*.13,1.94,1.81]],oak);
+  spar([s*.43,.98,-.38],[s*.34,1.21,1.43],.064,oak);
+  for(const z of [.42,1.46])spar([s*.23,0,z+s*.12],[s*.23,1.19,z],.114,oak);
+}
+prism([[.93,.19],[1.55,.19],[1.58,1.48],[1.04,1.65]],-.32,.32,0x84452a,0,'x');
+prism([[1.15,1.36],[1.51,1.19],[2.06,1.62],[1.82,2.07]],-.19,.19,oak,0,'x');
+prism([[1.64,1.81],[1.98,1.74],[1.72,2.34],[1.51,2.24]],-.18,.18,0x975033,0,'x');
+leaf([[0,1.52,.23],[0,1.39,-.12],[0,.57,-.1],[0,.83,.12]],iron);
+
+node('sweeper');
+for(const s of sides){
+  spar([s*.18,0,-s*.11],[s*.12,.91,0],.135,iron);
+  spar([s*.32,1.39,0],[.43,1.03+s*.18,.35],.098,copper);
+}
+sleeve(0,0,.81,1.49,.25,.39,verdigris,5,true);
+sleeve(0,0,1.49,1.93,.25,.25,brass,6);
+for(const s of sides)panel(s*.09,1.77,.26,.076,.09,iron);
+sleeve(0,0,1.93,2.01,.36,.36,iron,5,true);
+sleeve(0,0,2.01,2.25,.21,.24,iron,5,true);
+// Butterfly winding key projecting from the automaton's back.
+leaf([[0,1.18,-.28],[0,1.18,-.7],[0,1.26,-.7],[0,1.26,-.28]],brass);
+for(const s of sides)leaf([[0,1.22,-.69],[s*.23,1.06,-.69],[s*.23,1.38,-.69]],brass);
+spar([.46,.26,.79],[.41,1.66,.02],.048,wood);
+box(.46,.26,.79,.81,.29,.27,0xd7a552);
 
 const result=await save(id,'Ashby Vale',input,{layout,terrain,scatter:rules,along,place,
   edges:[{props:['hedge','hedge','hedge_wild'],everyM:12,share:.7,maxFromTrackM:380}]});

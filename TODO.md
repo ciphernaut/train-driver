@@ -145,9 +145,13 @@ their wheels and rods moving.
 
 Asked for by the user on 2026-12-24, not started (their wording, then an agent's reading):
 
-- [ ] "a victorian village with steampunk trainstation, and maybe have the rail fly over the
-      village like a Berlin S bahn (and maybe cross a freight line too)". Three parts: village
-      props and a steampunk station are pack work for Astra and fit today's engine; the viaduct
+- [x] "a victorian village with steampunk trainstation": Thornfield has `stop-steampunk-station`
+      (glass train shed over both tracks, clock tower) and a village of 27 props in the scene
+      pack (shop street, market place, town hall, chapel, park, foundry, gas holder). Seen in
+      stills only. Left over: setts are a flat grey close up; the paved patch is wider than
+      the buildings; no people, no smoke from the foundry chimney, no village sounds.
+- [ ] "...and maybe have the rail fly over the
+      village like a Berlin S bahn (and maybe cross a freight line too)". The viaduct
       over the village and the crossing of a freight line need track at different heights,
       which is the "inclines and fly-overs" item above (rail height per segment, ground and
       scenery that respect it, viaduct piers drawn under raised track, signals and cameras)

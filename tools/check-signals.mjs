@@ -5,7 +5,9 @@ import { buildTrack, segFrame } from '../src/world.js';
 import { locate } from '../src/layout.js';
 import { buildBlocks, buildSignals } from '../src/signals.js';
 const track = buildTrack();
-buildBlocks(track, locate(track, 'start'));
+// Stops keep signals away, as in the game (which takes each stop's length from its pack; 80 m here covers the longest).
+const keep = track.layout.stops.map(st => { const l = locate(track, st.at); return { pos: segFrame(l.seg, l.d, l.dir, {}).pos.clone(), radius: 80 }; });
+buildBlocks(track, locate(track, 'start'), keep);
 const g = buildSignals(track, null);
 const pts = []; const f = {};
 for (const seg of track.segments) for (let d = 0; d <= seg.len; d += 0.5) { const p = segFrame(seg, d, 1, f).pos; pts.push([p.x, p.z]); }
