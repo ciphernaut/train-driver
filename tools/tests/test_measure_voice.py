@@ -20,20 +20,25 @@ SOURCE = {"site": "Freesound", "id": "1", "url": "https://example.invalid/1", "t
           "licence": "CC0 1.0", "retrieved": "2026-12-25", "file": "original"}
 
 
-def chuffs(sr=44100, rate=5.0, bands=((400, 1.0), (1800, 0.4)), decay20=0.08, secs=6.0, uneven=0.2, seed=1):
+def chuffs(sr=44100, rate=5.0, bands=((400, 1.0), (1800, 0.4)), decay20=0.08, secs=6.0, uneven=0.2, seed=1, gaps=None, q=4):
     """Exhaust beats: bursts of band-passed noise every 1/rate s, rising in 5 ms and falling 20 dB
-    in decay20 s, every fourth one (1 + uneven) louder, over steady noise 30 dB below the beats."""
+    in decay20 s, every fourth one (1 + uneven) louder, over steady noise 30 dB below the beats.
+    `gaps` (seconds, repeated in turn) spaces the beats unevenly instead."""
     rng = np.random.default_rng(seed)
     n = int(sr * secs)
     tone = np.zeros(n)
     for hz, level in bands:
-        b, a = signal.iirpeak(hz, 4, fs=sr)                       # peak gain 1, so `level` is the band's peak level;
-        # sharp enough that two bands are two humps (at Q 1.5 the second is only a shoulder on the first)
+        b, a = signal.iirpeak(hz, q, fs=sr)                       # peak gain 1, so `level` is the band's peak level;
+        # at Q 4 two bands are two humps; at Q 1.5 the second is only a shoulder on the first
         tone += level * signal.lfilter(b, a, rng.standard_normal(n))
     env = np.zeros(n)
     t = np.arange(int(sr * 1.5)) / sr
     shape = np.where(t < 0.005, t / 0.005, 10 ** (-(t - 0.005) / decay20))
-    for k, at in enumerate(np.arange(0.2, secs - 0.05, 1 / rate)):
+    times = np.arange(0.2, secs - 0.05, 1 / rate)
+    if gaps:
+        times = 0.2 + np.concatenate([[0], np.cumsum(np.resize(gaps, 4000))])
+        times = times[times < secs - 0.05]
+    for k, at in enumerate(times):
         i = int(at * sr)
         m = min(len(shape), n - i)
         env[i:i + m] += shape[:m] * (1 + uneven if k % 4 == 0 else 1)
@@ -96,6 +101,30 @@ def test_other_speeds_and_tones_are_recovered():
     assert m["unevenness"] < 0.1
 
 
+def test_a_band_that_is_only_a_shoulder_is_found():
+    # Broad bands, as real exhausts have: the upper one makes no hump of its own, only a shoulder.
+    m = measure_exhaust(chuffs(q=1.5, secs=10), 44100)
+    assert abs(m["bands"][0]["hz"] / 400 - 1) < 0.10 and m["bands"][0]["level"] == 1
+    assert abs(m["bands"][0]["q"] / 1.5 - 1) < 0.3
+    high = [b for b in m["bands"][1:] if abs(b["hz"] / 1800 - 1) < 0.15]
+    assert high and abs(high[0]["level"] - 0.4) < 0.15 and abs(high[0]["q"] / 1.5 - 1) < 0.4
+
+
+def test_one_band_is_not_split_into_several():
+    m = measure_exhaust(chuffs(bands=((700, 1.0),), q=1.5, secs=10, uneven=0.0), 44100)
+    assert len(m["bands"]) == 1 and abs(m["bands"][0]["hz"] / 700 - 1) < 0.10 and abs(m["bands"][0]["q"] / 1.5 - 1) < 0.3
+
+
+def test_uneven_gaps_do_not_spoil_the_tone_or_the_rate():
+    # As the game plays them: beats that fall on frames of 1/60 s, so the gaps are 8, 7, 8, 8, 7, 8 frames.
+    frames = [8, 7, 8, 8, 7, 8]
+    m = measure_exhaust(chuffs(gaps=[f / 60 for f in frames], decay20=0.05, secs=8), 44100)
+    assert abs(m["beatsPerS"] / (60 * len(frames) / sum(frames)) - 1) < 0.01      # the mean rate, not the commonest gap
+    assert abs(m["bands"][0]["hz"] / 400 - 1) < 0.10 and m["bands"][0]["level"] == 1
+    assert any(abs(b["hz"] / 1800 - 1) < 0.10 for b in m["bands"][1:])
+    assert abs(m["decayS"] / 0.05 - 1) < 0.25
+
+
 def test_48k_gives_the_same_answer():
     m = measure_exhaust(chuffs(sr=48000), 48000)
     assert abs(m["beatsPerS"] / 5.0 - 1) < 0.03 and abs(m["bands"][0]["hz"] / 400 - 1) < 0.10
@@ -132,8 +161,16 @@ def test_whistle_is_recovered():
         assert abs(got["hz"] / want - 1) < 0.005
     assert [p["level"] for p in m["partials"][:3]][0] == 1
     assert abs(m["partials"][1]["level"] - 0.7) < 0.1 and abs(m["partials"][2]["level"] - 0.5) < 0.1
-    assert abs(m["openS"] - 0.12) < 0.03 and abs(m["riseCents"] - 80) < 25 and len(m["partials"]) <= 8
+    assert abs(m["openS"] - 0.12) < 0.012 and abs(m["riseCents"] - 80) < 25 and len(m["partials"]) <= 8
     assert 0.02 < m["breathLevel"] < 0.6
+
+
+def test_pitch_rise_is_read_through_the_breath():
+    # The climb is read when the whistle is a tenth open: nine tenths of 80 cents is still to come.
+    for seed, breath in ((2, 0.15), (5, 0.4), (6, 0.4), (7, 0.6)):
+        m = measure_whistle(chime(breath=breath, seed=seed), 44100)
+        assert abs(m["riseCents"] - 72) < 12, (seed, breath, m["riseCents"])
+    assert abs(measure_whistle(chime(rise_cents=200, open_s=0.2, breath=0.4), 44100)["riseCents"] - 180) < 20
 
 
 def test_a_pure_whistle_has_little_breath_and_no_rise():
@@ -208,3 +245,58 @@ def test_cli_on_a_missing_or_broken_file_exits_1_without_traceback(tmp_path):
     for path in (tmp_path / "gone.wav", tmp_path / "junk.wav"):
         r = run(path, "--part", "exhaust")
         assert r.returncode == 1 and "Traceback" not in r.stderr and r.stderr.strip()
+
+
+# --- comparing our own sound with an entry -------------------------------------------
+from measure_voice import compare  # noqa: E402
+
+ENTRY_EXHAUST = {"bands": [{"hz": 400, "q": 1.5, "level": 1}, {"hz": 1800, "q": 1.0, "level": 0.4}],
+                 "attackS": 0.006, "decayS": 0.08, "atBeatsPerS": 5, "unevenness": 0.2}
+
+
+def row(rows, name):
+    return next(r for r in rows if r["name"] == name)
+
+
+def test_compare_exhaust_band_by_band():
+    ours = {"beatsPerS": 10.0, "bands": [{"hz": 440, "q": 1.5, "level": 1}], "attackS": 0.006, "decayS": 0.05,
+            "atBeatsPerS": 10.0, "unevenness": 0.25}
+    rows = compare("exhaust", ENTRY_EXHAUST, ours)
+    assert row(rows, "bands[0].hz") == {"name": "bands[0].hz", "want": 400, "got": 440, "diff": 10.0, "unit": "%"}
+    assert row(rows, "bands[1].hz")["got"] is None and row(rows, "bands[1].hz")["diff"] is None   # ours has no such band
+    d = row(rows, "decayS")                                        # the entry's decay, at the rate ours was beating
+    assert d["want"] == 0.04 and d["got"] == 0.05 and d["diff"] == 25.0
+    assert row(rows, "unevenness")["diff"] == 0.05 and row(rows, "unevenness")["unit"] == ""
+
+
+def test_compare_scales_a_borrowed_voice():
+    ours = {"beatsPerS": 5.0, "bands": [{"hz": 480, "q": 1.5, "level": 1}], "attackS": 0.006, "decayS": 0.08,
+            "atBeatsPerS": 5.0, "unevenness": 0.2}
+    r = row(compare("exhaust", ENTRY_EXHAUST, ours, scale=1.2), "bands[0].hz")
+    assert r["want"] == 480 and r["diff"] == 0.0
+
+
+def test_compare_whistle_in_cents():
+    entry = {"partials": [{"hz": 440, "level": 1}, {"hz": 660, "level": 0.5}], "openS": 0.1, "riseCents": 80, "breathLevel": 0.2}
+    ours = {"partials": [{"hz": 446, "level": 1}], "openS": 0.11, "riseCents": 70, "breathLevel": 0.25}
+    rows = compare("whistle", entry, ours)
+    r = row(rows, "partials[0].hz")
+    assert r["unit"] == "cents" and abs(r["diff"] - 1200 * np.log2(446 / 440)) < 0.5
+    assert row(rows, "partials[1].hz")["got"] is None
+    assert row(rows, "riseCents")["diff"] == -10 and row(rows, "breathLevel")["diff"] == 0.05
+
+
+def test_compare_hiss():
+    rows = compare("hiss", {"lowHz": 3000, "highHz": 9000}, {"lowHz": 3300, "highHz": 9000})
+    assert row(rows, "lowHz")["diff"] == 10.0 and row(rows, "highHz")["diff"] == 0.0
+
+
+def test_cli_compare_reports_and_exits_0_whatever_the_differences(tmp_path):
+    sf.write(tmp_path / "ours.wav", chuffs(rate=5.0, bands=((700, 1.0),), secs=8), 44100)
+    entry = {"id": "x", "exhaust": {**ENTRY_EXHAUST, "measured": {"recording": "r"}}}
+    (tmp_path / "entry.json").write_text(json.dumps(entry))
+    r = run(tmp_path / "ours.wav", "--part", "exhaust", "--compare", tmp_path / "entry.json")
+    assert r.returncode == 0, r.stderr
+    assert "bands[0].hz" in r.stdout and "400" in r.stdout and "decayS" in r.stdout
+    r = run(tmp_path / "ours.wav", "--part", "whistle", "--compare", tmp_path / "entry.json")
+    assert r.returncode == 1 and "Traceback" not in r.stderr      # the entry has no whistle to compare with

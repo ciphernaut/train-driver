@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Voice render</title>
+<!-- Renders one part of one engine's voice (src/sound.js) offline and saves it to scratch/, so that
+     tools/measure_voice.py can measure what the game plays. Run by tools/voice-render.sh.
+     Query: engine=<pack id> part=exhaust|whistle|hiss speed=<m/s> throttle=<0..1> secs=<n>
+            voices=<catalogue folder, from the site root> pin=<entry id> out=<path under scratch/, .wav> -->
+<script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js" } }</script>
+<pre id="log">rendering…</pre>
+<script type="module">
+import * as THREE from 'three';
+import { Sound } from '/src/sound.js';
+import { loadVoices } from '/src/voices.js';
+import { asBuilt } from '/src/roster.js';
+
+const q = new URLSearchParams(location.search);
+const id = q.get('engine'), part = q.get('part') || 'exhaust';
+const secs = Number(q.get('secs') || 6), throttle = Number(q.get('throttle') || 0.7);
+const speed = part === 'hiss' ? 0 : Number(q.get('speed') || 8);          // an engine hisses standing
+const out = q.get('out') || `scratch/voices/${id}-${part}.wav`;
+const put = (path, body) => fetch(`/${path}`, { method: 'PUT', body });
+const RATE = 44100, FPS = 60;
+
+try {
+  const ctx = new OfflineAudioContext(1, Math.ceil(secs * RATE), RATE);
+  const sound = new Sound({ ctx, solo: part });
+  sound.setCatalogue(await loadVoices(`/${(q.get('voices') || 'voices/').replace(/^\/|\/$/g, '')}/`));
+  sound.start();
+
+  // A stand-in for a train: just what the sound reads of one. Its wheels are the real class's size.
+  const engine = { ...asBuilt(id), id };
+  if (q.get('pin')) engine.voice = q.get('pin');
+  const lengthM = await fetch(`/packs/${id}/manifest.json`).then(r => r.json()).then(m => m.train?.lengthM).catch(() => null);
+  const radius = (engine.facts?.driverMm ?? 1400) / 2000;
+  const wheels = Array.from({ length: engine.facts?.units || 1 }, () => ({ angle: 0, radius }));
+  const train = {
+    name: engine.name, engine, speed, throttle, s: 0, brake: 0, dwell: 0, auto: false, derailed: null, overdrive: false, home: null,
+    lead: { position: new THREE.Vector3(), userData: { length: lengthM ?? 12, exhausts: [{ type: 'steam' }], wheels, rods: wheels.map(wheel => ({ wheel })) } },
+  };
+  const camera = new THREE.PerspectiveCamera();
+  const frame = k => {
+    if (k > 0) { train.s += speed / FPS; for (const w of wheels) w.angle += speed / FPS / radius; }
+    sound.update(1 / FPS, [train], camera);
+    if (part === 'whistle' && k === Math.round(0.3 * FPS)) sound.whistle(train, secs - 1);
+  };
+  frame(0);
+  for (let k = 1; k < secs * FPS; k++) ctx.suspend(k / FPS).then(() => { frame(k); ctx.resume(); });
+  const data = (await ctx.startRendering()).getChannelData(0);
+
+  // 16-bit WAV, brought to a peak of 0.9: only levels relative to one another are ever measured.
+  const peak = data.reduce((m, x) => Math.max(m, Math.abs(x)), 0) || 1;
+  const wav = new DataView(new ArrayBuffer(44 + data.length * 2));
+  const text = (at, s) => [...s].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)));
+  text(0, 'RIFF'); wav.setUint32(4, 36 + data.length * 2, true); text(8, 'WAVEfmt '); wav.setUint32(16, 16, true);
+  wav.setUint16(20, 1, true); wav.setUint16(22, 1, true); wav.setUint32(24, RATE, true); wav.setUint32(28, RATE * 2, true);
+  wav.setUint16(32, 2, true); wav.setUint16(34, 16, true); text(36, 'data'); wav.setUint32(40, data.length * 2, true);
+  data.forEach((x, i) => wav.setInt16(44 + i * 2, Math.round(x / peak * 0.9 * 32767), true));
+  await put(out, wav.buffer);
+
+  const voice = sound._voice(train).voice, from = voice.from[part], entry = from.entry;
+  const summary = {
+    engine: id, name: engine.name, part, speed, throttle, secs, sampleRate: RATE, peak: +peak.toFixed(4),
+    from: { how: from.how, entry: entry?.id ?? null, why: from.why },
+    // what the entry's pitches were multiplied by for this engine: give it to measure_voice.py --compare as --scale
+    scale: !entry ? 1 : part === 'exhaust' ? voice.exhaust.bands[0].hz / entry.exhaust.bands[0].hz
+      : part === 'whistle' ? voice.whistle.partials[0].hz / entry.whistle.partials[0].hz : 1,
+    rhythm: voice.rhythm,
+    expectedBeatsPerS: part === 'exhaust' ? +(speed / (radius * 2 * Math.PI / voice.rhythm.beatsPerTurn)).toFixed(3) : null,
+  };
+  document.getElementById('log').textContent = JSON.stringify(summary, null, 2);
+  await put(out.replace(/\.wav$/, '.json'), JSON.stringify(summary, null, 2));
+} catch (e) {
+  document.getElementById('log').textContent = String(e.stack || e);
+  await put(out.replace(/\.wav$/, '.json'), JSON.stringify({ error: String(e.stack || e) }));
+}
+</script>

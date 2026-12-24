@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LIMITS, countNumbers, validateEntry, loadVoices, hash, rhythmFor, matchPart, voiceFor, voiceLine, exhaustBursts, whistlePlan, hissPlan } from '../src/voices.js';
+import { LIMITS, countNumbers, validateEntry, loadVoices, hash, rhythmFor, matchPart, voiceFor, voiceLine, exhaustBursts, whistlePlan, hissPlan, crossedAt } from '../src/voices.js';
 import { ROSTER, engineFor } from '../src/roster.js';
 
 const fixture = name => JSON.parse(readFileSync(new URL(`./fixtures/voices/${name}.json`, import.meta.url), 'utf8'));
@@ -184,7 +184,7 @@ test('generic exhaust is exactly what sound.js played before voices', () => {
 test('a measured exhaust plays its bands', () => {
   const b = exhaustBursts(own, { rate: 5, working: 1, beat: 1, big: 0.7, kind: 0.3 });
   assert.deepEqual(b.map(x => x.freq), [500, 2000]);
-  assert.deepEqual(b.map(x => x.q), [1.2, 0.8]);
+  assert.deepEqual(b.map(x => x.q), [1.2, 4]);
   near(b[0].tau, 0.08 / Math.LN10);                               // falls 20 dB in decayS at the measured rate
   near(b[1].gain / b[0].gain, 0.4); assert.equal(b[0].attack, 0.006); assert.equal(b[0].decay, undefined);
   near(b[0].gain, 2.2);
@@ -215,7 +215,7 @@ test('a measured whistle plays its partials', () => {
   assert.equal(w.wave, 'sine');
   near(w.level * Math.sqrt((1 + 0.49 + 0.25) / 2), 0.25);         // its tones together as loud as the plain whistle's
   near(w.rampS, 0.1 / 0.8); near(w.riseS, 0.1 / 0.8);             // a straight rise takes openS to go from 10% to 90%
-  assert.equal(w.riseCents, 80);
+  near(w.riseCents, 80 / 0.9);                                    // measured when a tenth open, so it began a ninth further off
   assert.equal(w.breath.hz, 1800); assert.equal(w.breath.q, 0.8);
   // So that a fifth of the whole is breath, at 44.1 kHz: the tones' level is 0.25, the breath's
   // must be 0.25 * 0.2 / sqrt(1 - 0.04) = 0.051; noise through this band keeps 0.231 of its
@@ -226,5 +226,12 @@ test('a measured whistle plays its partials', () => {
 test('hiss', () => {
   assert.deepEqual(hissPlan(plain), { type: 'highpass', freq: 5200, q: 0.6 });
   const h = hissPlan(own);
-  assert.equal(h.type, 'bandpass'); near(h.freq, Math.sqrt(3000 * 9000)); near(h.q, Math.sqrt(3000 * 9000) / 6000);
+  assert.equal(h.type, 'bandpass'); near(h.freq, Math.sqrt(3000 * 9000)); near(h.q, Math.sqrt(3) * Math.sqrt(3000 * 9000) / 6000);   // 6 dB down at 3000 and 9000
+});
+
+test('where in a frame a beat fell', () => {
+  near(crossedAt(0.9, 1.1, 1), 0.5); near(crossedAt(1.9, 2.3, 1), 0.25); near(crossedAt(1.1, 0.9, 1), 0.5);   // forwards, and backwards
+  near(crossedAt(-0.1, 0.3, 0.5), 0.25); near(crossedAt(0.25, 0.75, 0.5), 0.5);
+  assert.equal(crossedAt(1, 1, 1), 0); assert.equal(crossedAt(0.2, 0.4, 1), 0);                                // nothing crossed
+  for (const [a, b] of [[0.999, 1.001], [5, 9], [9, 5]]) { const f = crossedAt(a, b, 1); assert.ok(f >= 0 && f <= 1); }
 });

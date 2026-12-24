@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Usage: tools/voice-render.sh <engine pack id> <exhaust|whistle|hiss> [speed m/s=8] [throttle=0.7] [secs=6]
+# Renders that part of the engine's voice as the game plays it (src/sound.js, offline, nothing else
+# sounding) to scratch/voices/<engine>-<part>.wav, and prints scratch/voices/<engine>-<part>.json:
+# whose voice it was, the --scale to give `tools/measure_voice.py --compare`, the beat rate to expect.
+# Needs the dev server on :8123 (or on $PORT). VOICES=<folder> uses another catalogue than voices/;
+# PIN=<entry id> gives the engine that entry's voice for this render, whatever the facts say.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+engine=$1 part=$2 speed=${3:-8} throttle=${4:-0.7} secs=${5:-6}
+out="scratch/voices/$engine-$part"
+mkdir -p scratch/voices; rm -f "$out.wav" "$out.json"
+google-chrome --headless=new --no-sandbox --user-data-dir="$PWD/scratch/chrome-voice" --remote-debugging-port=0 \
+  "http://127.0.0.1:${PORT:-8123}/tools/voice-test.html?engine=$engine&part=$part&speed=$speed&throttle=$throttle&secs=$secs&voices=${VOICES:-voices/}&pin=${PIN:-}&out=$out.wav" \
+  >/dev/null 2>"$out.log" &
+pid=$!
+for _ in $(seq 120); do [ -f "$out.json" ] && break; sleep 0.5; done
+kill "$pid" 2>/dev/null || true
+[ -f "$out.json" ] || { echo "NO RENDER (see $out.log)"; exit 1; }
+cat "$out.json"; echo
+! grep -q '"error"' "$out.json"

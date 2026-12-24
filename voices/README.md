@@ -66,7 +66,7 @@ is one thing the engine does, measured from one stretch of one recording.
 | `exhaust.unevenness` | how much stronger the strongest beat of a wheel turn is than the others: its mean peak level over the mean of the rest, minus 1. 0 is perfectly even |
 | `whistle.partials` | 1 to 8 steady tones: `hz`, and `level` relative to the strongest, which is 1 |
 | `whistle.openS` | time for the whistle to rise from 10% to 90% of its level |
-| `whistle.riseCents` | how far below its steady pitch the strongest tone starts, in cents |
+| `whistle.riseCents` | how far below its steady pitch the strongest tone is when the whistle is a tenth open, in cents (a line fitted through its pitch as it opens) |
 | `whistle.breathLevel` | how much of the whistle is rushing steam rather than tone: the level of what is left when the tones are taken out, over the whole (both root mean square) |
 | `hiss.lowHz`, `hiss.highHz` | the band the standing hiss fills, at −6 dB |
 

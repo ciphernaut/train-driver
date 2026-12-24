@@ -6,7 +6,7 @@
 // its real class (or the nearest one measured, voices/README.md), or else the plain voice.
 // The browser only lets sound start after the player has clicked, tapped or pressed a key.
 import * as THREE from 'three';
-import { hash, voiceFor, exhaustBursts, whistlePlan, hissPlan } from './voices.js';
+import { hash, voiceFor, exhaustBursts, whistlePlan, hissPlan, crossedAt } from './voices.js';
 
 const JOINT_M = 18;           // rail length: wheels knock at every joint
 const SOUND_SPEED = 340;      // m/s, for the Doppler shift as a train comes past
@@ -148,7 +148,7 @@ export class Sound {
       big: THREE.MathUtils.clamp((lead.length - 10) / 20, 0, 1),     // a longer engine has a deeper voice
       hiss: this._stream(bus, 5200, 0.6, 'highpass'),
       rumble: this._stream(bus, 110, 0.7, 'lowpass'),
-      squeal: null, beats: [], joint: 0, speed: 0, dwell: 0, wrecked: false, s: train.s,
+      squeal: null, beats: [], angles: [], joint: 0, speed: 0, dwell: 0, wrecked: false, s: train.s,
       far: null, pitch: 1, tones: new Set(),      // distance last frame, Doppler factor, oscillators sounding now
     };
     this._fit(v, train);
@@ -197,7 +197,7 @@ export class Sound {
     }
     // The breath of steam through it.
     const src = ctx.createBufferSource(), band = ctx.createBiquadFilter(), g = ctx.createGain();
-    src.buffer = this.noise; band.type = 'bandpass'; band.frequency.value = w.breath.hz; band.Q.value = w.breath.q; g.gain.value = w.breath.level;
+    src.buffer = this.noise; src.loop = true; band.type = 'bandpass'; band.frequency.value = w.breath.hz; band.Q.value = w.breath.q; g.gain.value = w.breath.level;
     src.connect(band).connect(g).connect(out);
     src.start(t, Math.random()); src.stop(t + secs + 0.35);
   }
@@ -275,13 +275,14 @@ export class Sound {
         const { beatsPerTurn, units } = v.voice.rhythm, step = 2 * Math.PI / beatsPerTurn;
         for (let k = 0; k < units; k++) {
           const wheel = drivers[k] || drivers[0];
-          const beat = Math.floor((wheel.angle * (1 + 0.012 * k) + 0.9 * k) / step);
+          const angle = wheel.angle * (1 + 0.012 * k) + 0.9 * k, beat = Math.floor(angle / step);
           if (v.beats[k] !== undefined && beat !== v.beats[k] && speed > 0.25) {
             const rate = speed / (wheel.radius * step);                        // beats a second
             const share = working * (units > 1 ? 0.75 : 1);                    // each unit does part of the work
-            for (const b of exhaustBursts(v.voice, { rate, working: share, beat, big: v.big, kind: v.kind })) this._burst(v.bus, { ...b, pitch: v.pitch });
+            const at = crossedAt(v.angles[k], angle, step) * Math.min(dt, 0.05);   // when in the frame it fell, so the rhythm is even
+            for (const b of exhaustBursts(v.voice, { rate, working: share, beat, big: v.big, kind: v.kind })) this._burst(v.bus, { ...b, at, pitch: v.pitch });
           }
-          v.beats[k] = beat;
+          v.beats[k] = beat; v.angles[k] = angle;
         }
       }
       // Standing in steam: a hiss, and it sighs louder for a moment after stopping.

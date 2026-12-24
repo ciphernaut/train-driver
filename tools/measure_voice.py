@@ -6,6 +6,10 @@
 
   uv run tools/measure_voice.py <audio> --part exhaust|whistle|hiss [--from S] [--to S]
         [--cylinders N] [--source source.json] [--out draft.json] [--spectrogram out.png]
+  uv run tools/measure_voice.py <our render.wav> --part P --compare voices/<id>.json [--scale F]
+
+The second form measures the game's own sound (tools/voice-render.sh) and sets its numbers
+beside an entry's. It reports the differences and judges nothing.
 
 Prints a report saying how each number was got, and with --out writes a draft of that part of
 a catalogue entry (voices/README.md describes the format). The draft is a draft: check it
@@ -88,6 +92,49 @@ def _mean_spectrum(x, sr, spans, nfft=8192):
     return np.fft.rfftfreq(nfft, 1 / sr), total / max(count, 1)
 
 
+def _fit_bands(centres, power, most=4):
+    """The bands that best rebuild a spectrum: [{ hz, q, level }], strongest first.
+
+    Each band has the shape the game's synthesiser gives one (noise through a band-pass filter:
+    power a^2 / (1 + q^2 (f/hz - hz/f)^2)), so what is fitted is what will be played. Bands are
+    added one at a time where the spectrum stands furthest above the fit, and kept only while
+    each makes the fit clearly better: a shoulder on a band is found, ripple is not. Spectrum
+    and fit are both smoothed to a third of an octave and compared in dB, down to 30 dB below
+    the peak. `centres` must be evenly spaced by pitch, 24 to the octave (_third_octave)."""
+    from scipy.optimize import least_squares
+    floor = -30.0
+    target = 10 * np.log10(np.maximum(power, 1e-30))
+    target = np.maximum(target - target.max(), floor)
+    fine = centres[0] * 2 ** (np.arange((len(centres) - 1) * 4 + 1) / 96)
+
+    def model(params):
+        hz, q, a = np.exp(params.reshape(-1, 3)).T
+        x = fine[None, :] / hz[:, None]
+        p = np.sum(a[:, None] ** 2 / (1 + (q[:, None] * (x - 1 / x)) ** 2), axis=0)
+        p = np.convolve(np.pad(p, 16, mode="edge"), np.ones(33) / 33, mode="valid")      # a third of an octave
+        return np.maximum(10 * np.log10(np.maximum(p[::4], 1e-30)), floor)
+
+    def solve(start):
+        n = len(start) // 3
+        lo, hi = np.tile(np.log([centres[0], 0.3, 0.02]), n), np.tile(np.log([centres[-1], 12.0, 3.0]), n)
+        r = least_squares(lambda prm: model(prm) - target, np.clip(start, lo + 1e-6, hi - 1e-6), bounds=(lo, hi))
+        return r.x, float(np.sqrt(np.mean(r.fun ** 2)))
+
+    params, err = solve(np.log([centres[int(np.argmax(target))], 1.5, 1.0]))
+    while len(params) < 3 * most:
+        above = target - model(params)
+        j = int(np.argmax(above))
+        if above[j] < 2:                                           # nothing stands 2 dB clear of the fit
+            break
+        trial, trial_err = solve(np.concatenate([params, np.log([centres[j], 2.0, max(0.03, 10 ** (target[j] / 20))])]))
+        if trial_err > err - 0.3:                                  # and a band must earn its place
+            break
+        params, err = trial, trial_err
+    found = sorted(np.exp(params.reshape(-1, 3)).tolist(), key=lambda b: -b[2])
+    top = found[0][2]
+    return [{"hz": round(hz), "q": round(q, 2), "level": round(a / top, 2)} for hz, q, a in found if a / top >= 0.1]
+
+
 # --- exhaust ---------------------------------------------------------------------------
 def find_beats(x, sr):
     """Times of the exhaust beats, seconds. Raises NoSignal if there is no steady beat."""
@@ -116,8 +163,11 @@ def find_beats(x, sr):
 def measure_exhaust(x, sr, cylinders=2):
     """The exhaust beat: how fast, its tone bands, how sharply it comes and goes, how even it is."""
     beats = find_beats(x, sr)
-    gap = float(np.median(np.diff(beats)))
-    rate = 1 / gap
+    gaps = np.diff(beats)
+    gap = float(np.median(gaps))
+    # The rate is beats counted over time, not the commonest gap: gaps are seldom all alike
+    # (and a gap of about two is a beat that was missed, counted as two).
+    rate = float(np.sum(np.round(gaps / gap)) / (beats[-1] - beats[0]))
 
     # One beat, averaged over all of them: energy in step with each peak.
     fine = _envelope(x, sr, 250, 5000, 0.003) ** 2
@@ -144,22 +194,12 @@ def measure_exhaust(x, sr, cylinders=2):
     # Tone: the spectrum while a beat sounds, less the spectrum between beats.
     hold = max(0.02, min(decay, 0.6 * gap))
     during = [(int(b * sr), int((b + hold) * sr)) for b in beats]
-    between = [(int((b + 0.7 * gap) * sr), int((b + 0.95 * gap) * sr)) for b in beats[:-1]]
+    lull = max(0.03, 0.3 * gap)                                    # just before each beat: its quietest, however uneven the gaps
+    between = [(int((b - lull) * sr), int((b - 0.02) * sr)) for b in beats]
     freqs, loud = _mean_spectrum(x, sr, during)
     _, rest = _mean_spectrum(x, sr, between)
     centres, smooth = _third_octave(freqs, np.maximum(loud - rest, loud * 1e-4))
-    level_db = 10 * np.log10(np.maximum(smooth, 1e-20))
-    peaks, _ = signal.find_peaks(level_db, prominence=3)
-    if len(peaks) == 0:
-        peaks = np.array([int(np.argmax(level_db))])
-    peaks = peaks[level_db[peaks] >= level_db[peaks].max() - 20]
-    peaks = sorted(peaks[np.argsort(level_db[peaks])[::-1][:4]], key=lambda i: -level_db[i])
-    strongest = level_db[peaks[0]]
-    bands = []
-    for i in peaks:
-        width = _crossing(centres, level_db, level_db[i] - 3, i, 1) - _crossing(centres, level_db, level_db[i] - 3, i, -1)
-        bands.append({"hz": round(float(centres[i])), "q": round(float(centres[i] / max(width, 1.0)), 2),
-                      "level": round(float(10 ** ((level_db[i] - strongest) / 20)), 2)})
+    bands = _fit_bands(centres, smooth)
 
     # Evenness: fold the beats by their place in a turn of the wheels.
     coarse = _envelope(x, sr, 250, 5000, 0.015)
@@ -179,9 +219,8 @@ def measure_whistle(x, sr):
     if _quiet(x):
         raise NoSignal("no steady tone found: the stretch is silent")
     x = x.astype(np.float64)
-    env = np.abs(signal.hilbert(x))
-    k = max(1, int(0.010 * sr))
-    env = np.convolve(env, np.ones(k) / k, mode="same")
+    k = max(1, int(0.020 * sr))                                    # long enough that tones beating together do not show
+    env = np.sqrt(np.convolve(np.abs(signal.hilbert(x)) ** 2, np.ones(k) / k, mode="same"))
     level = np.percentile(env, 75)
     on = np.flatnonzero(env >= 0.5 * level)
     start, end = on[0], on[-1]
@@ -219,12 +258,24 @@ def measure_whistle(x, sr):
     f0 = max(partials, key=lambda p: p["level"])["hz"]
     band = signal.sosfiltfilt(signal.butter(2, [f0 * 0.88, f0 * 1.12], btype="band", fs=sr, output="sos"), x)
     inst = np.diff(np.unwrap(np.angle(signal.hilbert(band)))) * sr / (2 * np.pi)
-    i0 = int(began * sr)
-    early, late = np.median(inst[i0:i0 + int(0.010 * sr)]), np.median(inst[a:b])
-    rise = 1200 * np.log2(late / early) if early > 0 and late > 0 else 0.0
+    late = np.median(inst[a:b])
+    # While it opens the tone is faint and the breath is not, so no one moment can be trusted:
+    # a straight line through the pitch over the whole opening (each 5 ms weighed by its level),
+    # read off where the whistle is a tenth open.
+    step = int(0.005 * sr)
+    starts = np.arange(int(began * sr), int(opened * sr) - step, step)
+    cents = np.array([1200 * np.log2(max(np.median(inst[i:i + step]), 1.0) / late) for i in starts])
+    if len(starts) >= 4:
+        when = (starts + step / 2) / sr
+        slope, at0 = np.polyfit(when - began, cents, 1, w=env[starts + step // 2])
+        rise = -at0
+    elif len(starts):
+        rise = -float(np.median(cents))
+    else:
+        rise = 0.0
 
     # Breath: what is left when the tones are taken out.
-    spec = np.fft.rfft(x[a:b])
+    spec = np.fft.rfft(x[a:b] * signal.windows.hann(b - a))        # windowed, or a pure tone spills into the rest
     f = np.fft.rfftfreq(b - a, 1 / sr)
     total = np.sum(np.abs(spec) ** 2)
     for p in partials:
@@ -265,8 +316,9 @@ def report(part, m, cylinders):
     out = []
     if part == "exhaust":
         out += [f"beats: {m['beatsPerS']} a second, from {len(m['_beats'])} beats",
-                "  (level of the 250-5000 Hz band; the gap that repeats, then the median gap between peaks)",
-                "tone bands (spectrum while a beat sounds, less the spectrum between beats, smoothed to a third of an octave):"]
+                "  (peaks in the level of the 250-5000 Hz band, counted over the time they span)",
+                "tone bands (the synthesiser's own band shapes, fitted to the spectrum while a beat sounds less the",
+                "  spectrum just before each beat; both smoothed to a third of an octave; a band is added only if it betters the fit):"]
         out += [f"  {b['hz']} Hz, Q {b['q']}, level {b['level']}" for b in m["bands"]]
         out += [f"attack: {m['attackS']} s (10% to 90% of the peak, on the average of all beats)",
                 f"decay: {m['decayS']} s to fall 20 dB (straight line through the average beat's level in dB)",
@@ -275,11 +327,69 @@ def report(part, m, cylinders):
         out += ["tones (peaks of the steady middle's spectrum, above 150 Hz, 15 dB clear of the noise around them, within 30 dB of the strongest):"]
         out += [f"  {p['hz']} Hz, level {p['level']}" for p in m["partials"]]
         out += [f"opens in: {m['openS']} s (10% to 90% of its steady level)",
-                f"pitch rise: {m['riseCents']} cents (strongest tone, its first 10 ms against its steady pitch)",
+                f"pitch rise: {m['riseCents']} cents (strongest tone: a line through its pitch as it opens, read when a tenth open, against its steady pitch)",
                 f"breath: {m['breathLevel']} (what is left with the tones taken out, over the whole)"]
     else:
         out += [f"hiss band: {m['lowHz']} to {m['highHz']} Hz (6 dB below the peak of the spectrum, smoothed to a third of an octave)"]
     return "\n".join(out)
+
+
+# --- comparing our own sound with an entry ---------------------------------------------------
+def compare(part, entry_part, ours, scale=1.0):
+    """Rows of { name, want, got, diff, unit }: an entry's numbers beside the same numbers
+    measured from our own sound. `scale` is what a borrowed voice's pitches were multiplied by
+    (bands, for an exhaust fitted to another engine's wheels; tones, for a whistle shifted).
+    `got` and `diff` are None where ours has nothing to set beside the entry's."""
+    rows = []
+
+    def add(name, want, got, unit):
+        if got is None:
+            diff = None
+        elif unit == "%":
+            diff = round(100 * (got / want - 1), 1) if want else None
+        elif unit == "cents" and name.endswith(".hz"):
+            diff = round(1200 * float(np.log2(got / want)), 1)
+        else:
+            diff = round(got - want, 2)
+        rows.append({"name": name, "want": want, "got": got, "diff": diff, "unit": unit})
+
+    def nearest(items, hz, within):
+        best = min(items, key=lambda it: abs(np.log(it["hz"] / hz)), default=None)
+        return best if best and abs(np.log(best["hz"] / hz)) <= np.log(within) else None
+
+    if part == "exhaust":
+        for i, band in enumerate(entry_part["bands"]):
+            want_hz = round(band["hz"] * scale)
+            got = nearest(ours["bands"], want_hz, 1.5)
+            add(f"bands[{i}].hz", want_hz, got and got["hz"], "%")
+            add(f"bands[{i}].q", band["q"], got and got["q"], "%")
+            add(f"bands[{i}].level", band["level"], got and got["level"], "")
+        add("attackS", entry_part["attackS"], ours["attackS"], "%")
+        # A beat is shorter when the beats come faster: the entry's decay, at the rate ours was beating.
+        add("decayS", round(entry_part["decayS"] * entry_part["atBeatsPerS"] / ours["beatsPerS"], 3), ours["decayS"], "%")
+        add("unevenness", entry_part["unevenness"], ours["unevenness"], "")
+    elif part == "whistle":
+        for i, tone in enumerate(entry_part["partials"]):
+            want_hz = round(tone["hz"] * scale, 1)
+            got = nearest(ours["partials"], want_hz, 1.03)
+            add(f"partials[{i}].hz", want_hz, got and got["hz"], "cents")
+            add(f"partials[{i}].level", tone["level"], got and got["level"], "")
+        add("openS", entry_part["openS"], ours["openS"], "%")
+        add("riseCents", entry_part["riseCents"], ours["riseCents"], "cents")
+        add("breathLevel", entry_part["breathLevel"], ours["breathLevel"], "")
+    else:
+        add("lowHz", entry_part["lowHz"], ours["lowHz"], "%")
+        add("highHz", entry_part["highHz"], ours["highHz"], "%")
+    return rows
+
+
+def compare_table(rows):
+    show = lambda v: "-" if v is None else f"{v:g}"
+    lines = [f"{'':22}{'entry':>10}{'ours':>10}{'difference':>14}"]
+    for r in rows:
+        diff = "-" if r["diff"] is None else f"{r['diff']:+g} {r['unit']}".rstrip()
+        lines.append(f"{r['name']:22}{show(r['want']):>10}{show(r['got']):>10}{diff:>14}")
+    return "\n".join(lines)
 
 
 def spectrogram(x, sr, path, offset, part, m):
@@ -315,6 +425,8 @@ def main(argv=None):
     ap.add_argument("--source", help="source.json: where the recording came from")
     ap.add_argument("--out", help="write the draft part here")
     ap.add_argument("--spectrogram", help="save a picture of the stretch here, with what was measured drawn on it")
+    ap.add_argument("--compare", help="an entry (voices/<id>.json): set its numbers beside those measured here")
+    ap.add_argument("--scale", type=float, default=1.0, help="with --compare: what the entry's pitches were multiplied by for this engine")
     args = ap.parse_args(argv)
     try:
         try:
@@ -323,6 +435,11 @@ def main(argv=None):
             raise NoSignal(f"cannot read {args.audio}: {e}") from None
         to_s = args.to_s if args.to_s is not None else round(len(x) / sr, 3)
         x = x[int(args.from_s * sr):int(to_s * sr)]
+        entry_part = None
+        if args.compare:
+            entry_part = json.loads(Path(args.compare).read_text()).get(args.part or "")
+            if not entry_part:
+                raise NoSignal(f"nothing to compare: {args.compare} has no {args.part or 'part named'}")
         if not args.part:
             if not args.spectrogram:
                 raise NoSignal("nothing to do: give --part, or --spectrogram for a picture of the whole stretch")
@@ -335,6 +452,9 @@ def main(argv=None):
         print(str(e), file=sys.stderr)
         return 1
     print(report(args.part, m, args.cylinders))
+    if entry_part:
+        print()
+        print(compare_table(compare(args.part, entry_part, m, args.scale)))
     if args.spectrogram:
         spectrogram(x, sr, args.spectrogram, args.from_s, args.part, m)
     if args.out:

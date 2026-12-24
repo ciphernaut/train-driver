@@ -7,7 +7,7 @@
   "facts": { "arrangement": "0-6-0", "cylinders": 2, "layout": "inside", "driverMm": 1575, "gaugeMm": 1435, "units": 1 },
   "factsSource": "invented for the tests",
   "exhaust": {
-    "bands": [{ "hz": 500, "q": 1.2, "level": 1 }, { "hz": 2000, "q": 0.8, "level": 0.4 }],
+    "bands": [{ "hz": 500, "q": 1.2, "level": 1 }, { "hz": 2000, "q": 4, "level": 0.4 }],
     "attackS": 0.006, "decayS": 0.08, "atBeatsPerS": 5, "unevenness": 0.2,
     "measured": { "recording": "test-1", "fromS": 1, "toS": 5, "notes": "" }
   },

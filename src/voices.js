@@ -204,6 +204,17 @@ export function voiceLine(voice) {
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
 /**
+ * Where in a frame a beat fell, 0..1: the wheel turned from angle `before` to `now`, and a beat
+ * comes at every multiple of `step`. Sound.update only looks once a frame, so without this
+ * every beat would be up to a frame late or early and the rhythm would stumble.
+ */
+export function crossedAt(before, now, step) {
+  if (now === before) return 0;
+  const edge = Math.max(Math.floor(before / step), Math.floor(now / step)) * step;
+  return clamp((edge - before) / (now - before), 0, 1);
+}
+
+/**
  * The bursts of noise that make one exhaust beat: [{ freq, q, gain, attack, decay | tau }], the
  * arguments of Sound._burst. `rate` is beats a second, `working` how hard the engine is working,
  * `beat` the count of beats so far (one in each turn of the wheels is the strongest).
@@ -246,7 +257,8 @@ export function whistlePlan(voice, { big, kind, sampleRate = 44100 }) {
   const through = Math.sqrt(1 / 3) * Math.sqrt(Math.min(1, Math.PI * hz / (q * sampleRate)));
   const ramp = w.openS / 0.8;                                               // a straight rise takes openS to go from 10% to 90%
   return {
-    wave: 'sine', level, rampS: ramp, riseS: ramp, riseCents: w.riseCents, sagCents: -1200 * Math.log2(0.95),
+    // `riseCents` was measured with the whistle a tenth open, so a tenth of the climb was already done.
+    wave: 'sine', level, rampS: ramp, riseS: ramp, riseCents: w.riseCents / 0.9, sagCents: -1200 * Math.log2(0.95),
     partials: w.partials.map(p => ({ hz: p.hz, level: p.level })),
     breath: { hz, q, level: TONES * share / Math.sqrt(1 - share ** 2) / through / level },
   };
@@ -256,6 +268,7 @@ export function whistlePlan(voice, { big, kind, sampleRate = 44100 }) {
 export function hissPlan(voice) {
   const h = voice.hiss;
   if (!h) return { type: 'highpass', freq: 5200, q: 0.6 };
+  // The band's edges are where it is 6 dB down; for this filter that makes q sqrt(3) times centre over width.
   const freq = Math.sqrt(h.lowHz * h.highHz);
-  return { type: 'bandpass', freq, q: freq / (h.highHz - h.lowHz) };
+  return { type: 'bandpass', freq, q: Math.sqrt(3) * freq / (h.highHz - h.lowHz) };
 }
