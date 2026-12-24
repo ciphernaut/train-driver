@@ -21,7 +21,7 @@
         "level": 1
       }
     ],
-    "attackS": 0.025,
+    "attackS": 0.099,
     "decayS": 0.141,
     "atBeatsPerS": 1.58,
     "unevenness": 0.23,
@@ -29,7 +29,7 @@
       "recording": "freesound-248098",
       "fromS": 16,
       "toS": 27,
-      "notes": "Starting away from Buckfastleigh with coaches: 17 beats as it gathers speed, from 1.3 a second to 1.8. One band fits; the spectrum also dips about 8 dB below that fit near 560 Hz, which a band cannot show. After 24 s a low rumble grows under the beats, so only the stretch before it was used. Unevenness is from four beats to a turn over 17 beats: rough."
+      "notes": "Starting away from Buckfastleigh with coaches: 17 beats as it gathers speed, from 1.3 a second to 1.8. One band fits; the spectrum also dips about 8 dB below that fit near 560 Hz, which a band cannot show. After 24 s a low rumble grows under the beats; 16 to 24 s alone (12 beats) gives the same figures (192 Hz, Q 3.7, attack 0.100 s, decay 0.142 s), so the whole stretch was kept. The beats are soft: each takes a tenth of a second to come up. Unevenness is from four beats to a turn over 17 beats: rough."
     }
   },
   "whistle": {
@@ -74,6 +74,6 @@
     }
   },
   "measuredBy": "Claude (agent), 2026-12-25",
-  "tool": "tools/measure_voice.py 1",
+  "tool": "tools/measure_voice.py 2 (whistle measured with 1; 2 gives the same figures)",
   "checked": "spectrogram, Claude (agent), 2026-12-25: beat marks on every beat, band and tones on the bright lines; not yet heard"
 }

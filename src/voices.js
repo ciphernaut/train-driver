@@ -5,7 +5,7 @@
 // Pure: no three.js, no DOM, so the game, tools/check-voices.mjs and the tests share it.
 // The format is documented in voices/README.md; keep the two in step.
 
-/** An entry may hold this many numbers in its parts, and no array longer than this: it must stay a description of a sound, never a copy of a recording. */
+/** An entry may hold this many numbers in all, and no array longer than this: it must stay a description of a sound, never a copy of a recording. */
 export const LIMITS = { numbers: 60, array: 12 };
 export const PARTS = ['exhaust', 'whistle', 'hiss'];
 
@@ -20,28 +20,34 @@ export function countNumbers(value) {
 
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = v => typeof v === 'string' && v.trim() !== '';
-const pos = v => Number.isFinite(v) && v > 0;
-const zeroUp = v => Number.isFinite(v) && v >= 0;
+// A figure and the range it must lie in. The ranges are wide (anything a steam engine could
+// do, and well beyond) and are there so that a slip of the pen cannot reach the synthesiser:
+// every plan made from an entry inside them is finite (tests/voices.test.mjs holds that).
+const within = (lo, hi, whole = false) => [v => Number.isFinite(v) && v >= lo && v <= hi && (!whole || Number.isInteger(v)), `${whole ? 'a whole number, ' : ''}${lo} to ${hi}`];
+const HZ = within(20, 20000), LEVEL = within(0.001, 1);
+const optional = ([ok, want]) => [v => v === undefined || ok(v), `${want}, or left out`];
 
-// What each part must hold: [field, test, what it should be].
+// What each part must hold: [field, [test, what it should be]].
 const FIELDS = {
-  exhaust: [['attackS', pos, 'a time above 0'], ['decayS', pos, 'a time above 0'], ['atBeatsPerS', pos, 'a rate above 0'], ['unevenness', zeroUp, '0 or more']],
-  whistle: [['openS', pos, 'a time above 0'], ['riseCents', Number.isFinite, 'a number'], ['breathLevel', zeroUp, '0 or more'],
-    ['riseS', v => v === undefined || pos(v), 'a time above 0, or left out']],
-  hiss: [['lowHz', pos, 'a frequency above 0'], ['highHz', pos, 'a frequency above 0']],
+  exhaust: [['attackS', within(0.001, 1)], ['decayS', within(0.001, 3)], ['atBeatsPerS', within(0.05, 40)], ['unevenness', within(0, 2)]],
+  whistle: [['openS', within(0.001, 3)], ['riseCents', within(-2400, 2400)], ['breathLevel', within(0, 1)], ['riseS', optional(within(0.001, 5))]],
+  hiss: [['lowHz', HZ], ['highHz', HZ]],
 };
 const LISTS = {
-  exhaust: ['bands', 4, [['hz', pos], ['q', pos], ['level', pos]]],
-  whistle: ['partials', 8, [['hz', pos], ['level', pos]]],
+  exhaust: ['bands', 4, [['hz', HZ], ['q', within(0.1, 30)], ['level', LEVEL]]],
+  whistle: ['partials', 8, [['hz', HZ], ['level', LEVEL]]],
 };
 const RECORDING = ['site', 'url', 'title', 'author', 'licence', 'retrieved', 'file'];
-const FACTS = [['cylinders', pos], ['layout', text], ['driverMm', pos], ['gaugeMm', pos], ['units', pos]];
+const FACTS = [['cylinders', within(1, 4, true)], ['layout', [v => v === 'inside' || v === 'outside', '"inside" or "outside"']],
+  ['driverMm', within(300, 3000)], ['gaugeMm', within(300, 2200)], ['units', within(1, 4, true)]];
+const DAY = 86400;
 
 /** What is wrong with a catalogue entry, in plain words; an empty list if nothing is. */
 export function validateEntry(entry) {
   if (!isObj(entry)) return ['not an entry: expected an object'];
   const bad = [];
   for (const f of ['schemaVersion', 'id', 'classId']) if (!text(entry[f])) bad.push(`${f} is missing`);
+  for (const f of ['measuredBy', 'tool', 'checked']) if (!text(entry[f])) bad.push(`${f} is missing: an entry says who measured it, with what, and how it was checked`);
   const recordings = isObj(entry.recordings) ? entry.recordings : {};
   for (const [key, r] of Object.entries(recordings)) {
     for (const f of RECORDING) if (!text(r?.[f])) bad.push(`recording ${key} has no ${f}`);
@@ -51,27 +57,33 @@ export function validateEntry(entry) {
   for (const p of parts) {
     const part = entry[p];
     if (!isObj(part)) { bad.push(`${p} is not an object`); continue; }
-    for (const [f, ok, want] of FIELDS[p]) if (!ok(part[f])) bad.push(`${p}.${f} should be ${want}`);
-    if (p === 'hiss' && pos(part.lowHz) && pos(part.highHz) && part.highHz <= part.lowHz) bad.push('hiss.highHz should be above hiss.lowHz');
+    for (const [f, [ok, want]] of FIELDS[p]) if (!ok(part[f])) bad.push(`${p}.${f} should be ${want}`);
+    if (p === 'hiss' && HZ[0](part.lowHz) && HZ[0](part.highHz) && part.highHz <= part.lowHz) bad.push('hiss.highHz should be above hiss.lowHz');
+    // A beat comes up in less than half the time to the next one, or it is not a beat.
+    if (p === 'exhaust' && part.attackS * part.atBeatsPerS > 0.5) bad.push('exhaust.attackS should be under half the time between beats (1 / atBeatsPerS)');
     if (LISTS[p]) {
       const [name, most, fields] = LISTS[p], list = part[name];
       if (!Array.isArray(list) || list.length < 1 || list.length > most) bad.push(`${p}.${name} should be a list of 1 to ${most}`);
       if (Array.isArray(list)) {
-        list.forEach((item, i) => { for (const [f, ok] of fields) if (!ok(item?.[f])) bad.push(`${p}.${name}[${i}].${f} should be above 0`); });
+        list.forEach((item, i) => { for (const [f, [ok, want]] of fields) if (!ok(item?.[f])) bad.push(`${p}.${name}[${i}].${f} should be ${want}`); });
         const top = Math.max(...list.map(item => item?.level).filter(Number.isFinite));
         if (list.length && top !== 1) bad.push(`${p}.${name}: the strongest level should be 1, the others relative to it`);
       }
     }
     const m = part.measured;
-    if (!isObj(m) || !text(m.recording)) bad.push(`${p}.measured is missing: every part says which recording it was measured from`);
-    else if (!recordings[m.recording]) bad.push(`${p}.measured names a recording, ${m.recording}, that is not in recordings`);
+    if (!isObj(m) || !text(m.recording)) { bad.push(`${p}.measured is missing: every part says which recording it was measured from`); continue; }
+    if (!Object.hasOwn(recordings, m.recording)) bad.push(`${p}.measured names a recording, ${m.recording}, that is not in recordings`);
+    const [ok] = within(0, DAY);
+    if (!ok(m.fromS)) bad.push(`${p}.measured.fromS should say at which second of the recording the stretch begins (0 to ${DAY})`);
+    if (!ok(m.toS) || !(m.toS > m.fromS)) bad.push(`${p}.measured.toS should say at which second the stretch ends: after fromS, and no more than ${DAY}`);
   }
   if (entry.facts !== undefined) {
     if (!isObj(entry.facts)) bad.push('facts is not an object');
-    else for (const [f, ok] of FACTS) if (!ok(entry.facts[f])) bad.push(`facts.${f} is missing or wrong`);
+    else for (const [f, [ok, want]] of FACTS) if (!ok(entry.facts[f])) bad.push(`facts.${f} should be ${want}`);
+    if (!text(entry.factsSource)) bad.push('factsSource is missing: facts say where they come from');
   }
-  const numbers = parts.reduce((n, p) => n + countNumbers(entry[p]), 0);
-  if (numbers > LIMITS.numbers) bad.push(`${numbers} numbers in its parts: the most allowed is ${LIMITS.numbers}`);
+  const numbers = countNumbers(entry);
+  if (numbers > LIMITS.numbers) bad.push(`${numbers} numbers: the most allowed is ${LIMITS.numbers}`);
   const longest = v => !v || typeof v !== 'object' ? 0 : Math.max(Array.isArray(v) ? v.length : 0, ...Object.values(v).map(longest));
   if (longest(entry) > LIMITS.array) bad.push(`a list of ${longest(entry)}: the most allowed is ${LIMITS.array}`);
   return bad;
@@ -233,9 +245,10 @@ export function exhaustBursts(voice, { rate, working, beat, big, kind }) {
   const power = bursts => bursts.reduce((sum, x) => sum + x.gain ** 2 * x.freq / x.q, 0);
   const bands = ex.bands.map(b => ({ freq: b.hz, q: b.q, gain: b.level }));
   const loud = Math.sqrt(power(plain(520 - 260 * big + 120 * kind)) / power(bands)) * (first ? 1 + ex.unevenness : 1);
-  // `decayS` is the fall of 20 dB at `atBeatsPerS`; faster beats are shorter in proportion.
-  const tau = clamp(ex.decayS * ex.atBeatsPerS / rate, 0.03, 0.4) / Math.LN10;
-  return bands.map(b => ({ ...b, gain: b.gain * loud, attack: ex.attackS, tau }));
+  // `attackS` is the rise and `decayS` the fall of 20 dB at `atBeatsPerS`; faster beats are shorter in proportion.
+  const at = ex.atBeatsPerS / rate;
+  const tau = clamp(ex.decayS * at, 0.03, 0.4) / Math.LN10;
+  return bands.map(b => ({ ...b, gain: b.gain * loud, attack: clamp(ex.attackS * at / 0.8, 0.003, 0.15), tau }));   // a straight rise takes attackS to go from 10% to 90%
 }
 
 /**

@@ -35,6 +35,8 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //   ?crane=off                no breakdown crane: a derailed train rights itself after five minutes
 //   ?follow=<n>               start with the cameras on the n-th train (the breakdown crane is the last)
 //   ?sound=off                start silent (U or the Sound button turns it on)
+//   ?voices=off               every engine keeps the plain voice: nothing from the measured voices of real
+//                             engines (voices/). For hearing the two against each other
 //   ?speed=<m/s>              start already moving
 //   ?drive=<0..1>             start under the player's hand with the regulator this far open
 //   ?pan=<yaw>,<pitch>,<zoom> swing a follow camera round from its home position (degrees, degrees, distance factor)
@@ -236,6 +238,7 @@ if (params.get('pan')) {
 // taps or presses a key, so it is started from the first of those.
 const sound = new Sound();
 sound.setCountry(ground);
+const voicesOn = params.get('voices') !== 'off';
 const voices = [];           // measured voices of real engines (voices/), loaded below once the card exists
 if (params.get('sound') === 'off') sound.on = false;
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.start(), { capture: true });
@@ -338,12 +341,12 @@ watchLevers(renderer.domElement, camera, () => levers, sw => {
   for (const t of trains) t.reroute();
 });
 const card = buildCard(engine => { for (const t of trains) if (t.engine === engine) t.name = engine.name; },
-  engine => voiceLine(voiceFor(engine, voices)));
+  engine => voicesOn ? voiceLine(voiceFor(engine, voices)) : 'Voice: plain. Measured voices are switched off (?voices=off)');
 document.body.append(card.node);
 if (params.get('card')) card.show(train.engine);
 // Measured voices of real engines (voices/): each of ours takes the nearest. Until they have
-// loaded, and if they never do, every engine has the plain voice.
-loadVoices().then(list => { voices.push(...list); sound.setCatalogue(voices); if (card.open) card.show(train.engine); });
+// loaded, and if they never do or are switched off, every engine has the plain voice.
+if (voicesOn) loadVoices().then(list => { voices.push(...list); sound.setCatalogue(voices); if (card.open) card.show(train.engine); });
 const desk = buildConsole({
   regulator: v => { train.auto = false; train.throttle = v; if (v > 0) train.brake = 0; },
   brake: v => { train.auto = false; train.brake = v; if (v > 0) train.throttle = 0; },

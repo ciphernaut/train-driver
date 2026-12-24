@@ -49,6 +49,79 @@ test('facts, if given, must be whole', () => {
   const e = structuredClone(twoCyl); delete e.facts.driverMm;
   assert.match(problems(e), /facts.*driverMm/);
 });
+test('a part must say which seconds of the recording were used', () => {
+  for (const [from, to] of [[undefined, 5], [1, undefined], [-1, 5], [5, 5], [6, 5], ['1', 5]]) {
+    const e = structuredClone(twoCyl); e.exhaust.measured.fromS = from; e.exhaust.measured.toS = to;
+    assert.match(problems(e), /exhaust\.measured.*(fromS|toS)/, `${from}..${to}`);
+  }
+});
+test('an entry must say who measured it, with what, and how it was checked', () => {
+  for (const f of ['measuredBy', 'tool', 'checked']) {
+    const e = structuredClone(twoCyl); delete e[f];
+    assert.match(problems(e), new RegExp(f));
+    e[f] = '  '; assert.match(problems(e), new RegExp(f));
+  }
+});
+test('facts must say where they come from', () => {
+  const e = structuredClone(twoCyl); delete e.factsSource;
+  assert.match(problems(e), /factsSource/);
+});
+test('a layout is inside or outside', () => {
+  const e = structuredClone(twoCyl); e.facts.layout = 'sideways';
+  assert.match(problems(e), /facts\.layout/);
+});
+test('a recording is found by its own name, not by what every object has', () => {
+  for (const name of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    const e = structuredClone(twoCyl); e.hiss.measured.recording = name;
+    assert.match(problems(e), /hiss.*not in recordings/, name);
+  }
+});
+test('the 60 numbers are counted over the whole entry, not only its parts', () => {
+  const e = structuredClone(twoCyl);
+  e.recordings['test-1'].extra = Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`n${i}`, Array.from({ length: 10 }, (_, j) => i * 10 + j)]));
+  assert.ok(countNumbers(e.exhaust) + countNumbers(e.whistle) + countNumbers(e.hiss) < 60 && countNumbers(e) > 60);
+  assert.match(problems(e), /60/);
+});
+test('figures no engine could have are refused', () => {
+  const wild = [
+    ['exhaust.bands.0.hz', 1e308], ['exhaust.bands.0.hz', 5], ['exhaust.bands.0.q', 500], ['exhaust.bands.0.q', 0.01], ['exhaust.bands.1.level', 3],
+    ['exhaust.attackS', 4], ['exhaust.decayS', 60], ['exhaust.atBeatsPerS', 900], ['exhaust.unevenness', 23],
+    ['whistle.partials.1.hz', 90000], ['whistle.partials.1.level', 1.5], ['whistle.openS', 30], ['whistle.riseCents', -2e6], ['whistle.riseCents', 9000],
+    ['whistle.riseS', 60], ['whistle.breathLevel', 1.2], ['hiss.lowHz', 2], ['hiss.highHz', 5e5],
+    ['facts.cylinders', 2.5], ['facts.cylinders', 12], ['facts.driverMm', 50], ['facts.driverMm', 1e6], ['facts.gaugeMm', 9], ['facts.units', 40],
+    ['exhaust.measured.toS', 1e9],
+  ];
+  for (const [path, value] of wild) {
+    const e = structuredClone(twoCyl), keys = path.split('.'), last = keys.pop();
+    keys.reduce((o, k) => o[k], e)[last] = value;
+    const field = `${keys[0]}.*${last}`;
+    assert.match(problems(e), new RegExp(field), `${path} = ${value} was let through`);
+  }
+});
+test('a beat that takes longer to come up than half the time to the next is refused', () => {
+  const e = structuredClone(twoCyl); e.exhaust.attackS = 0.2; e.exhaust.atBeatsPerS = 5;
+  assert.match(problems(e), /exhaust\.attackS.*half/);
+});
+test('the real figures of the catalogue and the fixtures are within the ranges', () => {
+  const real = JSON.parse(readFileSync(new URL('../voices/gwr-2251-3205.json', import.meta.url), 'utf8'));
+  for (const e of [real, twoCyl, whistleOnly]) assert.deepEqual(validateEntry(e), []);
+});
+test('no entry the validator passes can make the synthesiser plan anything but finite numbers', () => {
+  // The edges of every range at once, played to an engine with the smallest and the largest wheels allowed.
+  const finite = (v, at) => { if (typeof v === 'number') assert.ok(Number.isFinite(v), `${at} is ${v}`); else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) finite(x, `${at}.${k}`); };
+  for (const [hz, q, s, cents] of [[20, 0.1, 1e-3, -2400], [20000, 30, 3, 2400], [20000, 0.1, 1e-3, 2400], [20, 30, 3, -2400]]) {
+    const e = structuredClone(twoCyl);
+    e.exhaust.bands = [{ hz, q, level: 1 }, { hz, q, level: 0.001 }]; e.exhaust.attackS = s > 1 ? 0.0125 : s; e.exhaust.decayS = s; e.exhaust.atBeatsPerS = s > 1 ? 40 : 0.05; e.exhaust.unevenness = 2;
+    e.whistle.partials = [{ hz, level: 1 }, { hz, level: 0.001 }]; e.whistle.openS = s; e.whistle.riseCents = cents; e.whistle.riseS = s; e.whistle.breathLevel = 1;
+    e.hiss = { ...e.hiss, lowHz: 20, highHz: 20000 };
+    assert.deepEqual(validateEntry(e), []);
+    for (const driverMm of [300, 3000]) {
+      const v = voiceFor({ id: 'e', voice: e.id, facts: { ...twoCyl.facts, driverMm } }, [e]);
+      for (const rate of [0.01, 5, 400]) finite(exhaustBursts(v, { rate, working: 1, beat: 0, big: 1, kind: 1 }), 'exhaust');
+      finite(whistlePlan(v, { big: 1, kind: 1 }), 'whistle'); finite(hissPlan(v, { big: 1 }), 'hiss');
+    }
+  }
+});
 test('something that is not an entry at all is refused, not thrown on', () => {
   for (const junk of [null, 7, 'x', [], {}]) assert.ok(validateEntry(junk).length > 0);
 });
@@ -186,7 +259,8 @@ test('a measured exhaust plays its bands', () => {
   assert.deepEqual(b.map(x => x.freq), [500, 2000]);
   assert.deepEqual(b.map(x => x.q), [1.2, 4]);
   near(b[0].tau, 0.08 / Math.LN10);                               // falls 20 dB in decayS at the measured rate
-  near(b[1].gain / b[0].gain, 0.4); assert.equal(b[0].attack, 0.006); assert.equal(b[0].decay, undefined);
+  near(b[1].gain / b[0].gain, 0.4); assert.equal(b[0].decay, undefined);
+  near(b[0].attack, 0.006 / 0.8);                                 // a straight rise that takes attackS from 10% to 90%
 });
 test('a measured exhaust is as loud as the plain one would be for that engine', () => {
   // Noise through a band keeps power in proportion to its width, hz / q: summed over the bands, the same either way.
@@ -203,6 +277,14 @@ test('a measured exhaust is as loud as the plain one would be for that engine', 
 test('decay shortens as the beats come faster, within 0.03 to 0.4 s', () => {
   const tau = rate => exhaustBursts(own, { rate, working: 1, beat: 1, big: 0, kind: 0 })[0].tau * Math.LN10;
   near(tau(10), 0.04); near(tau(2.5), 0.16); near(tau(0.5), 0.4); near(tau(100), 0.03);
+});
+test('attack shortens as the beats come faster too, within 0.003 to 0.15 s', () => {
+  const slow = structuredClone(twoCyl); slow.exhaust.attackS = 0.1; slow.exhaust.atBeatsPerS = 1.6;
+  const v = voiceFor({ id: 'e', kinId: 'test-two', facts: twoCyl.facts }, [slow]);
+  const attack = rate => exhaustBursts(v, { rate, working: 1, beat: 1, big: 0, kind: 0 })[0].attack;
+  near(attack(1.6), 0.125); near(attack(8), 0.025); near(attack(0.2), 0.15); near(attack(1000), 0.003);   // `attack` is the whole straight rise: attackS / 0.8
+  // A beat never takes longer to come up than the beats are apart, however slow the entry's was.
+  for (const rate of [2, 6, 12, 25]) assert.ok(attack(rate) < 0.5 / rate + 1e-9, `at ${rate} a second the attack is ${attack(rate)}`);
 });
 test('one beat a turn is stronger by the unevenness', () => {
   const gain = beat => exhaustBursts(own, { rate: 5, working: 1, beat, big: 0, kind: 0 })[0].gain;

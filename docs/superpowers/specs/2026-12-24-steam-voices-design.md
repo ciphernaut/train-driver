@@ -249,3 +249,14 @@ facts left out; it then matches nothing by facts, but can be pinned.
   not picked as peaks, so a band that is only a shoulder on another is found.
 - The tool is `tools/measure_voice.py` (underscore, so its tests can import it).
 - The crane has no facts and keeps the plain voice.
+
+### After the review (2026-12-25)
+
+- `attackS` is read from as far back as half the gap between beats, with what sounds between
+  beats taken off, and the synthesiser shortens it with the beat rate as it does the decay. The
+  first tool read only 30 ms back, so 3205's attack was the edge of that window (0.025 s); it
+  is 0.099 s.
+- The validator requires what the design said every entry carries: the seconds used, who
+  measured and checked it, and where the facts come from. It counts the 60 numbers over the
+  whole entry, and every figure must lie in a range (listed in `voices/README.md`).
+- `?voices=off` gives every engine the plain voice, so the two can be heard against each other.

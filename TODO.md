@@ -229,7 +229,8 @@ Design: `docs/superpowers/specs/2026-12-24-steam-voices-design.md`. Plan: `docs/
       matched to the nearest voice by facts; the game's own sound rendered offline and measured
       with the same tool (`tools/voice-render.sh`); the engine card says whose voice it is
 - [x] First entry: GWR 2251 No. 3205 (exhaust and whistle), from a CC-BY recording on Freesound
-- [ ] The user to listen: nothing here has been heard, only measured
+- [ ] The user to listen: nothing here has been heard, only measured. `/?voices=off` gives the
+      plain voice, to hear one against the other
 - [ ] More entries. Tried and left out: Freesound 112379 "K183" (Victorian Railways K class,
       CC-BY 3.0): close-up valve-gear clatter, beats found in one stretch of three. Not yet tried:
       CC0 whistles 71778 (Bidone) and 9923 (Heigh-hoo), engines not named; the CC0 departure
@@ -241,6 +242,15 @@ Design: `docs/superpowers/specs/2026-12-24-steam-voices-design.md`. Plan: `docs/
 - [ ] Agree a tolerance for the comparison, once a few entries have been heard
 - [ ] The measuring tool: sharpness of a weak band beside a strong one reads too sharp; a dip in
       the spectrum cannot be written down; how a whistle shuts (its pitch sagging) is not measured
+- [ ] From the review of 2026-12-25, small things left: `unevenness` reads high on few beats
+      (it takes the strongest of four means); a hiss wants a least length; the tool's command line
+      tracebacks on a missing `--compare` or `--source` file and on a spectrogram of a very short
+      stretch, takes a negative `--from`, and writes a `--to` past the end of the file into the
+      entry; a measured whistle is about 1.7 dB louder than the plain one; a measured beat longer
+      than 2 s is cut off, and a whistle shorter than its pitch climb is planned out of order;
+      `tools/voice-test.html` hangs if a frame throws; `tools/check-voices.mjs` has no test and
+      does not catch two files with one id; `src/sound.js` has no automated test; the nearest
+      voice is taken before the 40% limit is applied, not the nearest within it
 - [ ] Smoke puffs four to a turn whatever the cylinders; a Garratt should puff from two units
 - [ ] Route 3, for engines nobody recorded: work the exhaust and whistle out from the engine's
       own dimensions (cylinders, valve events, chimney, whistle bell)

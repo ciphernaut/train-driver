@@ -20,7 +20,8 @@ SOURCE = {"site": "Freesound", "id": "1", "url": "https://example.invalid/1", "t
           "licence": "CC0 1.0", "retrieved": "2026-12-25", "file": "original"}
 
 
-def chuffs(sr=44100, rate=5.0, bands=((400, 1.0), (1800, 0.4)), decay20=0.08, secs=6.0, uneven=0.2, seed=1, gaps=None, q=4):
+def chuffs(sr=44100, rate=5.0, bands=((400, 1.0), (1800, 0.4)), decay20=0.08, secs=6.0, uneven=0.2, seed=1, gaps=None, q=4,
+           attack=0.005, floor_db=-30):
     """Exhaust beats: bursts of band-passed noise every 1/rate s, rising in 5 ms and falling 20 dB
     in decay20 s, every fourth one (1 + uneven) louder, over steady noise 30 dB below the beats.
     `gaps` (seconds, repeated in turn) spaces the beats unevenly instead."""
@@ -33,7 +34,7 @@ def chuffs(sr=44100, rate=5.0, bands=((400, 1.0), (1800, 0.4)), decay20=0.08, se
         tone += level * signal.lfilter(b, a, rng.standard_normal(n))
     env = np.zeros(n)
     t = np.arange(int(sr * 1.5)) / sr
-    shape = np.where(t < 0.005, t / 0.005, 10 ** (-(t - 0.005) / decay20))
+    shape = np.where(t < attack, t / attack, 10 ** (-(t - attack) / decay20))    # a straight rise, so 10% to 90% takes 0.8 of it
     times = np.arange(0.2, secs - 0.05, 1 / rate)
     if gaps:
         times = 0.2 + np.concatenate([[0], np.cumsum(np.resize(gaps, 4000))])
@@ -44,7 +45,7 @@ def chuffs(sr=44100, rate=5.0, bands=((400, 1.0), (1800, 0.4)), decay20=0.08, se
         env[i:i + m] += shape[:m] * (1 + uneven if k % 4 == 0 else 1)
     x = tone * env
     floor = rng.standard_normal(n)
-    x += floor * (np.sqrt(np.mean((tone * shape.max()) ** 2)) / np.sqrt(np.mean(floor ** 2))) * 10 ** (-30 / 20)
+    x += floor * (np.sqrt(np.mean((tone * shape.max()) ** 2)) / np.sqrt(np.mean(floor ** 2))) * 10 ** (floor_db / 20)
     return (0.5 * x / np.abs(x).max()).astype(np.float32)
 
 
@@ -116,6 +117,20 @@ def test_one_band_is_not_split_into_several():
     assert len(m["bands"]) == 1 and abs(m["bands"][0]["hz"] / 700 - 1) < 0.10 and abs(m["bands"][0]["q"] / 1.5 - 1) < 0.3
 
 
+def test_a_slow_attack_is_read_in_full():
+    # A beat that takes 80 ms to come up: 64 ms from 10% to 90%. The tool once looked only 30 ms back.
+    m = measure_exhaust(chuffs(rate=2.0, attack=0.08, decay20=0.12, secs=12), 44100)
+    assert abs(m["attackS"] / 0.064 - 1) < 0.25
+    m = measure_exhaust(chuffs(rate=1.5, attack=0.15, decay20=0.14, secs=16), 44100)
+    assert abs(m["attackS"] / 0.12 - 1) < 0.25
+
+
+def test_a_sharp_attack_is_still_sharp_over_a_loud_background():
+    # Background only 12 dB under the beats: a tenth of the peak is below it, and is never reached.
+    m = measure_exhaust(chuffs(floor_db=-12, secs=10), 44100)
+    assert 0.002 < m["attackS"] < 0.012
+
+
 def test_uneven_gaps_do_not_spoil_the_tone_or_the_rate():
     # As the game plays them: beats that fall on frames of 1/60 s, so the gaps are 8, 7, 8, 8, 7, 8 frames.
     frames = [8, 7, 8, 8, 7, 8]
@@ -152,6 +167,18 @@ def test_silence_and_too_short_say_so():
         measure_whistle(hissing(), 44100)                          # and no tone
     with pytest.raises(NoSignal):
         measure_hiss(np.zeros(44100, np.float32), 44100)
+    for few in (13, 2000):                                         # a handful of samples is nothing to measure
+        for fn in (measure_exhaust, measure_whistle, measure_hiss):
+            with pytest.raises(NoSignal):
+                fn(chuffs()[:few], 44100)
+
+
+def test_a_whistle_already_sounding_when_the_stretch_begins_is_refused():
+    # Its opening is not there to be measured; a wrong opening must not be written down as measured.
+    x = chime()
+    for late in (0.05, 0.3):
+        with pytest.raises(NoSignal, match="already"):
+            measure_whistle(x[int(late * 44100):], 44100)
 
 
 # --- whistle and hiss ----------------------------------------------------------------
@@ -191,6 +218,17 @@ def test_a_pure_whistle_has_little_breath_and_no_rise():
     m = measure_whistle(chime(partials=((800, 1.0),), rise_cents=0, breath=0.0), 44100)
     assert len(m["partials"]) == 1 and abs(m["partials"][0]["hz"] / 800 - 1) < 0.005
     assert abs(m["riseCents"]) < 10 and m["breathLevel"] < 0.05 and "riseS" not in m
+
+
+def test_a_hiss_that_runs_off_the_edge_of_the_recording_has_no_band():
+    # Steam that is still loud where the recording stops (22 kHz here, lower in an mp3) has an edge nobody measured.
+    rng = np.random.default_rng(5)
+    white = (0.2 * rng.standard_normal(3 * 44100)).astype(np.float32)
+    above = signal.sosfilt(signal.butter(4, 4000, btype="high", fs=44100, output="sos"), white).astype(np.float32)
+    below = signal.sosfilt(signal.butter(4, 2000, btype="low", fs=44100, output="sos"), white).astype(np.float32)
+    for x in (white, above, below):
+        with pytest.raises(NoSignal, match="edge"):
+            measure_hiss(x, 44100)
 
 
 def test_hiss_band():
@@ -254,6 +292,13 @@ def test_cli_on_silence_exits_1_without_traceback(tmp_path):
         assert r.returncode == 1 and "Traceback" not in r.stderr and r.stderr.strip() and r.stdout.strip() == ""
 
 
+def test_cli_on_a_very_short_stretch_exits_1_without_traceback(tmp_path):
+    sf.write(tmp_path / "c.wav", chuffs(), 44100)
+    for part in ("exhaust", "whistle", "hiss"):
+        r = run(tmp_path / "c.wav", "--part", part, "--from", 1, "--to", 1.0003)
+        assert r.returncode == 1 and "Traceback" not in r.stderr and r.stderr.strip() and r.stdout.strip() == "", (part, r.stderr)
+
+
 def test_cli_on_a_missing_or_broken_file_exits_1_without_traceback(tmp_path):
     (tmp_path / "junk.wav").write_bytes(b"not audio at all")
     for path in (tmp_path / "gone.wav", tmp_path / "junk.wav"):
@@ -280,6 +325,7 @@ def test_compare_exhaust_band_by_band():
     assert row(rows, "bands[1].hz")["got"] is None and row(rows, "bands[1].hz")["diff"] is None   # ours has no such band
     d = row(rows, "decayS")                                        # the entry's decay, at the rate ours was beating
     assert d["want"] == 0.04 and d["got"] == 0.05 and d["diff"] == 25.0
+    assert row(rows, "attackS")["want"] == 0.003 and row(rows, "attackS")["diff"] == 100.0   # likewise the attack
     assert row(rows, "unevenness")["diff"] == 0.05 and row(rows, "unevenness")["unit"] == ""
 
 

@@ -39,7 +39,7 @@ description" below).
   "recordings": {
     "site-123": { "site": "", "url": "", "title": "", "author": "", "licence": "", "retrieved": "2026-12-25", "file": "preview mp3" }
   },
-  "measuredBy": "", "tool": "tools/measure_voice.py 1", "checked": "spectrogram, who, when; not yet heard"
+  "measuredBy": "", "tool": "tools/measure_voice.py 2", "checked": "spectrogram, who, when; not yet heard"
 }
 ```
 
@@ -60,9 +60,9 @@ is one thing the engine does, measured from one stretch of one recording.
 | Field | Meaning |
 |---|---|
 | `exhaust.bands` | 1 to 4 bands of noise that make up one beat, each the shape of noise through a band-pass filter: centre `hz`, sharpness `q` (centre over the width at −3 dB), `level` relative to the strongest band, which is 1. They are fitted to the spectrum of the beat, so together they rebuild it |
-| `exhaust.attackS` | time for a beat to rise from 10% to 90% of its peak |
-| `exhaust.decayS` | time for a beat to fall 20 dB from its peak… |
-| `exhaust.atBeatsPerS` | …measured when the beats came at this rate. Faster beats are shorter |
+| `exhaust.attackS` | time for a beat to rise from 10% to 90% of its peak, with what is sounding between beats taken off first. Less than half the time between beats… |
+| `exhaust.decayS` | …and the time for it to fall 20 dB from its peak… |
+| `exhaust.atBeatsPerS` | …both measured when the beats came at this rate. Faster beats are shorter, in rise and in fall |
 | `exhaust.unevenness` | how much stronger the strongest beat of a wheel turn is than the others: its mean peak level over the mean of the rest, minus 1. 0 is perfectly even |
 | `whistle.partials` | 1 to 8 steady tones: `hz`, and `level` relative to the strongest, which is 1 |
 | `whistle.openS` | time for the whistle to rise from 10% to 90% of its level |
@@ -79,15 +79,25 @@ No part has a loudness: how loud a recording is says more about the microphone t
 whistle's tones as loud together as its plain whistle's.)
 
 **Where it came from.** Every part has a `measured` block naming a recording (a key in
-`recordings`) and the seconds of it that were used. Every recording gives the site, address,
+`recordings`) and the seconds of it that were used (`fromS`, `toS`), so that anyone can measure
+the same stretch again. Every recording gives the site, address,
 title, author and licence as shown on its page, the date it was fetched, and whether the file
 was the original or a preview. `permission` records an owner's leave where that was needed.
 `measuredBy`, `tool` and `checked` say who measured it, with what, and who has checked it
-and how. An entry nobody has listened to says "not yet heard".
+and how. An entry nobody has listened to says "not yet heard". All of this is required: an
+entry with a part that does not say where it came from, or with facts and no `factsSource`,
+is refused.
+
+**Ranges.** Every figure must lie in a range, wide enough for any steam engine and there so
+that a slip of the pen cannot reach the synthesiser: frequencies 20 to 20000 Hz; `q` 0.1 to
+30; levels 0.001 to 1; `attackS` up to 1 s, `decayS` and `openS` up to 3 s, `riseS` up to 5 s
+(none under a thousandth); `atBeatsPerS` 0.05 to 40; `unevenness` 0 to 2; `riseCents` within
+2400 either way; `breathLevel` 0 to 1; `cylinders` and `units` whole, 1 to 4; `driverMm` 300
+to 3000; `gaugeMm` 300 to 2200. `src/voices.js` holds the list.
 
 ## Staying a description
 
-An entry may hold at most **60 numbers** in its parts, and no list longer than **12**. That
+An entry may hold at most **60 numbers** in all, and no list longer than **12**. That
 is enough to describe a sound and far too little to rebuild a recording. No spectrograms, no
 envelopes sampled over time, no trained models. `node tools/check-voices.mjs` enforces it,
 and the game refuses an entry that breaks it.

@@ -107,6 +107,7 @@ Useful URLs: `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?view=scenery` (nothing on screen but the view, H), `/?s=1680&drive=1` (start under the
 player's hand flat out just before the fast line), `/?s=1560&speed=54&drive=0.6&trains=1` (derail
 at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, `/?crane=off`, `/?yard=off`,
+`/?voices=off` (every engine keeps the plain voice, for hearing it against the measured ones),
 `/?at=works,40,-18,12,36,-14` (stand by the turntable), `/?at=start,545,-40,16,-20,-14` (Ashby yard),
 `/?s=1680&drive=1&points=yardIn:branch&trains=1` (flat out round to the siding and into the buffers).
 `?yard=off` leaves out both the engine shed and the shunting yard.
@@ -275,7 +276,8 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
   village or crane sounds. Recordings may only be played if CC0 or CC-BY (see Hard rules).
 - The catalogue of voices has one entry (GWR 2251 No. 3205: exhaust and whistle, no hiss), so
   every engine with facts borrows it and they differ only by retuning; the crane has the plain
-  voice. Nobody has listened to it. A measured exhaust is made as loud as the plain one by noise
+  voice. Nobody has listened to it: `?voices=off` is there so the user can hear it against the
+  plain voice. A measured exhaust is made as loud as the plain one by noise
   power, which the ear may not agree with (this one is a single low band). The measuring tool
   reads the sharpness of a weak band on a stronger band's skirt up to half as sharp again as it
   is, cannot show a dip in a spectrum, and wants eight clear beats. The smoke still puffs four

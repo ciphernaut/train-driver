@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 from scipy import signal
 
-TOOL = "tools/measure_voice.py 1"
+TOOL = "tools/measure_voice.py 2"      # 2: the attack is read from as far back as half the gap between beats, over what sounds between them
 ENV_RATE = 1000                   # envelope samples a second
 
 
@@ -44,6 +44,12 @@ def load(path):
 # --- shared pieces ---------------------------------------------------------------------
 def _quiet(x):
     return len(x) == 0 or float(np.sqrt(np.mean(np.square(x, dtype=np.float64)))) < 1e-5
+
+
+def _need(x, sr, secs, what):
+    """Refuse a stretch too short to hold what is being looked for."""
+    if len(x) < secs * sr:
+        raise NoSignal(f"{what}: the stretch is {len(x) / sr:.3f} s long, and at least {secs:g} s is needed")
 
 
 def _envelope(x, sr, lo, hi, window_s):
@@ -140,11 +146,10 @@ def _fit_bands(centres, power, most=4):
 # --- exhaust ---------------------------------------------------------------------------
 def find_beats(x, sr):
     """Times of the exhaust beats, seconds. Raises NoSignal if there is no steady beat."""
+    _need(x, sr, 1, "no steady beat found")
     if _quiet(x):
         raise NoSignal("no steady beat found: the stretch is silent")
     env = _envelope(x, sr, 250, 5000, 0.015)
-    if len(env) < ENV_RATE:
-        raise NoSignal("no steady beat found: the stretch is under a second long")
     e = env - env.mean()
     ac = signal.correlate(e, e, mode="full")[len(e) - 1:]
     lo, hi = int(0.04 * ENV_RATE), min(int(1.5 * ENV_RATE), len(ac) - 1)
@@ -173,12 +178,22 @@ def measure_exhaust(x, sr, cylinders=2):
 
     # One beat, averaged over all of them: energy in step with each peak.
     fine = _envelope(x, sr, 250, 5000, 0.003) ** 2
-    before, after = int(0.03 * ENV_RATE), int(0.9 * gap * ENV_RATE)
+    before, after = int(min(0.5 * gap, 0.3) * ENV_RATE), int(0.9 * gap * ENV_RATE)
     rows = [fine[i - before:i + after] for i in (beats * ENV_RATE).astype(int) if i - before >= 0 and i + after <= len(fine)]
-    one = np.sqrt(np.mean(rows, axis=0))
+    if len(rows) < 4:
+        raise NoSignal("no steady beat found: too few whole beats in the stretch")
+    energy = np.mean(rows, axis=0)
+    one = np.sqrt(energy)
     t = (np.arange(len(one)) - before) / ENV_RATE
-    top = int(np.argmax(one[:before + int(0.03 * ENV_RATE)]))
-    attack = _crossing(t, one, 0.9 * one[top], top, -1) - _crossing(t, one, 0.1 * one[top], top, -1)
+    near = int(0.03 * ENV_RATE)
+    top = before - near + int(np.argmax(one[before - near:before + near]))
+    # The rise, from as far back as half the gap to the beat before. A beat comes up out of
+    # whatever is sounding between beats (the last beat dying, the background), which may be
+    # well above a tenth of its peak: so that is taken off first, and the rise is of the beat alone.
+    k = max(1, int(0.010 * ENV_RATE))
+    lull = float(np.convolve(energy[:top + 1], np.ones(k) / k, mode="same")[k:max(k + 1, top - k)].min()) if top > 3 * k else float(energy[:top + 1].min())
+    alone = np.sqrt(np.maximum(energy - lull, 0))
+    attack = _crossing(t, alone, 0.9 * alone[top], top, -1) - _crossing(t, alone, 0.1 * alone[top], top, -1)
 
     # The fall: a straight line through the level in dB, from the peak down 25 dB or to just above the floor.
     db = 20 * np.log10(np.maximum(one / one[top], 1e-9))
@@ -218,11 +233,13 @@ def measure_exhaust(x, sr, cylinders=2):
 # --- whistle ---------------------------------------------------------------------------
 def measure_whistle(x, sr):
     """A whistle: its steady tones, how it opens, how far its pitch climbs, how breathy it is."""
+    _need(x, sr, 0.2, "no steady tone found")
     if _quiet(x):
         raise NoSignal("no steady tone found: the stretch is silent")
     x = x.astype(np.float64)
     k = max(1, int(0.020 * sr))                                    # long enough that tones beating together do not show
-    env = np.sqrt(np.convolve(np.abs(signal.hilbert(x)) ** 2, np.ones(k) / k, mode="same"))
+    raw = np.abs(signal.hilbert(x)) ** 2
+    env = np.sqrt(np.convolve(raw, np.ones(k) / k, mode="same"))
     level = np.percentile(env, 75)
     on = np.flatnonzero(env >= 0.5 * level)
     start, end = on[0], on[-1]
@@ -230,6 +247,9 @@ def measure_whistle(x, sr):
         raise NoSignal("no steady tone found: it lasts under a fifth of a second")
     a, b = int(start + 0.2 * (end - start)), int(start + 0.8 * (end - start))
     steady = np.median(env[a:b])
+    if np.sqrt(raw[:max(1, int(0.005 * sr))].mean()) >= 0.1 * steady:
+        raise NoSignal("the whistle is already sounding at the start of the stretch (or something a tenth as loud is): "
+                       "begin the stretch before the whistle does, or its opening cannot be measured")
     t = np.arange(len(env)) / sr
     first = int(np.argmax(env >= 0.9 * steady))
     opened = _crossing(t, env, 0.9 * steady, first, -1)
@@ -299,12 +319,17 @@ def measure_whistle(x, sr):
 # --- hiss ------------------------------------------------------------------------------
 def measure_hiss(x, sr):
     """Standing steam: the band it fills, at 6 dB below its peak."""
+    _need(x, sr, 0.25, "no hiss found")
     if _quiet(x):
         raise NoSignal("no hiss found: the stretch is silent")
     freqs, power = signal.welch(x.astype(np.float64), sr, nperseg=min(4096, len(x)))
     centres, smooth = _third_octave(freqs, power, hi=20000.0)
     db = 10 * np.log10(np.maximum(smooth, 1e-30))
     i = int(np.argmax(db))
+    for side, part in (("lower", db[:i + 1]), ("upper", db[i:])):
+        if part.min() > db[i] - 6:
+            raise NoSignal(f"no hiss band found: its {side} edge is off the edge of what the recording holds "
+                           f"({centres[0]:.0f} to {centres[-1]:.0f} Hz): the sound is still within 6 dB of its strongest there")
     return {"lowHz": round(float(_crossing(centres, db, db[i] - 6, i, -1))),
             "highHz": round(float(_crossing(centres, db, db[i] - 6, i, 1)))}
 
@@ -330,7 +355,7 @@ def report(part, m, cylinders):
                 "tone bands (the synthesiser's own band shapes, fitted to the spectrum while a beat sounds less the",
                 "  spectrum just before each beat; both smoothed to a third of an octave; a band is added only if it betters the fit):"]
         out += [f"  {b['hz']} Hz, Q {b['q']}, level {b['level']}" for b in m["bands"]]
-        out += [f"attack: {m['attackS']} s (10% to 90% of the peak, on the average of all beats)",
+        out += [f"attack: {m['attackS']} s (10% to 90% of the peak, on the average of all beats, with what sounds between beats taken off)",
                 f"decay: {m['decayS']} s to fall 20 dB (straight line through the average beat's level in dB)",
                 f"unevenness: {m['unevenness']} (beats folded {6 if cylinders == 3 else 4} to a turn; strongest place over the rest, less 1)"]
     elif part == "whistle":
@@ -375,9 +400,10 @@ def compare(part, entry_part, ours, scale=1.0):
             add(f"bands[{i}].hz", want_hz, got and got["hz"], "%")
             add(f"bands[{i}].q", band["q"], got and got["q"], "%")
             add(f"bands[{i}].level", band["level"], got and got["level"], "")
-        add("attackS", entry_part["attackS"], ours["attackS"], "%")
-        # A beat is shorter when the beats come faster: the entry's decay, at the rate ours was beating.
-        add("decayS", round(entry_part["decayS"] * entry_part["atBeatsPerS"] / ours["beatsPerS"], 3), ours["decayS"], "%")
+        # A beat is shorter when the beats come faster: the entry's attack and decay, at the rate ours was beating.
+        at_ours = entry_part["atBeatsPerS"] / ours["beatsPerS"]
+        add("attackS", round(entry_part["attackS"] * at_ours, 3), ours["attackS"], "%")
+        add("decayS", round(entry_part["decayS"] * at_ours, 3), ours["decayS"], "%")
         add("unevenness", entry_part["unevenness"], ours["unevenness"], "")
     elif part == "whistle":
         for i, tone in enumerate(entry_part["partials"]):
