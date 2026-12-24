@@ -1,0 +1,110 @@
+# Voices: the sound of real steam engines, written down
+
+Each file here describes what one real steam engine, or one class of them, sounds like: a
+handful of numbers for the beat of its exhaust, its whistle and its hiss. The numbers were
+measured from recordings. A synthesiser can make a sound from them; the game in this
+repository does (`src/sound.js`).
+
+Why: few of these engines are left, and fewer every decade. Most recordings of them cannot be
+freely shared. A measurement can. These files hold facts about a sound, not the sound, so
+they are free for anyone to use for anything: see `LICENSE` (CC0 1.0).
+
+No recording is kept here, and none can be rebuilt from these files (see "Staying a
+description" below).
+
+## An entry
+
+`<id>.json`, listed in `index.json`:
+
+```json
+{
+  "schemaVersion": "1.0.0",
+  "id": "example-class-1234",
+  "classId": "example-class",
+  "class": "Example class",
+  "engine": "No. 1234",
+  "facts": { "arrangement": "0-6-0", "cylinders": 2, "layout": "inside", "driverMm": 1575, "gaugeMm": 1435, "units": 1 },
+  "factsSource": "where the facts were looked up, and when",
+  "exhaust": {
+    "bands": [{ "hz": 500, "q": 1.2, "level": 1 }, { "hz": 2000, "q": 0.8, "level": 0.4 }],
+    "attackS": 0.006, "decayS": 0.08, "atBeatsPerS": 5, "unevenness": 0.2,
+    "measured": { "recording": "site-123", "fromS": 4, "toS": 12, "notes": "" }
+  },
+  "whistle": {
+    "partials": [{ "hz": 600, "level": 1 }, { "hz": 756, "level": 0.7 }],
+    "openS": 0.1, "riseCents": 80, "breathLevel": 0.2,
+    "measured": { "recording": "site-123", "fromS": 0.5, "toS": 2.1 }
+  },
+  "hiss": { "lowHz": 3000, "highHz": 9000, "measured": { "recording": "site-123", "fromS": 20, "toS": 24 } },
+  "recordings": {
+    "site-123": { "site": "", "url": "", "title": "", "author": "", "licence": "", "retrieved": "2026-12-25", "file": "preview mp3" }
+  },
+  "measuredBy": "", "tool": "tools/measure_voice.py 1", "checked": "spectrogram, who, when; not yet heard"
+}
+```
+
+(The numbers in this example are made up.)
+
+**Who it is.** `id` names the file. `classId` is a short name for the class, shared by every
+entry for that class. `engine` is the particular engine recorded, if known.
+
+**Facts** about the engine, looked up, with the source in `factsSource`. They decide which
+other engines may borrow this voice. `cylinders` is per engine unit; `units` is 2 for an
+articulated engine with two sets of cylinders (a Garratt). `layout` is `inside` or `outside`
+(where the cylinders are). `driverMm` is the driving-wheel diameter. Leave `facts` out if the
+engine could not be identified: the entry can then only be used by name.
+
+**Parts.** `exhaust`, `whistle` and `hiss` are each optional, but there must be one. A part
+is one thing the engine does, measured from one stretch of one recording.
+
+| Field | Meaning |
+|---|---|
+| `exhaust.bands` | 1 to 4 bands of noise that make up one beat: centre `hz`, sharpness `q` (centre over the width at −3 dB), `level` relative to the strongest band, which is 1 |
+| `exhaust.attackS` | time for a beat to rise from 10% to 90% of its peak |
+| `exhaust.decayS` | time for a beat to fall 20 dB from its peak… |
+| `exhaust.atBeatsPerS` | …measured when the beats came at this rate. Faster beats are shorter |
+| `exhaust.unevenness` | how much stronger the strongest beat of a wheel turn is than the others: its mean peak level over the mean of the rest, minus 1. 0 is perfectly even |
+| `whistle.partials` | 1 to 8 steady tones: `hz`, and `level` relative to the strongest, which is 1 |
+| `whistle.openS` | time for the whistle to rise from 10% to 90% of its level |
+| `whistle.riseCents` | how far below its steady pitch the strongest tone starts, in cents |
+| `whistle.breathLevel` | how much of the whistle is rushing steam rather than tone: the level of what is left when the tones are taken out, over the whole (both root mean square) |
+| `hiss.lowHz`, `hiss.highHz` | the band the standing hiss fills, at −6 dB |
+
+The rhythm of the exhaust is not here: it follows from the cylinders. Two cylinders give four
+beats to a turn of the driving wheels, three give six.
+
+No part has a loudness: how loud a recording is says more about the microphone than the engine.
+
+**Where it came from.** Every part has a `measured` block naming a recording (a key in
+`recordings`) and the seconds of it that were used. Every recording gives the site, address,
+title, author and licence as shown on its page, the date it was fetched, and whether the file
+was the original or a preview. `permission` records an owner's leave where that was needed.
+`measuredBy`, `tool` and `checked` say who measured it, with what, and who has checked it
+and how. An entry nobody has listened to says "not yet heard".
+
+## Staying a description
+
+An entry may hold at most **60 numbers** in its parts, and no list longer than **12**. That
+is enough to describe a sound and far too little to rebuild a recording. No spectrograms, no
+envelopes sampled over time, no trained models. `node tools/check-voices.mjs` enforces it,
+and the game refuses an entry that breaks it.
+
+## Which recordings may be measured
+
+- Any Creative Commons licence, including non-commercial and no-derivatives, and anything in
+  the public domain. Measuring takes facts and makes no copy.
+- Not recordings whose terms forbid this kind of use: personal-use-only licences (the BBC
+  Sound Effects licence is one), or sites that forbid analysis.
+- All-rights-reserved recordings only with the owner's permission, recorded in the entry.
+
+## Adding an entry
+
+1. Put the recording in `scratch/research/sounds/<site>-<id>/` (never committed) with a
+   `source.json` giving `site`, `id`, `url`, `title`, `author`, `licence`, `retrieved`, `file`.
+2. Look up the engine's facts. Do not guess them.
+3. Measure each part: `uv run tools/measure_voice.py <audio> --part exhaust --from 4 --to 12
+   --source <source.json> --out draft.json --spectrogram exhaust.png`
+4. Check the draft against the spectrogram. Field recordings have wind, voices and other
+   trains in them. Correct what is wrong and say so in `measured.notes`.
+5. Save the entry as `voices/<id>.json`, add its id to `index.json`, and run
+   `node tools/check-voices.mjs`, which also prints which engines now take which voice.

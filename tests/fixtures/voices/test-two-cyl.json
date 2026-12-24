@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "test-two-cyl",
+  "classId": "test-two",
+  "class": "Test two-cylinder class",
+  "engine": "No. 1",
+  "facts": { "arrangement": "0-6-0", "cylinders": 2, "layout": "inside", "driverMm": 1575, "gaugeMm": 1435, "units": 1 },
+  "factsSource": "invented for the tests",
+  "exhaust": {
+    "bands": [{ "hz": 500, "q": 1.2, "level": 1 }, { "hz": 2000, "q": 0.8, "level": 0.4 }],
+    "attackS": 0.006, "decayS": 0.08, "atBeatsPerS": 5, "unevenness": 0.2,
+    "measured": { "recording": "test-1", "fromS": 1, "toS": 5, "notes": "" }
+  },
+  "whistle": {
+    "partials": [{ "hz": 600, "level": 1 }, { "hz": 756, "level": 0.7 }, { "hz": 900, "level": 0.5 }],
+    "openS": 0.1, "riseCents": 80, "breathLevel": 0.2,
+    "measured": { "recording": "test-1", "fromS": 6, "toS": 8 }
+  },
+  "hiss": { "lowHz": 3000, "highHz": 9000, "measured": { "recording": "test-1", "fromS": 9, "toS": 12 } },
+  "recordings": {
+    "test-1": { "site": "Nowhere", "url": "https://example.invalid/1", "title": "A synthetic test signal", "author": "the tests", "licence": "CC0 1.0", "retrieved": "2026-12-25", "file": "original" }
+  },
+  "measuredBy": "nobody", "tool": "none", "checked": "not yet"
+}

@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "test-too-big",
+  "classId": "unidentified",
+  "class": "Unidentified engine",
+  "whistle": {
+    "partials": [
+      {
+        "hz": 400,
+        "level": 1
+      },
+      {
+        "hz": 450,
+        "level": 0.5
+      },
+      {
+        "hz": 500,
+        "level": 0.5
+      },
+      {
+        "hz": 550,
+        "level": 0.5
+      },
+      {
+        "hz": 600,
+        "level": 0.5
+      },
+      {
+        "hz": 650,
+        "level": 0.5
+      },
+      {
+        "hz": 700,
+        "level": 0.5
+      },
+      {
+        "hz": 750,
+        "level": 0.5
+      },
+      {
+        "hz": 800,
+        "level": 0.5
+      },
+      {
+        "hz": 850,
+        "level": 0.5
+      },
+      {
+        "hz": 900,
+        "level": 0.5
+      },
+      {
+        "hz": 950,
+        "level": 0.5
+      },
+      {
+        "hz": 1000,
+        "level": 0.5
+      }
+    ],
+    "openS": 0.15,
+    "riseCents": 60,
+    "breathLevel": 0.3,
+    "measured": {
+      "recording": "test-2",
+      "fromS": 0,
+      "toS": 2
+    }
+  },
+  "recordings": {
+    "test-2": {
+      "site": "Nowhere",
+      "url": "https://example.invalid/2",
+      "title": "A synthetic whistle",
+      "author": "the tests",
+      "licence": "CC0 1.0",
+      "retrieved": "2026-12-25",
+      "file": "original"
+    }
+  },
+  "measuredBy": "nobody",
+  "tool": "none",
+  "checked": "not yet"
+}
