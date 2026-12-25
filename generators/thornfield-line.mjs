@@ -1,0 +1,190 @@
+// The line of the third world ("Thornfield Main Line", the user's design of 2026-12-26): a loop
+// of twelve sides at odd headings with three lines abreast: a down line (innermost, laid and
+// worked clockwise), an up line (outermost, laid and worked the other way round) and between
+// them a middle line worked either way, which a train under the player's hand takes flat out and
+// leaves at the next turn off once it is given back to the auto-driver. Pure: no files written.
+// Every name is invented (Ashby Vale, Thornfield and Millbrook are the first world's own).
+import { straight, gap, solve } from './closing.mjs';
+import { compile } from '../src/layout.js';
+const compileStuds = runs => compile({ runs, stops: [] }, { scale: 1, centre: false });
+
+const U16 = 16;
+// The sides in order, clockwise: [name, length in S16 pieces (the solver changes four by a few
+// studs), the corner after it in 11.25 degree curves]. The corners add up to 32: once round.
+const SIDES = [['ashby', 190, 3], ['mill', 110, 2], ['east', 130, 4], ['river', 126, 2], ['south', 140, 3], ['bend', 90, 1],
+  ['thorn', 190, 4], ['west', 110, 3], ['yard', 150, 2], ['shed', 100, 3], ['north', 130, 2], ['fast', 120, 3]];
+export const NAMES = SIDES.map(s => s[0]);
+const TURN = Object.fromEntries(SIDES.map(s => [s[0], s[2]]));
+export const HEADING = {};
+{ let h = 0; for (const [name, , turn] of SIDES) { HEADING[name] = h; h -= turn * 11.25; } }
+const len = Object.fromEntries(SIDES.map(s => [s[0], s[1] * U16]));       // studs
+
+// A side as its straights and what stands on it: items are [place, pieces, length], places and
+// lengths in S16 pieces from the side's start, going clockwise. The up line is laid the other
+// way, so its sides are written the same way and then turned end for end (`back`).
+function parts(studs, items) {
+  let at = 0; const out = [];
+  for (const [pos, tok, n] of [...items].sort((a, b) => a[0] - b[0])) {
+    if (pos * U16 < at) throw new Error(`"${tok}" at ${pos} overlaps what is before it`);
+    out.push({ plain: straight(pos * U16 - at) }, tok); at = (pos + n) * U16;
+  }
+  if (studs < at) throw new Error(`a side of ${studs} studs is too short for what is on it (${at})`);
+  return [...out, { plain: straight(studs - at) }].filter(p => p.plain !== '');
+}
+const side = (studs, items) => parts(studs, items).map(p => p.plain ?? p).join(' ');
+// (A straight's odd studs, S8 and smaller, stay at the same end of it on every line: short
+// pieces beside another line's points would count as fouling them.)
+const back = (studs, items) => parts(studs, items).reverse().map(p => (p.plain ? p.plain.split(' ').reverse().join(' ') : p)).join(' ');
+
+// A sway: all three lines ease aside on sweeping curves (R1600, R1616 and R1632 about one
+// centre), run `a` pieces askew, ease back to their heading for `b` pieces beside their old
+// line, and return the same way. `k` curves of 2.8125 degrees to a bend. `hand` is the side they
+// go to first. The up line meets the same bends from the other end, so the other hand.
+function sway(hand, k, a, b) {
+  const R = { R: [1600, 1616, 1632], L: [1632, 1616, 1600] }, o = hand === 'R' ? 'L' : 'R', seq = [hand, a, o, b, o, a, hand];
+  const tok = (i, flip) => seq.map(s => (typeof s === 'number' ? (s ? `S16*${s}` : '') : `R${R[s][i]}${flip ? (s === 'R' ? 'L' : 'R') : s}*${k}`)).filter(Boolean).join(' ');
+  return { tok: [tok(0), tok(1), tok(2, true)], n: 2 * a + b + Math.round(4 * k * 78.54 / 16) };
+}
+
+// What stands on each side, for each line: DOWN, MID, UP [name] = items. `swayOnly` keeps the
+// sways alone (they are not a whole number of studs long, so the solver must see them).
+const DOWN = {}, MID = {}, UP = {};
+for (const n of NAMES) { DOWN[n] = []; MID[n] = []; UP[n] = []; }
+const fast = [], rejoin = [], trail = [], escape = [], sways = new Set();
+function swayAt(name, pos, hand, k, a, b) {
+  const s = sway(hand, k, a, b);
+  [DOWN, MID, UP].forEach((L, i) => { const item = [pos, s.tok[i], s.n]; sways.add(item); L[name].push(item); });
+}
+// The four ways on to and off the middle line. `p` is where the first set of points begins.
+const X = {
+  downOn: (name, p, id) => { DOWN[name].push([p, `SW144L:${id}Out`, 3]); MID[name].push([p + 3, `SW144L@straight:${id}Join`, 3]); fast.push(`${id}Out`); trail.push(`${id}Join`); },
+  downOff: (name, p, id) => { MID[name].push([p, `SW144R:${id}Out`, 3]); DOWN[name].push([p + 3, `SW144R@straight:${id}Join`, 3]); rejoin.push(`${id}Out`); trail.push(`${id}Join`); escape.push(`${id}Join`); },
+  upOn: (name, p, id) => { MID[name].push([p, `SW144L:${id}Join`, 3]); UP[name].push([p + 3, `SW144L:${id}Out`, 3]); fast.push(`${id}Out`); trail.push(`${id}Join`); },
+  upOff: (name, p, id) => { UP[name].push([p, `SW144R@straight:${id}Join`, 3]); MID[name].push([p + 3, `SW144R@straight:${id}Out`, 3]); rejoin.push(`${id}Out`); trail.push(`${id}Join`); escape.push(`${id}Join`); },
+};
+// A loop off a line for a platform, 62 pieces long, on the right of the way the line runs
+// (inside the down line, outside the up line), and the road through it.
+const loop = name => `SW144R:${name}In S16*56 SW144L@straight:${name}Out`;
+const stand = name => ({ from: `${name}In.branch`, pieces: `RS144L S16*24 S16:${name} S16*25 RS144R@b` });
+
+// --- what is where ---------------------------------------------------------------
+// The top side: Ashby Vale on a loop each way; the way in to the line across the middle from the
+// down line (`chordIn`), and from the up line the foot of the flyover that brings its trains
+// over all three lines to the same place (`flyIn`).
+DOWN.ashby.push([0, 'S16:start', 1], [16, 'SW144R:chordIn', 3], [60, loop('ashby'), 62]);
+UP.ashby.push([60, loop('ashbyUp'), 62], [162, 'SW144R:flyIn', 3]);
+X.downOn('ashby', 8, 'a'); X.upOff('ashby', 22, 'm');
+X.upOn('ashby', 126, 'n'); X.downOff('ashby', 134, 'b');
+swayAt('mill', 22, 'L', 2, 12, 9);
+// Millbrook Goods stands on a road of its own 83 m outside the up line (its dock is on the left of
+// its track, where the other lines would be).
+UP.east.push([30, 'SW144R:millIn S16*83 SW144L@straight:millOut', 89]);
+X.downOn('east', 10, 'c'); X.upOff('east', 16, 'o'); X.downOff('east', 110, 'd');
+swayAt('river', 16, 'R', 2, 8, 6);
+X.upOn('south', 14, 'p'); X.downOn('south', 70, 'e'); X.upOff('south', 120, 'q');
+swayAt('bend', 12, 'L', 2, 6, 4);
+// Thornfield: its train shed spans the down and middle lines (8.6 m to the left of the down
+// line), so the up line steps a track spacing further out past it, to a platform of its own.
+// The high line comes down beside the up line and joins it east of the station (`highJoin`);
+// the level way out of the line across the middle joins the down line west of the village (`lowJoin`).
+// The park: a siding off the down line into the village's park, where an engine waits to be
+// found (`waits`). It faces out, so driven off it runs against the down line's traffic for
+// 20 m, to the turn on to the middle line (`fJoin`, an `escape`); sent home it comes in head first.
+DOWN.thorn.push([24, 'SW144R:parkIn', 3], [85, 'S16:thornfield', 1], [164, 'SW144L@straight:lowJoin', 3]);
+UP.thorn.push([5, 'SW144L@straight:highJoin', 3], [51, 'EASE600R S16*20 S16:thornfieldUp S16*19 EASE600L', 68]);
+X.downOff('thorn', 14, 'f'); X.upOn('thorn', 172, 'r'); X.downOn('thorn', 180, 'g');
+X.upOff('west', 40, 's'); X.downOff('west', 80, 'h');
+X.upOn('yard', 20, 't'); X.downOn('yard', 100, 'i');
+swayAt('shed', 14, 'R', 2, 9, 7);
+X.upOff('north', 30, 'u'); X.downOff('north', 90, 'j');
+swayAt('fast', 30, 'L', 2, 14, 10);
+X.upOn('fast', 6, 'v');
+
+const only = (L, bare) => name => (bare ? L[name].filter(i => sways.has(i)) : L[name]);
+const downRun = bare => ({ pieces: SIDES.map(([n, , t]) => `${side(len[n], only(DOWN, bare)(n))} R144R*${t}`).join(' ') });
+const midRun = () => ({ at: [0, 16, 0], pieces: SIDES.map(([n, , t]) => `${side(len[n], MID[n])} R160R*${t}`).join(' ') });
+// The up line starts where the down line does, 32 studs outside it, and goes the other way:
+// round the last corner first, then each side end for end.
+const upRun = () => ({ at: [0, 32, 180], pieces: [...SIDES].reverse().map(([n, , t]) => `R176L*${t} ${back(len[n], UP[n])}`).join(' ') });
+
+// Twelve sides at odd headings do not close by counting: four of them take up the slack.
+export const closing = solve(gap([downRun(true)], 'start'), [{ deg: HEADING.thorn, lo: -400, hi: 400 }, { deg: HEADING.river, lo: -400, hi: 400 }, { deg: HEADING.west, lo: -32, hi: 32 }, { deg: HEADING.north, lo: -32, hi: 32 }]);
+['thorn', 'river', 'west', 'north'].forEach((k, i) => { len[k] += closing.d[i]; });
+
+// --- the line across the middle ---------------------------------------------------
+// One line, laid and worked from the top side south to Thornfield. In at the top from the down
+// line on the level (`chordIn`) and from the up line by a flyover (`flyIn`: up a bank outside
+// the up line, over all three lines 7.5 m up, down inside, joining at `flyJoin`). Past Sedgeby
+// goods depot and the works, where the breakdown crane lives (a loop on the left). At
+// `lowOut` it divides: on the level round the west of Thornfield to the down line (`lowJoin`),
+// or straight on up the high line: 320 m of bank, through Thornfield's village on arches as in
+// the first world (the same track the other way round: the leg stands 400 studs past the
+// `thornfield` label, where the village leaves room for it, so nothing from the fork on is the solver's), left over all three lines, down a bank
+// 96 m outside them and into the up line. So a train from either line can reach the works and
+// leave for either, which is how the crane gets to a wreck anywhere and home again.
+// On its left going south: the yard (its reception road a loop off the line, set out as Ashby
+// yard is in the first world), Sedgeby's dock, the works on the dogleg and the engine shed's roads.
+const T = { a: 100 * U16, jog: 13 * U16, b: 31 * U16, j3: 0, j2: 0 };
+const trunkRun = () => ({ from: 'chordIn.branch', pieces: `RS144L R144R*7 ${straight(T.a)} SW144R@straight:flyJoin S16*6 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*20 S16:sedgeby S16*30 R144R ${straight(T.j3)} R144R ${straight(T.j2)} R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut ${straight(T.jog)} R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut ${straight(T.b)} SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*8 RS144R@b` });
+const F = { level: 8 * U16, south: 16 * U16, tail: 0, d: 0 };
+const flyRun = () => ({ from: 'flyIn.branch', pieces: `RS144L R144R*8 R144L*4 ${straight(F.d)} R144L*4 S16*70^26 ${straight(F.level)} R144L*8 S16*24 S16*70^0 ${straight(F.south)} R144L ${straight(F.tail)} RS144L@b` });
+const L = { s: 0, a: 70 * U16, b: 30 * U16, c: 0 };
+const lowRun = () => ({ from: 'lowOut.branch', pieces: `RS144L ${straight(L.s)} R144R ${straight(L.a)} R144R*3 ${straight(L.b)} R144R*4 ${straight(L.c)} RS144R@b` });
+const loops = () => [downRun(false), midRun(), upRun()];
+const vars = (obj, list) => list.map(([k, deg, small]) => ({ deg, lo: small ? 0 : -obj[k], hi: small ? 40 : 4000 }));
+const settle = (obj, list, g) => { const fix = solve(g, vars(obj, list)); list.forEach(([k], i) => { obj[k] += fix.d[i]; }); return fix; };
+const H = HEADING.thorn;
+const OPEN = ['flyJoin.branch', 'worksIn.branch', 'worksOut.branch', 'lowOut.branch', 'yardIn.branch', 'yardOut.branch', 'shedIn.branch', 'shedOut.branch'];
+export const closed = {
+  trunk: settle(T, [['b', H + 90], ['jog', H + 45], ['j3', H + 78.75, true], ['j2', H + 67.5, true]], gap([...loops(), trunkRun()], 'highJoin.branch', OPEN)),
+  fly: settle(F, [['south', -90], ['level', 180], ['tail', H + 90, true], ['d', 135, true]], gap([...loops(), trunkRun(), flyRun()], 'flyJoin.branch')),
+  where: process.env.LINE_DRAFT ? (() => { const n = compileStuds([...loops(), trunkRun()]); const p = k => { const g = n.segments.find(x => x.sw?.id === k); return [Math.round(g.x), Math.round(g.y), Math.round(g.th * 180 / Math.PI * 100) / 100]; }; return { lowOut: p('lowOut'), lowJoin: p('lowJoin'), flyJoin: p('flyJoin'), worksIn: p('worksIn'), T, F }; })() : null,
+  low: process.env.LINE_DRAFT === 'low' ? null : settle(L, [['a', H + 78.75], ['b', H + 45], ['c', H, true], ['s', H + 90, true]], gap([...loops(), trunkRun(), lowRun()], 'lowJoin.branch')),
+};
+
+const coaches = n => Array(n).fill('train-coach-teak');
+export const layout = {
+  runs: [...loops(), stand('ashby'), stand('ashbyUp'), trunkRun(), flyRun(), lowRun(),
+    { from: 'worksIn.branch', pieces: 'RS144R S16*24 S16:works S16*25 RS144L@b' },
+    { from: 'millIn.branch', pieces: 'RS144L R144R*8 R144L*8 S16*20 S16:millbrook S16*20 R144L*8 R144R*8 RS144R@b' },
+    // (It stands on a turntable the player works: an engine that came home head first can be turned.)
+    { from: 'parkIn.branch', pieces: 'RS144L R144R*3 S16*16 TT96:park S16*2 BUF' },
+    // Sedgeby yard and the engine shed, as Ashby yard and the shed are laid in the first world.
+    { from: 'yardIn.branch', pieces: 'RS144R:yardStem S16*12 SW144L:yardFan S16*20 S16:yardRoad S16*25 RS144L@b' },
+    { from: 'yardFan.branch', pieces: 'RS144R S16*12 SW144L:shunt1 S16*31 BUF' },
+    { from: 'shunt1.branch', pieces: 'SW144R:shunt2 SW144R:shunt3 SW144R:shunt4 RS144R S16*19 BUF' },
+    { from: 'shunt2.branch', pieces: 'S16*28 BUF' },
+    { from: 'shunt3.branch', pieces: 'S16*25 BUF' },
+    { from: 'shunt4.branch', pieces: 'S16*22 BUF' },
+    { from: 'shedIn.branch', pieces: 'R104AL R104L S16*3 S8 S2 S1 TTE:shedArr' },
+    { from: 'shedOut.branch', pieces: 'R104AR R104R S16*3 S8 S2 S1 TTE:shedDep' }],
+  fast, rejoin, trail, escape, lines: 'each-way',
+  yard: { arrive: 'shedArr', depart: 'shedDep', stalls: 6 },
+  shunt: { root: 'yardStem' },
+  // Goods trains go round by the line across the middle, the high line and the up line, and
+  // back over the flyover; the crane comes home by whichever way in it meets first.
+  // An engine off shed comes back over the flyover, and so does the engine from the park, which
+  // then takes the level way out and goes round to its siding.
+  high: [{ points: ['flyIn'], service: 'freight', every: 1 }, { points: ['flyIn', 'chordIn'], service: 'breakdown', every: 1 },
+    { points: ['flyIn'], service: 'trip', every: 1 }, { points: ['flyIn'], service: 'light', every: 1 }, { points: ['flyIn', 'lowOut'], service: 'park', every: 1 }],
+  stops: [
+    { id: 'stop-country-station', name: 'Ashby Vale', type: 'station', serves: ['passenger'], at: 'ashby' },
+    { id: 'stop-country-station', name: 'Ashby Vale', type: 'station', serves: ['passenger'], at: 'ashbyUp' },
+    { id: 'stop-steampunk-station', name: 'Thornfield', type: 'station', serves: ['passenger'], at: 'thornfield', clearM: 190 },
+    { name: 'Thornfield', type: 'station', serves: ['passenger'], at: 'thornfieldUp', lengthM: 80 },
+    { id: 'stop-goods-depot', name: 'Millbrook Goods', type: 'depot', serves: ['freight'], at: 'millbrook' },
+    { id: 'stop-goods-depot', name: 'Sedgeby Goods', type: 'depot', serves: ['freight'], at: 'sedgeby' },
+    { id: 'stop-engine-works', name: 'Sedgeby Works', type: 'depot', serves: ['breakdown'], at: 'works' },
+    { name: 'Sedgeby Yard', type: 'yard', serves: ['trip'], at: 'yardRoad', clearM: 40 },
+    { name: 'Thornfield Park', type: 'park', serves: ['park'], at: 'park', offsetM: 13.8, lengthM: 30, clearM: 40 },
+  ],
+  trains: [
+    { name: 'Down passenger', service: 'passenger', locos: ['train-loco-pacific'], rake: coaches(4), at: 'start', alongM: 60 },
+    { name: 'Up passenger', service: 'passenger', locos: ['train-loco-pacific'], rake: coaches(4), at: 'ashbyUp' },
+    { name: 'Down passenger', service: 'passenger', locos: ['train-loco-saddle'], rake: coaches(3), at: 'thornfield' },
+    { name: 'Up passenger', service: 'passenger', locos: ['train-loco-garratt'], rake: coaches(5), at: 'thornfieldUp' },
+    { name: 'In the park', service: 'park', locos: ['train-loco-steampunk'], rake: [], at: 'park', alongM: 3, facing: -1, waits: true },
+    { name: 'Goods', service: 'freight', locos: ['train-loco-saddle'], rake: ['train-wagon-van', 'train-wagon-open', 'train-wagon-tank', 'train-wagon-flat-timber', 'train-wagon-van'], at: 'sedgeby' },
+    { name: 'Goods', service: 'freight', locos: ['train-loco-soviet', 'train-loco-garratt'], rake: ['train-wagon-open', 'train-wagon-van', 'train-wagon-tank', 'train-wagon-open', 'train-wagon-van', 'train-wagon-tank'], at: 'millbrook' },
+  ],
+};

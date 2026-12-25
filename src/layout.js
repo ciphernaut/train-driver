@@ -9,6 +9,14 @@
 //     stops: [ { at: 'label', clearM: 70, ... } ],   clearM: how far round the stop the ground is levelled
 //     fast: [ 'label', ... ],      points whose diverging route leads to the outer line: a train
 //                                  being driven flat out is turned onto it, others keep off
+//     trail: [ 'label', ... ],     points that are only ever a way in (the far end of a crossover on a
+//                                  line worked both ways): a train that meets them toe first keeps
+//                                  straight on, unless it is driven and their lever is thrown
+//     escape: [ 'label', ... ],    `trail` points on a line worked one way, whose branch leads on to a
+//                                  line worked either way: a train under the player's hand that meets
+//                                  them toe first (so it is running against the traffic) takes the branch
+//     lines: 'each-way',           there is no outer line: the breakdown crane and engines off shed go
+//                                  as any train would (by default they keep to the outer line)
 //     rejoin: [ 'label', ... ],    points on the outer line whose diverging route leads back to
 //                                  the main line: taken by everything but a train driven flat out
 //     yard: { arrive: 'label', depart: 'label', stalls },   an engine shed: a turntable where the
@@ -39,7 +47,9 @@
 //     outerServices: [ 'ore', ... ]   services that live on the outer line: their trains go
 //                                  straight on at `rejoin` points and take `fast` points to get there }
 // A run lays pieces end to end. The first run starts at the origin heading +x; later runs start
-// at a port of a labelled piece (`from`). Each token is  ID[*count][^height][@port][:label] :
+// at a port of a labelled piece (`from`), or at a place of their own (`at: [x, y, degrees]`, in
+// studs before the layout is centred: a line that joins no other, such as one laid the other
+// way round for trains running the other way). Each token is  ID[*count][^height][@port][:label] :
 //   *count  repeat the piece
 //   @port   enter the piece by this port, not by `a` (for example  SW104L@straight  to run
 //           through points from the heel towards the toe)
@@ -166,7 +176,8 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
       const item = labels[label];
       if (!item?.ports[port]) throw new Error(`run ${n}: nothing called "${run.from}"`);
       turtle = { ...item.ports[port] };
-    } else if (n > 0) throw new Error(`run ${n} needs a "from"`);
+    } else if (run.at) turtle = { x: run.at[0] * scale, y: run.at[1] * scale, th: (run.at[2] || 0) * Math.PI / 180 };   // a line of its own (one laid the other way round): studs, degrees
+    else if (n > 0) throw new Error(`run ${n} needs a "from" or an "at"`);
     const first = segments.length;
     for (const tok of parseRun(run.pieces)) turtle = place(tok, turtle);
     if (run.bank) for (let i = first; i < segments.length; i++) segments[i].bank = true;   // on an earth bank where raised (src/bank.js)
@@ -243,7 +254,7 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     for (const item of placed) for (const p of Object.values(item.ports)) { p.x -= dx; p.y -= dy; }
   }
 
-  for (const key of ['fast', 'rejoin']) for (const id of layout[key] || []) {
+  for (const key of ['fast', 'rejoin', 'trail', 'escape']) for (const id of layout[key] || []) {
     const sw = switches.find(x => x.id === id);
     if (!sw) throw new Error(`${key}: no points called "${id}"`);
     sw[key] = true;

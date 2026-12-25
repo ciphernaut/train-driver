@@ -262,6 +262,7 @@ function moveRod(r) {
 
 const CRUISE = 22;        // m/s, about 80 km/h
 const DWELL = 14;         // seconds standing at a stop
+const TABLE_TURN_S = 14;  // half a turn of a turntable the player works
 // At a stop that tips (`tips: 'left' | 'right'` on the layout's stop) each pot in turn goes over
 // in TIP_TURN seconds, pours for TIP_POUR and comes back; one starts every TIP_NEXT seconds.
 const TIP_WAIT = 3, TIP_NEXT = 2.5, TIP_TURN = 5, TIP_POUR = 6;
@@ -308,6 +309,9 @@ export class Train {
     this._p = new THREE.Vector3(); this._q = new THREE.Vector3(); this._r = new THREE.Vector3();
     this.claims = new Set();   // blocks set for this train that it has yet to enter
     this.owned = new Set();    // every block this train holds, entered or not
+    this.behind = new Set();   // blocks taken behind the tail while the player backs the train
+    this.waits = null;         // an engine that waits to be taken out: the service that brings it home again (a layout train's `waits`)
+    this.parked = false;       // and whether it is standing there now, until the player takes the regulator
     this.waiting = false;      // standing at a signal
     this.callsMade = 0;        // station calls so far: a line of its own is taken after every so many (see layout `high`)
     this.express = false;      // driven flat out: takes a fast line where there is one
@@ -369,6 +373,43 @@ export class Train {
     this.s = 0;
   }
 
+  /** The turntable (a TT96 piece) the whole train is standing on: its entry in the route, or null. */
+  onTable() {
+    const a = this.path[this._at(this.s - this.length)], b = this.path[this._at(this.s)];
+    return a === b && a.seg.piece === 'TT96' && this.s - this.length >= a.s0 - 0.3 && this.s <= a.s0 + a.seg.len + 0.3 ? a : null;
+  }
+
+  /** The player turns the table the train stands on, end for end. Gives '' or why not. */
+  turnTable() {
+    if (this.turning) return '';
+    if (!this.onTable()) return 'stand the whole train on a turntable to turn it';
+    if (Math.abs(this.speed) > 0.05) return 'stop before turning the table';
+    this.auto = false; this.parked = false; this.throttle = 0; this.brake = 1;
+    this.turning = { seg: this.onTable().seg, t: 0 };
+    return '';
+  }
+
+  /** The table turning under the train: it rides round about the table's middle, then stands the other way on the same track. */
+  _turn(dt) {
+    const u = this.turning, seg = u.seg;
+    u.t += dt;
+    const k = Math.min(1, u.t / TABLE_TURN_S), phi = Math.PI * k * k * (3 - 2 * k);
+    const c = segFrame(seg, seg.len / 2, 1, this._b).pos, cos = Math.cos(phi), sin = Math.sin(phi);
+    seg.turned = phi;
+    this.group.rotation.y = phi;
+    this.group.position.set(c.x - (c.x * cos + c.z * sin), 0, c.z - (-c.x * sin + c.z * cos));
+    this.speed = 0; this.status = 'turning on the table';
+    if (k < 1) return;
+    const e = this.path[this._at(this.s)], front = e.dir > 0 ? this.s - e.s0 : seg.len - (this.s - e.s0);
+    for (const b of this.claims) { b.owner = null; this.owned.delete(b); }
+    this.claims.clear(); this.behind.clear();
+    this.place({ seg, d: seg.len - front, dir: -e.dir });
+    this.served = null; this.dir = 1; this.turning = null;
+    seg.turned = 0; seg.turnedBy = ((seg.turnedBy || 0) + Math.PI) % (2 * Math.PI);
+    this.group.rotation.y = 0; this.group.position.set(0, 0, 0);
+    this._extend();
+  }
+
   /**
    * Which way to go where the line divides: the player's setting for those points, or on
    * "auto" the route to a stop this train serves. This only plans the route; the points are
@@ -380,7 +421,10 @@ export class Train {
     let leg = sw.state;
     if (ahead && this.toShed && sw.toShed) return conns.find(c => c.seg.leg === sw.toShed) || conns[0];   // going on shed
     // Set by hand: but the auto-driver will not be sent up a siding to stand at the buffers for ever.
-    if (sw.mode !== 'auto') leg = sw.dead === sw.mode && this.auto && ahead ? (sw.mode === 'branch' ? 'straight' : 'branch') : sw.mode;
+    if (sw.mode !== 'auto') leg = (sw.dead === sw.mode || (sw.trail && sw.mode === 'branch')) && this.auto && ahead ? (sw.mode === 'branch' ? 'straight' : 'branch') : sw.mode;
+    // A way in only: its branch leads on to another line against its traffic. But a train driven
+    // against the traffic of its own line is let off it there, on to a line worked either way.
+    else if (ahead && sw.trail) leg = sw.escape && !this.auto ? 'branch' : 'straight';
     else if (ahead && this.errand && !this.errand.arrived) leg = this._errandLeg(conns);
     else if (ahead && sw.high?.[this.service] && !this.express && !this.outer && this.callsMade % sw.high[this.service] === 0) leg = 'branch';
     else if (ahead && sw.fast) leg = this.express || this.outer || this._outerService() ? 'branch' : 'straight';
@@ -461,7 +505,7 @@ export class Train {
 
   /** Keep the path covering from behind the train to well ahead of it. */
   _extend() {
-    const path = this.path, front = this.s + AHEAD, back = this.s - this.length - BEHIND;
+    const path = this.path, front = this.s + AHEAD, back = this.s - this.length - (this.backing ? 260 : BEHIND);
     for (let e = path.at(-1); e.s0 + e.seg.len < front; e = path.at(-1)) {
       const conns = e.seg.ends[e.dir > 0 ? 1 : 0];
       if (!conns.length) break;                                  // end of the line
@@ -540,7 +584,10 @@ export class Train {
     }
     const mid = this.s - this.length / 2;
     let best = null;
-    for (let i = this._at(mid); i < this.path.length; i++) {
+    // (From the piece behind the train's middle: a stop's mark is at the start of its piece, which
+    // is that piece's far end to a train running against the way the line is laid, and "a touch
+    // past the mark" is then already on the next piece.)
+    for (let i = Math.max(0, this._at(mid) - 1); i < this.path.length; i++) {
       const e = this.path[i];
       if (best && e.s0 - mid > best.distance) break;
       for (const stop of e.seg.stops) {
@@ -563,10 +610,49 @@ export class Train {
     }
     for (const b of here) { b.owner = this; this.owned.add(b); this.claims.delete(b); }
     for (const b of this.owned) {
-      if (here.has(b) || this.claims.has(b)) continue;
+      if (here.has(b) || this.claims.has(b) || this.behind.has(b)) continue;
       if (b.owner === this) b.owner = null;
       this.owned.delete(b);
     }
+  }
+
+  /**
+   * Backing under the player's hand: the blocks behind the tail are asked for as those ahead
+   * are, and one that another train holds is as good as a red signal behind. Gives the distance
+   * the tail may still go back (Infinity when the road behind is clear). Going forward again
+   * gives back what was taken.
+   */
+  _behind() {
+    if (!this.backing) { this.behind.clear(); return Infinity; }
+    const path = this.path, tail = this.s - this.length;
+    const need = this.speed * this.speed / (2 * SERVICE_BRAKE * 0.8) + 40;
+    let i = this._at(tail), cur = path[i].seg.block;
+    for (i--; i >= 0; i--) {
+      const e = path[i], b = e.seg.block, d = tail - (e.s0 + e.seg.len);
+      if (d > need) break;
+      if (!b || b === cur) continue;
+      if (b.owner !== this) {
+        // Points go with the section beyond them, as they do ahead: a train backing out of a
+        // siding waits there for the line to be clear, and never stands holding the points
+        // against a train that already has the section up to them.
+        const want = [[b, e.seg]];
+        for (let j = i - 1; b.kind === 'points' && j >= 0; j--) {
+          const nb = path[j].seg.block;
+          if (!nb) break;
+          if (want.some(w => w[0] === nb)) continue;
+          if (nb.owner !== this) want.push([nb, path[j].seg]);
+          if (nb.kind !== 'points') break;
+        }
+        const other = want.find(w => w[0].owner)?.[0].owner;
+        if (other) { this._blocker = other; return d - 10; }
+        for (const [x, seg] of want) {
+          if (x.kind === 'points') x.sw.state = seg.leg;
+          x.owner = this; this.owned.add(x); this.behind.add(x);
+        }
+      }
+      cur = b;
+    }
+    return Infinity;
   }
 
   /**
@@ -582,7 +668,7 @@ export class Train {
     let need = this.speed * this.speed / (2 * SERVICE_BRAKE * 0.8) + 150;
     if (this.auto) {
       const call = this.dwell > 0 ? null : this.nextStop();
-      if (this.dwell > 0) need = 0;
+      if (this.dwell > 0 || this.parked) need = 0;
       else if (call) need = Math.min(need, call.distance + this.length / 2 + 2);
     }
     // (Track with no blocks is not signalled: a yard, a turntable. Coming off it, the first block ahead is asked for.)
@@ -825,8 +911,15 @@ export class Train {
       this.speed = THREE.MathUtils.clamp(this.speed, -15, TOP_SPEED);
       // Train protection: the brakes come on rather than let the driver pass a red signal.
       if (this._red < Infinity) this.speed = Math.min(this.speed, Math.sqrt(2 * 0.9 * Math.max(this._red, 0)));
+      if (this._back < Infinity) this.speed = Math.max(this.speed, -Math.sqrt(2 * 0.9 * Math.max(this._back, 0)));
+      if (this.backing && this._back < 14 && Math.abs(this.speed) < 0.3) { this.status = 'held: a train behind'; return; }
       if (this.waiting) { this.status = 'held at a red signal'; return; }
       this.status = next ? `next: ${next.stop.name} ${Math.max(0, next.distance).toFixed(0)} m` : '';
+      return;
+    }
+    if (this.parked) {                            // waiting to be found and driven away
+      this.speed = 0; this.throttle = 0; this.brake = 1; this.dir = 1;
+      this.status = 'waiting to be taken out';
       return;
     }
     if (this.errand?.arrived) {
@@ -861,12 +954,17 @@ export class Train {
       if (d < 0.4 && Math.abs(this.speed) < 0.4) {
         this.speed = 0;
         if (this.errand) this.errand.arrived = true;
-        else { this._call(next.stop); this.served = next.stop; this.servedS = this.s; this.callsMade++; this.onCall?.(next.stop); this.reroute(); }   // the high line after every other call
+        else { this._call(next.stop); this.served = next.stop; this.servedS = this.s; this.callsMade++; this.onCall?.(next.stop); this.reroute(); if (this.waits) this.parked = true; }   // the high line after every other call
         return;
       }
       want = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * Math.max(d, 0)) + 0.25);
       this.status = `next: ${next.stop.name} ${Math.max(0, d).toFixed(0)} m`;
     } else this.status = limit === 0 ? 'end of the line' : 'non-stop';
+    // An engine that waits, left by the player at the buffers of its own siding, is home.
+    if (this.waits && limit === 0 && Math.abs(this.speed) < 0.05) {
+      const p = this.frameAt(this.s - this.length / 2, this._b).pos;
+      if (this.stops.some(st => st.serves.includes(this.waits) && Math.hypot(st.pos.x - p.x, st.pos.z - p.z) < 40)) this.parked = true;
+    }
     if (this.waiting) this.status = 'waiting at a red signal';
     // The auto-driver never thrashes it, except up a bank, where it gives the engine everything
     // and takes what speed that leaves (never less than a crawl).
@@ -881,9 +979,23 @@ export class Train {
   }
 
   update(dt) {
+    if (this.turning) { this._turn(dt); return; }
+    if (this.waits) {
+      // Taken out by the player it calls nowhere; left to itself it makes for home (the stop
+      // that serves `waits`), the way it happens to be facing, and waits there again.
+      if (this.parked && !this.auto) this.parked = false;
+      const service = this.auto ? this.waits : 'light';
+      if (service !== this.service) { this.service = service; this.reroute(); }
+    }
     this._extend();
     if (!this.unsignalled) this._hold();
+    const backing = !this.auto && !this.derailed && !this.unsignalled && (this.speed < -0.05 || (this.dir < 0 && this.speed <= 0));
+    // Forward again after backing: the road ahead is looked at afresh, so an engine backed out of
+    // a siding clear of its points does not run straight back in.
+    if (this.backing && !backing) { this.backing = false; this.reroute(); }
+    this.backing = backing;
     this._red = this.unsignalled ? Infinity : this._signals();
+    this._back = this._behind();
     const was = this.waiting;
     this.waiting = this._red < 14 && Math.abs(this.speed) < 0.3 && !this.derailed;
     // Flat out on the regulator asks for the fast line; easing well off gives it up again.

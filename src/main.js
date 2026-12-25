@@ -19,14 +19,15 @@ import { daylight, advance, clock } from './daylight.js';
 import { buildConsole } from './console.js';
 import { Sound } from './sound.js';
 import { loadVoices, voiceFor, voiceLine } from './voices.js';
-import { engineFor, trailingT } from './roster.js';
+import { engineFor, trailingT, ROSTER } from './roster.js';
 import { voiceChoice } from './settings.js';
 import { buildCard } from './card.js';
 import { buildUi } from './ui.js';
 import { settings, setSetting } from './settings.js';
-import { WORLDS, chosenWorld, plainAddress } from './worlds.js';
+import { WORLDS, chosenWorld, plainAddress, withChoices } from './worlds.js';
 import { buildMap } from './map.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
+import { buildTables } from './table.js';
 import { buildYard, yardPlace, YARD_CLEAR } from './yard.js';
 import { shuntNet, buildShunt } from './shunt.js';
 import { planFleet, WAGONS } from './fleet.js';
@@ -143,6 +144,7 @@ async function stage(share, name) {
 // --- the line and what stands on it ------------------------------------------
 await stage(0.03, 'Fetching the scenery');
 const wanted = chosenWorld(params, settings.world);
+withChoices(params, settings, wanted);      // the panel's engine, number of trains and bigger world, where the address says nothing
 let scenePack = wanted === 'none' ? null : await loadScene(wanted);
 // A world chosen before that will not load is forgotten, and the game opens in the usual one.
 if (!scenePack && !params.get('scene') && wanted !== WORLDS[0].id) {
@@ -183,6 +185,8 @@ let trackStyle = TRACK_STYLES.includes(params.get('track')) ? params.get('track'
 let trackMesh = buildTrackMesh(track, trackStyle);
 let levers = buildLevers(track, trackStyle);
 scene.add(levers);
+const tables = buildTables(track);          // turntables the player works (TT96 pieces)
+scene.add(tables.group);
 await stage(0.34, 'Painting the fields');
 const terrain = buildTerrain(ground, { trees: !scenePack, size: land });
 let tunnels = buildTunnels(track, ground, trackStyle);       // where a scene's hill stands over the line
@@ -214,7 +218,7 @@ async function vehicle(ids, fallback) {
   }
   return weigh(fallback());
 }
-async function makeTrain({ locos, rake, service, at, along, label = 'start', name, lead = placeholderLoco }) {
+async function makeTrain({ locos, rake, service, at, along, label = 'start', name, lead = placeholderLoco, facing = 1, waits }) {
   const vehicles = [await vehicle(locos, lead)];
   // A vehicle whose pack says it does not couple runs alone, whatever the URL asks to be put
   // behind it; its service is its own (or 'light', which calls nowhere).
@@ -255,8 +259,9 @@ async function makeTrain({ locos, rake, service, at, along, label = 'start', nam
     };
   }
   // `along`: with its front that far round the main line from the label, whatever route its service would take.
-  t.place(locate(track, label, along || 0));
+  { const loc = locate(track, label, along || 0); t.place(facing < 0 ? { ...loc, dir: -loc.dir } : loc); }     // facing -1: against the way the line is laid
   t.s = along !== undefined ? 0 : at ?? t.length / 2;   // by default, standing with its middle at the label
+  if (waits) { t.waits = service; t.parked = true; }      // it stands until the player takes it out
   scene.add(t.group);
   return t;
 }
@@ -280,7 +285,8 @@ let crane = null;
 if (params.get('crane') !== 'off' && params.get('accidents') !== 'off' && track.layout.stops.some(st => st.serves?.includes('breakdown'))) {
   const home = track.layout.stops.find(st => st.serves.includes('breakdown'));
   crane = await makeTrain({ locos: ['train-crane-steam'], lead: placeholderCrane, rake: ['train-wagon-van'], service: 'breakdown', label: home.at, name: 'Breakdown crane' });
-  Object.assign(crane, { home: true, outer: true, accidents: false });
+  // (It keeps to the outer line, unless there are lines each way: then it goes home as any train would.)
+  Object.assign(crane, { home: true, outer: track.layout.lines !== 'each-way', accidents: false });
   trains.push(crane);
 }
 // Spare engines on shed: two that are not out on the line, if they fit the turntable.
@@ -351,7 +357,7 @@ if (params.get('pan')) {
 // Sound is synthesised (src/sound.js). Browsers keep it silent until the player first clicks,
 // taps or presses a key, so it is started from the first of those.
 const sound = new Sound();
-sound.setCountry(ground);
+sound.setCountry({ lakes: ground.lakes, forests: ground.forests, plant: scenery?.userData.plant });
 const voicesOn = params.get('voices') !== 'off';
 const voices = [];           // measured voices of real engines (voices/), loaded below once the card exists
 if (params.get('sound') === 'off') sound.on = false;
@@ -381,6 +387,7 @@ const actions = {
   steam: () => { if (scenery) scenery.userData.steam = !scenery.userData.steam; },
   // Set down the wagons the train has coupled to in the yard (only in an empty siding).
   uncouple: () => { const why = shunt?.setDown(train); if (why) { note = why; noteFor = 4; } },
+  turn: () => { const why = train.turnTable(); if (why) { note = why; noteFor = 4; } },
   // Overdrive: the engine gives far more than it was built for, as long as the player is driving.
   overdrive: () => { train.overdrive = !train.overdrive; if (train.overdrive) { train.auto = false; train.brake = 0; } },
   card: () => (card.open ? card.hide() : card.show(train.engine)),
@@ -394,7 +401,7 @@ const actions = {
   map: () => { ui.closeAll(); map.toggle(); },
   camPrev: () => rig.cycle(-1),
   camNext: () => rig.cycle(1),
-  auto: () => { train.overdrive = false; train.auto = !train.auto; train.throttle = 0; train.brake = train.auto ? 0 : 1; },
+  auto: () => { train.overdrive = false; train.auto = !train.auto; train.throttle = 0; train.brake = train.auto ? 0 : 1; if (train.auto) train.dir = 1; },
   faster: () => { train.auto = false; train.brake = 0; train.throttle = Math.min(1, train.throttle + 0.2); },
   slower: () => { train.auto = false; train.throttle = Math.max(0, train.throttle - 0.2); },
   brake: on => { train.auto = false; train.brake = on ? 1 : 0; if (on) train.throttle = 0; },
@@ -456,6 +463,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyU') actions.sound();
   else if (e.code === 'KeyV') actions.steam();
   else if (e.code === 'KeyY') actions.uncouple();
+  else if (e.code === 'KeyJ') actions.turn();
   else if (e.code === 'KeyH') actions.scenery();
   else if (e.code === 'KeyX') actions.sprint();
   else if (e.code === 'KeyL') actions.map();
@@ -486,8 +494,10 @@ const card = buildCard(engine => { for (const t of trains) if (t.engine === engi
   engine => hasDrive(engine) || voicesOn ? voiceLine(voiceFor(engine, voices, { variant: voiceChoice(engine.drive) })) : 'Voice: plain. Measured voices are switched off (?voices=off)');
 document.body.append(card.node);
 const ui = buildUi({ camera: id => rig.setMode(id), train: i => actions.followTrain(i),
-    world: id => { setSetting('world', id); history.replaceState(null, '', plainAddress(location.href)); location.reload(); } },
-  { modes: MODES, mode: () => rig.mode, trains: () => trains, train: () => train, worlds: WORLDS, world: scenePack?.id });
+    world: id => { setSetting('world', id); history.replaceState(null, '', plainAddress(location.href)); location.reload(); },
+    again: () => { history.replaceState(null, '', plainAddress(location.href, ['loco', 'trains', 'long'])); location.reload(); } },
+  { modes: MODES, mode: () => rig.mode, trains: () => trains, train: () => train, worlds: WORLDS, world: scenePack?.id,
+    engines: Object.entries(ROSTER).filter(([id]) => id.startsWith('train-loco-')).map(([id, e]) => ({ id, name: `${e.name} (${e.wheels})` })) });
 // The map (L): a click stands the free camera over that spot, or beside a named place looking at it.
 const map = buildMap({ track, ground, stops: stops.filter(st => st.name), land,
     extra: yardDef ? [{ name: 'Engine shed', kind: 'shed', x: yardPlace(track, yardDef).pos.x, z: yardPlace(track, yardDef).pos.z }] : [] }, {
@@ -549,6 +559,7 @@ function hud() {
   $('drive').textContent = noteFor > 0 ? note : train.status;
   const inTow = shunt?.towed(train).reduce((n, c) => n + c.vehicles.length, 0) || 0;
   $('uncouple').hidden = !inTow;
+  $('turn').hidden = !train.onTable() || !!train.turning;
   $('uncouple').textContent = `Set down ${inTow} wagon${inTow === 1 ? '' : 's'}`;
   const pts = train.nextPoints();
   $('points').hidden = !pts;
@@ -609,12 +620,14 @@ function gap() {
   }
 }
 if (Number(params.get('warp'))) await stage(0.96, `Running the clocks on ${params.get('warp')} s`);
-for (let t = Number(params.get('warp') || 0); t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); breakdown(0.05); yard?.update(0.05); shunt?.meet(0.05, trains); shunt?.update(0.05); gap(); }
+// (Also `game.run(seconds)`, for a script in the page: tools/page-eval.sh.)
+const runOn = seconds => { for (let t = seconds; t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); breakdown(0.05); yard?.update(0.05); shunt?.meet(0.05, trains); shunt?.update(0.05); gap(); } };
+runOn(Number(params.get('warp') || 0));
 if (yard) for (const e of yard.engines) e.train.smoke = smoke;
 if (shunt?.engine) shunt.engine.smoke = smoke;
 for (const t of trains) t.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
 train = followed;
-window.game = { camera, sound, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt };
+window.game = { camera, sound, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt, run: runOn, get clashes() { return clashes; } };
 
 // Dev: ?hide=scenery,track,terrain,trains,stops,signals,yard leaves those out of the picture, to see what each costs.
 for (const name of (params.get('hide') || '').split(',').filter(Boolean)) {
@@ -633,6 +646,7 @@ renderer.setAnimationLoop(() => {
   for (const t of trains) t.update(dt);
   breakdown(dt);
   yard?.update(dt);
+  tables.update();
   shunt?.meet(dt, trains);
   shunt?.update(dt);
   noteFor -= dt;

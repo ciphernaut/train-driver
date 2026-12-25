@@ -1,0 +1,3562 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "scene-thornfield",
+  "kind": "scene",
+  "displayName": "Thornfield Main Line",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "scene": {
+    "layout": {
+      "runs": [
+        {
+          "pieces": "S16:start S16*7 SW144L:aOut S16*5 SW144R:chordIn S16*41 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*15 SW144R@straight:bJoin S16*50 R144R*3 S16*22 R1632L*2 S16*12 R1600R*2 S16*9 R1600R*2 S16*12 R1632L*2 S16*16 R144R*2 S16*10 SW144L:cOut S16*100 SW144R@straight:dJoin S16*14 R144R*4 S16*16 R1600R*2 S16*8 R1632L*2 S16*6 R1632L*2 S16*8 R1600R*2 S16*42 S4 R144R*2 S16*70 SW144L:eOut S16*67 R144R*3 S16*12 R1632L*2 S16*6 R1600R*2 S16*4 R1600R*2 S16*6 R1632L*2 S16*23 R144R*1 S16*17 SW144R@straight:fJoin S16*4 SW144R:parkIn S16*58 S16:thornfield S16*78 SW144L@straight:lowJoin S16*13 SW144L:gOut S16*13 S1 R144R*4 S16*83 SW144R@straight:hJoin S16*25 R144R*3 S16*100 SW144L:iOut S16*47 R144R*2 S16*14 R1600R*2 S16*9 R1632L*2 S16*7 R1632L*2 S16*9 R1600R*2 S16*22 R144R*3 S16*93 SW144R@straight:jJoin S16*34 S8 S1 R144R*2 S16*30 R1632L*2 S16*14 R1600R*2 S16*10 R1600R*2 S16*14 R1632L*2 S16*13 R144R*3"
+        },
+        {
+          "at": [
+            0,
+            16,
+            0
+          ],
+          "pieces": "S16*11 SW144L@straight:aJoin S16*11 SW144R@straight:mOut S16*98 SW144L:nJoin S16*5 SW144R:bOut S16*53 R160R*3 S16*22 R1616L*2 S16*12 R1616R*2 S16*9 R1616R*2 S16*12 R1616L*2 S16*16 R160R*2 S16*13 SW144L@straight:cJoin S16*3 SW144R@straight:oOut S16*88 SW144R:dOut S16*17 R160R*4 S16*16 R1616R*2 S16*8 R1616L*2 S16*6 R1616L*2 S16*8 R1616R*2 S16*42 S4 R160R*2 S16*14 SW144L:pJoin S16*56 SW144L@straight:eJoin S16*47 SW144R@straight:qOut S16*14 R160R*3 S16*12 R1616L*2 S16*6 R1616R*2 S16*4 R1616R*2 S16*6 R1616L*2 S16*23 R160R*1 S16*14 SW144R:fOut S16*155 SW144L:rJoin S16*8 SW144L@straight:gJoin S16*10 S1 R160R*4 S16*43 SW144R@straight:sOut S16*34 SW144R:hOut S16*28 R160R*3 S16*20 SW144L:tJoin S16*80 SW144L@straight:iJoin S16*44 R160R*2 S16*14 R1616R*2 S16*9 R1616L*2 S16*7 R1616L*2 S16*9 R1616R*2 S16*22 R160R*3 S16*33 SW144R@straight:uOut S16*54 SW144R:jOut S16*37 S8 S1 R160R*2 S16*6 SW144L:vJoin S16*21 R1616L*2 S16*14 R1616R*2 S16*10 R1616R*2 S16*14 R1616L*2 S16*13 R160R*3"
+        },
+        {
+          "at": [
+            0,
+            32,
+            180
+          ],
+          "pieces": "R176L*3 S16*13 R1600R*2 S16*14 R1632L*2 S16*10 R1632L*2 S16*14 R1600R*2 S16*18 SW144L:vOut S16*9 R176L*2 S1 S8 S16*97 SW144R@straight:uJoin S16*30 R176L*3 S16*22 R1632L*2 S16*9 R1600R*2 S16*7 R1600R*2 S16*9 R1632L*2 S16*14 R176L*2 S16*124 SW144L:tOut S16*23 R176L*3 S16*68 SW144R@straight:sJoin S16*40 R176L*4 S1 S16*18 SW144L:rOut S16*56 EASE600R S16*20 S16:thornfieldUp S16*19 EASE600L S16*43 SW144L@straight:highJoin S16*5 R176L*1 S16*23 R1600R*2 S16*6 R1632L*2 S16*4 R1632L*2 S16*6 R1600R*2 S16*12 R176L*3 S16*17 SW144R@straight:qJoin S16*100 SW144L:pOut S16*17 R176L*2 S4 S16*42 R1632L*2 S16*8 R1600R*2 S16*6 R1600R*2 S16*8 R1632L*2 S16*16 R176L*4 S16*11 SW144R:millIn S16*83 SW144L@straight:millOut S16*11 SW144R@straight:oJoin S16*16 R176L*2 S16*16 R1600R*2 S16*12 R1632L*2 S16*9 R1632L*2 S16*12 R1600R*2 S16*22 R176L*3 S16*25 SW144R:flyIn S16*30 SW144L:nOut S16*7 SW144R:ashbyUpIn S16*56 SW144L@straight:ashbyUpOut S16*35 SW144R@straight:mJoin S16*22"
+        },
+        {
+          "from": "ashbyIn.branch",
+          "pieces": "RS144L S16*24 S16:ashby S16*25 RS144R@b"
+        },
+        {
+          "from": "ashbyUpIn.branch",
+          "pieces": "RS144L S16*24 S16:ashbyUp S16*25 RS144R@b"
+        },
+        {
+          "from": "chordIn.branch",
+          "pieces": "RS144L R144R*7 S16*100 SW144R@straight:flyJoin S16*6 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*20 S16:sedgeby S16*30 R144R S16*1 S4 S2 S1 R144R S8 R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*10 S4 S2 S1 R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*21 S8 S2 S1 SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*8 RS144R@b"
+        },
+        {
+          "from": "flyIn.branch",
+          "pieces": "RS144L R144R*8 R144L*4 S8 S2 S1 R144L*4 S16*70^26 S16*11 S2 S1 R144L*8 S16*24 S16*70^0 S16*18 S8 S4 R144L S16*1 S2 S1 RS144L@b"
+        },
+        {
+          "from": "lowOut.branch",
+          "pieces": "RS144L S16*1 S4 S2 R144R S16*77 R144R*3 S16*35 S8 R144R*4 S8 S4 S2 RS144R@b"
+        },
+        {
+          "from": "worksIn.branch",
+          "pieces": "RS144R S16*24 S16:works S16*25 RS144L@b"
+        },
+        {
+          "from": "millIn.branch",
+          "pieces": "RS144L R144R*8 R144L*8 S16*20 S16:millbrook S16*20 R144L*8 R144R*8 RS144R@b"
+        },
+        {
+          "from": "parkIn.branch",
+          "pieces": "RS144L R144R*3 S16*16 TT96:park S16*2 BUF"
+        },
+        {
+          "from": "yardIn.branch",
+          "pieces": "RS144R:yardStem S16*12 SW144L:yardFan S16*20 S16:yardRoad S16*25 RS144L@b"
+        },
+        {
+          "from": "yardFan.branch",
+          "pieces": "RS144R S16*12 SW144L:shunt1 S16*31 BUF"
+        },
+        {
+          "from": "shunt1.branch",
+          "pieces": "SW144R:shunt2 SW144R:shunt3 SW144R:shunt4 RS144R S16*19 BUF"
+        },
+        {
+          "from": "shunt2.branch",
+          "pieces": "S16*28 BUF"
+        },
+        {
+          "from": "shunt3.branch",
+          "pieces": "S16*25 BUF"
+        },
+        {
+          "from": "shunt4.branch",
+          "pieces": "S16*22 BUF"
+        },
+        {
+          "from": "shedIn.branch",
+          "pieces": "R104AL R104L S16*3 S8 S2 S1 TTE:shedArr"
+        },
+        {
+          "from": "shedOut.branch",
+          "pieces": "R104AR R104R S16*3 S8 S2 S1 TTE:shedDep"
+        }
+      ],
+      "fast": [
+        "aOut",
+        "nOut",
+        "cOut",
+        "pOut",
+        "eOut",
+        "rOut",
+        "gOut",
+        "tOut",
+        "iOut",
+        "vOut"
+      ],
+      "rejoin": [
+        "mOut",
+        "bOut",
+        "oOut",
+        "dOut",
+        "qOut",
+        "fOut",
+        "sOut",
+        "hOut",
+        "uOut",
+        "jOut"
+      ],
+      "trail": [
+        "aJoin",
+        "mJoin",
+        "nJoin",
+        "bJoin",
+        "cJoin",
+        "oJoin",
+        "dJoin",
+        "pJoin",
+        "eJoin",
+        "qJoin",
+        "fJoin",
+        "rJoin",
+        "gJoin",
+        "sJoin",
+        "hJoin",
+        "tJoin",
+        "iJoin",
+        "uJoin",
+        "jJoin",
+        "vJoin"
+      ],
+      "escape": [
+        "mJoin",
+        "bJoin",
+        "oJoin",
+        "dJoin",
+        "qJoin",
+        "fJoin",
+        "sJoin",
+        "hJoin",
+        "uJoin",
+        "jJoin"
+      ],
+      "lines": "each-way",
+      "yard": {
+        "arrive": "shedArr",
+        "depart": "shedDep",
+        "stalls": 6
+      },
+      "shunt": {
+        "root": "yardStem"
+      },
+      "high": [
+        {
+          "points": [
+            "flyIn"
+          ],
+          "service": "freight",
+          "every": 1
+        },
+        {
+          "points": [
+            "flyIn",
+            "chordIn"
+          ],
+          "service": "breakdown",
+          "every": 1
+        },
+        {
+          "points": [
+            "flyIn"
+          ],
+          "service": "trip",
+          "every": 1
+        },
+        {
+          "points": [
+            "flyIn"
+          ],
+          "service": "light",
+          "every": 1
+        },
+        {
+          "points": [
+            "flyIn",
+            "lowOut"
+          ],
+          "service": "park",
+          "every": 1
+        }
+      ],
+      "stops": [
+        {
+          "id": "stop-country-station",
+          "name": "Ashby Vale",
+          "type": "station",
+          "serves": [
+            "passenger"
+          ],
+          "at": "ashby"
+        },
+        {
+          "id": "stop-country-station",
+          "name": "Ashby Vale",
+          "type": "station",
+          "serves": [
+            "passenger"
+          ],
+          "at": "ashbyUp"
+        },
+        {
+          "id": "stop-steampunk-station",
+          "name": "Thornfield",
+          "type": "station",
+          "serves": [
+            "passenger"
+          ],
+          "at": "thornfield",
+          "clearM": 190
+        },
+        {
+          "name": "Thornfield",
+          "type": "station",
+          "serves": [
+            "passenger"
+          ],
+          "at": "thornfieldUp",
+          "lengthM": 80
+        },
+        {
+          "id": "stop-goods-depot",
+          "name": "Millbrook Goods",
+          "type": "depot",
+          "serves": [
+            "freight"
+          ],
+          "at": "millbrook"
+        },
+        {
+          "id": "stop-goods-depot",
+          "name": "Sedgeby Goods",
+          "type": "depot",
+          "serves": [
+            "freight"
+          ],
+          "at": "sedgeby"
+        },
+        {
+          "id": "stop-engine-works",
+          "name": "Sedgeby Works",
+          "type": "depot",
+          "serves": [
+            "breakdown"
+          ],
+          "at": "works"
+        },
+        {
+          "name": "Sedgeby Yard",
+          "type": "yard",
+          "serves": [
+            "trip"
+          ],
+          "at": "yardRoad",
+          "clearM": 40
+        },
+        {
+          "name": "Thornfield Park",
+          "type": "park",
+          "serves": [
+            "park"
+          ],
+          "at": "park",
+          "offsetM": 13.8,
+          "lengthM": 30,
+          "clearM": 40
+        }
+      ],
+      "trains": [
+        {
+          "name": "Down passenger",
+          "service": "passenger",
+          "locos": [
+            "train-loco-pacific"
+          ],
+          "rake": [
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak"
+          ],
+          "at": "start",
+          "alongM": 60
+        },
+        {
+          "name": "Up passenger",
+          "service": "passenger",
+          "locos": [
+            "train-loco-pacific"
+          ],
+          "rake": [
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak"
+          ],
+          "at": "ashbyUp"
+        },
+        {
+          "name": "Down passenger",
+          "service": "passenger",
+          "locos": [
+            "train-loco-saddle"
+          ],
+          "rake": [
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak"
+          ],
+          "at": "thornfield"
+        },
+        {
+          "name": "Up passenger",
+          "service": "passenger",
+          "locos": [
+            "train-loco-garratt"
+          ],
+          "rake": [
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak"
+          ],
+          "at": "thornfieldUp"
+        },
+        {
+          "name": "In the park",
+          "service": "park",
+          "locos": [
+            "train-loco-steampunk"
+          ],
+          "rake": [],
+          "at": "park",
+          "alongM": 3,
+          "facing": -1,
+          "waits": true
+        },
+        {
+          "name": "Goods",
+          "service": "freight",
+          "locos": [
+            "train-loco-saddle"
+          ],
+          "rake": [
+            "train-wagon-van",
+            "train-wagon-open",
+            "train-wagon-tank",
+            "train-wagon-flat-timber",
+            "train-wagon-van"
+          ],
+          "at": "sedgeby"
+        },
+        {
+          "name": "Goods",
+          "service": "freight",
+          "locos": [
+            "train-loco-soviet",
+            "train-loco-garratt"
+          ],
+          "rake": [
+            "train-wagon-open",
+            "train-wagon-van",
+            "train-wagon-tank",
+            "train-wagon-open",
+            "train-wagon-van",
+            "train-wagon-tank"
+          ],
+          "at": "millbrook"
+        }
+      ]
+    },
+    "terrain": {
+      "reliefM": 24,
+      "grass": "#78a45b",
+      "fields": [
+        "#cbbb68",
+        "#92b45a",
+        "#9da84e",
+        "#729949",
+        "#d3bb73",
+        "#abb961"
+      ],
+      "fieldSizeM": 118,
+      "sizeM": [
+        3200,
+        3000
+      ],
+      "lakes": [
+        {
+          "near": "thornfield",
+          "alongM": -140,
+          "offsetM": 230,
+          "radiusM": 120
+        },
+        {
+          "near": "ashby",
+          "alongM": 420,
+          "offsetM": -150,
+          "radiusM": 42
+        }
+      ],
+      "towns": [
+        {
+          "near": "thornfield",
+          "alongM": 23,
+          "offsetM": 46,
+          "radiusM": 40
+        },
+        {
+          "near": "thornfield",
+          "alongM": 88,
+          "offsetM": 78,
+          "radiusM": 62
+        }
+      ],
+      "forests": [
+        {
+          "near": "thornfield",
+          "alongM": 330,
+          "offsetM": -290,
+          "radiusM": 200
+        },
+        {
+          "near": "millbrook",
+          "alongM": -80,
+          "offsetM": 330,
+          "radiusM": 170
+        }
+      ]
+    },
+    "scatter": [
+      {
+        "props": [
+          "oak",
+          "ash",
+          "beech"
+        ],
+        "count": 1846,
+        "fromTrackM": [
+          25,
+          840
+        ],
+        "clump": 0.94,
+        "scale": [
+          0.75,
+          1.32
+        ],
+        "on": "grass"
+      },
+      {
+        "props": [
+          "spruce",
+          "fir"
+        ],
+        "count": 852,
+        "fromTrackM": [
+          125,
+          865
+        ],
+        "clump": 1,
+        "scale": [
+          0.8,
+          1.42
+        ],
+        "on": "grass"
+      },
+      {
+        "props": [
+          "oak",
+          "ash",
+          "beech"
+        ],
+        "count": 1500,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          1,
+          1.6
+        ],
+        "on": "forest"
+      },
+      {
+        "props": [
+          "spruce",
+          "fir"
+        ],
+        "count": 450,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          1,
+          1.7
+        ],
+        "on": "forest"
+      },
+      {
+        "props": [
+          "hazel",
+          "thorn"
+        ],
+        "count": 500,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.8,
+          1.5
+        ],
+        "on": "forest"
+      },
+      {
+        "props": [
+          "oak",
+          "ash",
+          "beech"
+        ],
+        "count": 192,
+        "fromTrackM": [
+          18,
+          240
+        ],
+        "clump": 0,
+        "scale": [
+          0.8,
+          1.23
+        ],
+        "on": "fields"
+      },
+      {
+        "props": [
+          "hazel",
+          "thorn"
+        ],
+        "count": 710,
+        "fromTrackM": [
+          13,
+          275
+        ],
+        "clump": 0.45,
+        "scale": [
+          0.65,
+          1.4
+        ],
+        "on": "any"
+      },
+      {
+        "props": [
+          "wall",
+          "wall_old"
+        ],
+        "count": 88,
+        "fromTrackM": [
+          20,
+          160
+        ],
+        "clump": 0.22,
+        "scale": [
+          0.87,
+          1.08
+        ],
+        "on": "fields"
+      },
+      {
+        "props": [
+          "haystack",
+          "hayrick"
+        ],
+        "count": 48,
+        "fromTrackM": [
+          26,
+          120
+        ],
+        "clump": 0.76,
+        "scale": [
+          0.8,
+          1.12
+        ],
+        "on": "fields"
+      },
+      {
+        "props": [
+          "sheep",
+          "ewe"
+        ],
+        "count": 85,
+        "fromTrackM": [
+          18,
+          78
+        ],
+        "clump": 0.94,
+        "scale": [
+          0.87,
+          1.07
+        ],
+        "on": "fields"
+      },
+      {
+        "props": [
+          "cow",
+          "heifer"
+        ],
+        "count": 45,
+        "fromTrackM": [
+          20,
+          85
+        ],
+        "clump": 0.91,
+        "scale": [
+          0.92,
+          1.08
+        ],
+        "on": "fields"
+      },
+      {
+        "props": [
+          "reeds",
+          "bulrushes"
+        ],
+        "count": 215,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.8,
+          1.35
+        ],
+        "on": "shore"
+      },
+      {
+        "props": [
+          "jetty"
+        ],
+        "count": 1,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          1,
+          1
+        ],
+        "on": "shore"
+      },
+      {
+        "props": [
+          "willow"
+        ],
+        "count": 7,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.85,
+          1.25
+        ],
+        "on": "shore"
+      },
+      {
+        "props": [
+          "rowing_boat"
+        ],
+        "count": 1,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          1,
+          1
+        ],
+        "on": "water"
+      },
+      {
+        "props": [
+          "duck",
+          "drake"
+        ],
+        "count": 8,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.9,
+          1.15
+        ],
+        "on": "water"
+      },
+      {
+        "props": [
+          "swan_pair"
+        ],
+        "count": 1,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          1,
+          1
+        ],
+        "on": "water"
+      },
+      {
+        "props": [
+          "lilies",
+          "lilies_bloom"
+        ],
+        "count": 60,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.8,
+          1.4
+        ],
+        "on": "water"
+      },
+      {
+        "props": [
+          "fallen_log"
+        ],
+        "count": 54,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.9,
+          1.4
+        ],
+        "on": "forest"
+      },
+      {
+        "props": [
+          "stump"
+        ],
+        "count": 74,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.8,
+          1.35
+        ],
+        "on": "forest"
+      },
+      {
+        "props": [
+          "fern",
+          "bracken"
+        ],
+        "count": 440,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.8,
+          1.5
+        ],
+        "on": "forest"
+      },
+      {
+        "props": [
+          "timber_stack"
+        ],
+        "count": 4,
+        "fromTrackM": [
+          20,
+          900
+        ],
+        "clump": 0,
+        "scale": [
+          0.9,
+          1.1
+        ],
+        "on": "forest"
+      }
+    ],
+    "along": [
+      {
+        "prop": "fence_panel",
+        "everyM": 3,
+        "offsetM": 5.2,
+        "side": "both"
+      },
+      {
+        "prop": "telegraph_pole",
+        "everyM": 48,
+        "offsetM": 7.6,
+        "side": "left"
+      }
+    ],
+    "place": [
+      {
+        "prop": "cottage_rose",
+        "near": "ashby",
+        "alongM": 1,
+        "offsetM": 34,
+        "turnDeg": 97
+      },
+      {
+        "prop": "cottage_flint",
+        "near": "ashby",
+        "alongM": 15,
+        "offsetM": 32,
+        "turnDeg": 88
+      },
+      {
+        "prop": "cottage_rose",
+        "near": "ashby",
+        "alongM": 29,
+        "offsetM": 33,
+        "turnDeg": 78
+      },
+      {
+        "prop": "church",
+        "near": "ashby",
+        "alongM": 53,
+        "offsetM": 35,
+        "turnDeg": 94
+      },
+      {
+        "prop": "farmhouse",
+        "near": "thornfield",
+        "alongM": 15,
+        "offsetM": -54,
+        "turnDeg": -90
+      },
+      {
+        "prop": "barn",
+        "near": "thornfield",
+        "alongM": 39,
+        "offsetM": -54,
+        "turnDeg": -90
+      },
+      {
+        "prop": "haystack",
+        "near": "thornfield",
+        "alongM": 53,
+        "offsetM": -51,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hayrick",
+        "near": "thornfield",
+        "alongM": 58,
+        "offsetM": -53,
+        "turnDeg": 22
+      },
+      {
+        "prop": "windmill",
+        "near": "thornfield",
+        "alongM": 152,
+        "offsetM": -78,
+        "turnDeg": -78
+      },
+      {
+        "prop": "wall",
+        "near": "ashby",
+        "alongM": 4,
+        "offsetM": 23,
+        "turnDeg": 0
+      },
+      {
+        "prop": "wall_old",
+        "near": "ashby",
+        "alongM": 12,
+        "offsetM": 23,
+        "turnDeg": 0
+      },
+      {
+        "prop": "wall_old",
+        "near": "ashby",
+        "alongM": 24,
+        "offsetM": 23,
+        "turnDeg": 0
+      },
+      {
+        "prop": "wall",
+        "near": "ashby",
+        "alongM": 32,
+        "offsetM": 23,
+        "turnDeg": 0
+      },
+      {
+        "prop": "wall",
+        "near": "ashby",
+        "alongM": 40,
+        "offsetM": 23,
+        "turnDeg": 0
+      },
+      {
+        "prop": "wall_old",
+        "near": "ashby",
+        "alongM": 48,
+        "offsetM": 23,
+        "turnDeg": 0
+      },
+      {
+        "prop": "wall",
+        "near": "ashby",
+        "alongM": 56,
+        "offsetM": 23,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 6,
+        "offsetM": -64,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 18,
+        "offsetM": -64,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 30,
+        "offsetM": -64,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 42,
+        "offsetM": -64,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 54,
+        "offsetM": -64,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 6,
+        "offsetM": -44,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 30,
+        "offsetM": -44,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 42,
+        "offsetM": -44,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 54,
+        "offsetM": -44,
+        "turnDeg": 0
+      },
+      {
+        "prop": "terrace_red",
+        "near": "thornfield",
+        "alongM": 17,
+        "offsetM": 53,
+        "turnDeg": 90
+      },
+      {
+        "prop": "terrace_buff",
+        "near": "thornfield",
+        "alongM": 23,
+        "offsetM": 53,
+        "turnDeg": 90
+      },
+      {
+        "prop": "terrace_rose",
+        "near": "thornfield",
+        "alongM": 29,
+        "offsetM": 53,
+        "turnDeg": 90
+      },
+      {
+        "prop": "terrace_buff",
+        "near": "thornfield",
+        "alongM": 35,
+        "offsetM": 53,
+        "turnDeg": 90
+      },
+      {
+        "prop": "terrace_red",
+        "near": "thornfield",
+        "alongM": 41,
+        "offsetM": 53,
+        "turnDeg": 90
+      },
+      {
+        "prop": "baker",
+        "near": "thornfield",
+        "alongM": 55,
+        "offsetM": 52,
+        "turnDeg": 0
+      },
+      {
+        "prop": "terrace_rose",
+        "near": "thornfield",
+        "alongM": 55,
+        "offsetM": 58,
+        "turnDeg": 0
+      },
+      {
+        "prop": "chemist",
+        "near": "thornfield",
+        "alongM": 55,
+        "offsetM": 64,
+        "turnDeg": 0
+      },
+      {
+        "prop": "terrace_red",
+        "near": "thornfield",
+        "alongM": 55,
+        "offsetM": 70,
+        "turnDeg": 0
+      },
+      {
+        "prop": "draper",
+        "near": "thornfield",
+        "alongM": 77,
+        "offsetM": 52,
+        "turnDeg": 180
+      },
+      {
+        "prop": "terrace_buff",
+        "near": "thornfield",
+        "alongM": 77,
+        "offsetM": 58,
+        "turnDeg": 180
+      },
+      {
+        "prop": "ironmonger",
+        "near": "thornfield",
+        "alongM": 77,
+        "offsetM": 64,
+        "turnDeg": 180
+      },
+      {
+        "prop": "terrace_rose",
+        "near": "thornfield",
+        "alongM": 77,
+        "offsetM": 70,
+        "turnDeg": 180
+      },
+      {
+        "prop": "public_house",
+        "near": "thornfield",
+        "alongM": 48,
+        "offsetM": 81,
+        "turnDeg": 0
+      },
+      {
+        "prop": "town_hall",
+        "near": "thornfield",
+        "alongM": 66,
+        "offsetM": 106,
+        "turnDeg": 90
+      },
+      {
+        "prop": "market_cross",
+        "near": "thornfield",
+        "alongM": 66,
+        "offsetM": 87,
+        "turnDeg": 90
+      },
+      {
+        "prop": "trough",
+        "near": "thornfield",
+        "alongM": 56,
+        "offsetM": 87,
+        "turnDeg": 0
+      },
+      {
+        "prop": "chapel",
+        "near": "thornfield",
+        "alongM": 92,
+        "offsetM": 90,
+        "turnDeg": 180
+      },
+      {
+        "prop": "cottage_russet",
+        "near": "thornfield",
+        "alongM": 97,
+        "offsetM": 47,
+        "turnDeg": 180
+      },
+      {
+        "prop": "garden_wall",
+        "near": "thornfield",
+        "alongM": 106,
+        "offsetM": 47,
+        "turnDeg": 90
+      },
+      {
+        "prop": "cottage_sage",
+        "near": "thornfield",
+        "alongM": 97,
+        "offsetM": 53,
+        "turnDeg": 180
+      },
+      {
+        "prop": "garden_wall",
+        "near": "thornfield",
+        "alongM": 106,
+        "offsetM": 53,
+        "turnDeg": 90
+      },
+      {
+        "prop": "cottage_russet",
+        "near": "thornfield",
+        "alongM": 97,
+        "offsetM": 59,
+        "turnDeg": 180
+      },
+      {
+        "prop": "garden_wall",
+        "near": "thornfield",
+        "alongM": 106,
+        "offsetM": 59,
+        "turnDeg": 90
+      },
+      {
+        "prop": "cottage_sage",
+        "near": "thornfield",
+        "alongM": 97,
+        "offsetM": 65,
+        "turnDeg": 180
+      },
+      {
+        "prop": "garden_wall",
+        "near": "thornfield",
+        "alongM": 106,
+        "offsetM": 65,
+        "turnDeg": 90
+      },
+      {
+        "prop": "cottage_russet",
+        "near": "thornfield",
+        "alongM": 97,
+        "offsetM": 71,
+        "turnDeg": 180
+      },
+      {
+        "prop": "garden_wall",
+        "near": "thornfield",
+        "alongM": 106,
+        "offsetM": 71,
+        "turnDeg": 90
+      },
+      {
+        "prop": "cottage_sage",
+        "near": "thornfield",
+        "alongM": 97,
+        "offsetM": 77,
+        "turnDeg": 180
+      },
+      {
+        "prop": "garden_wall",
+        "near": "thornfield",
+        "alongM": 106,
+        "offsetM": 77,
+        "turnDeg": 90
+      },
+      {
+        "prop": "garden_wall",
+        "near": "thornfield",
+        "alongM": 102.7,
+        "offsetM": 81,
+        "turnDeg": 0
+      },
+      {
+        "prop": "foundry",
+        "near": "thornfield",
+        "alongM": 129,
+        "offsetM": 71,
+        "turnDeg": 180
+      },
+      {
+        "prop": "gasholder",
+        "near": "thornfield",
+        "alongM": 131.3,
+        "offsetM": 94,
+        "turnDeg": 180
+      },
+      {
+        "prop": "bandstand",
+        "near": "thornfield",
+        "alongM": 94,
+        "offsetM": 110,
+        "turnDeg": 180
+      },
+      {
+        "prop": "park_bench",
+        "near": "thornfield",
+        "alongM": 91,
+        "offsetM": 103,
+        "turnDeg": -90
+      },
+      {
+        "prop": "park_bench",
+        "near": "thornfield",
+        "alongM": 91,
+        "offsetM": 116,
+        "turnDeg": 90
+      },
+      {
+        "prop": "park_bench",
+        "near": "thornfield",
+        "alongM": 97,
+        "offsetM": 103,
+        "turnDeg": -90
+      },
+      {
+        "prop": "park_bench",
+        "near": "thornfield",
+        "alongM": 97,
+        "offsetM": 116,
+        "turnDeg": 90
+      },
+      {
+        "prop": "rose_bed",
+        "near": "thornfield",
+        "alongM": 81,
+        "offsetM": 100,
+        "turnDeg": 90
+      },
+      {
+        "prop": "rose_bed",
+        "near": "thornfield",
+        "alongM": 85,
+        "offsetM": 100,
+        "turnDeg": 90
+      },
+      {
+        "prop": "rose_bed",
+        "near": "thornfield",
+        "alongM": 89,
+        "offsetM": 100,
+        "turnDeg": 90
+      },
+      {
+        "prop": "rose_bed",
+        "near": "thornfield",
+        "alongM": 93,
+        "offsetM": 100,
+        "turnDeg": 90
+      },
+      {
+        "prop": "rose_bed",
+        "near": "thornfield",
+        "alongM": 97,
+        "offsetM": 100,
+        "turnDeg": 90
+      },
+      {
+        "prop": "rose_bed",
+        "near": "thornfield",
+        "alongM": 101,
+        "offsetM": 100,
+        "turnDeg": 90
+      },
+      {
+        "prop": "rose_bed",
+        "near": "thornfield",
+        "alongM": 105,
+        "offsetM": 100,
+        "turnDeg": 90
+      },
+      {
+        "prop": "garden_wall",
+        "near": "thornfield",
+        "alongM": 81,
+        "offsetM": 118,
+        "turnDeg": 0
+      },
+      {
+        "prop": "garden_wall",
+        "near": "thornfield",
+        "alongM": 87,
+        "offsetM": 118,
+        "turnDeg": 0
+      },
+      {
+        "prop": "garden_wall",
+        "near": "thornfield",
+        "alongM": 93,
+        "offsetM": 118,
+        "turnDeg": 0
+      },
+      {
+        "prop": "garden_wall",
+        "near": "thornfield",
+        "alongM": 99,
+        "offsetM": 118,
+        "turnDeg": 0
+      },
+      {
+        "prop": "garden_wall",
+        "near": "thornfield",
+        "alongM": 105,
+        "offsetM": 118,
+        "turnDeg": 0
+      },
+      {
+        "prop": "garden_wall",
+        "near": "thornfield",
+        "alongM": 108.3,
+        "offsetM": 103,
+        "turnDeg": 90
+      },
+      {
+        "prop": "garden_wall",
+        "near": "thornfield",
+        "alongM": 108.3,
+        "offsetM": 109,
+        "turnDeg": 90
+      },
+      {
+        "prop": "garden_wall",
+        "near": "thornfield",
+        "alongM": 108.3,
+        "offsetM": 115,
+        "turnDeg": 90
+      },
+      {
+        "prop": "lime_tree",
+        "near": "thornfield",
+        "alongM": 82,
+        "offsetM": 104,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "thornfield",
+        "alongM": 86,
+        "offsetM": 114,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "thornfield",
+        "alongM": 102,
+        "offsetM": 106,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "thornfield",
+        "alongM": 103,
+        "offsetM": 114,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "thornfield",
+        "alongM": 78,
+        "offsetM": 93,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "thornfield",
+        "alongM": 47,
+        "offsetM": 48,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "thornfield",
+        "alongM": 11.55,
+        "offsetM": 47.5,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "thornfield",
+        "alongM": 87,
+        "offsetM": 77,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "thornfield",
+        "alongM": -5,
+        "offsetM": 36,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "thornfield",
+        "alongM": 5,
+        "offsetM": 36,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "thornfield",
+        "alongM": 22,
+        "offsetM": 46,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "thornfield",
+        "alongM": 42,
+        "offsetM": 46,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "thornfield",
+        "alongM": 60,
+        "offsetM": 46,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "thornfield",
+        "alongM": 72,
+        "offsetM": 46,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "thornfield",
+        "alongM": 61,
+        "offsetM": 58,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "thornfield",
+        "alongM": 71,
+        "offsetM": 70,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "thornfield",
+        "alongM": 56,
+        "offsetM": 77,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "thornfield",
+        "alongM": 76,
+        "offsetM": 77,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "thornfield",
+        "alongM": 56,
+        "offsetM": 97,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "thornfield",
+        "alongM": 76,
+        "offsetM": 97,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "thornfield",
+        "alongM": 91.5,
+        "offsetM": 55,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "thornfield",
+        "alongM": 91.5,
+        "offsetM": 72,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "thornfield",
+        "alongM": 81,
+        "offsetM": 110,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "thornfield",
+        "alongM": 105,
+        "offsetM": 102,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "thornfield",
+        "alongM": 120,
+        "offsetM": 66,
+        "turnDeg": 0
+      },
+      {
+        "prop": "pillar_box",
+        "near": "thornfield",
+        "alongM": 1,
+        "offsetM": 46,
+        "turnDeg": 90
+      },
+      {
+        "prop": "sweeper",
+        "near": "thornfield",
+        "alongM": 61.8,
+        "offsetM": 67,
+        "turnDeg": 90
+      },
+      {
+        "prop": "horse_cart",
+        "near": "thornfield",
+        "alongM": 72,
+        "offsetM": 83,
+        "turnDeg": 90
+      },
+      {
+        "prop": "barrel",
+        "near": "thornfield",
+        "alongM": 55,
+        "offsetM": 79,
+        "turnDeg": 0
+      },
+      {
+        "prop": "barrel",
+        "near": "thornfield",
+        "alongM": 55,
+        "offsetM": 80,
+        "turnDeg": 0
+      },
+      {
+        "prop": "barrel",
+        "near": "thornfield",
+        "alongM": 121,
+        "offsetM": 74,
+        "turnDeg": 0
+      },
+      {
+        "prop": "barrel",
+        "near": "thornfield",
+        "alongM": 121,
+        "offsetM": 75,
+        "turnDeg": 0
+      },
+      {
+        "prop": "crate",
+        "near": "thornfield",
+        "alongM": 55,
+        "offsetM": 82,
+        "turnDeg": 0
+      },
+      {
+        "prop": "crate",
+        "near": "thornfield",
+        "alongM": 55,
+        "offsetM": 83,
+        "turnDeg": 0
+      },
+      {
+        "prop": "crate",
+        "near": "thornfield",
+        "alongM": 121,
+        "offsetM": 71,
+        "turnDeg": 0
+      },
+      {
+        "prop": "crate",
+        "near": "thornfield",
+        "alongM": 121,
+        "offsetM": 72,
+        "turnDeg": 0
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 170,
+        "offsetM": 38,
+        "turnDeg": -17
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 181,
+        "offsetM": 41.4,
+        "turnDeg": -17
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 192,
+        "offsetM": 44.8,
+        "turnDeg": -17
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 203,
+        "offsetM": 48.2,
+        "turnDeg": -17
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 214,
+        "offsetM": 51.6,
+        "turnDeg": -17
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 225,
+        "offsetM": 55.1,
+        "turnDeg": -17
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 236,
+        "offsetM": 58.5,
+        "turnDeg": -17
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 291,
+        "offsetM": 78.4,
+        "turnDeg": -24
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 302,
+        "offsetM": 83.4,
+        "turnDeg": -24
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 313,
+        "offsetM": 88.4,
+        "turnDeg": -24
+      },
+      {
+        "prop": "hedge",
+        "near": "thornfield",
+        "alongM": 324,
+        "offsetM": 93.3,
+        "turnDeg": -24
+      },
+      {
+        "prop": "hedge_wild",
+        "near": "thornfield",
+        "alongM": 335,
+        "offsetM": 98.3,
+        "turnDeg": -24
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 613.1,
+        "offsetM": 256.5,
+        "turnDeg": -98
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 613.8,
+        "offsetM": 262.1,
+        "turnDeg": -57
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 614.5,
+        "offsetM": 267.7,
+        "turnDeg": -16
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 617.8,
+        "offsetM": 250.2,
+        "turnDeg": -120
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 618.5,
+        "offsetM": 255.8,
+        "turnDeg": -79
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 619.2,
+        "offsetM": 261.4,
+        "turnDeg": -38
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 619.9,
+        "offsetM": 267,
+        "turnDeg": 3
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 620.6,
+        "offsetM": 272.6,
+        "turnDeg": 44
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 623.2,
+        "offsetM": 249.5,
+        "turnDeg": -101
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 623.9,
+        "offsetM": 255.1,
+        "turnDeg": -60
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 624.6,
+        "offsetM": 260.7,
+        "turnDeg": -19
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 625.3,
+        "offsetM": 266.3,
+        "turnDeg": 22
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 626,
+        "offsetM": 271.9,
+        "turnDeg": 63
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 628.6,
+        "offsetM": 248.8,
+        "turnDeg": -82
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 629.3,
+        "offsetM": 254.4,
+        "turnDeg": -41
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 630,
+        "offsetM": 260,
+        "turnDeg": 0
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 630.7,
+        "offsetM": 265.6,
+        "turnDeg": 41
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 631.4,
+        "offsetM": 271.2,
+        "turnDeg": 82
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 634,
+        "offsetM": 248.1,
+        "turnDeg": -63
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 634.7,
+        "offsetM": 253.7,
+        "turnDeg": -22
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 635.4,
+        "offsetM": 259.3,
+        "turnDeg": 19
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 636.1,
+        "offsetM": 264.9,
+        "turnDeg": 60
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 636.8,
+        "offsetM": 270.5,
+        "turnDeg": 101
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 639.4,
+        "offsetM": 247.4,
+        "turnDeg": -44
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 640.1,
+        "offsetM": 253,
+        "turnDeg": -3
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 640.8,
+        "offsetM": 258.6,
+        "turnDeg": 38
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 641.5,
+        "offsetM": 264.2,
+        "turnDeg": 79
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 642.2,
+        "offsetM": 269.8,
+        "turnDeg": 120
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 645.5,
+        "offsetM": 252.3,
+        "turnDeg": 16
+      },
+      {
+        "prop": "fir",
+        "near": "start",
+        "alongM": 646.2,
+        "offsetM": 257.9,
+        "turnDeg": 57
+      },
+      {
+        "prop": "spruce",
+        "near": "start",
+        "alongM": 646.9,
+        "offsetM": 263.5,
+        "turnDeg": 98
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 0.1,
+        "offsetM": 250.5,
+        "turnDeg": -98
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 0.8,
+        "offsetM": 256.1,
+        "turnDeg": -57
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 1.5,
+        "offsetM": 261.7,
+        "turnDeg": -16
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 4.8,
+        "offsetM": 244.2,
+        "turnDeg": -120
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 5.5,
+        "offsetM": 249.8,
+        "turnDeg": -79
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 6.2,
+        "offsetM": 255.4,
+        "turnDeg": -38
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 6.9,
+        "offsetM": 261,
+        "turnDeg": 3
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 7.6,
+        "offsetM": 266.6,
+        "turnDeg": 44
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 10.2,
+        "offsetM": 243.5,
+        "turnDeg": -101
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 10.9,
+        "offsetM": 249.1,
+        "turnDeg": -60
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 11.6,
+        "offsetM": 254.7,
+        "turnDeg": -19
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 12.3,
+        "offsetM": 260.3,
+        "turnDeg": 22
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 13,
+        "offsetM": 265.9,
+        "turnDeg": 63
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 15.6,
+        "offsetM": 242.8,
+        "turnDeg": -82
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 16.3,
+        "offsetM": 248.4,
+        "turnDeg": -41
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 17,
+        "offsetM": 254,
+        "turnDeg": 0
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 17.7,
+        "offsetM": 259.6,
+        "turnDeg": 41
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 18.4,
+        "offsetM": 265.2,
+        "turnDeg": 82
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 21,
+        "offsetM": 242.1,
+        "turnDeg": -63
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 21.7,
+        "offsetM": 247.7,
+        "turnDeg": -22
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 22.4,
+        "offsetM": 253.3,
+        "turnDeg": 19
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 23.1,
+        "offsetM": 258.9,
+        "turnDeg": 60
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 23.8,
+        "offsetM": 264.5,
+        "turnDeg": 101
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 26.4,
+        "offsetM": 241.4,
+        "turnDeg": -44
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 27.1,
+        "offsetM": 247,
+        "turnDeg": -3
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 27.8,
+        "offsetM": 252.6,
+        "turnDeg": 38
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 28.5,
+        "offsetM": 258.2,
+        "turnDeg": 79
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 29.2,
+        "offsetM": 263.8,
+        "turnDeg": 120
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 32.5,
+        "offsetM": 246.3,
+        "turnDeg": 16
+      },
+      {
+        "prop": "fir",
+        "near": "thornfield",
+        "alongM": 33.2,
+        "offsetM": 251.9,
+        "turnDeg": 57
+      },
+      {
+        "prop": "spruce",
+        "near": "thornfield",
+        "alongM": 33.9,
+        "offsetM": 257.5,
+        "turnDeg": 98
+      },
+      {
+        "prop": "mill_engine",
+        "near": "thornfield",
+        "alongM": 39,
+        "offsetM": 65,
+        "turnDeg": 90
+      },
+      {
+        "prop": "boiler_house",
+        "near": "thornfield",
+        "alongM": 28.5,
+        "offsetM": 65,
+        "turnDeg": 90
+      },
+      {
+        "prop": "steam_main",
+        "near": "thornfield",
+        "alongM": 28.5,
+        "offsetM": 59.67,
+        "turnDeg": 90
+      },
+      {
+        "prop": "line_shaft",
+        "near": "thornfield",
+        "alongM": 42.5,
+        "offsetM": 60,
+        "turnDeg": 0
+      },
+      {
+        "prop": "beam_pump",
+        "near": "thornfield",
+        "alongM": 141.6,
+        "offsetM": 94,
+        "turnDeg": 0
+      },
+      {
+        "prop": "caloric_engine",
+        "near": "thornfield",
+        "alongM": 60.9,
+        "offsetM": 94.25,
+        "turnDeg": 90
+      },
+      {
+        "prop": "planet_hoist",
+        "near": "thornfield",
+        "alongM": 129.8,
+        "offsetM": 55,
+        "turnDeg": 90
+      },
+      {
+        "prop": "mill_supply",
+        "near": "thornfield",
+        "alongM": 47.545,
+        "offsetM": 63.88,
+        "turnDeg": -90
+      },
+      {
+        "prop": "pump_return",
+        "near": "thornfield",
+        "alongM": 139.695,
+        "offsetM": 98.515,
+        "turnDeg": 90
+      },
+      {
+        "prop": "hall_supply",
+        "near": "thornfield",
+        "alongM": 58.675,
+        "offsetM": 97.085,
+        "turnDeg": 180
+      },
+      {
+        "prop": "hoist_supply",
+        "near": "thornfield",
+        "alongM": 126.59,
+        "offsetM": 56.985,
+        "turnDeg": 180
+      },
+      {
+        "prop": "cottage_supply",
+        "near": "thornfield",
+        "alongM": 94.2,
+        "offsetM": 41.9,
+        "turnDeg": -90
+      },
+      {
+        "prop": "terrace_supply",
+        "near": "thornfield",
+        "alongM": 10.7885,
+        "offsetM": 49.085,
+        "turnDeg": -90
+      },
+      {
+        "prop": "porter",
+        "near": "thornfield",
+        "alongM": -0.8,
+        "offsetM": 37.2,
+        "turnDeg": -79
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 1.13,
+        "offsetM": 39.7,
+        "turnDeg": 108
+      },
+      {
+        "prop": "constable",
+        "near": "thornfield",
+        "alongM": -1.9,
+        "offsetM": 41.5,
+        "turnDeg": -11
+      },
+      {
+        "prop": "basket_lady",
+        "near": "thornfield",
+        "alongM": 3.15,
+        "offsetM": 42.15,
+        "turnDeg": 10
+      },
+      {
+        "prop": "carter",
+        "near": "thornfield",
+        "alongM": 4.66,
+        "offsetM": 41.8,
+        "turnDeg": -163
+      },
+      {
+        "prop": "schoolboy",
+        "near": "thornfield",
+        "alongM": 3.98,
+        "offsetM": 43.07,
+        "turnDeg": -61
+      },
+      {
+        "prop": "shawl_lady",
+        "near": "thornfield",
+        "alongM": 17.41,
+        "offsetM": 44.86,
+        "turnDeg": -13
+      },
+      {
+        "prop": "alderman",
+        "near": "thornfield",
+        "alongM": 18.6,
+        "offsetM": 45.35,
+        "turnDeg": 150
+      },
+      {
+        "prop": "schoolgirl",
+        "near": "thornfield",
+        "alongM": 16.4,
+        "offsetM": 45.76,
+        "turnDeg": 23
+      },
+      {
+        "prop": "chimney_sweep",
+        "near": "thornfield",
+        "alongM": 33,
+        "offsetM": 45.58,
+        "turnDeg": 9
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 36.31,
+        "offsetM": 44.19,
+        "turnDeg": 178
+      },
+      {
+        "prop": "basket_lady",
+        "near": "thornfield",
+        "alongM": 61.36,
+        "offsetM": 51.19,
+        "turnDeg": 152
+      },
+      {
+        "prop": "schoolgirl",
+        "near": "thornfield",
+        "alongM": 61.64,
+        "offsetM": 52.21,
+        "turnDeg": 159
+      },
+      {
+        "prop": "shawl_lady",
+        "near": "thornfield",
+        "alongM": 62.56,
+        "offsetM": 50.63,
+        "turnDeg": -167
+      },
+      {
+        "prop": "alderman",
+        "near": "thornfield",
+        "alongM": 69.26,
+        "offsetM": 53.34,
+        "turnDeg": 25
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 70.37,
+        "offsetM": 52.55,
+        "turnDeg": -129
+      },
+      {
+        "prop": "carter",
+        "near": "thornfield",
+        "alongM": 70.08,
+        "offsetM": 54.42,
+        "turnDeg": 93
+      },
+      {
+        "prop": "perambulator",
+        "near": "thornfield",
+        "alongM": 65.36,
+        "offsetM": 57,
+        "turnDeg": -82
+      },
+      {
+        "prop": "schoolboy",
+        "near": "thornfield",
+        "alongM": 64.03,
+        "offsetM": 56.55,
+        "turnDeg": -105
+      },
+      {
+        "prop": "parasol_lady",
+        "near": "thornfield",
+        "alongM": 62.08,
+        "offsetM": 61.92,
+        "turnDeg": -5
+      },
+      {
+        "prop": "basket_lady",
+        "near": "thornfield",
+        "alongM": 63.82,
+        "offsetM": 62.32,
+        "turnDeg": 159
+      },
+      {
+        "prop": "porter",
+        "near": "thornfield",
+        "alongM": 69.78,
+        "offsetM": 63.12,
+        "turnDeg": -90
+      },
+      {
+        "prop": "carter",
+        "near": "thornfield",
+        "alongM": 70.08,
+        "offsetM": 64.82,
+        "turnDeg": 83
+      },
+      {
+        "prop": "schoolboy",
+        "near": "thornfield",
+        "alongM": 64.39,
+        "offsetM": 68.06,
+        "turnDeg": 145
+      },
+      {
+        "prop": "schoolgirl",
+        "near": "thornfield",
+        "alongM": 65.36,
+        "offsetM": 67.57,
+        "turnDeg": 163
+      },
+      {
+        "prop": "constable",
+        "near": "thornfield",
+        "alongM": 66.32,
+        "offsetM": 68.88,
+        "turnDeg": 146
+      },
+      {
+        "prop": "shawl_lady",
+        "near": "thornfield",
+        "alongM": 68.19,
+        "offsetM": 73.22,
+        "turnDeg": 15
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 69.63,
+        "offsetM": 73.69,
+        "turnDeg": 132
+      },
+      {
+        "prop": "alderman",
+        "near": "thornfield",
+        "alongM": 68.93,
+        "offsetM": 72.29,
+        "turnDeg": -84
+      },
+      {
+        "prop": "greengrocer",
+        "near": "thornfield",
+        "alongM": 57.43,
+        "offsetM": 81,
+        "turnDeg": 0
+      },
+      {
+        "prop": "basket_lady",
+        "near": "thornfield",
+        "alongM": 59.14,
+        "offsetM": 81.44,
+        "turnDeg": 165
+      },
+      {
+        "prop": "schoolgirl",
+        "near": "thornfield",
+        "alongM": 59.06,
+        "offsetM": 80.44,
+        "turnDeg": 178
+      },
+      {
+        "prop": "carter",
+        "near": "thornfield",
+        "alongM": 60.51,
+        "offsetM": 81.72,
+        "turnDeg": 153
+      },
+      {
+        "prop": "greengrocer",
+        "near": "thornfield",
+        "alongM": 73.89,
+        "offsetM": 78,
+        "turnDeg": 180
+      },
+      {
+        "prop": "shawl_lady",
+        "near": "thornfield",
+        "alongM": 72.32,
+        "offsetM": 77.64,
+        "turnDeg": -165
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 71.97,
+        "offsetM": 78.75,
+        "turnDeg": 24
+      },
+      {
+        "prop": "schoolboy",
+        "near": "thornfield",
+        "alongM": 70.98,
+        "offsetM": 78.19,
+        "turnDeg": -28
+      },
+      {
+        "prop": "porter",
+        "near": "thornfield",
+        "alongM": 55.81,
+        "offsetM": 84.69,
+        "turnDeg": 2
+      },
+      {
+        "prop": "carter",
+        "near": "thornfield",
+        "alongM": 57.75,
+        "offsetM": 84.74,
+        "turnDeg": 132
+      },
+      {
+        "prop": "constable",
+        "near": "thornfield",
+        "alongM": 68.86,
+        "offsetM": 86.13,
+        "turnDeg": -154
+      },
+      {
+        "prop": "alderman",
+        "near": "thornfield",
+        "alongM": 69.99,
+        "offsetM": 87.21,
+        "turnDeg": 135
+      },
+      {
+        "prop": "schoolboy",
+        "near": "thornfield",
+        "alongM": 61.67,
+        "offsetM": 90.96,
+        "turnDeg": -108
+      },
+      {
+        "prop": "schoolgirl",
+        "near": "thornfield",
+        "alongM": 60.83,
+        "offsetM": 90.71,
+        "turnDeg": -86
+      },
+      {
+        "prop": "basket_lady",
+        "near": "thornfield",
+        "alongM": 59.51,
+        "offsetM": 90.53,
+        "turnDeg": -59
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 63.52,
+        "offsetM": 90.49,
+        "turnDeg": -135
+      },
+      {
+        "prop": "carter",
+        "near": "thornfield",
+        "alongM": 65.83,
+        "offsetM": 92.61,
+        "turnDeg": -175
+      },
+      {
+        "prop": "shawl_lady",
+        "near": "thornfield",
+        "alongM": 66.11,
+        "offsetM": 93.63,
+        "turnDeg": 173
+      },
+      {
+        "prop": "parasol_lady",
+        "near": "thornfield",
+        "alongM": 66.38,
+        "offsetM": 96.12,
+        "turnDeg": -33
+      },
+      {
+        "prop": "alderman",
+        "near": "thornfield",
+        "alongM": 67.96,
+        "offsetM": 97.08,
+        "turnDeg": 141
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 68.37,
+        "offsetM": 95.81,
+        "turnDeg": 163
+      },
+      {
+        "prop": "alderman",
+        "near": "thornfield",
+        "alongM": 81.88,
+        "offsetM": 90.08,
+        "turnDeg": 175
+      },
+      {
+        "prop": "shawl_lady",
+        "near": "thornfield",
+        "alongM": 80.64,
+        "offsetM": 89.42,
+        "turnDeg": -58
+      },
+      {
+        "prop": "basket_lady",
+        "near": "thornfield",
+        "alongM": 81.03,
+        "offsetM": 90.87,
+        "turnDeg": 92
+      },
+      {
+        "prop": "schoolgirl",
+        "near": "thornfield",
+        "alongM": 81.96,
+        "offsetM": 91.64,
+        "turnDeg": 107
+      },
+      {
+        "prop": "perambulator",
+        "near": "thornfield",
+        "alongM": 79.48,
+        "offsetM": 86.04,
+        "turnDeg": 64
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 81.43,
+        "offsetM": 85.36,
+        "turnDeg": -151
+      },
+      {
+        "prop": "park_reader",
+        "near": "thornfield",
+        "alongM": 91,
+        "offsetM": 103,
+        "turnDeg": -90
+      },
+      {
+        "prop": "park_reader",
+        "near": "thornfield",
+        "alongM": 97,
+        "offsetM": 116,
+        "turnDeg": 90
+      },
+      {
+        "prop": "parasol_lady",
+        "near": "thornfield",
+        "alongM": 87.52,
+        "offsetM": 109.58,
+        "turnDeg": -4
+      },
+      {
+        "prop": "alderman",
+        "near": "thornfield",
+        "alongM": 88.96,
+        "offsetM": 110.81,
+        "turnDeg": 9
+      },
+      {
+        "prop": "schoolboy",
+        "near": "thornfield",
+        "alongM": 99.44,
+        "offsetM": 109.93,
+        "turnDeg": -179
+      },
+      {
+        "prop": "schoolgirl",
+        "near": "thornfield",
+        "alongM": 100.29,
+        "offsetM": 110.55,
+        "turnDeg": 175
+      },
+      {
+        "prop": "shawl_lady",
+        "near": "thornfield",
+        "alongM": 99.43,
+        "offsetM": 111.87,
+        "turnDeg": 161
+      },
+      {
+        "prop": "chimney_sweep",
+        "near": "thornfield",
+        "alongM": 86.48,
+        "offsetM": 69.45,
+        "turnDeg": -74
+      },
+      {
+        "prop": "carter",
+        "near": "thornfield",
+        "alongM": 88.49,
+        "offsetM": 70.13,
+        "turnDeg": 169
+      },
+      {
+        "prop": "schoolboy",
+        "near": "thornfield",
+        "alongM": 98.01,
+        "offsetM": 42.31,
+        "turnDeg": 90
+      },
+      {
+        "prop": "clerk",
+        "near": "thornfield",
+        "alongM": 99.09,
+        "offsetM": 42.51,
+        "turnDeg": 118
+      },
+      {
+        "prop": "engine_man",
+        "near": "thornfield",
+        "alongM": 45.81,
+        "offsetM": 65.22,
+        "turnDeg": 175
+      },
+      {
+        "prop": "engine_man",
+        "near": "thornfield",
+        "alongM": 144.67,
+        "offsetM": 91.43,
+        "turnDeg": 180
+      },
+      {
+        "prop": "engine_man",
+        "near": "thornfield",
+        "alongM": 132.13,
+        "offsetM": 49.43,
+        "turnDeg": -90
+      }
+    ],
+    "packs": [
+      {
+        "pack": "prop-stirling-engine",
+        "near": "thornfield",
+        "alongM": 98,
+        "offsetM": 39,
+        "turnDeg": 90,
+        "scale": 1
+      },
+      {
+        "pack": "prop-geared-steam-engine",
+        "near": "thornfield",
+        "alongM": 5.5,
+        "offsetM": 46.6,
+        "turnDeg": 90,
+        "scale": 0.82
+      },
+      {
+        "pack": "prop-steam-hammer",
+        "near": "thornfield",
+        "alongM": 120,
+        "offsetM": 60,
+        "turnDeg": 0,
+        "scale": 1,
+        "still": true
+      }
+    ],
+    "edges": [
+      {
+        "props": [
+          "hedge",
+          "hedge",
+          "hedge_wild"
+        ],
+        "everyM": 12,
+        "share": 0.7,
+        "maxFromTrackM": 380
+      }
+    ],
+    "props": [
+      {
+        "node": "oak",
+        "heightM": 10.37503
+      },
+      {
+        "node": "ash",
+        "heightM": 13.35037
+      },
+      {
+        "node": "beech",
+        "heightM": 12.06157
+      },
+      {
+        "node": "spruce",
+        "heightM": 14.4
+      },
+      {
+        "node": "fir",
+        "heightM": 11.4
+      },
+      {
+        "node": "hazel",
+        "heightM": 2.05857
+      },
+      {
+        "node": "thorn",
+        "heightM": 2.05857
+      },
+      {
+        "node": "hedge",
+        "heightM": 2.37961
+      },
+      {
+        "node": "hedge_wild",
+        "heightM": 2.89851
+      },
+      {
+        "node": "fence_panel",
+        "heightM": 1.5
+      },
+      {
+        "node": "telegraph_pole",
+        "heightM": 8.25
+      },
+      {
+        "node": "wall",
+        "heightM": 1.83339
+      },
+      {
+        "node": "wall_old",
+        "heightM": 1.83339
+      },
+      {
+        "node": "haystack",
+        "heightM": 3.7
+      },
+      {
+        "node": "hayrick",
+        "heightM": 4.45
+      },
+      {
+        "node": "sheep",
+        "heightM": 0.97433
+      },
+      {
+        "node": "ewe",
+        "heightM": 0.97433
+      },
+      {
+        "node": "cow",
+        "heightM": 1.62914
+      },
+      {
+        "node": "heifer",
+        "heightM": 1.62914
+      },
+      {
+        "node": "farmhouse",
+        "heightM": 10.66
+      },
+      {
+        "node": "cottage_rose",
+        "heightM": 7.96
+      },
+      {
+        "node": "cottage_flint",
+        "heightM": 9.66
+      },
+      {
+        "node": "barn",
+        "heightM": 8.87
+      },
+      {
+        "node": "church",
+        "heightM": 13.35
+      },
+      {
+        "node": "windmill",
+        "heightM": 21.87684
+      },
+      {
+        "node": "reeds",
+        "heightM": 2.37388
+      },
+      {
+        "node": "bulrushes",
+        "heightM": 2.83388
+      },
+      {
+        "node": "jetty",
+        "heightM": 1.54
+      },
+      {
+        "node": "willow",
+        "heightM": 8.69615
+      },
+      {
+        "node": "rowing_boat",
+        "heightM": 0.66988
+      },
+      {
+        "node": "swan_pair",
+        "heightM": 1.28221
+      },
+      {
+        "node": "duck",
+        "heightM": 0.48173
+      },
+      {
+        "node": "drake",
+        "heightM": 0.48173
+      },
+      {
+        "node": "lilies",
+        "heightM": 0.199
+      },
+      {
+        "node": "lilies_bloom",
+        "heightM": 0.278
+      },
+      {
+        "node": "timber_stack",
+        "heightM": 1.50229
+      },
+      {
+        "node": "fallen_log",
+        "heightM": 1.15209
+      },
+      {
+        "node": "stump",
+        "heightM": 1.16
+      },
+      {
+        "node": "fern",
+        "heightM": 0.9919
+      },
+      {
+        "node": "bracken",
+        "heightM": 1.4388
+      },
+      {
+        "node": "terrace_red",
+        "heightM": 9.93
+      },
+      {
+        "node": "terrace_buff",
+        "heightM": 9.93
+      },
+      {
+        "node": "terrace_rose",
+        "heightM": 9.93
+      },
+      {
+        "node": "cottage_sage",
+        "heightM": 8.53
+      },
+      {
+        "node": "cottage_russet",
+        "heightM": 8.53
+      },
+      {
+        "node": "baker",
+        "heightM": 10.33
+      },
+      {
+        "node": "chemist",
+        "heightM": 10.33
+      },
+      {
+        "node": "draper",
+        "heightM": 10.33
+      },
+      {
+        "node": "ironmonger",
+        "heightM": 10.33
+      },
+      {
+        "node": "public_house",
+        "heightM": 10.33
+      },
+      {
+        "node": "town_hall",
+        "heightM": 23.87
+      },
+      {
+        "node": "chapel",
+        "heightM": 17.04
+      },
+      {
+        "node": "foundry",
+        "heightM": 25.93,
+        "smoke": [
+          {
+            "at": [
+              -7,
+              25.5,
+              -4
+            ],
+            "perSecond": 1.1,
+            "sizeM": 1.48,
+            "shade": 0.24
+          }
+        ]
+      },
+      {
+        "node": "gasholder",
+        "heightM": 14.42
+      },
+      {
+        "node": "bandstand",
+        "heightM": 8.23
+      },
+      {
+        "node": "market_cross",
+        "heightM": 7.45
+      },
+      {
+        "node": "trough",
+        "heightM": 2
+      },
+      {
+        "node": "gas_lamp",
+        "heightM": 4.83
+      },
+      {
+        "node": "pillar_box",
+        "heightM": 1.88
+      },
+      {
+        "node": "garden_wall",
+        "heightM": 1.7
+      },
+      {
+        "node": "lime_tree",
+        "heightM": 8.31994
+      },
+      {
+        "node": "park_bench",
+        "heightM": 1.365
+      },
+      {
+        "node": "rose_bed",
+        "heightM": 1.33818
+      },
+      {
+        "node": "barrel",
+        "heightM": 1.13
+      },
+      {
+        "node": "crate",
+        "heightM": 1.06
+      },
+      {
+        "node": "horse_cart",
+        "heightM": 2.22144
+      },
+      {
+        "node": "sweeper",
+        "heightM": 2.2662
+      },
+      {
+        "node": "mill_engine",
+        "heightM": 16.67,
+        "moving": [
+          {
+            "node": "mill_engine_driver",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          },
+          {
+            "node": "mill_engine_takeoff",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          },
+          {
+            "node": "mill_engine_head",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          },
+          {
+            "node": "mill_engine_foot",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          },
+          {
+            "node": "mill_engine_wheel",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          },
+          {
+            "node": "mill_engine_crosshead",
+            "kind": "slide",
+            "axis": "x",
+            "perMin": 42,
+            "swing": 0.84,
+            "phase": 90
+          }
+        ]
+      },
+      {
+        "node": "boiler_house",
+        "heightM": 18.43,
+        "smoke": [
+          {
+            "at": [
+              2.54,
+              18,
+              -1
+            ],
+            "perSecond": 1.45,
+            "sizeM": 1.28,
+            "shade": 0.32
+          }
+        ]
+      },
+      {
+        "node": "steam_main",
+        "heightM": 4.41
+      },
+      {
+        "node": "line_shaft",
+        "heightM": 6.05,
+        "moving": [
+          {
+            "node": "line_shaft_lower_west",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          },
+          {
+            "node": "line_shaft_upper_west",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          },
+          {
+            "node": "line_shaft_lower_east",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          },
+          {
+            "node": "line_shaft_upper_east",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 42,
+            "phase": 0
+          }
+        ]
+      },
+      {
+        "node": "beam_pump",
+        "heightM": 8.06,
+        "moving": [
+          {
+            "node": "beam_pump_wheel",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 27,
+            "phase": 0
+          },
+          {
+            "node": "beam_pump_walking_beam",
+            "kind": "rock",
+            "axis": "z",
+            "perMin": 27,
+            "swing": 14.900596687829877,
+            "phase": 0
+          },
+          {
+            "node": "beam_pump_pitman",
+            "kind": "slide",
+            "axis": "y",
+            "perMin": 27,
+            "swing": 0.81,
+            "phase": 0
+          },
+          {
+            "node": "beam_pump_plunger",
+            "kind": "slide",
+            "axis": "y",
+            "perMin": 27,
+            "swing": -0.81,
+            "phase": 0
+          }
+        ]
+      },
+      {
+        "node": "caloric_engine",
+        "heightM": 6.39,
+        "moving": [
+          {
+            "node": "caloric_engine_wheel",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 51,
+            "phase": 0
+          },
+          {
+            "node": "caloric_engine_displacer",
+            "kind": "slide",
+            "axis": "y",
+            "perMin": 51,
+            "swing": 0.58,
+            "phase": 0
+          },
+          {
+            "node": "caloric_engine_power",
+            "kind": "slide",
+            "axis": "x",
+            "perMin": 51,
+            "swing": 0.58,
+            "phase": 90
+          }
+        ]
+      },
+      {
+        "node": "planet_hoist",
+        "heightM": 7.9875,
+        "moving": [
+          {
+            "node": "planet_hoist_flywheel",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 32,
+            "phase": 0
+          },
+          {
+            "node": "planet_hoist_rod",
+            "kind": "slide",
+            "axis": "x",
+            "perMin": 32,
+            "swing": 1.2,
+            "phase": 90
+          },
+          {
+            "node": "planet_hoist_drum",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 32,
+            "phase": 0
+          },
+          {
+            "node": "planet_hoist_head",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 32,
+            "phase": 0
+          },
+          {
+            "node": "planet_hoist_return",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 32,
+            "phase": 0
+          },
+          {
+            "node": "planet_hoist_skip",
+            "kind": "slide",
+            "axis": "y",
+            "perMin": 32,
+            "swing": 0.91,
+            "phase": 0
+          }
+        ]
+      },
+      {
+        "node": "mill_supply",
+        "heightM": 12.56874,
+        "vents": [
+          {
+            "at": [
+              1.3649999999999995,
+              2.31,
+              0
+            ],
+            "dir": [
+              0,
+              1,
+              0
+            ],
+            "everyS": 23,
+            "sizeM": 0.32
+          },
+          {
+            "at": [
+              -0.6050000000000004,
+              1.72,
+              -0.27
+            ],
+            "dir": [
+              0,
+              0.25,
+              -1
+            ],
+            "everyS": 42,
+            "sizeM": 0.24
+          }
+        ]
+      },
+      {
+        "node": "pump_return",
+        "heightM": 3.99874,
+        "vents": [
+          {
+            "at": [
+              0.5049999999999966,
+              2.8,
+              -0.6850000000000023
+            ],
+            "dir": [
+              0,
+              1,
+              0
+            ],
+            "everyS": 29,
+            "sizeM": 0.32
+          },
+          {
+            "at": [
+              -1.4650000000000034,
+              2.21,
+              -0.9550000000000023
+            ],
+            "dir": [
+              0,
+              0.25,
+              -1
+            ],
+            "everyS": 48,
+            "sizeM": 0.24
+          }
+        ]
+      },
+      {
+        "node": "hall_supply",
+        "heightM": 4.71874,
+        "vents": [
+          {
+            "at": [
+              1.470000000000007,
+              2.2399999999999998,
+              0.9250000000000043
+            ],
+            "dir": [
+              0,
+              1,
+              0
+            ],
+            "everyS": 38,
+            "sizeM": 0.32
+          },
+          {
+            "at": [
+              -0.4999999999999929,
+              1.65,
+              0.6550000000000042
+            ],
+            "dir": [
+              0,
+              0.25,
+              -1
+            ],
+            "everyS": 57,
+            "sizeM": 0.24
+          }
+        ]
+      },
+      {
+        "node": "hoist_supply",
+        "heightM": 4.39874,
+        "vents": [
+          {
+            "at": [
+              1.0050000000000001,
+              2.27,
+              1.4099999999999966
+            ],
+            "dir": [
+              0,
+              1,
+              0
+            ],
+            "everyS": 21,
+            "sizeM": 0.32
+          },
+          {
+            "at": [
+              -0.9649999999999999,
+              1.68,
+              1.6799999999999966
+            ],
+            "dir": [
+              0,
+              0.25,
+              1
+            ],
+            "everyS": 40,
+            "sizeM": 0.24
+          }
+        ]
+      },
+      {
+        "node": "cottage_supply",
+        "heightM": 5.36874,
+        "vents": [
+          {
+            "at": [
+              0.9699999999999929,
+              2.19,
+              1.4500000000000028
+            ],
+            "dir": [
+              0,
+              1,
+              0
+            ],
+            "everyS": 35,
+            "sizeM": 0.32
+          },
+          {
+            "at": [
+              -1.000000000000007,
+              1.6,
+              1.1800000000000028
+            ],
+            "dir": [
+              0,
+              0.25,
+              -1
+            ],
+            "everyS": 54,
+            "sizeM": 0.24
+          }
+        ]
+      },
+      {
+        "node": "terrace_supply",
+        "heightM": 4.46874,
+        "vents": [
+          {
+            "at": [
+              0.6149999999999987,
+              2.7407999999999997,
+              2.365000000000002
+            ],
+            "dir": [
+              0,
+              1,
+              0
+            ],
+            "everyS": 41,
+            "sizeM": 0.32
+          },
+          {
+            "at": [
+              -1.3550000000000013,
+              2.1508,
+              2.095000000000002
+            ],
+            "dir": [
+              0,
+              0.25,
+              -1
+            ],
+            "everyS": 60,
+            "sizeM": 0.24
+          }
+        ]
+      },
+      {
+        "node": "alderman",
+        "heightM": 2.094
+      },
+      {
+        "node": "clerk",
+        "heightM": 1.994
+      },
+      {
+        "node": "carter",
+        "heightM": 1.94951
+      },
+      {
+        "node": "basket_lady",
+        "heightM": 2.04186
+      },
+      {
+        "node": "shawl_lady",
+        "heightM": 2.04186
+      },
+      {
+        "node": "parasol_lady",
+        "heightM": 2.46219
+      },
+      {
+        "node": "schoolboy",
+        "heightM": 1.42765
+      },
+      {
+        "node": "schoolgirl",
+        "heightM": 1.427
+      },
+      {
+        "node": "constable",
+        "heightM": 2.109
+      },
+      {
+        "node": "chimney_sweep",
+        "heightM": 2.81277
+      },
+      {
+        "node": "park_reader",
+        "heightM": 1.854
+      },
+      {
+        "node": "porter",
+        "heightM": 1.94951
+      },
+      {
+        "node": "greengrocer",
+        "heightM": 2.55033
+      },
+      {
+        "node": "perambulator",
+        "heightM": 2.04186
+      },
+      {
+        "node": "engine_man",
+        "heightM": 1.94951,
+        "moving": [
+          {
+            "node": "engine_man_can",
+            "kind": "rock",
+            "axis": "z",
+            "perMin": 26,
+            "swing": 17
+          }
+        ]
+      }
+    ]
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/scene-thornfield.mjs",
+    "input": "A bigger country railway built on the first world: a loop of twelve sides at odd headings with a line each way and a fast middle line worked either way between them, a line across the middle past a yard, a goods depot, the works where the breakdown crane lives and an engine shed, a flyover, a high line on arches through the village of Thornfield, an engine waiting on a siding by Thornfield's lake to be found and driven, stations at Ashby Vale and Thornfield. The same gentle farming countryside, lake, woods and village as the first world."
+  }
+}

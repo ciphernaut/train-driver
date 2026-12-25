@@ -3,7 +3,7 @@
 // plant, stops and wagons are packs of their own; the small scenery is steelworks-scenery.mjs.
 // Every name is invented.
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { once } from 'node:events';
 import { Worker, isMainThread } from 'node:worker_threads';
 import { save } from './pack.mjs';
@@ -48,7 +48,9 @@ function sway(hand, k, a, b) {
   const seq = [bend(hand), a, bend(o), b, bend(o), a, bend(hand)];
   return [0, 1].map(i => seq.map(s => (Array.isArray(s) ? s[i] : `S16*${s}`)).join(' ')).concat(2 * a + b + Math.round(4 * k * 78.54 / 16));
 }
-const SWAY = { fast: [28, sway('L', 2, 20, 15)], east1: [8, sway('R', 2, 18, 14)], east2: [138, sway('L', 2, 10, 8)], south: [6, sway('L', 2, 14, 8)] };
+const SWAY = { fast: [28, sway('L', 2, 20, 15)], east1: [8, sway('R', 2, 18, 14)], east2: [138, sway('L', 2, 10, 8)], south: [6, sway('L', 2, 14, 8)],
+  // And one each on the yard and north sides, inwards, where both lines are free of points (the west side has none: it is all loops and junctions).
+  yard: [2, sway('R', 2, 1, 1)], north: [122, sway('R', 2, 3, 4)] };
 const swayOn = (name, i) => [SWAY[name][0], SWAY[name][1][i], SWAY[name][1][2]];
 const main = k => `R144R*${TURNS[k]}`, outer = k => `R160R*${TURNS[k]}`;
 const corner = 'R144R*8', cornerL = 'R144L*8';
@@ -84,8 +86,18 @@ const high = { diag: 4600, level: 16, skew: 0, back: 0 };
 const highRun = () => ({ from: 'highIn.branch', pieces: `RS144R S16*70^26 S16*2 R144R*7 S16:highDiag ${straight(high.diag)} R144R*9 S16*14 S16:coalBunker S16*52 S16:oreBunkers S16*12 ${straight(high.level)} S16*70^0 S16*2 R144R*4 ${straight(high.skew)} R144R*4 ${straight(high.back)} ${cornerL} RS144L@b` });
 // The mines branch: off the north side, north up a valley through a tunnel, past both mines on
 // a line parallel to the north side, and back down at a slant.
-const mines = { bend: 48, valley: 16, past: 30 * U16, down: 40 * U16 };
-const minesRun = () => ({ from: 'minesIn.branch', pieces: `RS144R R144L*3 ${straight(mines.bend)} R144L*3 S16*20 S16:valley ${straight(mines.valley)} R144R*6 S16*30 S16:oreMine S16*45 S16:coalMine ${straight(mines.past)} R144R*9 ${straight(mines.down)} R144L*9 RS144L@b` });
+// The valley is long (about 200 m beyond the label) so that its hill stands clear of the level
+// ground kept round Corvane Town's station and the ore mine: a hill inside a stop's clearing is
+// flattened away, and the tunnel was once left standing in a meadow.
+const mines = { bend: 48, valley: 16 + 688, past: 30 * U16, down: 40 * U16 };
+const minesRun = () => ({ from: 'minesIn.branch', pieces: `RS144R R144L*3 ${straight(mines.bend)} R144L*3 S16*20 S16:valley ${straight(mines.valley)} R144R*6 S16*2 SW144L:minesFork S16*26 S16:oreMine S16*36 SW144R@straight:minesJoin ${straight(mines.past)} R144R*9 ${straight(mines.down)} R144L*9 RS144L@b` });
+
+// The pits have a road each (the user: "switchable bypass lanes for coal and ore terminals to
+// not have ops on one block the other"): the coal road leaves at `minesFork`, swings 78 m out to
+// the north on R104 curves (a low-speed place: memory/tight-radii-in-yards.md), passes the ore
+// mine, stands at the coal pit and comes back at `minesJoin`. It closes by counting: each pair
+// of quarter turns is 13 straights on and, with three straights between them, 256 studs out, each siding curve 3 on.
+const coalRoad = () => ({ from: 'minesFork.branch', pieces: 'RS144R R104L*8 S16*3 R104R*8 S16*16 S16:coalMine S16*14 R104R*8 S16*3 R104L*8 RS144L@b' });
 
 // The slag line (the user: "find somewhere further away to tip the slag ... even if a little
 // bit of a rise is needed"): off the west side beyond the crane's road, out across the open
@@ -109,19 +121,19 @@ function runs(P, works = true) {
       side(len.east, [swayOn('east1', 0), [115, 'S16:eastBridge', 1], swayOn('east2', 0)]), main('east'),
       side(len.south, [swayOn('south', 0), [100, 'S16:southBridge', 1], ...(works ? [[P + 40, loop('halt', 'R'), 62]] : [])]), main('south'),
       side(len.west), main('west'),
-      side(len.yard), main('yard'),
-      side(len.north, [[30, loop('town', 'R'), 62], [112, 'SW144L:crossIn', 3]]), main('north'),
+      side(len.yard, [swayOn('yard', 0)]), main('yard'),
+      side(len.north, [[30, loop('town', 'R'), 62], [112, 'SW144L:crossIn', 3], swayOn('north', 0)]), main('north'),
     ].join(' ') },
     { from: 'townIn.branch', pieces: stand('town', 'R') },
     ...(works ? [{ from: 'haltIn.branch', pieces: stand('halt', 'R') }] : []),
     // The outer line, from the crossover on the north side right round.
     { from: 'crossIn.branch', pieces: [
-      'SW144L@branch:crossJoin', side(len.north, [[172, 'SW144R@straight:minesOut', 3], [179, 'SW144L:highIn', 3]], 118), outer('north'),
+      'SW144L@branch:crossJoin', side(len.north, [swayOn('north', 1), [172, 'SW144R@straight:minesOut', 3], [179, 'SW144L:highIn', 3]], 118), outer('north'),
       side(len.fast, [[17, 'SW600L@straight:fastJoin', 7], swayOn('fast', 1), [130, 'SW600R:fastLeave', 7]]), outer('fast'),
       side(len.east, [swayOn('east1', 1), swayOn('east2', 1)]), outer('east'),
       side(len.south, [swayOn('south', 1), ...south]), outer('south'),
       side(len.west, [[20, loop('crane', 'L'), 62], [86, 'SW144L:slagIn', 3]]), outer('west'),
-      side(len.yard, [[45, 'SW144L:yardIn S16*67 SW144R@straight:yardOut', 73], [135, loop('power', 'L'), 62]]), outer('yard'),
+      side(len.yard, [swayOn('yard', 1), [45, 'SW144L:yardIn S16*67 SW144R@straight:yardOut', 73], [135, loop('power', 'L'), 62]]), outer('yard'),
       side(115 * U16, [[20, 'SW144L:minesIn', 3]]),
     ].join(' ') },
   ];
@@ -150,7 +162,7 @@ let P;
   const fix = solve(gap([...runs(P), highRun()], 'highOut.branch'), [{ deg: -157.5, lo: -high.level, hi: 900 }, { deg: 112.5, lo: -400, hi: 900 }, { deg: -56.25, lo: -64, hi: 64 }, { deg: 157.5, lo: 0, hi: 24 }]);
   high.level += fix.d[0]; high.back += fix.d[1]; high.diag += fix.d[2]; high.skew += fix.d[3];
   const W = SIDES.west[0];
-  const fix2 = solve(gap([...runs(P), minesRun()], 'minesOut.branch'), [{ deg: 22.5, lo: -mines.past, hi: 1500 }, { deg: -78.75, lo: -mines.down + 64, hi: 1500 }, { deg: 90, lo: 0, hi: 320 }, { deg: 56.25, lo: -32, hi: 24 }]);
+  const fix2 = solve(gap([...runs(P), minesRun()], 'minesOut.branch', ['minesFork.branch', 'minesJoin.branch']), [{ deg: 22.5, lo: -mines.past, hi: 1500 }, { deg: -78.75, lo: -mines.down + 64, hi: 1500 }, { deg: 90, lo: -48, hi: 48 }, { deg: 56.25, lo: -32, hi: 24 }]);
   mines.past += fix2.d[0]; mines.down += fix2.d[1]; mines.valley += fix2.d[2]; mines.bend += fix2.d[3];
 }
 
@@ -168,6 +180,7 @@ const layout = {
     { from: 'craneIn.branch', pieces: stand('craneRoad', 'L') },
     { from: 'powerIn.branch', pieces: stand('powerStage', 'L') },
     minesRun(),
+    coalRoad(),
     highRun(),
     worksRun(),
     leaveRun(),
@@ -290,10 +303,13 @@ const terrain = {
   towns: [{ near: 'town', alongM: 0, offsetM: 95, radiusM: 95 }],
   // The works' own ground: cinders and ash, from the outer line down to the river.
   // (four patches run together along the circuit and the bunkers, and one at the power station)
-  countries: [[-34, 12, 300], [6, 16, 330], [44, 14, 300], [78, 20, 240]].map(([on, out, radiusM]) => ({ kind: 'works', at: add(add([cx, cy], sOn, on * U), sOut, out * U).map(Math.round), radiusM, ground: ['#4a4744', '#5c564f'] }))
+  countries: [[-34, 12, 300], [6, 16, 330], [44, 14, 300], [78, 20, 240]].map(([on, out, radiusM]) => ({ kind: 'works', at: add(add([cx, cy], sOn, on * U), sOut, out * U).map(Math.round), radiusM, ground: ['#4a4744', '#5c564f'], fence: 'works_wall' }))
     .concat([{ kind: 'slag', at: add(at('slagBank'), unit(seg('slagBank').th + Math.PI / 2), 20).map(Math.round), radiusM: 110, ground: ['#4d4640', '#5e554b'] }])
-    .concat([{ kind: 'works', at: add(at('powerStage'), unit(seg('powerStage').th + Math.PI / 2), 90).map(Math.round), radiusM: 170, ground: ['#4a4744', '#5c564f'] }]),
-  hills: [{ near: 'valley', alongM: 0, offsetM: 0, radiusM: 95, heightM: 24 }],
+    .concat([{ kind: 'works', at: add(at('powerStage'), unit(seg('powerStage').th + Math.PI / 2), 90).map(Math.round), radiusM: 170, ground: ['#4a4744', '#5c564f'], fence: 'works_wall' }])
+    // The wharf's own yard, from its road down to the quay wall: cinders, not meadow.
+    .concat([{ kind: 'works', at: add(add(at('wharf'), unit(seg('wharf').th + Math.PI / 2), 24), unit(seg('wharf').th), 48).map(Math.round), radiusM: 74, ground: ['#4a4744', '#5c564f'] }]),
+  // The tunnel's hill: a ridge of three humps across the valley, the highest on the line.
+  hills: [{ near: 'valley', alongM: 118, offsetM: -12, radiusM: 112, heightM: 34 }, { near: 'valley', alongM: 150, offsetM: 95, radiusM: 90, heightM: 24 }, { near: 'valley', alongM: 96, offsetM: -120, radiusM: 84, heightM: 21 }],
 };
 
 // --- the plant ------------------------------------------------------------------
@@ -308,11 +324,11 @@ const terrain = {
 const between = (() => { const c = seg('castHouse'), b = seg('oreBunkers'); return Math.abs((b.x - c.x) * -Math.sin(c.th) + (b.y - c.y) * Math.cos(c.th)); })();
 assert(between > 46 && between < 53, 'the bunkers are ' + between.toFixed(1) + ' m from the cast house road');
 const PLANT = [
-  { pack: 'plant-blast-furnaces', near: 'castHouse', along: 60, off: Math.round(between * 5) / 10, size: [22, 170] },
+  { pack: 'plant-blast-furnaces', near: 'castHouse', along: 60, off: Math.round(between * 5) / 10, size: [22, 170], sound: 'roar' },
   { pack: 'plant-coke-ovens', near: 'coalBunker', along: 0, off: -45, size: [50, 160] },
-  { pack: 'plant-melting-shop', near: 'steelShop', along: -50, off: -53, size: [80, 180] },
-  { pack: 'plant-rolling-mills', near: 'mills', along: 0, off: -42, size: [60, 220] },
-  { pack: 'plant-power-station', near: 'powerStage', along: 0, off: -98, turn: 13, size: [130, 200] },
+  { pack: 'plant-melting-shop', near: 'steelShop', along: -50, off: -53, size: [80, 180], sound: 'roar' },
+  { pack: 'plant-rolling-mills', near: 'mills', along: 0, off: -42, size: [60, 220], sound: 'clatter' },
+  { pack: 'plant-power-station', near: 'powerStage', along: 0, off: -98, turn: 13, size: [130, 200], sound: 'hum' },
   { pack: 'plant-substation', near: 'powerStage', along: 165, off: -52, turn: -21, size: [40, 60] },
   { pack: 'plant-gas-holder', near: 'castHouse', along: -70, off: -62, size: [44, 44] },
   // Third-party models (assets/CREDITS.md), which lie with their length across the track
@@ -326,7 +342,7 @@ const PLANT = [
 ];
 // STEEL_DRAFT=1 writes the pack with plant out of place (to draw it while setting the works out).
 const check = (ok, why) => { if (process.env.STEEL_DRAFT) { if (!ok) console.warn(why); } else assert(ok, why); };
-const packs = PLANT.map(({ pack, near, along, off, size, turn = 0, sideways, quay }) => {
+const packs = PLANT.map(({ pack, near, along, off, size, turn = 0, sideways, quay, sound }) => {
   let [across, length] = size;
   if (existsSync(new URL(`../packs/${pack}/manifest.json`, import.meta.url))) {
     const { prop } = JSON.parse(readFileSync(new URL(`../packs/${pack}/manifest.json`, import.meta.url), 'utf8'));
@@ -347,17 +363,26 @@ const packs = PLANT.map(({ pack, near, along, off, size, turn = 0, sideways, qua
     }
     check(quay || !course2.some(r => Math.hypot(r[0] - q[0], r[1] - q[1]) < 34), `${pack} stands in the river`);
   }
-  return { pack, near, alongM: along, offsetM: off, turnDeg: turn };
+  return { pack, near, alongM: along, offsetM: off, turnDeg: turn, ...(sound ? { sound } : {}) };
 });
 
 // --- the small scenery ----------------------------------------------------------
 // The town, the quay, the works' clutter and the country: steelworks-scenery.mjs.
-buildProps();
+buildProps(net);
 // The second power line's conductors: on the third-party pylon's three arms (measured from its
 // model: insulators 7.6 m out, at about 20.5, 25 and 29.5 m).
 const scenery = rules(net);
 scenery.wires.push({ towers: packs.filter(p => p.pack === 'prop-pylon').map(({ near, alongM, offsetM, turnDeg }) => ({ near, alongM, offsetM, turnDeg })), fixings: [20.5, 25, 29.5].flatMap(y => [[-7.6, y], [7.6, y]]), sagAt100M: 2.6 });
 await save(id, 'Corvane Steelworks', input, { layout, terrain, ...scenery, packs });
+// Coal fires in the town: six chimneys smoke (the most a scene's own props may: generators/INSTRUCTIONS.md),
+// counting every copy: the pub, the institute, the two terraces of seven and the two farms.
+{
+  const file = new URL('../packs/' + id + '/manifest.json', import.meta.url), manifest = JSON.parse(readFileSync(file, 'utf8'));
+  const fires = { corner_pub: [5.55, 12.95, 0], institute: [-10.05, 14.95, 0], terrace_7: [-12.9, 10.4, 1.65], farmstead: [-10, 10.85, 0] };
+  for (const prop of manifest.scene.props) if (fires[prop.node]) prop.smoke = [{ at: fires[prop.node], perSecond: 0.45, sizeM: 0.8, shade: 0.5 }];
+  assert.equal(manifest.scene.props.filter(p => p.smoke).length, 4);
+  writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n');
+}
 // Rebuild with independent module state, to prove the pack is made the same way every time.
 if (isMainThread) {
   const files = ['model.glb', 'manifest.json'].map(f => new URL('../packs/' + id + '/' + f, import.meta.url));

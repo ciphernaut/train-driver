@@ -58,8 +58,9 @@ for (const r of [144, 160, 176]) for (const [hand, turn] of [['L', 1], ['R', -1]
 // Invented: sweeping curves for a running line that wanders (the user: "just some subtle curves
 // and meanderings"). R1600 is 459 m at game scale, a sector of 2.8125 degrees (a quarter of the
 // corners' 11.25, so headings stay on that grid), an arc 78.54 studs long; R1616 is the same
-// sector one track spacing further out, for the other track of a double line.
-for (const r of [1600, 1616]) for (const [hand, turn] of [['L', 1], ['R', -1]]) {
+// sector one track spacing further out, for the other track of a double line, and R1632 two
+// spacings out, for the third of three lines abreast.
+for (const r of [1600, 1616, 1632]) for (const [hand, turn] of [['L', 1], ['R', -1]]) {
   add(`R${r}${hand}`, { kind: 'curve', invented: true, paths: [{ to: 'b', prims: [{ r, deg: 2.8125, turn }] }] });
 }
 
@@ -129,9 +130,25 @@ for (const [r, long] of [[120, 48], [144, 48], [600, 112]]) {
   }
 }
 
+// Invented: EASE144 and EASE600, a plain line stepping one track spacing (16 studs) to the side
+// named and running on parallel: the diverging route of the points of that radius and their
+// siding curve as one piece with no points in it, 96 and 224 studs long. For a line that must
+// stand further from its neighbour for a while (round a building that spans the others).
+for (const [r, long] of [[144, 48], [600, 112]]) {
+  const deg = Math.acos(1 - 8 / r) * 180 / Math.PI, lead = long - Math.sqrt(r * r - (r - 8) ** 2);
+  for (const [hand, turn] of [['L', 1], ['R', -1]]) {
+    add(`EASE${r}${hand}`, { kind: 'curve', invented: true, paths: [{ to: 'b', prims: [{ len: lead }, { r, deg, turn }, { r, deg, turn: -turn }, { len: lead }] }] });
+  }
+}
+
 // Buffer stops: the end of a siding. Invented: 4 studs of track with the stops on the far end,
 // which is the one end in a layout that need not join anything. (`BUF@b` begins a run with one.)
 add('BUF', { kind: 'buffer', invented: true, paths: [{ to: 'b', prims: [{ len: 4 }] }] });
+
+// Invented: a turntable the player works, 96 studs of track that turns end for end with the
+// engine standing on it (src/table.js draws it, `Train.turnTable` turns it). Its ends join as
+// any straight's do, so far only in line: a siding runs on to it, and buffers or more siding beyond.
+add('TT96', { kind: 'table', invented: true, paths: [{ to: 'b', prims: [{ len: 96 }] }] });
 
 // Where a road meets a turntable: 4 studs of track whose far end stands at the edge of the pit
 // and joins nothing in the layout (the table itself moves: see src/yard.js). Invented, like the

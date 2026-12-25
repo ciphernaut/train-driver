@@ -468,6 +468,27 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   the labelled piece. Start each on track of its own: no two in one block (plain line is cut into
   sections of about 450 m). Without `trains` the engine runs its own passenger and goods trains.
   The breakdown crane and the yard's pilot are extra, and not listed.
+  A train may say `"facing": -1`: it is put on against the way its line was laid and runs that
+  way. Two trains that meet head-on both wait at red for ever, so do this only on a line nothing
+  else runs on by itself. A train may say `"waits": true`: it stands where it starts until the
+  player takes its regulator; while driven it calls nowhere, and left to the auto-driver again it
+  makes for the stop that serves its `service` (give it a service and a stop of its own:
+  `"type": "park"` builds nothing; the stop may stand on a siding that ends in buffers, which no
+  other train will enter), calls there and waits again, facing the way it came in.
+  `"lines": "each-way"`: there is no outer line, so the breakdown crane and engines off shed do
+  not keep to one (by default they do: fast points taken, rejoin points passed) but go as any
+  train would; bring them home with `high` entries for `breakdown` and `light`.
+  `escape` lists those `trail` points that stand on a line worked one way: a train under the
+  player's hand that meets them toe first (it is running against the traffic) takes the branch,
+  off on to the line worked either way.
+  **A turntable the player works** is the piece `TT96`: 96 studs of straight track that turns end
+  for end with the train standing wholly on it (27.5 m: one engine and its tender). Lay it in a
+  siding with track or buffers beyond; give a stop on it `"offsetM": 13.8` so that an engine
+  calling there stands on its middle. The auto-driver never turns it.
+  **Lines each way.** Trains run the way a run is laid. A run with `"at": [x, y, degrees]` (studs)
+  starts at a place of its own and joins nothing behind it: lay a second line the other way round
+  for traffic the other way. Points listed in `trail` are a way in only (the far end of a
+  crossover on to a line worked either way): a train that meets them toe first keeps straight on.
   `grow: [[<main label>, <outer label>], [<main label>, <outer label>]]` says where the engine
   may cut the line and lay more in to grow a bigger world from a seed (`?world=<seed>`,
   `src/grow.js`): two places on opposite sides of the loop where the line runs opposite ways,
@@ -552,7 +573,11 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
     "radiusM", "ground": ["#...", "#..."] }`, the outline wavering like a lake's. Inside, the
     ground is painted in the two colours, and fields, hedgerows and the scene's ordinary
     scatter are kept out; only rules with `"on": "<kind>"` land there. `kind` is any
-    one word (`"dry"`, `"cinder"`) but the values `on` already has. A grown world makes
+    one word (`"dry"`, `"cinder"`) but the values `on` already has. A country may have a
+    wall or fence round it: `"fence": "<prop of the scene's own>"`, a panel `"fenceM"` long
+    (default 6) with its length along +Z; the engine sets panels round the outline, leaves gaps
+    at tracks, stops and water, and leaves the wall out where the outline runs inside another
+    patch of the same kind. A grown world makes
     these from a kit (see `kind: "kit"`); a pack need not have any.
   - `hills`: single hills the line goes through, each `{ "near", "alongM", "offsetM", "radiusM",
     "heightM" }`: a round hill `heightM` high at its centre, falling away to nothing at
@@ -701,7 +726,7 @@ put at the water's surface instead (so build it with its waterline at Y = 0:
 `tools/import-prop.mjs --sink`). A model that is not rigged goes through `tools/slim-glb.py`
 and `tools/import-prop.mjs` instead of `tools/blend-to-glb.py`.
 A scene stands copies about with `"packs": [ { "pack": <id>, "near", "alongM", "offsetM",
-"turnDeg", "scale" } ]`, set out as `place` is. They are drawn one by one, not instanced: a
+"turnDeg", "scale" } ]`, set out as `place` is. An entry may say what the thing sounds like, `"sound": "roar"` (a furnace), `"clatter"` (a rolling mill) or `"hum"` (a power station): the engine plays it round where the copy stands, at the player's level. They are drawn one by one, not instanced: a
 few copies only. A scene generator may list them but must not alter them.
 
 A scene may string wires between towers it has stood (pylons, of its own model or a prop pack):

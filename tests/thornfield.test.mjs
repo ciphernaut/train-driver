@@ -1,0 +1,77 @@
+// The third world's line (generators/thornfield-line.mjs): twelve sides at odd headings, three
+// lines abreast. It closes, nothing fouls, trains run both ways without meeting, and a train
+// under the player's hand takes the middle line from either side and leaves it again.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { compile, pose } from '../src/layout.js';
+import { fouling } from '../tools/scene-layout.mjs';
+import { planFleet } from '../src/fleet.js';
+import { runWorld } from '../tools/run-world.mjs';
+import { layout, HEADING, NAMES } from '../generators/thornfield-line.mjs';
+
+const fleet = () => planFleet(layout, new URLSearchParams(), 7400);
+
+test('twelve sides, no two square to each other, and three lines that close', () => {
+  assert.equal(NAMES.length, 12);
+  const turns = NAMES.map((n, i) => HEADING[n] - (i === 11 ? -360 : HEADING[NAMES[i + 1]]));
+  assert.ok(turns.every(t => t > 0 && t < 90 && t % 11.25 === 0), String(turns));
+  assert.ok(NAMES.filter(n => HEADING[n] % 90 === 0).length <= 2, 'few sides square to the compass');
+  const net = compile(layout);
+  assert.deepEqual([net.open.length, net.misses.length], [0, 0]);
+  assert.deepEqual(fouling(net, pose), [], 'no track lies across another on the level');
+  // Beside the start: the middle line 16 studs out and the up line 32, laid the other way.
+  const start = net.labels.start.at.seg, U = 0.287;
+  const abeam = g => Math.abs((g.x - start.x) * Math.cos(start.th) + (g.y - start.y) * Math.sin(start.th)) < 0.02 || Math.abs(Math.abs((g.x - start.x) * Math.cos(start.th) + (g.y - start.y) * Math.sin(start.th)) - 16 * U) < 0.02;
+  const at = d => net.segments.filter(g => g !== start && g.piece === 'S16' && Math.abs(Math.abs((g.x - start.x) * Math.sin(start.th) - (g.y - start.y) * Math.cos(start.th)) - d * U) < 0.02 && abeam(g));
+  assert.ok(at(16).length && at(16).every(g => Math.abs(Math.cos(g.th - start.th) - 1) < 1e-9), 'the middle line is laid the same way');
+  assert.ok(at(32).length && at(32).every(g => Math.abs(Math.cos(g.th - start.th) + 1) < 1e-9), 'the up line is laid the other way');
+  for (const st of layout.stops) assert.ok(net.labels[st.at], st.at);
+});
+
+test('trains run both ways for 5,000 s, call at both stations and keep off the middle line', async () => {
+  const run = await runWorld({ layout, trains: fleet(), seconds: 5000 });
+  assert.equal(run.clashes, 0, run.clashed);
+  assert.deepEqual(run.derailed, []);
+  assert.ok(run.calls['Ashby Vale'].passenger >= 20 && run.calls.Thornfield.passenger >= 20, JSON.stringify(run.calls));
+  // Goods go round by the line across the middle, the high line, the up line and the flyover.
+  assert.ok(run.calls['Sedgeby Goods'].freight >= 10 && run.calls['Millbrook Goods'].freight >= 10, JSON.stringify(run.calls));
+  for (const way of ['flyIn.branch', 'flyJoin.branch', 'lowOut.straight', 'highJoin.branch', 'millIn.branch']) assert.ok(run.visited.Goods.includes(way), way);
+  for (const [name, way] of Object.entries(run.visited)) if (name !== 'Goods') assert.ok(!way.some(x => /^(chordIn|flyIn|millIn)\.branch$/.test(x)), String(way));
+  const turnouts = new Set([...layout.fast, ...layout.rejoin, ...layout.trail]);
+  for (const way of Object.values(run.visited)) assert.ok(!way.some(x => x.endsWith('.branch') && turnouts.has(x.split('.')[0])), String(way));
+});
+
+test('driven flat out from either line a train takes the middle line; left alone it takes the next turn off and calls again', async () => {
+  const flat = (t, s) => { t.auto = s >= 700; if (!t.auto) { t.brake = 0; t.throttle = Math.abs(t.speed) < 32 ? 1 : 0.6; } };
+  for (const who of [0, 1]) {
+    const plan = fleet(); plan[who].hand = flat;
+    const run = await runWorld({ layout, trains: plan, seconds: 2500 });
+    const way = run.visited[plan[who].name].filter(x => x.endsWith('.branch'));
+    assert.equal(run.clashes, 0, run.clashed);
+    assert.deepEqual(run.derailed, []);
+    const on = way.find(x => layout.fast.includes(x.split('.')[0])), off = way.find(x => layout.rejoin.includes(x.split('.')[0]));
+    assert.ok(on && off && way.indexOf(on) < way.indexOf(off), String(way));
+    assert.match(run.ends[who].status, /next: |non-stop|standing/);
+  }
+});
+
+test('the yard books goods trains, and the engine in the park waits there', async () => {
+  const run = await runWorld({ layout, trains: fleet(), seconds: 6000 });
+  assert.equal(run.clashes, 0, run.clashed);
+  assert.ok(run.calls['Sedgeby Yard']?.trip >= 2, JSON.stringify(run.calls));
+  assert.deepEqual(run.visited['In the park'], ['park']);
+  assert.equal(run.ends.find(e => e.name === 'In the park').status, 'waiting to be taken out');
+});
+
+test('the engine in the park, driven off forwards, is let on to the middle line; left to itself it goes home by the flyover and the level way out', async () => {
+  const plan = fleet(), k = plan.findIndex(t => t.waits);
+  plan[k].hand = (t, s) => { if (s < 100) return; t.auto = s >= 500; if (!t.auto) { t.dir = 1; t.brake = 0; t.throttle = Math.abs(t.speed) < 22 ? 0.9 : 0.3; } };
+  const run = await runWorld({ layout, trains: plan, seconds: 3000 });
+  const way = run.visited['In the park'];
+  assert.equal(run.clashes, 0, run.clashed);
+  assert.deepEqual(run.derailed, []);
+  assert.deepEqual(way.slice(0, 4), ['park', 'parkIn.branch', 'fJoin.branch', 'fOut.branch'], 'out against the down line for 20 m, then on to the middle line');
+  for (const x of ['flyIn.branch', 'flyJoin.branch', 'lowOut.branch', 'lowJoin.branch', 'start']) assert.ok(way.includes(x), `${x}: ${way}`);
+  assert.deepEqual(run.calls['Thornfield Park'], { park: 1 });
+  assert.equal(run.ends[k].status, 'waiting to be taken out');
+});

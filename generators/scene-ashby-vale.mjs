@@ -9,12 +9,19 @@ import { makeGround, TRACK_Y } from '../src/world.js';
 import { DEFAULT_LAYOUT, compile, locate, pose } from '../src/layout.js';
 import { node, box, prism, rod, beam, face, sides, pi, save } from './pack.mjs';
 
-const id='scene-ashby-vale';
+// The same countryside and village can stand on another line: a generator that sets
+// globalThis.SCENE_WORLD = { id, name, input, layout, terrain, scale, place, entry } and then
+// imports this file gets this scenery on its own layout (scene-thornfield.mjs). The layout must
+// have the labels the scenery is set out from: `thornfield`, `ashby` and `millbrook`.
+// `scale` multiplies the scatter over the open country (a bigger land), `place` adds
+// placements, `entry` is that generator's own file (for the rebuild in a worker).
+const W=globalThis.SCENE_WORLD||{};
+const id=W.id||'scene-ashby-vale';
 const input='Gentle English-style farming countryside in early summer for a steam railway to run through: rolling green hills, a patchwork of hay, pasture and crop fields divided by hedgerows, scattered broadleaf woods and a few dark conifer plantations on the hilltops, lone field trees, lineside wooden post-and-rail fencing and telegraph poles beside the track, a stone farmhouse with a barn and a couple of haystacks, a small group of cottages and a church with a short tower near one station, a few grazing sheep and cows, a windmill on a rise, dry-stone wall sections. '+
   'A quiet English lake and a farm pond in early summer, and broadleaf-and-conifer woodland beside a steam railway. At the water’s edge: clumps of reeds and bulrushes, a short weathered wooden jetty, a willow leaning over the water. On the water: a small wooden rowing boat at rest, a few ducks, a pair of swans, lily pads. In the woods: fallen logs, tree stumps, ferns and bracken, a stack of cut timber. '+
   'Thornfield, about 1880: a cobbled high street from the station forecourt to a market square with a stone cross and horse trough. Brick terraces with slate roofs, sash windows and chimney pots, painted baker, ironmonger, chemist and draper shops with striped awnings, a pub with a hanging sign, town hall with clock turret and airship mast, chapel, workers’ cottages, foundry with tall chimney, brass-banded boiler and copper pipes, gas holder, gas lamps, red pillar box, horse cart, barrels, crates, garden walls, street trees and bandstand park. Brass gear weathervane, copper downpipes and a clockwork street-sweeper. Stationary engines powering the buildings: a mill engine and boiler, line shafts and steam mains, a beam pump, a flame-heated Stirling engine and a sun-and-planet foundry hoist. One of each engine around town with steam pipes to adjacent buildings, gauges, valves and occasional steam venting from cracks. People in the village: Victorian townsfolk at the shops, market, gardens and works.';
-const {runs,stops,fast,rejoin,high,yard,shunt,grow}=DEFAULT_LAYOUT;
-const layout={runs,stops,fast,rejoin,high,yard,shunt,grow};
+const layout=W.layout||(({runs,stops,fast,rejoin,high,yard,shunt,grow})=>({runs,stops,fast,rejoin,high,yard,shunt,grow}))(DEFAULT_LAYOUT);
+const {stops}=layout;
 const net=compile(layout);
 assert(!net.open.length&&!net.misses.length);
 assert.equal(net.labels.start.at.seg,net.segments[0]);
@@ -44,7 +51,7 @@ const stopBounds=stops.map(({id,at,type})=>{
   return {...pose(seg,d),dir,...pack.stop.extentM};
 });
 
-const terrain={reliefM:24,grass:'#78a45b',fields:['#cbbb68','#92b45a','#9da84e','#729949','#d3bb73','#abb961'],fieldSizeM:118,
+const terrain=W.terrain||{reliefM:24,grass:'#78a45b',fields:['#cbbb68','#92b45a','#9da84e','#729949','#d3bb73','#abb961'],fieldSizeM:118,
   lakes:[{near:'thornfield',alongM:-140,offsetM:230,radiusM:120},{near:'ashby',alongM:420,offsetM:-150,radiusM:42}],
   towns:[{near:'thornfield',alongM:23,offsetM:46,radiusM:40},{near:'thornfield',alongM:88,offsetM:78,radiusM:62}],
   forests:[{near:'thornfield',alongM:330,offsetM:-290,radiusM:200},{near:'millbrook',alongM:-80,offsetM:-300,radiusM:170}],
@@ -53,7 +60,7 @@ const terrain={reliefM:24,grass:'#78a45b',fields:['#cbbb68','#92b45a','#9da84e',
   hills:[{near:'yardOut',alongM:266,offsetM:20,radiusM:150,heightM:26}]};
 const leaves=['oak','ash','beech'];
 function scatter(props,count,fromTrackM,clump,scale,on){
-  return {props,count,fromTrackM,clump,scale,on};
+  return {props,count:on==='grass'||on==='fields'||on==='any'?Math.round(count*(W.scale||1)):count,fromTrackM,clump,scale,on};
 }
 // Append these after the existing scatter so its seeded placements stay the same.
 const watersideAndFloor=[
@@ -174,7 +181,7 @@ const samples=net.segments.flatMap(seg=>{
   const n=Math.ceil(seg.len);
   return Array.from({length:n+1},(_,i)=>pose(seg,i*seg.len/n));
 });
-for(const axis of ['x','y'])assert(Math.max(...samples.map(p=>p[axis]))-Math.min(...samples.map(p=>p[axis]))+1<=2400);
+for(const axis of ['x','y'])assert(Math.max(...samples.map(p=>p[axis]))-Math.min(...samples.map(p=>p[axis]))+1<=(terrain.sizeM?.[axis==='x'?0:1]??2600)-200);   // the line fits on the land
 // On this straight, right angles keep even the eaves and projecting signs
 // inside simple rectangles in Thornfield's along/right coordinates.
 function checkVillage(scene,costs){
@@ -235,11 +242,13 @@ function checkVillage(scene,costs){
     report.station=Math.min(report.station,Math.hypot(Math.max(0,a-75,-75-b),l-30));
     report.lake=Math.min(report.lake,Math.hypot(gap(a,b,lake.alongM),gap(l,r,lake.offsetM)));
     // Bound continuous track clearance from below as in check().
-    const p=position('thornfield',a,l),q=position('thornfield',b,r);
+    // (Measured in Thornfield's own along and right: its line need not lie square to the compass.)
+    const o0=position('thornfield',0,0),oa=position('thornfield',1,0),oo1=position('thornfield',0,1);
     // The high line passes through the village on a viaduct: there only its 5.8 m deck must be cleared.
     let track=Infinity,viaduct=Infinity;
     for(const t of samples){
-      const d=Math.hypot(gap(Math.min(p.x,q.x),Math.max(p.x,q.x),t.x),gap(Math.min(p.y,q.y),Math.max(p.y,q.y),t.y))-.5;
+      const ta=(t.x-o0.x)*(oa.x-o0.x)+(t.y-o0.y)*(oa.y-o0.y),to=(t.x-o0.x)*(oo1.x-o0.x)+(t.y-o0.y)*(oo1.y-o0.y);
+      const d=Math.hypot(gap(a,b,ta),gap(l,r,to))-.5;
       if(t.h>3)viaduct=Math.min(viaduct,d);else track=Math.min(track,d);
     }
     report.track=Math.min(report.track,track);
@@ -277,7 +286,7 @@ function check({scene,meta,costs}){
   checkVillage(scene,costs);
   assert.deepEqual(meta.layout,layout);
   const total=meta.scatter.reduce((n,r)=>n+r.count*r.props.reduce((s,p)=>s+costs.get(p),0)/r.props.length,0);
-  assert(total<=900000,String(total));
+  assert(total<=900000*(W.scale||1),String(total));   // to the square kilometre: a bigger land is drawn in the same patches
   // Budget for the most expensive variant at every spot, regardless of the seed.
   const added=watersideAndFloor.reduce((n,r)=>n+r.count*Math.max(...r.props.map(p=>costs.get(p))),0);
   assert(added<60000,String(added));
@@ -295,7 +304,7 @@ function check({scene,meta,costs}){
     radii.set(node,radius(b));
     console.log(node,costs.get(node),heightM);
   }
-  let clearance=Infinity;
+  let clearance=Infinity,nearest='';
   assert.deepEqual(meta.packs,packs);
   for(const {pack,prop=pack,near,alongM,offsetM,scale=1} of [...meta.place,...meta.packs]){
     const p=position(near,alongM,offsetM),r=pack?radius(imports.get(pack).bounds)*scale:radii.get(prop);
@@ -309,7 +318,7 @@ function check({scene,meta,costs}){
     for(const s of samples){
       const d=Math.hypot(s.x-p.x,s.y-p.y)-r-.5;
       if(s.h>3){if(!inVillage)assert(d>=3.4,prop+' under the viaduct at '+near+' '+alongM+' '+offsetM);}
-      else clearance=Math.min(clearance,d);
+      else if(d<clearance){clearance=d;nearest=prop+' at '+near+' '+alongM+' '+offsetM;}
     }
     for(const {min,max,x,y,th,dir} of stopBounds){
       const lateral=dir*((p.y-y)*Math.cos(th)-(p.x-x)*Math.sin(th));
@@ -317,7 +326,7 @@ function check({scene,meta,costs}){
       assert(lateral<min[0]-r||lateral>max[0]+r||longitudinal<min[2]-r||longitudinal>max[2]+r,prop);
     }
   }
-  assert(clearance>=12);
+  assert(clearance>=12,nearest+' stands '+clearance.toFixed(1)+' m from the track');
   console.log({expectedScatterTriangles:total,maxAddedTriangles:added,minClearanceM:clearance});
 }
 
@@ -2042,14 +2051,23 @@ gather(95,43,['schoolboy',98.01,42.31,90],['clerk',99.09,42.51,118]);
 gather(0,0,['engine_man',45.81,65.22,175],['engine_man',144.67,91.43,180],
   ['engine_man',132.13,49.43,-90]);
 
-await save(id,'Ashby Vale',input,{layout,terrain,scatter:rules,along,place,packs,
+if(W.place)place.push(...W.place);
+// On another world's line a hedge or a field wall gives way where a track now passes (the check
+// below would refuse it: nothing within 12 m of a track).
+if(W.layout){
+  const gone=place.filter(({prop,near,alongM,offsetM})=>/^(hedge|wall)/.test(prop)&&!village.some(v=>v.prop===prop&&v.alongM===alongM&&v.offsetM===offsetM)
+    &&(p=>samples.some(s=>s.h<=3&&Math.hypot(s.x-p.x,s.y-p.y)<21))(position(near,alongM,offsetM)));
+  for(const item of gone)place.splice(place.indexOf(item),1);
+  console.log('gave way to the line:',gone.map(g=>g.prop+' '+g.near+' '+g.alongM+' '+g.offsetM).join(', ')||'nothing');
+}
+await save(id,W.name||'Ashby Vale',W.input||input,{layout,terrain,scatter:rules,along,place,packs,
   edges:[{props:['hedge','hedge','hedge_wild'],everyM:12,share:.7,maxFromTrackM:380}]});
 await assembleWorks();
 // Rebuild with independent module state, including the writer's geometry batches.
 if(isMainThread){
   const files=['model.glb','manifest.json'].map(f=>new URL('../packs/'+id+'/'+f,import.meta.url));
   const first=files.map(f=>readFileSync(f));
-  const worker=new Worker(new URL(import.meta.url),{stdout:true});
+  const worker=new Worker(W.entry||new URL(import.meta.url),{stdout:true});
   worker.stdout.resume();
   const [code]=await once(worker,'exit');
   assert.equal(code,0);

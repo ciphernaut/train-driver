@@ -11,3 +11,4 @@
 - [Asset sourcing](asset-sourcing.md) — read assets/SOURCING.md before fetching anything third-party: licences, sources, steps, when to stop and ask
 - [Public demo on an external host](public-demo-external-host.md) — upload a clean copy to a static host; never tunnel or expose this machine
 - [Odd angles](odd-angles.md) — lay track at odd headings and skews, not square to the compass; break up symmetry
+- [Third world](third-world.md) — leave the first world alone; what the user asked for in "Thornfield Main Line" (three lines, park engine, wyes, turntables)

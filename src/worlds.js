@@ -3,6 +3,7 @@
 export const WORLDS = [
   { id: 'scene-ashby-vale', name: 'Ashby Vale' },
   { id: 'scene-steelworks', name: 'Corvane Steelworks' },
+  { id: 'scene-thornfield', name: 'Thornfield Main Line' },
 ];
 
 /**
@@ -13,10 +14,26 @@ export function chosenWorld(params, stored) {
   return params.get('scene') || (WORLDS.some(w => w.id === stored) ? stored : WORLDS[0].id);
 }
 
-/** The same address without what names a world or a place in one, for opening a newly chosen world. */
-export function plainAddress(href) {
+/**
+ * What the player chose on the panel for the first world, put into the address's options where
+ * the address itself says nothing: the engine (`loco`), how many trains (`trains`), and a bigger
+ * world's seed and length (`world`, `long`). Only in the first world: the others name their own
+ * trains and do not grow. Changes `params` and gives it back.
+ */
+export function withChoices(params, stored = {}, worldId = WORLDS[0].id) {
+  if (worldId !== WORLDS[0].id) return params;
+  const fill = (name, value) => { if (!params.has(name) && value) params.set(name, String(value)); };
+  fill('loco', stored.loco);
+  fill('trains', stored.trainCount);
+  if (!params.has('world') && stored.grow) { params.set('world', stored.grow); fill('long', stored.growLong); }
+  return params;
+}
+
+/** The same address without what names a world or a place in one, for opening a newly chosen world
+ *  (and without `more`: the options the panel's own choices stand in for, when starting again with those). */
+export function plainAddress(href, more = []) {
   const url = new URL(href);
-  for (const name of ['scene', 'world', 'at', 's', 'go']) url.searchParams.delete(name);
+  for (const name of ['scene', 'world', 'at', 's', 'go', ...more]) url.searchParams.delete(name);
   // Commas and colons as they were typed: the other options are lists of names.
   url.search = url.searchParams.toString().replaceAll('%2C', ',').replaceAll('%3A', ':');
   return url.href;

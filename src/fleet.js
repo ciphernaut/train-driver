@@ -18,7 +18,7 @@ export function planFleet(layout, params, lapM) {
   if (named) {
     const asked = Number(params.get('trains') || named.length);        // not a number: all of them
     const count = clamp(Number.isFinite(asked) ? asked : named.length, 1, named.length);
-    const fleet = named.slice(0, count).map(({ name, service, locos, rake, at, alongM = 0 }) => ({ name, service, locos, rake, label: at, alongM }));
+    const fleet = named.slice(0, count).map(({ name, service, locos, rake, at, alongM = 0, facing = 1, waits }) => ({ name, service, locos, rake, label: at, alongM, ...(facing < 0 ? { facing: -1 } : {}), ...(waits ? { waits: true } : {}) }));
     if (params.get('loco')) fleet[0].locos = [params.get('loco'), ...fleet[0].locos];       // its own if that one will not load
     if (params.get('consist')) fleet[0].rake = params.get('consist').split(',');
     if (params.get('service')) fleet[0].service = params.get('service');
@@ -35,6 +35,9 @@ export function planFleet(layout, params, lapM) {
     { locos: ['train-loco-pacific'], rake: COACHES(4), service: 'passenger' },
     { locos: ['train-loco-steampunk', 'train-loco-garratt'], rake: WAGONS.slice(0, 5), service: 'freight' },
     { locos: ['train-loco-garratt', 'train-loco-pacific'], rake: COACHES(5), service: 'passenger' },
+    // An imported engine, last, so that fewer trains run as they always did. (No more: with nine
+    // trains two started in one block of the default line and stood on each other's track.)
+    { locos: ['train-loco-soviet', 'train-loco-garratt'], rake: WAGONS.slice(0, 6), service: 'freight' },
   ].filter(o => o.service !== (freight ? 'freight' : 'passenger') || o.locos[0] !== (params.get('loco') || 'train-loco-pacific'));
   const count = clamp(Number(params.get('trains') || (params.get('world') ? 4 : 2)), 1, others.length + 1);
   const first = Number(params.get('s') || 60);

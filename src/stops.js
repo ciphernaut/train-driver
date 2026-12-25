@@ -17,7 +17,7 @@ function box(w, h, d, color, x, y, z, parent) {
 
 function placeholder(type, railHeightM = 0, lengthM = 80) {
   const g = new THREE.Group();
-  if (type === 'yard') return g;     // a place to stand among the sidings: nothing is built
+  if (type === 'yard' || type === 'park') return g;     // a place to stand among the sidings, or where an engine waits: nothing is built
   if (railHeightM > 0.2) {           // on raised track: a plain trestle carrying the rails, with a row of bins under it
     box(5.8, 0.7, lengthM, 0x4a4e57, 0, -0.9, 0, g);
     for (let z = -lengthM / 2 + 1; z <= lengthM / 2 - 0.9; z += (lengthM - 2) / Math.round(lengthM / 9)) {

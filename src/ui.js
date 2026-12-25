@@ -54,9 +54,27 @@ export function buildUi(on, get) {
     return b;
   }));
 
+  // The first world's trains and size: kept as settings, used when the game starts again.
+  if ($('pick-loco')) {
+    const loco = $('pick-loco'), count = $('pick-trains'), seed = $('pick-seed'), long = $('pick-long');
+    loco.append(el('option', { value: '', textContent: 'the usual one' }), ...(get.engines || []).map(e => el('option', { value: e.id, textContent: e.name })));
+    count.append(el('option', { value: 0, textContent: 'the usual number' }), ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => el('option', { value: n, textContent: String(n) })));
+    for (const [n, text] of [[250, 'a little more line'], [420, 'about 2 km more'], [700, 'about 3 km more'], [1000, 'about 4.5 km more']]) long.append(el('option', { value: n, textContent: text }));
+    loco.value = settings.loco; count.value = settings.trainCount; seed.value = settings.grow; long.value = settings.growLong;
+    if (long.value === '') long.value = 420;
+    loco.addEventListener('change', () => { setSetting('loco', loco.value); loco.blur(); });
+    count.addEventListener('change', () => { setSetting('trainCount', Number(count.value)); count.blur(); });
+    long.addEventListener('change', () => { setSetting('growLong', Number(long.value)); long.blur(); });
+    seed.addEventListener('input', () => setSetting('grow', seed.value.trim()));
+    for (const type of ['keydown', 'keyup', 'keypress']) seed.addEventListener(type, e => e.stopPropagation());     // typing a seed drives nothing
+    $('pick-new').addEventListener('click', () => { seed.value = String(1 + Math.floor(Math.random() * 9999)); setSetting('grow', seed.value); });
+    $('pick-none').addEventListener('click', () => { seed.value = ''; setSetting('grow', ''); });
+    $('pick-go').addEventListener('click', () => on.again());
+  }
+
   // Sliders and tick boxes: <input data-set="name">, with a <b> after it for the figure.
   const shown = { fly: v => `${v} m/s`, sprint: v => `× ${v}`, puckMove: v => `${Math.round(v * 100)}%`, puckTurn: v => `${Math.round(v * 100)}%` };
-  for (const name of ['sndBirds', 'sndWater', 'sndWind', 'sndHiss']) shown[name] = v => `${Math.round(v * 100)}%`;
+  for (const name of ['sndBirds', 'sndWater', 'sndWind', 'sndHiss', 'sndWorks']) shown[name] = v => `${Math.round(v * 100)}%`;
   shown.hour = v => `${String(Math.floor(v)).padStart(2, '0')}:${String(Math.round((v % 1) * 60)).padStart(2, '0')}`;
   shown.dayMin = v => (v ? `${v} min` : 'clock stopped');
   // The choice of a continuous voice (a drone, src/voices.js): a select for each drive there is
@@ -87,7 +105,7 @@ export function buildUi(on, get) {
     if (box.tagName === 'SELECT') box.blur();     // after a choice, the driving keys are the driving keys again
     show();
   });
-  $('set-reset')?.addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) if (k !== 'world') setSetting(k, v); show(); });
+  $('set-reset')?.addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) if (!['world', 'loco', 'trainCount', 'grow', 'growLong'].includes(k)) setSetting(k, v); show(); });
   show();
 
   // Credits: the first table of assets/CREDITS.md, a line for each thing made by someone else.
