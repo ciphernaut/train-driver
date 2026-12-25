@@ -4,13 +4,15 @@
 #   PORT=8124 tools/baseline.sh record    # fill scratch/baseline/ (refuses if one is already there)
 #   PORT=8124 tools/baseline.sh check     # make the same set afresh and compare, item by item
 # Shots are taken with ?step=0 (src/main.js: the world is held still after the warp, so the frame
-# saved is the state the warp left) and renders with SEED=7, so the same numbers come out every
-# time. Pictures may differ a little (the encoder); how much is allowed, as a share of pixels, is
-# kept in scratch/baseline/most.txt, and only pictures are compared against it. Sounds are not
-# compared byte for byte either: rounding in Chrome's offline render moves a few samples by one
-# step, so tools/same-sound.py allows that (same length and format, no sample off by more than 1
-# step, at most 0.5% of samples differing at all). Because the WAV is peak-normalised, their
-# saved pre-normalisation peaks are compared too (within 0.1%).
+# saved is the state the warp left) and with ?time=12 (the clock stopped at noon: the sun would
+# otherwise move with the wall clock between the record and the check), and renders with SEED=7,
+# so the same numbers come out every time. Pictures may differ a little (the encoder): up to a
+# hundred-thousandth of the pixels (one stray pixel has shown up, twice, on this shared machine,
+# with the state the same), as recorded in scratch/baseline/most.txt written by `record`. Sounds
+# are not compared byte for byte either: rounding in Chrome's offline render moves a few samples
+# by one step, so tools/same-sound.py allows that (same length and format, no sample off by more
+# than 1 step, at most 0.5% of samples differing at all). Because the WAV is peak-normalised,
+# their saved pre-normalisation peaks are compared too (within 0.1%).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 port=${PORT:-8123}
@@ -18,12 +20,12 @@ curl -sf -o /dev/null "http://127.0.0.1:$port/index.html" || { echo "no dev serv
 
 # name|query|WAIT (half seconds to wait for the frame)
 shots=(
-  'run|yard=off&crane=off&trains=4&warp=900&cam=chase&step=0|600'
-  'drive|s=1680&drive=1&trains=1&yard=off&crane=off&warp=60&step=0|180'
-  'wreck|s=1560&speed=54&drive=0.6&trains=1&crane=off&yard=off&warp=20&step=0|180'
-  'gear-pacific|loco=train-loco-pacific&s=1710&trains=1&yard=off&crane=off&warp=4&cam=side&step=0|120'
-  'gear-garratt|loco=train-loco-garratt&s=1710&trains=1&yard=off&crane=off&warp=4&cam=side&step=0|120'
-  'gear-soviet|loco=train-loco-soviet&s=1710&trains=1&yard=off&crane=off&warp=4&cam=side&step=0|120'
+  'run|yard=off&crane=off&trains=4&warp=900&time=12&cam=chase&step=0|600'
+  'drive|s=1680&drive=1&trains=1&yard=off&crane=off&warp=60&time=12&step=0|180'
+  'wreck|s=1560&speed=54&drive=0.6&trains=1&crane=off&yard=off&warp=20&time=12&step=0|180'
+  'gear-pacific|loco=train-loco-pacific&s=1710&trains=1&yard=off&crane=off&warp=4&time=12&cam=side&step=0|120'
+  'gear-garratt|loco=train-loco-garratt&s=1710&trains=1&yard=off&crane=off&warp=4&time=12&cam=side&step=0|120'
+  'gear-soviet|loco=train-loco-soviet&s=1710&trains=1&yard=off&crane=off&warp=4&time=12&cam=side&step=0|120'
 )
 # name|engine|part|speed m/s|throttle   (all rendered with SEED=7)
 renders=(
@@ -74,8 +76,8 @@ case ${1:-} in
   record)
     [ ! -e scratch/baseline ] || { echo "scratch/baseline is already there: tools/baseline.sh check compares against it"; exit 1; }
     make_set scratch/baseline
-    echo 0 > scratch/baseline/most.txt
-    echo "recorded in scratch/baseline (most.txt holds 0: no picture may differ)"
+    echo 1e-5 > scratch/baseline/most.txt
+    echo "recorded in scratch/baseline (most.txt holds 1e-5: one pixel in a hundred thousand may differ)"
     ;;
   check)
     most=$(cat scratch/baseline/most.txt 2>/dev/null || echo 0)
