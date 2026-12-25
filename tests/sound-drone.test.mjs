@@ -249,16 +249,25 @@ test('a train still in the game keeps its nodes', () => {
 });
 
 // --- Spindle, the steam turbine engine ---------------------------------------------------------
-// A stand-in Spindle: an engine with the turbine drive, so no facts are known of it — one driving
-// wheel of 0.99 m with one coupling rod, and a machine with every state of the drive. `angle` is
-// where in its half-turn the rod starts (a little way inside it, as the plan says).
+// A stand-in Spindle: an engine with the turbine drive, so no facts are known of it — its four
+// wheelsets as its manifest has them, in order: two bogie axles, the jackshaft's wheelset, and
+// the driving wheelset the coupling rod rides. The rod's wheelset is the fourth, not the
+// vehicle's first and not the jackshaft, and its radius (0.9 m) is one no other wheelset has,
+// so a clank that follows the wrong wheelset of the four is caught by the count. `angle` is
+// where in its half-turn the rod's wheelset starts (a little way inside it, as the plan says).
 const spindle = (angle, machine = { revs: 0.5, steam: 0.5, draught: 0.5 }) => {
   const engine = { ...asBuilt('train-loco-turbine'), id: 'train-loco-turbine' };
-  const wheel = { angle, radius: 0.99 };
+  const driven = { angle, radius: 0.9 };                // the driving wheelset the rod rides
+  const wheels = [
+    { angle: 0, radius: 0.46 },                         // a bogie axle
+    { angle: 0, radius: 0.46 },                         // the other bogie axle
+    { angle: 0, radius: 0.99 },                         // the jackshaft's wheelset
+    driven,
+  ];
   return {
     name: engine.name, engine, machine, speed: 0, throttle: 1, s: 0, brake: 0, dwell: 0,
     auto: false, derailed: null, overdrive: false, home: null,
-    lead: { position: new THREE.Vector3(), userData: { length: 12, exhausts: [], wheels: [wheel], rods: [{ wheel }] } },
+    lead: { position: new THREE.Vector3(), userData: { length: 12, exhausts: [], wheels, rods: [{ wheel: driven }] } },
   };
 };
 
@@ -332,10 +341,17 @@ test('the rods clank twice a turn at low speed, in the mix only', () => {
   setSetting('voiceTurbine', 'whine');
   const { sound } = rig();
   sound.solo = null;
-  const turn = Math.round(2 * Math.PI * 0.99 / (2 / 60));        // frames in one wheel turn at 2 m/s
+  const turn = Math.round(2 * Math.PI * 0.9 / (2 / 60));         // frames in one wheel turn at 2 m/s
   const slow = sounds(sound, spindle(0.5), 2, turn);
   assert.equal(clanks(slow).length, 2, 'twice a turn of the rod\'s wheel');
   assert.ok(Math.abs(clanks(slow)[0].gain - 0.25) < 1e-9, 'the whole gain (rodClank, times the variant)');
+  // Over a known distance the count is two a turn of the wheelset the rod rides (radius 0.9 m),
+  // within one knock: a clank that follows the vehicle\'s first wheelset, or the jackshaft\'s,
+  // cannot pass this.
+  const road = 120;                                              // metres
+  const far = clanks(sounds(sound, spindle(0.5), 2, Math.round(road * 30))).length;
+  assert.ok(Math.abs(far - 2 * road / (2 * Math.PI * 0.9)) <= 1,
+    `over ${road} m: ${far} clanks, wanted two a turn of the 0.9 m wheelset`);
   assert.equal(clanks(sounds(sound, spindle(0.5), 12, 400)).length, 0, 'from 9 m/s the wheels\' rhythm has it');
   const alone = rig();                                           // a solo\'d part: no clank in it
   assert.equal(clanks(sounds(alone.sound, spindle(0.5), 2, turn)).length, 0);
@@ -348,7 +364,7 @@ test('the trolley and a Pacific never clank', () => {
   setSetting('voiceTurbine', 'whine');
   const { sound } = rig();
   sound.solo = null;
-  const turn = Math.round(2 * Math.PI * 0.99 / (2 / 60));
+  const turn = Math.round(2 * Math.PI * 0.9 / (2 / 60));
   assert.equal(clanks(sounds(sound, standIn('train-loco-prop'), 2, turn)).length, 0, 'the trolley');
   const pacific = standIn('train-loco-pacific');
   pacific.lead.userData.exhausts = [{ type: 'steam' }];
@@ -359,17 +375,20 @@ test('no false first clank, after a refit or on slowing down', () => {
   setSetting('voiceTurbine', 'whine');
   const { sound } = rig();
   sound.solo = null;
-  const to = rad => Math.round(rad * 29.7);          // frames at 2 m/s that turn the wheel `rad` radians
+  const to = rad => Math.round(rad * 27);          // frames at 2 m/s that turn the wheel `rad` radians
   // The rods start past a half-turn: the first sample must not clank (nothing has crossed yet).
   const fresh = spindle(Math.PI + 0.5);
   assert.equal(clanks(sounds(sound, fresh, 2, 30)).length, 0, 'no clank before anything crosses');
-  // A refit (a change of variant) mid-half-turn: the frame it happens on is quiet, and the
-  // crossings from then on sound at the new variant's gain (rush knocks half as loud).
+  // A refit (a change of variant) in a frame that crosses a half-turn: that frame is quiet (a
+  // refit forgets the half-turn), nothing sounds until the wheel has gone half a turn further,
+  // and the knock then is at the new variant's gain (rush knocks half as loud).
   sounds(sound, fresh, 2, to(1.0));
+  fresh.lead.userData.rods[0].wheel.angle = 2 * Math.PI - 0.01;    // just short of a boundary
   setSetting('voiceTurbine', 'rush');
-  assert.equal(clanks(sounds(sound, fresh, 2, 1)).length, 0, 'the refit frame is quiet');
-  const after = sounds(sound, fresh, 2, to(3.9));
-  assert.equal(clanks(after).length, 2, 'the crossings after a refit sound');
+  assert.equal(clanks(sounds(sound, fresh, 2, 1)).length, 0, 'the refit frame crosses a half-turn and is quiet');
+  assert.equal(clanks(sounds(sound, fresh, 2, to(Math.PI - 0.15))).length, 0, 'nothing before the wheel has gone half a turn further');
+  const after = sounds(sound, fresh, 2, to(0.25));
+  assert.equal(clanks(after).length, 1, 'the crossing half a turn after the swallowed one sounds');
   for (const c of clanks(after)) assert.ok(Math.abs(c.gain - 0.125) < 1e-9, 'rush knocks at half the gain');
   // Running the other way: twice a turn still.
   const reverse = spindle(Math.PI - 0.5);
@@ -391,7 +410,7 @@ test('returning from sing mid-half-turn is quiet', () => {
   setSetting('voiceTurbine', 'whine');
   const { sound } = rig();
   sound.solo = null;
-  const to = rad => Math.round(rad * 29.7);
+  const to = rad => Math.round(rad * 27);
   const back = spindle(Math.PI + 0.5);               // past a boundary from the start
   sounds(sound, back, 2, to(1.0));                   // mid-half-turn
   setSetting('voiceTurbine', 'sing');

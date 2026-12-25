@@ -622,10 +622,11 @@ seasons are wanted later.
   sounds. The user found birds everywhere and a constant hiss "a bit much" (2026-12-25): the
   settings panel now has levels for birds, water, wind and an engine's running hiss
   (`sndBirds`, `sndWater`, `sndWind`, `sndHiss` in `src/settings.js`; wind and hiss default to 40%). Recordings may only be played if CC0 or CC-BY (see Hard rules).
-  The steam turbine's drone (each of its three variants) and the rods' clank have been rendered
-  and measured against their plans (`tools/check-drone.mjs`, `tools/voice-render.sh`), and an
-  unknown variant falls back to `whine` (`tools/same-sound.py`); they were measured, not
-  heard.
+  The steam turbine's drone (each of its three variants) has been rendered and measured against
+  its plan (`tools/check-drone.mjs`, `tools/voice-render.sh`), and an unknown variant falls back
+  to `whine` (`tools/same-sound.py`); it was measured, not heard. The rods' clank is scheduled
+  and tested in Node (its count, timing and level by `rodClank`), but has not been rendered alone
+  or measured, and nobody has heard it.
 - The catalogue of voices has one measured entry (GWR 2251 No. 3205: exhaust and whistle, no
   hiss), so every engine with facts borrows it and they differ only by retuning; the crane has
   the plain voice. The Copper Kestrel's whistle is the Milwaukee Road 6-chime, calculated from

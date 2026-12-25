@@ -13,6 +13,7 @@ import { buildStop } from './stops.js';
 import { CameraRig, MODES } from './cameras.js';
 import * as input from './input.js';
 import { Smoke } from './smoke.js';
+import { hasDrive } from './drive.js';
 import { Sky } from './sky.js';
 import { daylight, advance, clock } from './daylight.js';
 import { buildConsole } from './console.js';
@@ -479,8 +480,10 @@ watchLevers(renderer.domElement, camera, () => levers, sw => {
   for (const t of trains) t.reroute();
 });
 const card = buildCard(engine => { for (const t of trains) if (t.engine === engine) t.name = engine.name; },
-  // An engine with a drive speaks with its own synthesised voice, catalogue on or off.
-  engine => engine.drive || voicesOn ? voiceLine(voiceFor(engine, voices, { variant: voiceChoice(engine.drive) })) : 'Voice: plain. Measured voices are switched off (?voices=off)');
+  // An engine with a drive the table knows (src/drive.js hasDrive) speaks with its own
+  // synthesised voice, catalogue on or off; one with no drive, or a drive the table does not
+  // know, is measured or plain, and with the catalogue off the card says so.
+  engine => hasDrive(engine) || voicesOn ? voiceLine(voiceFor(engine, voices, { variant: voiceChoice(engine.drive) })) : 'Voice: plain. Measured voices are switched off (?voices=off)');
 document.body.append(card.node);
 const ui = buildUi({ camera: id => rig.setMode(id), train: i => actions.followTrain(i),
     world: id => { setSetting('world', id); history.replaceState(null, '', plainAddress(location.href)); location.reload(); } },
