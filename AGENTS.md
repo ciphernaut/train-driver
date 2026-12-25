@@ -142,7 +142,10 @@ default layout and fails if any track end is left open or nearly meets another. 
 changing `src/pieces.js` or a layout, together with `node tools/check-signals.mjs`, which fails
 if a signal post or gantry leg stands within 2.3 m of any track. `tools/page-eval.sh '<query>'
 <script.js>` runs a script inside the loaded game and prints what it returns: use it to check
-anything the state of a still cannot say. Otherwise verify visually:
+anything the state of a still cannot say. `tools/check-alone.sh` checks that a vehicle whose
+pack says it does not couple is left alone: not booked by the yard, nothing in tow, a hard hit
+on a cut still an accident, and `?consist=` leaving it out (or leaving the wagons out behind
+it); it prints one PASS or FAIL line per case. Otherwise verify visually:
 
 ```
 tools/shot.sh <name> 'cam=side&warp=30'     # needs the dev server on :8123
