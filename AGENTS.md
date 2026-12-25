@@ -271,7 +271,8 @@ else runs on by itself may be worked both ways. That is the middle line of
 `tests/fixtures/three-lines.mjs`: `fast` points lead on to it from the line each way, `rejoin`
 points lead off it again each way, and the far end of each way in is `trail` (a train that meets
 those toe first keeps straight on: the branch leads on to another line against its traffic). A
-train left there by the player takes the next `rejoin` points that face it. No world uses this yet;
+train left there by the player takes the next `rejoin` points that face it; one driven flat out takes the
+`fast` points on to it from either side and keeps it until the regulator drops below half. No world uses this yet;
 a third world is being built on it (the user's design, 2026-12-26: a loop of twelve sides at odd
 headings, a line each way with the fast middle line between, works and the crane's home on a line
 across the middle, Thornfield again with the Copper Kestrel waiting in its park to be found and
@@ -703,8 +704,10 @@ seasons are wanted later.
   hold no block. A train left in a siding under the auto-driver stands at the buffers for good
   and keeps the pilot from working until someone drives it out. Trains only collide in the
   yard, and only a driven one with something else.
-- Block working assumes every train runs the same way round. Nothing protects a train that is
-  driven backwards.
+- A train the player backs asks for the blocks behind its tail and is braked short of one another
+  train holds (`_behind` in `src/train.js`; status "held: a train behind"); run headless only
+  (`tests/routes.test.mjs`), never by hand. It is not protected on yard track, which has no blocks,
+  and the auto-driver never backs.
 - Full-size 20 m coaches still swing noticeably on the R144 corners (41 m radius at game scale).
 - `train-br01` and `train-cc0-transit-01` are rigid imports with no trucks or exhaust.
 - `train-loco-soviet` (CC-BY, 18 MB, 227 thousand triangles) is a 2-8-8 with no tender. Its

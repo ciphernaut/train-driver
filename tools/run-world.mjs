@@ -44,7 +44,8 @@ function seeded(n) {
 /**
  * Run trains round a layout. `trains`: [{ name, service, locos, rake, label = 'start', alongM = 0 }],
  * as planFleet in src/fleet.js gives them (packs by id; each starts with its front that far beyond the label). `points`: { [name]: 'straight'|'branch' }
- * sets points by hand. Gives how many checks found two trains on one piece of track (one a
+ * sets points by hand. A train's `hand(train, seconds)` is called before every step: the player's hand
+ * (set `auto`, `throttle`, `brake`, `dir`). Gives how many checks found two trains on one piece of track (one a
  * second), who first, the calls at each stop by service, the names of trains that came off, and
  * `visited`: for each train, the labelled pieces it stood on and the way it went through each set
  * of points ("highIn.branch").
@@ -71,11 +72,12 @@ export async function runWorld({ layout, trains: fleet, seconds, points = {} }) 
       for (const cut of CUTS) shunt.addCut(cut.map(i => vehicle([WAGONS[i]])));
     }
     const calls = {};
-    const trains = fleet.map(({ name, service, locos, rake, label = 'start', alongM = 0, facing = 1 }) => {
+    const trains = fleet.map(({ name, service, locos, rake, label = 'start', alongM = 0, facing = 1, hand }) => {
       const t = new Train(track, [locos, ...rake.map(id => [id, 'train-coach-teak'])].map(vehicle), stops);
       t.engine = engineFor(t.vehicles[0].userData.meta?.id || 'none');
       t.name = name || t.engine.name;
       t.service = t.usual = service;
+      t.hand = hand;
       let trips = 0;
       t.onCall = stop => {
         const at = calls[stop.name] ||= {};
@@ -109,12 +111,12 @@ export async function runWorld({ layout, trains: fleet, seconds, points = {} }) 
     };
     check(0);
     for (let n = 1, steps = Math.round(seconds / STEP); n <= steps; n++) {
-      for (const t of trains) t.update(STEP);
+      for (const t of trains) { t.hand?.(t, n * STEP); t.update(STEP); }
       shunt?.meet(STEP, trains);
       shunt?.update(STEP);
       if (n % 20 === 0 || n === steps) check(n * STEP);
     }
-    return { clashes, clashed, calls, ends: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), status: t.status, red: t._red === Infinity ? null : Math.round(t._red), blocker: t._blocker?.name || null })), derailed: [...derailed], visited: Object.fromEntries(Object.entries(visited).map(([k, v]) => [k, [...v]])) };
+    return { clashes, clashed, calls, ends: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6) || 0, status: t.status, red: t._red === Infinity ? null : Math.round(t._red), blocker: t._blocker?.name || null })), derailed: [...derailed], visited: Object.fromEntries(Object.entries(visited).map(([k, v]) => [k, [...v]])) };
   } finally { Math.random = random; }
 }
 

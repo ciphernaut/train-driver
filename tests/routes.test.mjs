@@ -66,6 +66,33 @@ test('three lines: trains keep to the line going their way, and one left on the 
   }
 });
 
+test('three lines: a train driven flat out takes the middle line from either side and keeps it; given back to the auto-driver it takes the next turn off', async () => {
+  const train = (name, label, alongM, more = {}) => ({ name, service: 'passenger', locos: ['train-loco-pacific'], rake: ['train-coach-teak'], label, alongM, ...more });
+  const flat = until => (t, s) => { t.auto = s >= until; if (!t.auto) { t.brake = 0; t.throttle = Math.abs(t.speed) < 30 ? 1 : 0.6; } };
+  for (const [label, on, off, platform] of [['start', 'aJoin.branch', 'bOut.branch', 'down'], ['up', 'cJoin.branch', 'dOut.branch', 'upStation']]) {
+    for (const until of [400, Infinity]) {
+      const run = await runWorld({ layout: THREE_LINES, trains: [train('Driven', label, 40, { hand: flat(until) }), train('Down', 'start', 1500), train('Up', 'up', 1500)], seconds: 1500 });
+      const way = run.visited.Driven;
+      assert.equal(run.clashes, 0, run.clashed);
+      assert.deepEqual(run.derailed, []);
+      assert.ok(way.includes(on) && way.includes('mid'), String(way));
+      assert.equal(way.includes(off) && way.includes(platform), until === 400, String(way));
+    }
+  }
+});
+
+test('a train the player backs stops short of the train behind, and both go on when it runs forward again', async () => {
+  const train = (name, alongM, more = {}) => ({ name, service: 'passenger', locos: ['train-loco-pacific'], rake: ['train-coach-teak'], label: 'start', alongM, ...more });
+  const back = until => (t, s) => { t.auto = s >= until; t.dir = t.auto ? 1 : -1; if (!t.auto) { t.brake = 0; t.throttle = 0.6; } };
+  const held = await runWorld({ layout: THREE_LINES, trains: [train('Backed', 900, { hand: back(Infinity) }), train('Behind', 100), train('Third', 2200)], seconds: 900 });
+  assert.equal(held.clashes, 0, held.clashed);
+  assert.deepEqual(held.ends.slice(0, 2).map(e => [e.kmh, e.blocker]), [[0, 'Behind'], [0, 'Backed']]);
+  assert.ok(held.ends[0].s < 0, 'it went back a long way first');
+  const freed = await runWorld({ layout: THREE_LINES, trains: [train('Backed', 900, { hand: back(300) }), train('Behind', 100), train('Third', 2200)], seconds: 1500 });
+  assert.equal(freed.clashes, 0, freed.clashed);
+  assert.ok(freed.calls['Down platform'].passenger >= 9 && freed.ends.every(e => e.s > 5000), JSON.stringify(freed));
+});
+
 test('each service keeps to its own lines and calls at its own stops', async () => {
   const run = await runWorld({ layout: TWO_LINES, trains: fleet(TWO_LINES), seconds: 4000 });
   assert.equal(run.clashes, 0, run.clashed);

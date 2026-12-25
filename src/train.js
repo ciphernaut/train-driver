@@ -308,6 +308,7 @@ export class Train {
     this._p = new THREE.Vector3(); this._q = new THREE.Vector3();
     this.claims = new Set();   // blocks set for this train that it has yet to enter
     this.owned = new Set();    // every block this train holds, entered or not
+    this.behind = new Set();   // blocks taken behind the tail while the player backs the train
     this.waiting = false;      // standing at a signal
     this.callsMade = 0;        // station calls so far: a line of its own is taken after every so many (see layout `high`)
     this.express = false;      // driven flat out: takes a fast line where there is one
@@ -462,7 +463,7 @@ export class Train {
 
   /** Keep the path covering from behind the train to well ahead of it. */
   _extend() {
-    const path = this.path, front = this.s + AHEAD, back = this.s - this.length - BEHIND;
+    const path = this.path, front = this.s + AHEAD, back = this.s - this.length - (this.backing ? 260 : BEHIND);
     for (let e = path.at(-1); e.s0 + e.seg.len < front; e = path.at(-1)) {
       const conns = e.seg.ends[e.dir > 0 ? 1 : 0];
       if (!conns.length) break;                                  // end of the line
@@ -567,10 +568,33 @@ export class Train {
     }
     for (const b of here) { b.owner = this; this.owned.add(b); this.claims.delete(b); }
     for (const b of this.owned) {
-      if (here.has(b) || this.claims.has(b)) continue;
+      if (here.has(b) || this.claims.has(b) || this.behind.has(b)) continue;
       if (b.owner === this) b.owner = null;
       this.owned.delete(b);
     }
+  }
+
+  /**
+   * Backing under the player's hand: the blocks behind the tail are asked for as those ahead
+   * are, and one that another train holds is as good as a red signal behind. Gives the distance
+   * the tail may still go back (Infinity when the road behind is clear). Going forward again
+   * gives back what was taken.
+   */
+  _behind() {
+    if (!this.backing) { this.behind.clear(); return Infinity; }
+    const path = this.path, tail = this.s - this.length;
+    const need = this.speed * this.speed / (2 * SERVICE_BRAKE * 0.8) + 40;
+    let i = this._at(tail), cur = path[i].seg.block;
+    for (i--; i >= 0; i--) {
+      const e = path[i], b = e.seg.block, d = tail - (e.s0 + e.seg.len);
+      if (d > need) break;
+      if (!b || b === cur) continue;
+      if (b.owner && b.owner !== this) { this._blocker = b.owner; return d - 10; }
+      if (b.kind === 'points' && b.sw.state !== e.seg.leg) b.sw.state = e.seg.leg;
+      b.owner = this; this.owned.add(b); this.behind.add(b);
+      cur = b;
+    }
+    return Infinity;
   }
 
   /**
@@ -829,6 +853,8 @@ export class Train {
       this.speed = THREE.MathUtils.clamp(this.speed, -15, TOP_SPEED);
       // Train protection: the brakes come on rather than let the driver pass a red signal.
       if (this._red < Infinity) this.speed = Math.min(this.speed, Math.sqrt(2 * 0.9 * Math.max(this._red, 0)));
+      if (this._back < Infinity) this.speed = Math.max(this.speed, -Math.sqrt(2 * 0.9 * Math.max(this._back, 0)));
+      if (this.backing && this._back < 14 && Math.abs(this.speed) < 0.3) { this.status = 'held: a train behind'; return; }
       if (this.waiting) { this.status = 'held at a red signal'; return; }
       this.status = next ? `next: ${next.stop.name} ${Math.max(0, next.distance).toFixed(0)} m` : '';
       return;
@@ -887,7 +913,9 @@ export class Train {
   update(dt) {
     this._extend();
     if (!this.unsignalled) this._hold();
+    this.backing = !this.auto && !this.derailed && !this.unsignalled && (this.speed < -0.05 || (this.dir < 0 && this.speed <= 0));
     this._red = this.unsignalled ? Infinity : this._signals();
+    this._back = this._behind();
     const was = this.waiting;
     this.waiting = this._red < 14 && Math.abs(this.speed) < 0.3 && !this.derailed;
     // Flat out on the regulator asks for the fast line; easing well off gives it up again.
