@@ -141,9 +141,10 @@ listed in the `moving` array of the `train` block:
 ```
 
 - `kind` is one of:
-  - `"spin"`: the node turns about its axis, `perMin` turns a minute at state 1.
+  - `"spin"`: the node turns about its axis, `perMin` turns a minute at state 1. It takes an
+    optional starting `phase` in degrees, as a scene prop's spin does.
   - `"rock"`: the node turns to and fro, `swing` degrees either side of as built, `perMin`
-    swings a minute, optional `phase` degrees.
+    swings a minute, optional `phase` degrees: where in its stroke it starts.
   - `"slide"`: the node slides along its axis. With `travelM` it sits `travelM × state` along
     the axis; with `perMin` and `swing` (metres) it goes to and fro as a scene prop's does.
 - `axis` is `"x"`, `"y"` or `"z"`. `by` is the machine state that moves it:

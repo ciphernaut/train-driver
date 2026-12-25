@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GAUGE, RAIL_TOP, segFrame } from './world.js';
-import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, partPose, checkMoving, derailPush, brakeHolds, restMachine } from './drive.js';
+import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, partPose, takeMoving, derailPush, brakeHolds, restMachine } from './drive.js';
 
 const COUPLING_GAP = 0.6;
 
@@ -106,6 +106,12 @@ export async function loadPackVehicle(id) {
   const { meta, scene } = await packCache.get(id);
   const model = scene.clone(true);
   model.rotation.y = Math.PI / 2; // +Z forward -> +X forward
+  return buildPackVehicle(meta, model);
+}
+
+/** Everything the pack loader works out from a loaded model: usable apart from it, so the tests
+ *  can run it in Node on a stub scene graph. */
+export function buildPackVehicle(meta, model) {
   const v = new THREE.Group();
   v.add(model);
   v.userData.length = meta.train?.lengthM
@@ -140,21 +146,23 @@ export async function loadPackVehicle(id) {
     if (slew && jib) v.userData.crane = { slew, jib };
   }
   // Machine parts (see "Machine parts" in the instructions): nodes that spin, rock or slide
-  // with the engine's machine state. Anything wrong, or anything naming a node the wheels,
-  // rods or crane already own, is left out with a warning; the vehicle still loads and runs.
-  v.userData.moving = (t.moving || []).flatMap(p => {
-    const refusals = checkMoving([p], [
+  // with the engine's machine state. The list is checked as a whole, once: a list that is not
+  // a list means no parts, a node named twice keeps its first entry, and anything wrong, or
+  // anything naming a node the wheels, rods or crane already own, is left out with one warning;
+  // the vehicle still loads and runs, and nothing throws.
+  {
+    const { parts, problems } = takeMoving(t.moving, [
       ...(t.wheelsets || []).map(w => w.node),
       ...(t.rods || []).flatMap(r => [r.node, r.crosshead, r.link]),
       ...(t.crane ? [t.crane.slew, t.crane.jib] : []),
     ].filter(Boolean));
-    const node = refusals.length ? null : model.getObjectByName(p.node);
-    if (!node) {
-      console.warn(`${id}: machine part ${p?.node} left out: ${refusals.join('; ') || 'its node is not in the model'}`);
-      return [];
-    }
-    return [{ ...p, node, rest: node.position.clone(), phase: 0, at: 0 }];
-  });
+    if (problems.length) console.warn(`${meta.id}: moving parts left out: ${problems.join('; ')}`);
+    v.userData.moving = parts.flatMap(p => {
+      const node = model.getObjectByName(p.node);
+      if (!node) { console.warn(`${meta.id}: machine part ${p.node} left out: its node is not in the model`); return []; }
+      return [{ ...p, node, rest: node.position.clone(), run: 0, at: 0 }];
+    });
+  }
   v.userData.exhausts = (t.exhausts || []).map(e => ({ type: e.type || 'steam', at: new THREE.Vector3(...e.positionM), beat: [], idle: 0 }));
   // One driving wheelset for each engine unit (those a connecting rod turns): each beats for itself.
   const main = v.userData.rods.filter(r => r.type === 'connecting');
@@ -804,18 +812,21 @@ export class Train {
       if (u.trucks) for (const tr of u.trucks) for (const n of tr.nodes) n.node.position.copy(n.rest);
       if (u.rods) for (const r of u.rods) moveRod(r);
       // Machine parts: after the rods are moved and before the trucks swing, so a part in a
-      // swinging truck turns with the machine and then swings with the truck.
+      // swinging truck turns with the machine and then swings with the truck. The part's own
+      // motion is always applied on top of whatever its truck last gave it, so a part keeps
+      // turning through a derailment, when the truck freezes where it was.
       if (u.moving) for (const p of u.moving) {
         const value = p.by === 'throttle' ? this.throttle : this.machine?.[p.by] ?? 0;
-        const pose = partPose(p, p.phase, value, dt);
-        p.phase = pose.phase;
+        const pose = partPose(p, p.run, value, dt);
+        p.run = pose.phase;
         p.at = pose.turn ?? pose.shift ?? 0;
         p.node.position.copy(p.rest);
         if (p.kind === 'slide') p.node.position[p.axis] += pose.shift || 0;
-        else {
-          p.node.rotation[p.axis] = pose.turn || 0;
-          if (p.axis === 'y') p.node.userData.turnY = p.node.rotation.y;   // _swing carries it
+        else if (p.axis === 'y') {
+          p.node.userData.turnY = pose.turn || 0;             // _swing carries it
+          p.node.rotation.y = (p.node.userData.truckYaw || 0) + pose.turn;
         }
+        else p.node.rotation[p.axis] = pose.turn || 0;
       }
       if (u.trucks?.length || u.exhausts?.length) v.updateMatrixWorld(true);
       if (u.trucks && !this.derailed) for (const tr of u.trucks) this._swing(u.model, tr, sc);
@@ -833,6 +844,7 @@ export class Train {
     const yaw = Math.atan2(A.x - B.x, A.z - B.z), c = Math.cos(yaw), s = Math.sin(yaw);
     const mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, z0 = (zf + zr) / 2;
     for (const { node } of tr.nodes) {
+      node.userData.truckYaw = yaw;                          // a machine part turns on top of it, through a derailment too
       const x = node.position.x, z = node.position.z - z0;
       node.position.x = mx + x * c + z * s;
       node.position.z = mz - x * s + z * c;

@@ -130,9 +130,10 @@ export function axleTruck(name,frame,...wheels){
 
 // Machine parts: nodes that spin, rock or slide with the engine's machine state (revs, draught
 // or throttle) rather than with the wheels. Whatever checkMoving refuses, the pack check
-// refuses; a moving node must also be a direct child of the root, unturned and unscaled.
+// refuses, and `moving`, when the manifest has it, is a list; a moving node must also be a
+// direct child of the root, unturned and unscaled.
 export function checkExtras(scene, meta) {
-  const wrong = checkMoving(meta.moving || [], packTaken(meta));
+  const wrong = checkMoving(meta.moving === undefined ? [] : meta.moving, packTaken(meta));
   assert(!wrong.length, wrong.join('; '));
   for (const p of meta.moving || []) {
     const child = scene.children.find(o => o.name === p.node);

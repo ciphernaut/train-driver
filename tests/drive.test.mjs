@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   OVERDRIVE, TOP_SPEED, DERAIL_PUSH, MACHINE, PROP, STATES, DRIVES,
-  topSpeed, pistonPull, resistance, tipSpeed, derailPush, handPull, brakeHolds, stepMachine, restMachine, partPose, checkMoving,
+  topSpeed, pistonPull, resistance, tipSpeed, derailPush, handPull, brakeHolds, stepMachine, restMachine, partPose, checkMoving, takeMoving,
 } from '../src/drive.js';
 import { ROSTER, RANGE } from '../src/roster.js';
 import { compile, DEFAULT_LAYOUT } from '../src/layout.js';
@@ -309,6 +309,34 @@ test('how a part moves', () => {
   assert.equal(still.phase, 0); near(still.turn, 0);
   const slide = partPose({ kind: 'slide', perMin: 60, swing: 10 }, 0, 1, 0.25);
   near(slide.phase, Math.PI / 2); near(slide.shift, 10);
+});
+test('a part keeps its configured phase apart from its running phase', () => {
+  // The configured `phase` (degrees) is where in its cycle a part starts; the running phase is
+  // how far round it has got. A frame of no time leaves every part exactly where it was.
+  const rock = { kind: 'rock', perMin: 60, swing: 10, phase: 90 };
+  const first = partPose(rock, 0, 0.6, 0);
+  near(first.turn, 10 * Math.PI / 180);                       // starts swung, not at nought
+  const second = partPose(rock, first.phase, 0.6, 0);
+  assert.equal(second.turn, first.turn);                      // an oscillating slide does not creep either
+  const spin = { kind: 'spin', perMin: 900, phase: 90 };
+  near(partPose(spin, 0, 1, 0).turn, Math.PI / 2);            // a spin starts at its phase too
+  near(partPose(spin, 2, 1, 0).turn, 2 + Math.PI / 2);
+  const slide = { kind: 'slide', perMin: 60, swing: 0.2, phase: 30 };
+  const s = partPose(slide, 0, 1, 0);
+  near(s.shift, 0.2 * Math.sin(Math.PI / 6));
+  assert.equal(partPose(slide, s.phase, 1, 0).shift, s.shift);
+});
+test('a moving list is checked as a whole, once: the first entry for a node is kept and the rest dropped', () => {
+  const spin = { node: 'fan', kind: 'spin', axis: 'y', by: 'revs', perMin: 900 };
+  const rock = { node: 'fan', kind: 'rock', axis: 'y', by: 'draught', perMin: 30, swing: 5 };
+  const { parts, problems } = takeMoving([spin, rock]);
+  assert.deepEqual(parts, [spin]);
+  assert.deepEqual(problems, ['fan: node "fan" is listed twice']);
+  const taken = takeMoving([{ ...spin, node: 'rods' }], ['rods']);
+  assert.deepEqual(taken.parts, []);
+  assert.deepEqual(taken.problems, ['rods: node "rods" is already taken']);
+  const shape = takeMoving(spin);                             // a list that is not a list: no parts, no exception
+  assert.deepEqual(shape, { parts: [], problems: ['moving is not a list'] });
 });
 test('a frame of no time leaves every part and every machine state exactly where it was', () => {
   const parts = [

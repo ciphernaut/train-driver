@@ -37,3 +37,9 @@ test('couples and tyres are true or false', () => {
   assert.throws(() => checkExtras(model(), meta({ couples: 'no' })), /couples/);
   assert.throws(() => checkExtras(model(), meta({ tyres: 1 })), /tyres/);
 });
+
+test('moving, when the manifest has it, is a list', () => {
+  checkExtras(model(), meta({}));
+  for (const moving of [false, null, { node: 'propeller', kind: 'spin', axis: 'z', by: 'revs', perMin: 900 }])
+    assert.throws(() => checkExtras(model(), meta({ moving })), /moving is not a list/);
+});

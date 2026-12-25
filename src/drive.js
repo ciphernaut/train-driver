@@ -132,25 +132,17 @@ export function restMachine(engine) {
 
 /**
  * Where a moving part stands after dt seconds: { phase, turn } in radians for a spin or rock,
- * { phase, shift } in metres for a slide. value is the state named by `by`, 0..1.
+ * { phase, shift } in metres for a slide. `value` is the state named by `by`, 0..1. The part
+ * starts its cycle where its configured `phase` (degrees) says, on top of how far round its
+ * running `phase` (radians) it has got; the two are kept apart, so dt = 0 moves nothing.
  */
 export function partPose(spec, phase, value, dt) {
+  const p0 = rad(spec.phase || 0);
   if (spec.kind === 'slide' && spec.travelM !== undefined) return { phase, shift: spec.travelM * value };
-  const rate = TWO_PI * spec.perMin / 60 * value * dt;
-  if (rate === 0) {
-    if (spec.kind === 'spin') return { phase, turn: phase };
-    if (spec.kind === 'rock') return { phase, turn: rad(spec.swing) * Math.sin(phase + rad(spec.phase || 0)) };
-    if (spec.kind === 'slide') return { phase, shift: spec.swing * Math.sin(phase + rad(spec.phase || 0)) };
-  }
-  if (spec.kind === 'spin') {
-    const next = wrap(phase + rate);
-    return { phase: next, turn: next };
-  }
-  if (spec.kind === 'rock' || spec.kind === 'slide') {
-    const next = wrap(phase + rate);
-    const angle = Math.sin(next + rad(spec.phase || 0));
-    return spec.kind === 'rock' ? { phase: next, turn: rad(spec.swing) * angle } : { phase: next, shift: spec.swing * angle };
-  }
+  const next = wrap(phase + TWO_PI * spec.perMin / 60 * value * dt);
+  if (spec.kind === 'spin') return { phase: next, turn: next + p0 };
+  if (spec.kind === 'rock') return { phase: next, turn: rad(spec.swing) * Math.sin(next + p0) };
+  if (spec.kind === 'slide') return { phase: next, shift: spec.swing * Math.sin(next + p0) };
   throw new Error(`unknown moving part kind "${spec.kind}"`);
 }
 
@@ -159,36 +151,46 @@ export function partPose(spec, phase, value, dt) {
  * `taken` names nodes already spoken for by wheelsets or rods. Returns [] when nothing is wrong.
  */
 export function checkMoving(list, taken = []) {
-  if (!Array.isArray(list)) return ['moving is not a list'];
-  const problems = [], seen = new Set(), used = new Set(taken || []);
+  return takeMoving(list, taken).problems;
+}
+
+/**
+ * A pack's `moving` list checked as a whole, once: the entries the engine keeps (`parts`) and
+ * what is wrong with the list (`problems`, each naming the item's node). An entry is kept
+ * unless something is wrong with it, its node is named by an earlier entry or by `taken`; the
+ * first entry for a node wins. A list that is not a list has no parts at all.
+ */
+export function takeMoving(list, taken = []) {
+  if (!Array.isArray(list)) return { parts: [], problems: ['moving is not a list'] };
+  const parts = [], problems = [], seen = new Set(), used = new Set(taken || []);
   list.forEach((item, i) => {
     const spec = item && typeof item === 'object' ? item : {};
     const named = typeof spec.node === 'string' && spec.node !== '' ? spec.node : `#${i}`;
     const say = msg => problems.push(`${named}: ${msg}`);
-    if (typeof spec.node !== 'string' || spec.node === '') say('node must be a non-empty string');
+    let good = true;
+    if (typeof spec.node !== 'string' || spec.node === '') { say('node must be a non-empty string'); good = false; }
     else {
-      if (seen.has(spec.node)) say(`node "${spec.node}" is listed twice`);
-      if (used.has(spec.node)) say(`node "${spec.node}" is already taken`);
+      if (seen.has(spec.node)) { say(`node "${spec.node}" is listed twice`); good = false; }
+      if (used.has(spec.node)) { say(`node "${spec.node}" is already taken`); good = false; }
       seen.add(spec.node);
     }
-    if (!['spin', 'rock', 'slide'].includes(spec.kind)) say(`kind "${spec.kind}" is not spin, rock or slide`);
-    if (!['x', 'y', 'z'].includes(spec.axis)) say(`axis "${spec.axis}" is not x, y or z`);
-    if (![...STATES, 'throttle'].includes(spec.by)) say(`by "${spec.by}" is not one of ${[...STATES, 'throttle'].join(', ')}`);
-    const bad = new Set();
-    for (const field of ['perMin', 'travelM', 'swing', 'phase']) {
-      if (spec[field] !== undefined && !Number.isFinite(spec[field])) {
-        bad.add(field);
-        say(`${field} must be a finite number`);
-      }
-    }
-    if (spec.kind === 'spin' && !bad.has('perMin') && !(Number.isFinite(spec.perMin) && spec.perMin !== 0))
-      say('a spin needs a finite perMin other than 0');
-    if (spec.kind === 'rock' && !bad.has('perMin') && !bad.has('swing')
+    if (!['spin', 'rock', 'slide'].includes(spec.kind)) { say(`kind "${spec.kind}" is not spin, rock or slide`); good = false; }
+    if (!['x', 'y', 'z'].includes(spec.axis)) { say(`axis "${spec.axis}" is not x, y or z`); good = false; }
+    if (![...STATES, 'throttle'].includes(spec.by)) { say(`by "${spec.by}" is not one of ${[...STATES, 'throttle'].join(', ')}`); good = false; }
+    const off = field => spec[field] !== undefined && !Number.isFinite(spec[field]);
+    if (off('perMin')) { say('perMin must be a finite number'); good = false; }
+    if (off('travelM')) { say('travelM must be a finite number'); good = false; }
+    if (off('swing')) { say('swing must be a finite number'); good = false; }
+    if (off('phase')) { say('phase must be a finite number'); good = false; }
+    if (spec.kind === 'spin' && !off('perMin') && !(Number.isFinite(spec.perMin) && spec.perMin !== 0))
+      { say('a spin needs a finite perMin other than 0'); good = false; }
+    if (spec.kind === 'rock' && !off('perMin') && !off('swing')
         && !(Number.isFinite(spec.perMin) && Number.isFinite(spec.swing)))
-      say('a rock needs finite perMin and swing');
-    if (spec.kind === 'slide' && !bad.has('perMin') && !bad.has('swing') && !bad.has('travelM')
+      { say('a rock needs finite perMin and swing'); good = false; }
+    if (spec.kind === 'slide' && !off('perMin') && !off('swing') && !off('travelM')
         && !Number.isFinite(spec.travelM) && !(Number.isFinite(spec.perMin) && Number.isFinite(spec.swing)))
-      say('a slide needs a finite travelM, or finite perMin and swing');
+      { say('a slide needs a finite travelM, or finite perMin and swing'); good = false; }
+    if (good) parts.push(spec);
   });
-  return problems;
+  return { parts, problems };
 }
