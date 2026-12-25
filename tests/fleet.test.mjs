@@ -7,6 +7,12 @@ import { DEFAULT_LAYOUT } from '../src/layout.js';
 const LAP = 3474;
 const plan = (query = '', layout = DEFAULT_LAYOUT) => planFleet(layout, new URLSearchParams(query), LAP);
 
+test('a number of trains that is not a number means all of a layout\'s own', () => {
+  const layout = { trains: [1, 2, 3].map(i => ({ name: 'T' + i, service: 'ore', locos: ['train-loco-saddle'], rake: [], at: 'start' })) };
+  assert.equal(planFleet(layout, new URLSearchParams('trains=abc'), 1000).length, 3);
+  assert.equal(planFleet(layout, new URLSearchParams('trains=abc&loco=train-loco-pacific'), 1000)[0].locos[0], 'train-loco-pacific');
+});
+
 test('the default line: a passenger train and a works train', () => {
   const fleet = plan();
   assert.equal(fleet.length, 2);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compile, DEFAULT_LAYOUT } from '../src/layout.js';
+import { compile, pose, DEFAULT_LAYOUT } from '../src/layout.js';
+import { fouling } from '../tools/scene-layout.mjs';
 import { planFleet } from '../src/fleet.js';
 import { runWorld } from '../tools/run-world.mjs';
 import { TWO_LINES } from './fixtures/two-lines.mjs';
@@ -10,6 +11,15 @@ const fleet = layout => planFleet(layout, new URLSearchParams(), 1000);
 test('the two-lines fixture closes', () => {
   const net = compile(TWO_LINES);
   assert.deepEqual([net.open.length, net.misses.length], [0, 0]);
+  assert.deepEqual(fouling(net, pose), []);
+});
+
+test('the fouling check finds a line laid across another, and none on the default line', () => {
+  assert.deepEqual(fouling(compile(DEFAULT_LAYOUT), pose), []);
+  // A line that turns back across itself on the level: every end could join and it would still be wrong.
+  const across = compile({ runs: [{ pieces: 'S16:start S16*30 R144R*8 S16*4 R144R*8 S16*10 R144R*8 S16*30' }], stops: [] });
+  const found = fouling(across, pose);
+  assert.ok(found.length > 0 && found.every(f => f.gapM < 3.4), JSON.stringify(found));
 });
 
 test('each service keeps to its own lines and calls at its own stops', async () => {

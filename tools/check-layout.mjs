@@ -1,8 +1,9 @@
 // Usage: node tools/check-layout.mjs [scene pack id]
 // Compiles the default layout, or that scene's, and reports what a layout author needs to know: the piece count,
-// any ends left open, and any ends that nearly meet but do not (a loop that fails to close).
-import { compile, STUD_M } from '../src/layout.js';
-import { sceneLayout } from './scene-layout.mjs';
+// any ends left open, any ends that nearly meet but do not (a loop that fails to close), and any
+// two tracks that foul each other without being one junction (a line laid across another).
+import { compile, pose, STUD_M } from '../src/layout.js';
+import { sceneLayout, fouling } from './scene-layout.mjs';
 
 const net = compile(sceneLayout(process.argv[2]));
 console.log(`pieces: ${Object.entries(net.pieces).map(([id, n]) => `${id} x${n}`).join(', ')}`);
@@ -13,5 +14,7 @@ for (const sw of net.switches) {
 }
 for (const e of net.open) console.log(`OPEN END: ${e.seg.piece} at ${(e.x / STUD_M).toFixed(2)}, ${(e.y / STUD_M).toFixed(2)} studs`);
 for (const m of net.misses) console.log(`NEAR MISS: ${m.a.seg.piece} and ${m.b.seg.piece} are ${m.gapStuds.toFixed(3)} studs apart, ${m.angleDeg.toFixed(2)} degrees out of line`);
-if (net.open.length || net.misses.length) process.exitCode = 1;
-else console.log('every end is joined');
+const foul = fouling(net, pose);
+for (const f of foul) console.log(`FOUL: ${f.a} and ${f.b} are ${f.gapM} m apart at ${f.x}, ${f.y} m and are not one junction`);
+if (net.open.length || net.misses.length || foul.length) process.exitCode = 1;
+else console.log('every end is joined and no track fouls another');

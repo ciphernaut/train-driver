@@ -141,13 +141,19 @@ the facts in `src/roster.js`.
 
 `node tools/check-layout.mjs` compiles the
 default layout (or a scene's: `node tools/check-layout.mjs <scene pack id>`, and the same for
-the signals check below) and fails if any track end is left open or nearly meets another. Run it after
+the signals check below) and fails if any track end is left open or nearly meets another, or
+if two tracks that are not one junction come within 3.4 m of each other at one height
+(`fouling` in `tools/scene-layout.mjs`: a line can close perfectly and still lie across
+another, where no signal protects it and trains pass through each other; the steelworks'
+first outer line did). Run it after
 changing `src/pieces.js` or a layout, together with `node tools/check-signals.mjs`, which fails
 if a signal post or gantry leg stands within 2.3 m of any track.
 
 `node tools/run-world.mjs <scene pack id|default> <seconds> [trains]` runs the trains with nothing
 drawn (hundreds of times as fast as life) and prints clashes, calls at each stop by service
-and derailments as JSON; it fails if two trains ever stood on one piece of track. It has no
+and derailments as JSON; it fails if two trains ever stood on one piece of track (which is all
+it can see: it does not notice trains passing through each other on tracks that cross, so
+it proves nothing without the layout check above). It has no
 breakdown crane, engine shed or land. Otherwise verify visually:
 
 ```
@@ -427,7 +433,8 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
   above, the map after 3,000 s, the bunkers on the high line, the high line's girder over the
   running lines, a river bridge, the works circuit in the brick look) and run headless
   (8,000 s, eight trains, no clash, every service at each of its stops) and for 3,000 s in the
-  browser. Nobody has ridden it. The high line does not yet pass over the furnaces themselves,
+  browser. Nobody has ridden it. The high line and the works circuit have been run by the
+  auto-driver with the points forced, alone: never by hand, and never meeting a signal at danger there. The high line does not yet pass over the furnaces themselves,
   the works' ground is one round patch, the two saddle tanks have the same name, hills stand
   where a works would have levelled them, and the wharf is 80 m from the water.
 

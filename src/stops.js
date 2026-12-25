@@ -71,6 +71,8 @@ export async function buildStop(track, def) {
   holder.add(object);
   holder.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
   holder.position.copy(f.pos).y += RAIL_TOP;
+  // The viaduct's gap for a raised stop is cut from the layout's lengthM (it is built before any pack loads).
+  if (railHeightM > 0.2 && meta?.stop?.lengthM && Math.abs(meta.stop.lengthM - (def.lengthM || 80)) > 0.5) console.warn(`stop "${def.name || def.at}": its pack is ${meta.stop.lengthM} m long but the layout leaves a gap of ${def.lengthM || 80} m in the viaduct; give the layout entry the pack's lengthM`);
   const stop = {
     ...def,
     type: meta?.stop?.type || def.type,

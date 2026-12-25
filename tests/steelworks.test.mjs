@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { compile, locate } from '../src/layout.js';
+import { compile, locate, pose } from '../src/layout.js';
+import { fouling } from '../tools/scene-layout.mjs';
 import { planFleet } from '../src/fleet.js';
 import { runWorld } from '../tools/run-world.mjs';
 
@@ -18,6 +19,11 @@ const PLACES = {
 test('the district closes and has every place', () => {
   const net = compile(layout);
   assert.deepEqual([net.open.length, net.misses.length], [0, 0]);
+  assert.deepEqual(fouling(net, pose), [], 'no track lies across another on the level');
+  // The outer line is 16 studs outside the main line on all four sides.
+  const main = Object.fromEntries(['start', 'eastBridge', 'southBridge'].map(l => [l, net.labels[l].at.seg]));
+  const beside = seg => net.segments.filter(g => g !== seg && !g.sw && g.piece === 'S16' && Math.abs(Math.hypot(g.x - seg.x, g.y - seg.y) - 16 * 0.287) < 0.02).length;
+  for (const [label, seg] of Object.entries(main)) assert.ok(beside(seg) >= 1, `no outer line 16 studs from ${label}`);
   for (const [label, serves] of Object.entries(PLACES)) {
     assert.ok(net.labels[label], `no piece called ${label}`);
     const stop = layout.stops.find(st => st.at === label);
@@ -77,5 +83,7 @@ test('a freight train, which no stop here serves, runs round calling nowhere', a
   assert.equal(trains[0].service, 'freight');
   const run = await runWorld({ layout, trains, seconds: 1500 });
   assert.equal(run.clashes, 0);
+  assert.deepEqual(run.derailed, []);
   assert.deepEqual(run.calls, {});
+  assert.ok(run.visited[trains[0].name || 'undefined']?.includes('eastBridge') || Object.values(run.visited)[0].includes('eastBridge'), 'it got round to the east side');
 });

@@ -122,7 +122,7 @@ export function buildScenery(scene, track, ground, size = 2600) {
     // And a rule `on` another kind of country (the scene's own, or a kit's in a grown world) from the patches of that country.
     const abroad = !ORDINARY.includes(on);
     const patches = on === 'forest' ? ground.forests : on === 'shore' || on === 'water' ? ground.lakes : abroad ? ground.countries.filter(c => c.kind === on) : null;
-    if (patches && !patches.length) return;
+    if (patches && !patches.length) { if (abroad) console.warn(`scatter rule ${n}: no country of kind "${on}" (a mistyped \`on\`?); nothing placed`); return; }
     const weight = patches?.reduce((sum, a) => sum + a.r * a.r, 0);
     let placed = 0;
     for (let tries = 0; placed < rule.count && tries < rule.count * (patches ? 400 : 60); tries++) {

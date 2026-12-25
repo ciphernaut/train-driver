@@ -16,7 +16,8 @@ const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 export function planFleet(layout, params, lapM) {
   const named = layout.trains?.length ? layout.trains : null;
   if (named) {
-    const count = clamp(Number(params.get('trains') || named.length), 1, named.length);
+    const asked = Number(params.get('trains') || named.length);        // not a number: all of them
+    const count = clamp(Number.isFinite(asked) ? asked : named.length, 1, named.length);
     const fleet = named.slice(0, count).map(({ name, service, locos, rake, at, alongM = 0 }) => ({ name, service, locos, rake, label: at, alongM }));
     if (params.get('loco')) fleet[0].locos = [params.get('loco'), ...fleet[0].locos];       // its own if that one will not load
     if (params.get('consist')) fleet[0].rake = params.get('consist').split(',');

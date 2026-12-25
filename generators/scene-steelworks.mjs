@@ -8,7 +8,8 @@ import { readFileSync } from 'node:fs';
 import { once } from 'node:events';
 import { Worker, isMainThread } from 'node:worker_threads';
 import { node, box, save } from './pack.mjs';
-import { compile, STUD_M } from '../src/layout.js';
+import { compile, pose, STUD_M } from '../src/layout.js';
+import { fouling } from '../tools/scene-layout.mjs';
 
 const id = 'scene-steelworks';
 const input = 'A steam-era steelworks and the district that feeds it: an ore mine and a coal mine in the hills at the end of a branch, a high line on arches that brings both across the district and in over the stock bunkers, three blast furnaces, coke ovens, a steel shop, rolling mills, a slag bank, a power station, a river along the works with a quay and wharf crossed by the main line on iron bridges, a town and a workers\' halt, an exchange yard. Supply lines at higher elevations, fly-overs, plenty of railway.';
@@ -53,11 +54,11 @@ const layout = {
     { from: 'haltIn.branch', pieces: stand('halt', 'R') },
     // The outer line, from the crossover on the north side right round.
     { from: 'crossIn.branch', pieces: [
-      'SW144L@branch:crossJoin', side(N, [[172, 'SW144R@straight:minesOut', 3], [179, 'SW144L:highIn', 3], [204, 'SW600L@straight:fastJoin', 7], [347, 'SW600R:fastLeave', 7]], 125), outer,
+      'SW144L@branch:crossJoin', side(N, [[172, 'SW144R@straight:minesOut', 3], [179, 'SW144L:highIn', 3], [197, 'SW600L@straight:fastJoin', 7], [340, 'SW600R:fastLeave', 7]], 118), outer,
       side(E), outer,
       side(N, [[P + 12, 'SW144L:worksIn', 3], [P + 40, loop('mills', 'L'), 62], [P + 69 + CL, 'SW144R@straight:worksOut', 3], [P + 182, 'SW144R@straight:highOut', 3], [P + 190, loop('wharf', 'L'), 62]]), outer,
       side(E, [[20, loop('crane', 'L'), 62], [95, 'SW144L:yardIn S16*67 SW144R@straight:yardOut', 73], [175, loop('power', 'L'), 62]]), outer,
-      side(122, [[20, 'SW144L:minesIn', 3]]),
+      side(115, [[20, 'SW144L:minesIn', 3]]),
     ].join(' ') },
     { from: 'millsIn.branch', pieces: stand('mills', 'L') },
     { from: 'wharfIn.branch', pieces: stand('wharf', 'L') },
@@ -118,6 +119,7 @@ const layout = {
 // --- the land -------------------------------------------------------------------
 const net = compile(layout);
 assert.deepEqual([net.open.length, net.misses.length], [0, 0], 'the line does not close');
+assert.deepEqual(fouling(net, pose), [], 'one track is laid across another');
 const U = 16 * STUD_M;                                         // one S16 piece, m
 const at = label => { const g = net.labels[label].at.seg; return [g.x, g.y]; };
 const sizeM = [3000, 2600];
