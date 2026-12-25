@@ -102,6 +102,10 @@ their wheels and rods moving.
 
 ## Later (asked for by the user, not scheduled)
 
+- [ ] A credits screen in the game: the CC BY models (`assets/CREDITS.md`) are credited only in
+      the repository, and CC BY wants the credit to reach whoever sees the work. Owed before
+      the game is shown outside the house (`assets/SOURCING.md`)
+
 - [x] (first cut: heights in the layout with `^`, brick viaducts, gravity; see AGENTS.md.
       2026-12-25: a scene's `terrain.hills` with a cutting and a tunnel through them, one hill
       beyond Ashby yard. Not yet: embankments, land that rises with the line)

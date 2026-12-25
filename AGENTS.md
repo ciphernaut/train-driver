@@ -14,8 +14,10 @@ Status: prototype. No spec has been approved; treat design choices in the code a
 
 - **Original work only.** Nothing from any existing train game: no assets, names, liveries,
   regions or look. In particular, never copy anything out of the `pixelfederation-ts3` project,
-  even as a placeholder. Third-party assets must be CC0 or CC-BY and recorded in
-  `assets/CREDITS.md` (source, author, licence) in the same change that adds them.
+  even as a placeholder. Third-party assets must be CC0, CC-BY or verified public domain, and recorded in
+  `assets/CREDITS.md` (source, author, licence) in the same change that adds them. Before
+  fetching anything, read `assets/SOURCING.md`: which licences, where to look, the steps, and
+  when to stop and ask.
 - **Recordings: played, or only measured.** A recording *played in the game* is an asset: CC0 or
   CC-BY, and credited. A recording that is only *measured* for the catalogue of voices
   (`voices/`) may carry any Creative Commons licence or be in the public domain; not one whose
@@ -84,7 +86,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack |
 | `tools/` | Dev tools: screenshots, importing and slimming third-party models, measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), checks |
 | `tests/`, `tools/tests/` | Automated tests: `src/voices.js` (Node), `tools/measure_voice.py` (Python) |
-| `assets/` | Shared third-party assets and `CREDITS.md` |
+| `assets/` | Shared third-party assets, `CREDITS.md`, and `SOURCING.md` (how to find and bring in a third-party asset) |
 | `memory/` | Shared agent memory (see above) |
 | `serve.mjs` | Static dev server |
 
