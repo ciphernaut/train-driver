@@ -1,6 +1,6 @@
 # A steelworks world: the district, built with today's engine first
 
-Status: draft for the user's approval, 2026-12-25. What the user said is quoted or marked
+Status: approved by the user, 2026-12-25 ("approved!"). What the user said is quoted or marked
 **user**; everything marked **my call** was filled in by the agent and stands unless overruled. Read by a builder check;
 its five questions were settled as my calls and are marked "(builder check)".
 
