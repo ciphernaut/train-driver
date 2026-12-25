@@ -161,29 +161,52 @@ test('the card says it is synthesised', () => {
 });
 
 test('the trolley\'s voice is to the last digit what it was', () => {
-  // The propeller levels and gain arithmetic as they were (src/voices.js at 55a74d3), copied here
-  // unchanged: a new levels signature or droneNow may not move a digit of the trolley's voice.
-  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
-  const oldLevels = (r, thrust, level, shares) => [
-    { hz: Math.max(1, 80 * r), rms: level * shares[0] * Math.min(1, r / 0.25) * (0.35 + 0.65 * r) },
-    { hz: Math.max(1, 30 * r), rms: level * shares[1] * r ** 2 },
-    { hz: 500 + 700 * r, rms: level * shares[2] * thrust ** 1.5 },
-  ];
-  const oldNow = (plan, machine) => {
+  // Everything on the old side is frozen here, apart from plainRms (pinned to the last digit in
+  // its own test above): the trolley's variants and harmonics as literals, the level, the wash
+  // band, and the levels and gain arithmetic as src/voices.js had them at e76f26c, the commit
+  // before this drone was replanned. Nothing is read from the new plan, so a nudged figure or a
+  // new dependence on a state the trolley does not have cannot follow the code along and pass.
+  const oldLevel = 0.5 * plainRms(0, 0, 44100);
+  const oldNow = (variant, machine) => {
+    const figures = FIGURES[variant], root = Math.hypot(...figures), shares = figures.map(f => f / root);
     const revs = machine?.revs;
-    const r = Number.isFinite(revs) ? clamp(revs, 0, 1) : 0;
-    const thrust = clamp((r - 0.25) / (1 - 0.25), 0, 1);          // the frozen idle 0.25
-    const levels = oldLevels(r, thrust, plan.level, plan.layers.map(l => l.share));
-    return plan.layers.map((layer, i) => ({
-      hz: levels[i].hz, rms: levels[i].rms,
-      gain: layer.kind === 'tone'
-        ? levels[i].rms / Math.sqrt(layer.harmonics.reduce((sum, h) => sum + h * h, 0) / 2)
-        : levels[i].rms / through(levels[i].hz, layer.q, plan.sampleRate),
-    }));
+    const r = Number.isFinite(revs) ? Math.min(1, Math.max(0, revs)) : 0;
+    const thrust = Math.min(1, Math.max(0, (r - 0.25) / 0.75));          // the frozen idle 0.25
+    const harmonics = [variant === 'rasp' ? HARD : SOFT, PROPELLER];
+    const levels = [
+      { hz: Math.max(1, 80 * r), rms: oldLevel * shares[0] * Math.min(1, r / 0.25) * (0.35 + 0.65 * r) },
+      { hz: Math.max(1, 30 * r), rms: oldLevel * shares[1] * r ** 2 },
+      { hz: 500 + 700 * r, rms: oldLevel * shares[2] * thrust ** 1.5 },
+    ];
+    return levels.map((l, i) => ({ hz: l.hz, rms: l.rms, gain: i < 2
+      ? l.rms / Math.sqrt(harmonics[i].reduce((sum, h) => sum + h * h, 0) / 2)
+      : l.rms / through(l.hz, 0.7, 44100) }));
   };
+  const oldLines = (variant, machine) => {
+    const now = oldNow(variant, machine), harmonics = [variant === 'rasp' ? HARD : SOFT, PROPELLER], lines = [];
+    harmonics.forEach((hs, i) => hs.forEach((h, n) => lines.push({ hz: now[i].hz * (n + 1), amp: now[i].gain * h })));
+    return lines;
+  };
+  const revs = [0, 0.1, 0.25, 0.5, 0.8, 1, 2, -1, NaN];   // nothing said, the idle 0.25, full, and outside 0..1
+  const draughts = [0, 0.15, 1, 2, -1, NaN];              // a state the trolley does not have
   for (const variant of Object.keys(FIGURES)) {
+    const { clank, ...plan } = dronePlan(gadfly, variant);
+    assert.equal(clank, 0);        // the one field the old plan had not: a prop variant knocks nothing
+    const root = Math.hypot(...FIGURES[variant]);
+    assert.deepStrictEqual(plan, {
+      drive: 'prop', variant, label: 'petrol engine and propeller', beats: false,
+      level: oldLevel, sampleRate: 44100,
+      layers: [
+        { name: 'engine', kind: 'tone', harmonics: variant === 'rasp' ? HARD : SOFT, share: FIGURES[variant][0] / root },
+        { name: 'propeller', kind: 'tone', harmonics: PROPELLER, share: FIGURES[variant][1] / root },
+        { name: 'wash', kind: 'noise', harmonics: undefined, type: 'bandpass', q: 0.7, share: FIGURES[variant][2] / root },
+      ],
+    });
     const p = dronePlan(gadfly, variant);
-    for (const revs of [0, 0.1, 0.25, 0.5, 0.8, 1]) assert.deepEqual(droneNow(p, { revs }), oldNow(p, { revs }));
+    for (const machine of [null, ...revs.flatMap(r => draughts.map(d => ({ revs: r, draught: d })))]) {
+      assert.deepStrictEqual(droneNow(p, machine), oldNow(variant, machine));
+      assert.deepStrictEqual(droneLines(p, machine), oldLines(variant, machine));
+    }
   }
 });
 
@@ -192,6 +215,62 @@ const spindle = { ...ROSTER['train-loco-turbine'], id: 'train-loco-turbine' };
 const turbineFull = { revs: 1, steam: 1, draught: 1 };
 const turbineRest = { revs: 0, steam: 0, draught: 0.15 };
 const TURBINE_FIGURES = { whine: [0.80, 0.40, 0.45, 0.35, 0.30], rush: [0.40, 0.25, 0.70, 0.40, 0.55], sing: [0.50, 0.80, 0.35, 0.30, 0.30] };
+
+// The turbine's five layers as the plan's table has them ("Spindle's voice"), each variant's
+// clank, and an independent copy of the levels and gain arithmetic: a share, a floor, a band or
+// a clank cannot drift without failing the pinned test below.
+const TURBINE_CLANK = { whine: 1, rush: 0.5, sing: 0 };
+const TURBINE_LAYERS = [
+  { name: 'whine', kind: 'tone', harmonics: [1, 0.4, 0.15, 0.06] },
+  { name: 'blades', kind: 'tone', harmonics: [1, 0.2, 0.05] },
+  { name: 'roar', kind: 'noise', harmonics: undefined, type: 'bandpass', q: 0.8 },
+  { name: 'hum', kind: 'tone', harmonics: [1, 0.5, 0.3, 0.15, 0.08] },
+  { name: 'rush', kind: 'noise', harmonics: undefined, type: 'bandpass', q: 0.5 },
+];
+const turbineNow = (variant, machine) => {
+  const figures = TURBINE_FIGURES[variant], root = Math.hypot(...figures), shares = figures.map(f => f / root);
+  const level = 0.5 * plainRms(0, 0, 44100);
+  const state = x => Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0;
+  const r = state(machine?.revs), st = state(machine?.steam), d = state(machine?.draught);
+  const levels = [
+    { hz: Math.max(1, 1400 * r), rms: level * shares[0] * Math.min(1, r / 0.08) * (0.45 + 0.55 * st) },
+    { hz: Math.max(1, 3100 * r), rms: level * shares[1] * r * (0.3 + 0.7 * st) },
+    { hz: 350 + 450 * d, rms: level * shares[2] * d ** 1.5 },
+    { hz: 55 + 35 * d, rms: level * shares[3] * (0.5 + 0.5 * d) },
+    { hz: 2200 + 800 * st, rms: level * shares[4] * (0.25 + 0.75 * st) },
+  ].map(l => machine ? l : { ...l, rms: 0 });      // a machine that is missing is silent
+  return TURBINE_LAYERS.map((layer, i) => ({ ...levels[i], gain: layer.kind === 'tone'
+    ? levels[i].rms / Math.sqrt(layer.harmonics.reduce((sum, h) => sum + h * h, 0) / 2)
+    : levels[i].rms / through(levels[i].hz, layer.q, 44100) }));
+};
+
+test('the turbine\'s voice is pinned to the plan\'s table', () => {
+  const rel = (got, want, what) => assert.ok(Math.abs(got - want) <= 1e-12 * Math.max(1, Math.abs(want)),
+    `${what}: ${got} is not ${want}`);
+  for (const variant of Object.keys(TURBINE_FIGURES)) {
+    const p = dronePlan(spindle, variant), root = Math.hypot(...TURBINE_FIGURES[variant]);
+    assert.equal(p.clank, TURBINE_CLANK[variant], variant);
+    assert.deepStrictEqual(p.layers, TURBINE_LAYERS.map((l, i) => ({ ...l, share: TURBINE_FIGURES[variant][i] / root })));
+    for (const revs of [0, 0.25, 1, 2, NaN]) for (const steam of [0, 0.15, 1, 2]) for (const draught of [0, 0.15, 1, -1]) {
+      const machine = { revs, steam, draught }, want = turbineNow(variant, machine);
+      droneNow(p, machine).forEach((l, i) => {
+        rel(l.hz, want[i].hz, `${variant} {revs ${revs}, steam ${steam}, draught ${draught}} layer ${i} hz`);
+        rel(l.rms, want[i].rms, `${variant} {revs ${revs}, steam ${steam}, draught ${draught}} layer ${i} rms`);
+        rel(l.gain, want[i].gain, `${variant} {revs ${revs}, steam ${steam}, draught ${draught}} layer ${i} gain`);
+      });
+    }
+    const silent = droneNow(p, null), hushed = turbineNow(variant, null);
+    hushed.forEach((want, i) => {
+      rel(silent[i].hz, want.hz, `${variant} no machine layer ${i} hz`);
+      rel(silent[i].rms, want.rms, `${variant} no machine layer ${i} rms`);
+      rel(silent[i].gain, want.gain, `${variant} no machine layer ${i} gain`);
+    });
+  }
+  // With everything at 1 the whole is half one plain exhaust beat, every variant: reckoned by
+  // the independent copy above, the way the trolley's test reckons it, not a pasted number.
+  for (const variant of Object.keys(TURBINE_FIGURES))
+    near(Math.hypot(...turbineNow(variant, turbineFull).map(l => l.rms)), 0.5 * plainRms(0, 0));
+});
 
 test('with everything at 1 every turbine variant is half as loud as a plain exhaust beat', () => {
   for (const v of Object.keys(TURBINE_FIGURES)) {
@@ -263,6 +342,8 @@ test('the variant that will play (Spindle)', () => {
 test('the rod clank is a dull knock at low speed only', () => {
   assert.equal(rodClank(0), null); assert.equal(rodClank(0.2), null); assert.equal(rodClank(9), null); assert.equal(rodClank(40), null);
   assert.deepEqual(rodClank(1), { freq: 700, q: 4, decay: 0.09, gain: 0.25 }); near(rodClank(5.5).gain, 0.125);
+  assert.deepEqual(rodClank(-3), rodClank(3));   // running backwards clanks too
+  assert.equal(rodClank(NaN), null);
   assert.equal(dronePlan(spindle).clank, 1); assert.equal(dronePlan(spindle, 'sing').clank, 0); assert.equal(dronePlan(gadfly).clank, 0);
 });
 

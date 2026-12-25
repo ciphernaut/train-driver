@@ -94,6 +94,12 @@ test('every drive with a drone has its default variant among the settings', asyn
   const { settings } = visit('', {});
   const { DEFAULTS } = await settings;
   for (const [drive, d] of Object.entries(DRONES)) {
-    assert.equal(DEFAULTS['voice' + drive[0].toUpperCase() + drive.slice(1)], d.default, drive);
+    const key = 'voice' + drive[0].toUpperCase() + drive.slice(1);
+    // The default must name one of the drive's own variants: 'constructor' or 'toString' come
+    // from Object.prototype, not from the drive, so a default both sides wrongly agree on still
+    // fails here where a plain string comparison would pass it.
+    assert.ok(Object.hasOwn(d.variants, d.default), `${drive}: ${d.default} is not one of its own variants`);
+    assert.ok(Object.hasOwn(d.variants, DEFAULTS[key]), `${drive}: ${DEFAULTS[key]} is not one of its own variants`);
+    assert.equal(DEFAULTS[key], d.default, drive);
   }
 });
