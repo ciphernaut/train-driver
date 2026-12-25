@@ -65,6 +65,9 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //      ?blow=1 starts with every engine's safety valves lifting.
 //      ?shot=<name> saves one frame to scratch/shots/<name>.png once everything has loaded.
 //      ?frames=<n> waits that many frames first (default 20), to let smoke or motion develop.
+//      ?step=<seconds> gives the simulation, the smoke and the cameras this many seconds a frame in place of
+//      the time that passed (?step=0 holds the world still, for a shot that can be taken again). ?od=1 starts
+//      the first train in overdrive, which only tells under the player's hand, so with ?drive=.
 const params = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
 
@@ -310,6 +313,7 @@ let train = trains[0];                          // the train the cameras follow 
 train.speed = Number(params.get('speed') || 0);
 if (params.get('blow')) for (const t of trains) t.pressure = 1;
 if (params.get('drive')) Object.assign(train, { auto: false, throttle: THREE.MathUtils.clamp(Number(params.get('drive')), 0, 1) });
+if (params.get('od')) train.overdrive = true;   // ?od=1: in overdrive from the start (it only tells with ?drive=)
 fact(`${trains.length} trains`);
 await stage(0.92, 'Setting the signals');
 const signals = buildSignals(track, ground, yard ? yard.roads.map(r => r.seg) : []);
@@ -612,7 +616,7 @@ const timer = new THREE.Timer();
 let frames = 0, cost = 0;
 renderer.setAnimationLoop(() => {
   timer.update();
-  const dt = Math.min(timer.getDelta(), 0.1);
+  const dt = params.has('step') ? Number(params.get('step')) : Math.min(timer.getDelta(), 0.1);   // ?step= holds the world still
   for (const t of trains) t.update(dt);
   breakdown(dt);
   yard?.update(dt);
@@ -637,7 +641,7 @@ renderer.setAnimationLoop(() => {
   if (frames % 6 === 0) hud();
   if (skyReady && ++frames === Number(params.get('frames') || 20) && params.get('shot')) {
     gap();
-    const state = { world: (scenePack || wild)?.grown, lapM: Math.round(lap), yard: shunt?.engine && { pilot: shunt.engine.status, tow: shunt.towed(train).map(c => c.vehicles.length), booked: shunt.booked?.name || null, roads: shunt.net.sidings.map(i => shunt.net.roads[i].cut?.vehicles.length || 0) }, render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawMs: +cost.toFixed(2) }, closestM: Math.round(closest), clashes, clashed, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), duty: t.duty, status: t.status, express: t.express, derailed: !!t.derailed, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
+    const state = { world: (scenePack || wild)?.grown, lapM: Math.round(lap), yard: shunt?.engine && { pilot: shunt.engine.status, tow: shunt.towed(train).map(c => c.vehicles.length), booked: shunt.booked?.name || null, roads: shunt.net.sidings.map(i => shunt.net.roads[i].cut?.vehicles.length || 0) }, render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawMs: +cost.toFixed(2) }, closestM: Math.round(closest), clashes, clashed, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), duty: t.duty, status: t.status, express: t.express, derailed: !!t.derailed, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, gear: (() => { const u = train.lead.userData; return [...(u.wheels || []).map(w => w.node), ...(u.rods || []).flatMap(r => [r.node, r.crosshead, r.link]), ...(u.trucks || []).flatMap(t => t.nodes.map(n => n.node))].filter(Boolean).map(n => [n.name, ...n.position.toArray(), ...n.rotation.toArray()].map(x => typeof x === 'string' ? x : +x.toFixed(6))); })(), s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
     renderer.domElement.toBlob(async png => {   // same tick as the render, so the buffer is still valid
       await fetch(`/scratch/shots/${params.get('shot')}.png`, { method: 'PUT', body: png });
       await fetch(`/scratch/shots/${params.get('shot')}.done`, { method: 'PUT', body: JSON.stringify(state) });

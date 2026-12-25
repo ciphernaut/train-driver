@@ -146,6 +146,23 @@ with buttons and the driver's desk) after everything has loaded, and prints the 
 ahead first (`WAIT=600 tools/shot.sh ...` waits five minutes for the frame, for a long warp in a grown world; the state's `clashes` must be 0 and `clashed` says who first stood on whose track). Look at the image; do not report a visual change as working without doing so.
 Screenshots are stills: say so when motion or interaction has not been watched.
 
+Two shots of unchanged code differ because the world runs on by the wall clock until the frame
+is saved. `?step=<seconds>` gives the simulation, the smoke and the cameras that many seconds
+every frame in place of the time that passed (`?step=0` holds the world still after `?warp=`,
+so the saved state is exactly what the warp left); `?od=1` starts the first train in overdrive,
+for use with `?drive=`. `tools/baseline.sh record` records what the existing engines do in
+`scratch/baseline/`: six shots (each its saved state and 3D view picture), six solo sound renders
+and two mixed renders, made with `SEED=7`. `PORT=8124 tools/baseline.sh check` makes the whole
+set afresh in `scratch/baseline-now/` and compares each item, printing `PASS <name>` or
+`FAIL <name>` with the difference: states with `node tools/same-state.mjs` (trains, points,
+signals, position, speed, status and the lead vehicle's wheels, rods and trucks), pictures with
+`uv run tools/same-picture.py` (the share of pixels allowed is in `scratch/baseline/most.txt`,
+0), and sounds with `uv run tools/same-sound.py`. Sound is not compared byte for byte: rounding
+in Chrome's offline render moved 1 to 215 samples out of 264,600 or more by one step (1/32767)
+in four of the eight renders, scattered, so a sound passes when it has the same length and
+format, no sample differs by more than one step and at most 0.5% of samples differ at all.
+Every item must PASS; run it at the end of every task that changes `src/`.
+
 `tools/shot.sh` and `tools/voice-render.sh` use the server on `$PORT` if set (a worktree runs
 its own: `node serve.mjs 8124`).
 

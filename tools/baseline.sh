@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# The proof that the engines are unchanged: what they do is recorded once, and checked again after
+# a change to src/. Usage (the dev server must be running, on $PORT or :8123):
+#   PORT=8124 tools/baseline.sh record    # fill scratch/baseline/ (refuses if one is already there)
+#   PORT=8124 tools/baseline.sh check     # make the same set afresh and compare, item by item
+# Shots are taken with ?step=0 (src/main.js: the world is held still after the warp, so the frame
+# saved is the state the warp left) and renders with SEED=7, so the same numbers come out every
+# time. Pictures may differ a little (the encoder); how much is allowed, as a share of pixels, is
+# kept in scratch/baseline/most.txt, and only pictures are compared against it. Sounds are not
+# compared byte for byte either: rounding in Chrome's offline render moves a few samples by one
+# step, so tools/same-sound.py allows that (same length and format, no sample off by more than 1
+# step, at most 0.5% of samples differing at all).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# name|query|WAIT (half seconds to wait for the frame)
+shots=(
+  'run|yard=off&crane=off&trains=4&warp=900&cam=side&step=0|600'
+  'drive|s=1680&drive=1&trains=1&yard=off&crane=off&warp=60&step=0|180'
+  'wreck|s=1560&speed=54&drive=0.6&trains=1&crane=off&yard=off&warp=20&step=0|180'
+  'gear-pacific|loco=train-loco-pacific&s=1110&trains=1&yard=off&crane=off&warp=4&cam=side&step=0|120'
+  'gear-garratt|loco=train-loco-garratt&s=1110&trains=1&yard=off&crane=off&warp=4&cam=side&step=0|120'
+  'gear-soviet|loco=train-loco-soviet&s=1110&trains=1&yard=off&crane=off&warp=4&cam=side&step=0|120'
+)
+# name|engine|part|speed m/s|throttle   (all rendered with SEED=7)
+renders=(
+  'saddle-exhaust|train-loco-saddle|exhaust|1.61|'
+  'pacific-exhaust|train-loco-pacific|exhaust|12|1'
+  'garratt-exhaust|train-loco-garratt|exhaust|6|'
+  'steampunk-whistle|train-loco-steampunk|whistle||'
+  'pacific-hiss|train-loco-pacific|hiss||'
+  'crane-exhaust|train-crane-steam|exhaust|8|1'
+  'pacific-mix|train-loco-pacific|mix|12|0.7'
+  'garratt-mix|train-loco-garratt|mix|8|0.7'
+)
+
+make_set() {  # make_set <directory>: make every shot and render, copied in under its name
+  local dir=$1 name q wait engine part speed throttle
+  mkdir -p "$dir"
+  for s in "${shots[@]}"; do
+    IFS='|' read -r name q wait <<< "$s"
+    WAIT=$wait tools/shot.sh "$name" "$q"
+    cp "scratch/shots/$name.png" "$dir/$name.png"
+    cp "scratch/shots/$name.done" "$dir/$name.done"
+  done
+  for r in "${renders[@]}"; do
+    IFS='|' read -r name engine part speed throttle <<< "$r"
+    speed=${speed:-8} throttle=${throttle:-0.7}
+    SEED=7 tools/voice-render.sh "$engine" "$part" "$speed" "$throttle"
+    cp "scratch/voices/$engine-$part.wav" "$dir/$name.wav"
+    cp "scratch/voices/$engine-$part.json" "$dir/$name.json"
+  done
+}
+
+case ${1:-} in
+  record)
+    [ ! -e scratch/baseline ] || { echo "scratch/baseline is already there: tools/baseline.sh check compares against it"; exit 1; }
+    make_set scratch/baseline
+    echo 0 > scratch/baseline/most.txt
+    echo "recorded in scratch/baseline (most.txt holds 0: no picture may differ)"
+    ;;
+  check)
+    most=$(cat scratch/baseline/most.txt 2>/dev/null || echo 0)
+    rm -rf scratch/baseline-now
+    make_set scratch/baseline-now
+    fail=0
+    for s in "${shots[@]}"; do
+      IFS='|' read -r name q wait <<< "$s"
+      a="scratch/baseline/$name" b="scratch/baseline-now/$name"
+      : > scratch/state.diff; : > scratch/picture.diff
+      if node tools/same-state.mjs "$a.done" "$b.done" > scratch/state.diff 2>&1 \
+         && uv run tools/same-picture.py "$a.png" "$b.png" --most "$most" > scratch/picture.diff 2>&1; then
+        echo "PASS $name"
+      else
+        echo "FAIL $name"
+        sed 's/^/  /' scratch/state.diff scratch/picture.diff | grep -v '^  $' || true
+        fail=1
+      fi
+    done
+    for r in "${renders[@]}"; do
+      IFS='|' read -r name engine part speed throttle <<< "$r"
+      : > scratch/sound.diff
+      if uv run tools/same-sound.py "scratch/baseline/$name.wav" "scratch/baseline-now/$name.wav" > scratch/sound.diff 2>&1; then
+        echo "PASS $name"
+      else
+        echo "FAIL $name"
+        sed 's/^/  /' scratch/sound.diff | grep -v '^  $' || true
+        fail=1
+      fi
+    done
+    [ "$fail" -eq 0 ]
+    ;;
+  *) echo "usage: tools/baseline.sh record|check (the dev server on \$PORT or :8123)"; exit 2 ;;
+esac
