@@ -1182,16 +1182,673 @@
         }
       ]
     },
-    "scatter": [],
+    "scatter": [
+      {
+        "props": [
+          "ore",
+          "coal",
+          "limestone"
+        ],
+        "count": 42,
+        "scale": [
+          0.75,
+          1.28
+        ],
+        "fromTrackM": [
+          26,
+          155
+        ],
+        "on": "works",
+        "clump": 0.3
+      },
+      {
+        "props": [
+          "scrap",
+          "moulds"
+        ],
+        "count": 22,
+        "scale": [
+          0.85,
+          1.12
+        ],
+        "fromTrackM": [
+          21,
+          115
+        ],
+        "on": "works",
+        "clump": 0.3
+      },
+      {
+        "props": [
+          "brick_hut",
+          "board_hut"
+        ],
+        "count": 10,
+        "scale": [
+          0.91,
+          1.09
+        ],
+        "fromTrackM": [
+          20,
+          49
+        ],
+        "on": "works",
+        "clump": 0.3
+      },
+      {
+        "props": [
+          "water_column"
+        ],
+        "count": 7,
+        "scale": [
+          0.94,
+          1.04
+        ],
+        "fromTrackM": [
+          17,
+          26
+        ],
+        "on": "works",
+        "clump": 0.3
+      },
+      {
+        "props": [
+          "thorn",
+          "elm",
+          "pollard"
+        ],
+        "count": 510,
+        "scale": [
+          0.65,
+          1.38
+        ],
+        "fromTrackM": [
+          20,
+          320
+        ],
+        "on": "grass",
+        "clump": 0.72
+      },
+      {
+        "props": [
+          "briar",
+          "gorse"
+        ],
+        "count": 255,
+        "scale": [
+          0.68,
+          1.4
+        ],
+        "fromTrackM": [
+          17,
+          160
+        ],
+        "on": "grass",
+        "clump": 0.6
+      }
+    ],
     "along": [
       {
-        "prop": "boundary_post",
-        "everyM": 60,
-        "offsetM": 6,
+        "prop": "telegraph",
+        "everyM": 76,
+        "offsetM": 15,
         "side": "left"
       }
     ],
-    "place": [],
+    "place": [
+      {
+        "prop": "terrace_5",
+        "near": "town",
+        "alongM": -47,
+        "offsetM": 40,
+        "turnDeg": 102,
+        "scale": 1
+      },
+      {
+        "prop": "corner_pub",
+        "near": "town",
+        "alongM": -13,
+        "offsetM": 39,
+        "turnDeg": 74,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_7",
+        "near": "town",
+        "alongM": 26,
+        "offsetM": 41,
+        "turnDeg": 83,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_4",
+        "near": "town",
+        "alongM": 59,
+        "offsetM": 61,
+        "turnDeg": 133,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_7",
+        "near": "town",
+        "alongM": -51,
+        "offsetM": 72,
+        "turnDeg": -82,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_4",
+        "near": "town",
+        "alongM": -17,
+        "offsetM": 69,
+        "turnDeg": -104,
+        "scale": 1
+      },
+      {
+        "prop": "institute",
+        "near": "town",
+        "alongM": 18,
+        "offsetM": 75,
+        "turnDeg": 98,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_5",
+        "near": "town",
+        "alongM": 55,
+        "offsetM": 98,
+        "turnDeg": -44,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_5",
+        "near": "town",
+        "alongM": -61,
+        "offsetM": 102,
+        "turnDeg": 119,
+        "scale": 1
+      },
+      {
+        "prop": "chapel",
+        "near": "town",
+        "alongM": -28,
+        "offsetM": 103,
+        "turnDeg": 62,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_4",
+        "near": "town",
+        "alongM": 4,
+        "offsetM": 107,
+        "turnDeg": -77,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_4",
+        "near": "town",
+        "alongM": 31,
+        "offsetM": 116,
+        "turnDeg": 115,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_5",
+        "near": "town",
+        "alongM": -39,
+        "offsetM": 131,
+        "turnDeg": -98,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_7",
+        "near": "town",
+        "alongM": 1,
+        "offsetM": 136,
+        "turnDeg": 84,
+        "scale": 1
+      },
+      {
+        "prop": "allotments",
+        "near": "town",
+        "alongM": -70,
+        "offsetM": 124,
+        "turnDeg": 18,
+        "scale": 1
+      },
+      {
+        "prop": "allotments",
+        "near": "town",
+        "alongM": 32,
+        "offsetM": 138,
+        "turnDeg": -13,
+        "scale": 1
+      },
+      {
+        "prop": "allotments",
+        "near": "town",
+        "alongM": 79,
+        "offsetM": 85,
+        "turnDeg": 28,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": -62,
+        "offsetM": 53,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": -31,
+        "offsetM": 51,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": -4,
+        "offsetM": 55,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": 18,
+        "offsetM": 56,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": 46,
+        "offsetM": 54,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": -34,
+        "offsetM": 88,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": -4,
+        "offsetM": 87,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": 34,
+        "offsetM": 94,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": -46,
+        "offsetM": 112,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": -12,
+        "offsetM": 120,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": 17,
+        "offsetM": 123,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": -12,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 0,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 12,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 24,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 36,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 48,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 60,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 72,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 84,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 96,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 108,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "coal_lighter",
+        "near": "wharf",
+        "alongM": 12,
+        "offsetM": -79,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "steel_lighter",
+        "near": "wharf",
+        "alongM": 67,
+        "offsetM": -79,
+        "turnDeg": 180,
+        "scale": 1
+      },
+      {
+        "prop": "quay_stock",
+        "near": "wharf",
+        "alongM": -24,
+        "offsetM": -36,
+        "turnDeg": 1,
+        "scale": 1
+      },
+      {
+        "prop": "quay_stock",
+        "near": "wharf",
+        "alongM": 2,
+        "offsetM": -39,
+        "turnDeg": -2,
+        "scale": 1
+      },
+      {
+        "prop": "quay_stock",
+        "near": "wharf",
+        "alongM": 27,
+        "offsetM": -35,
+        "turnDeg": 2,
+        "scale": 1
+      },
+      {
+        "prop": "gas_main",
+        "near": "castHouse",
+        "alongM": -41.2,
+        "offsetM": -54,
+        "turnDeg": -25.85,
+        "scale": 1
+      },
+      {
+        "prop": "gas_main",
+        "near": "castHouse",
+        "alongM": -27.700000000000003,
+        "offsetM": -47.46,
+        "turnDeg": -25.85,
+        "scale": 1
+      },
+      {
+        "prop": "gas_main",
+        "near": "castHouse",
+        "alongM": -14.200000000000003,
+        "offsetM": -40.92,
+        "turnDeg": -25.85,
+        "scale": 1
+      },
+      {
+        "prop": "gas_main",
+        "near": "castHouse",
+        "alongM": -0.7000000000000028,
+        "offsetM": -34.379999999999995,
+        "turnDeg": -25.85,
+        "scale": 1
+      },
+      {
+        "prop": "gas_main",
+        "near": "castHouse",
+        "alongM": 12.799999999999997,
+        "offsetM": -27.84,
+        "turnDeg": -25.85,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": 114,
+        "offsetM": -34,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": 75,
+        "offsetM": 58,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": 36,
+        "offsetM": 150,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -3,
+        "offsetM": 242,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -42,
+        "offsetM": 334,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -81,
+        "offsetM": 426,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -120,
+        "offsetM": 518,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -159,
+        "offsetM": 610,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -198,
+        "offsetM": 702,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -237,
+        "offsetM": 794,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -276,
+        "offsetM": 886,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -315,
+        "offsetM": 978,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -354,
+        "offsetM": 1070,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -393,
+        "offsetM": 1162,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -432,
+        "offsetM": 1254,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -471,
+        "offsetM": 1346,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "spoil_tip",
+        "near": "oreMine",
+        "alongM": -10,
+        "offsetM": -76,
+        "turnDeg": 27,
+        "scale": 1
+      },
+      {
+        "prop": "spoil_tip",
+        "near": "coalMine",
+        "alongM": -6,
+        "offsetM": 77,
+        "turnDeg": -32,
+        "scale": 1
+      },
+      {
+        "prop": "farmstead",
+        "near": "town",
+        "alongM": -290,
+        "offsetM": 150,
+        "turnDeg": 43,
+        "scale": 1
+      },
+      {
+        "prop": "farmstead",
+        "near": "coalMine",
+        "alongM": -290,
+        "offsetM": 75,
+        "turnDeg": -54,
+        "scale": 1
+      }
+    ],
     "packs": [
       {
         "pack": "plant-blast-furnaces",
@@ -1245,8 +1902,124 @@
     ],
     "props": [
       {
-        "node": "boundary_post",
-        "heightM": 1.31
+        "node": "terrace_4",
+        "heightM": 10.865
+      },
+      {
+        "node": "terrace_5",
+        "heightM": 11.105
+      },
+      {
+        "node": "terrace_7",
+        "heightM": 11.345
+      },
+      {
+        "node": "chapel",
+        "heightM": 24.1
+      },
+      {
+        "node": "corner_pub",
+        "heightM": 13.175
+      },
+      {
+        "node": "institute",
+        "heightM": 15.175
+      },
+      {
+        "node": "allotments",
+        "heightM": 3.36
+      },
+      {
+        "node": "gas_lamp",
+        "heightM": 5.22
+      },
+      {
+        "node": "quay_wall",
+        "heightM": 4.27
+      },
+      {
+        "node": "coal_lighter",
+        "heightM": 6.74
+      },
+      {
+        "node": "steel_lighter",
+        "heightM": 6.74
+      },
+      {
+        "node": "quay_stock",
+        "heightM": 3.31
+      },
+      {
+        "node": "ore",
+        "heightM": 5.8
+      },
+      {
+        "node": "coal",
+        "heightM": 5.8
+      },
+      {
+        "node": "limestone",
+        "heightM": 5.8
+      },
+      {
+        "node": "scrap",
+        "heightM": 4.20967
+      },
+      {
+        "node": "moulds",
+        "heightM": 2.84
+      },
+      {
+        "node": "brick_hut",
+        "heightM": 5.595
+      },
+      {
+        "node": "board_hut",
+        "heightM": 5.595
+      },
+      {
+        "node": "water_column",
+        "heightM": 5.6
+      },
+      {
+        "node": "gas_main",
+        "heightM": 10.46
+      },
+      {
+        "node": "pylon",
+        "heightM": 31.59931
+      },
+      {
+        "node": "thorn",
+        "heightM": 8.6
+      },
+      {
+        "node": "elm",
+        "heightM": 15.472
+      },
+      {
+        "node": "pollard",
+        "heightM": 10.5
+      },
+      {
+        "node": "gorse",
+        "heightM": 1.95
+      },
+      {
+        "node": "briar",
+        "heightM": 2.95
+      },
+      {
+        "node": "farmstead",
+        "heightM": 11.075
+      },
+      {
+        "node": "spoil_tip",
+        "heightM": 19.46
+      },
+      {
+        "node": "telegraph",
+        "heightM": 8.48
       }
     ]
   },

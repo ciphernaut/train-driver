@@ -1,13 +1,13 @@
 // The steelworks district (docs/superpowers/specs/2026-12-25-steelworks-world-design.md).
-// This is the railway only: the line, its stops as the engine's plain stand-ins, the river, a
-// hill and the kinds of ground. The plant, the stops' own packs, the wagons and the scenery
-// come in a later change; the one prop here is a boundary post, so the pack has a model.
+// The line, its stops, the river, a hill, the kinds of ground and where the plant stands. The
+// plant, stops and wagons are packs of their own; the small scenery is steelworks-scenery.mjs.
 // Every name is invented.
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { once } from 'node:events';
 import { Worker, isMainThread } from 'node:worker_threads';
-import { node, box, save } from './pack.mjs';
+import { save } from './pack.mjs';
+import { buildProps, rules } from './steelworks-scenery.mjs';
 import { compile, pose, locate, STUD_M } from '../src/layout.js';
 import { straight, gap, solve } from './closing.mjs';
 import { fouling } from '../tools/scene-layout.mjs';
@@ -292,12 +292,10 @@ const packs = PLANT.map(({ pack, near, along, off, size, turn = 0 }) => {
   return { pack, near, alongM: along, offsetM: off, turnDeg: turn };
 });
 
-// --- the one prop ---------------------------------------------------------------
-node('boundary_post');
-box(0, 0.4, 0, 0.16, 1.3, 0.16, '#d8d4c8');
-box(0, 1.0, 0, 0.18, 0.12, 0.18, '#2c2a28');
-
-await save(id, 'Corvane Steelworks', input, { layout, terrain, scatter: [], along: [{ prop: 'boundary_post', everyM: 60, offsetM: 6, side: 'left' }], place: [], packs });
+// --- the small scenery ----------------------------------------------------------
+// The town, the quay, the works' clutter and the country: steelworks-scenery.mjs.
+buildProps();
+await save(id, 'Corvane Steelworks', input, { layout, terrain, ...rules(net), packs });
 // Rebuild with independent module state, to prove the pack is made the same way every time.
 if (isMainThread) {
   const files = ['model.glb', 'manifest.json'].map(f => new URL('../packs/' + id + '/' + f, import.meta.url));
