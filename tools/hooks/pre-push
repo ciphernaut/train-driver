@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Refuse a push unless the whole history and the working changes are clean. See tools/gitleaks-check.sh.
+exec "$(dirname "$(readlink -f "$0")")/../gitleaks-check.sh" all

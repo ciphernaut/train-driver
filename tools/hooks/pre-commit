@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Refuse a commit whose staged changes gitleaks flags. See tools/gitleaks-check.sh.
+exec "$(dirname "$(readlink -f "$0")")/../gitleaks-check.sh" staged
