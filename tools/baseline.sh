@@ -13,6 +13,8 @@
 # saved pre-normalisation peaks are compared too (within 0.1%).
 set -euo pipefail
 cd "$(dirname "$0")/.."
+port=${PORT:-8123}
+curl -sf -o /dev/null "http://127.0.0.1:$port/index.html" || { echo "no dev server on port $port"; exit 1; }
 
 # name|query|WAIT (half seconds to wait for the frame)
 shots=(

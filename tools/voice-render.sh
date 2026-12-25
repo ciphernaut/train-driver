@@ -11,11 +11,13 @@
 #   joints and wind, from a camera that starts 60 m to one side and ahead and passes it at 20 m/s.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+port=${PORT:-8123}
+curl -sf -o /dev/null "http://127.0.0.1:$port/index.html" || { echo "no dev server on port $port"; exit 1; }
 engine=$1 part=$2 speed=${3:-8} throttle=${4:-0.7} secs=${5:-6}
 out="scratch/voices/$engine-$part"
 mkdir -p scratch/voices; rm -f "$out.wav" "$out.json"
 google-chrome --headless=new --no-sandbox --user-data-dir="$PWD/scratch/chrome-voice" --remote-debugging-port=0 \
-  "http://127.0.0.1:${PORT:-8123}/tools/voice-test.html?engine=$engine&part=$part&speed=$speed&throttle=$throttle&secs=$secs&voices=${VOICES:-voices/}&pin=${PIN:-}&seed=${SEED:-}&out=$out.wav" \
+  "http://127.0.0.1:$port/tools/voice-test.html?engine=$engine&part=$part&speed=$speed&throttle=$throttle&secs=$secs&voices=${VOICES:-voices/}&pin=${PIN:-}&seed=${SEED:-}&out=$out.wav" \
   >/dev/null 2>"$out.log" &
 pid=$!
 for _ in $(seq 120); do [ -f "$out.json" ] && break; sleep 0.5; done
