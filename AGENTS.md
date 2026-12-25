@@ -459,15 +459,16 @@ in the dark. As it gets dark, materials that glow are turned up by name (`TURN_U
 writer's `Lamp glass` and `Molten`), plain `Glass` is lit from inside (every window of every
 generated building and coach alike), each mesh of `Molten` gets a soft glow that rides with it,
 and three point lamps stand at the fires that count for most from the camera. A material with
-no name is left alone (signal and point lamps set their own). Weather and seasons are wanted
-later; so are engine headlamps.
+no name is left alone (signal and point lamps set their own). Each train shows a white lamp at
+its head and a red one at its tail (`trainLamps`: glows that light nothing). Weather and
+seasons are wanted later.
 
 ## Known gaps
 
 - Daylight (2026-12-25): seen in stills only at 13:00, 16:30, 19:30, 20:18, 20:36, 21:12,
   21:24 and 01:00 (the furnace bank, the cast house, Corvane Town, Ashby Vale). Nobody has
-  watched the light change, the fires flicker or the lamps move from fire to fire. Engines
-  carry no lamps, the scene's own small buildings (town, farms) and imported models keep dark
+  watched the light change, the fires flicker or the lamps move from fire to fire. A train's
+  head and tail lamps (seen in two stills) sit at one fixed height whatever the vehicle and light nothing, the scene's own small buildings (town, farms) and imported models keep dark
   windows, every lit window is lit alike and all night, smoke is not lit by fire, the sky
   photograph's clouds do not move and its own sun stays where it was photographed, there is
   no moon in the sky, and the cost of the three fire lamps has not been measured on a tablet.

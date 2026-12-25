@@ -36,6 +36,10 @@ export class Sky {
     this.dark = 0;
     this.fires = [];
     this.fireLook = new THREE.SpriteMaterial({ map: glowTexture(), color: FIRE, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, opacity: 0 });
+    // Train lamps: a white one at the head of each train and a red one at its tail, oil lamps
+    // that show where it is and light nothing.
+    const lamp = color => new THREE.SpriteMaterial({ map: this.fireLook.map, color, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, opacity: 0 });
+    this.headLook = lamp(0xfff0c8); this.tailLook = lamp(0xff2a1a);
     this.lamps = [];
     for (let i = 0; i < FIRE_LAMPS; i++) { const l = new THREE.PointLight(FIRE, 0, 90, 1.6); this.lamps.push(l); scene.add(l); }
     this.t = 0; this.pickT = 0;
@@ -130,6 +134,26 @@ export class Sky {
       mesh.add(glow);
       this.fires.push(glow);
     }
+  }
+
+  /** Call every frame: the first vehicle of each train shows a head lamp and the last a tail lamp, at dark. */
+  trainLamps(trains) {
+    const on = this.dark > 0.08, shine = Math.min(1, this.dark * 1.6);
+    this.headLook.opacity = shine; this.tailLook.opacity = shine * 0.9;
+    for (const t of trains) t.vehicles.forEach((v, i) => {
+      let l = v.userData.lamps;
+      if (!l) {
+        if (!on) return;
+        const half = v.userData.length / 2, head = new THREE.Sprite(this.headLook), tail = new THREE.Sprite(this.tailLook);
+        head.position.set(half + 0.12, 1.45, 0); head.scale.set(1.5, 1.5, 1);
+        tail.position.set(-half - 0.08, 1.25, 0); tail.scale.set(1.0, 1.0, 1);
+        head.raycast = tail.raycast = () => {};
+        v.add(head, tail);
+        l = v.userData.lamps = { head, tail };
+      }
+      l.head.visible = on && i === 0;
+      l.tail.visible = on && i === t.vehicles.length - 1;
+    });
   }
 
   // The fire lamps go to the fires that count for most from where the camera is: big and near.
