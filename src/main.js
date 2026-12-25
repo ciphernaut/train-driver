@@ -505,7 +505,7 @@ else input.reconnectSpaceMouse().then(name => { if (name) $('puck').textContent 
 document.body.append(desk.node);
 addEventListener('resize', frame);
 setView(['console', 'scenery'].includes(params.get('view')) ? params.get('view') : 'hud');
-if (params.get('menu')) ({ cam: ui.cameras, train: ui.trains, settings: ui.settings, map: () => map.toggle() })[params.get('menu')]?.();
+if (params.get('menu')) ({ cam: ui.cameras, train: ui.trains, settings: ui.settings, map: () => map.toggle(), credits: ui.settings })[params.get('menu')]?.();
 if (params.get('go')) { const p = map.places.find(q => q.name.toLowerCase().startsWith(params.get('go').toLowerCase())); if (p) map.places.indexOf(p) >= 0 && document.querySelectorAll('#map .places button')[map.places.indexOf(p)].click(); }
 
 let pointsText = '', note = '', noteFor = 0;      // `note`: a line shown in place of the train's status for a few seconds

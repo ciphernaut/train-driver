@@ -119,8 +119,9 @@ One row in `assets/CREDITS.md` per asset, written when the asset is added:
 
 A CC BY credit reads: "Title" by Author, source URL, licensed under CC BY 4.0, modified.
 
-Not done yet: the game has no credits screen. CC BY asks for the credit to reach the people
-who see the work, so one is owed before this is shown outside the house (it is in `TODO.md`).
+The game shows the credits at the foot of its settings panel (`creditRows` in `src/ui.js`): it
+reads the first table of `assets/CREDITS.md`, so a new row there is a new line in the game. Keep
+the row's shape: the page's address first in the Source column, then the title in double quotes.
 
 ## Stop and ask
 

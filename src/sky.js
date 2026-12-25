@@ -47,6 +47,7 @@ export class Sky {
       map: { value: null }, sky: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) },
       horizon: { value: new THREE.Color(0xc3d3e0) }, zenith: { value: new THREE.Color(0x6a9ad8) },
       sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunGlow: { value: new THREE.Color(0, 0, 0) }, stars: { value: 0 },
+      moonDir: { value: new THREE.Vector3(0, 1, 0) }, moon: { value: 0 }, drift: { value: 0 },
     };
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(DOME_M, 48, 24), new THREE.ShaderMaterial({
       uniforms: this.uniforms, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
@@ -56,12 +57,13 @@ export class Sky {
       fragmentShader: `
         uniform sampler2D map;
         uniform float sky, stars;
-        uniform vec3 tint, horizon, zenith, sunDir, sunGlow;
+        uniform vec3 tint, horizon, zenith, sunDir, sunGlow, moonDir;
+        uniform float moon, drift;
         varying vec3 vDir;
         float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
         void main() {
           vec3 d = normalize(vDir);
-          vec2 uv = vec2(atan(d.z, d.x) * 0.15915494 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.31830989 + 0.5);
+          vec2 uv = vec2(fract(atan(d.z, d.x) * 0.15915494 + 0.5 + drift), asin(clamp(d.y, -1.0, 1.0)) * 0.31830989 + 0.5);
           vec3 photo = texture2D(map, uv).rgb * tint;
           float up = max(d.y, 0.0);
           vec3 paint = mix(horizon, zenith, pow(up, 0.45));
@@ -73,6 +75,10 @@ export class Sky {
           vec3 cell = d * 170.0, id = floor(cell);
           float h = hash(id), star = step(0.994, h) * smoothstep(0.35, 0.0, length(fract(cell) - 0.5));
           paint += vec3(0.9, 0.95, 1.0) * star * stars * (0.4 + 2.2 * fract(h * 91.7)) * smoothstep(0.02, 0.25, d.y);
+          // the moon: a pale disc, a little darker towards one limb, with a soft halo
+          float md = distance(d, moonDir);
+          paint += moon * (vec3(1.0, 0.97, 0.88) * smoothstep(0.027, 0.024, md) * (2.2 - 22.0 * distance(d, normalize(moonDir + vec3(0.012, 0.006, 0.0))))
+            + vec3(0.35, 0.42, 0.6) * 0.25 * exp(-md * 14.0));
           gl_FragColor = vec4(photo * sky + paint * (1.0 - sky), 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -196,6 +202,12 @@ export class Sky {
     u.sky.value = look.sky; u.stars.value = look.stars;
     u.tint.value.setHex(look.skyTint); u.horizon.value.setHex(look.horizon); u.zenith.value.setHex(look.zenith);
     u.sunDir.value.fromArray(look.sunDir);
+    // The moon is in the sky where its light comes from, once the sun is down; the day's
+    // clouds drift round (the whole photograph turns, once in about three hours).
+    const night = look.light !== look.sun;
+    if (night) u.moonDir.value.fromArray(look.lightDir);
+    u.moon.value = night ? Math.min(1, look.lightPower / 0.6) : 0;
+    u.drift.value = (u.drift.value + dt / 10800) % 1;
     // strongest with the sun just under the horizon, gone by day and by night
     const glow = Math.max(0, 1 - Math.abs(look.sunDeg + 1) / 9);
     u.sunGlow.value.setHex(0xff6a2a).multiplyScalar(glow * 0.9);
