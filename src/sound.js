@@ -11,6 +11,42 @@ import { hash, voiceFor, exhaustBursts, whistlePlan, hissPlan, crossedAt, gallop
 const JOINT_M = 18;           // rail length: wheels knock at every joint
 const SOUND_SPEED = 340;      // m/s, for the Doppler shift as a train comes past
 
+// --- LISTENING SPIKE (throwaway): ?try=... ---------------------------------------------------
+// A whistle worked out from the size of a real one, with no recording: the six chambers of a
+// Milwaukee Road 6-chime (5-1/2, 7, 8-3/8, 9-7/8, 11-3/8 and 12-7/8 inches, from a whistle chart
+// compiled by J. Lutkewitte, https://docs.google.com/spreadsheets/d/1g7Vm-dtfl4iZWgO_r81MwvOLpOF7vebeTpq_uoNbZxA,
+// read 2026-12-25) and the chart's own rule, Hz = 15936 / (4 x inches). Only the notes are known:
+// they are all given the same strength, and the opening, climb in pitch and breath are the
+// plain whistle's. ?try=1 shows a tick box to switch it while running (?try=chime starts with it
+// on); it is for hearing on the Copper Kestrel, whose class it belongs to, but while ticked
+// every engine whistles with it. Without ?try nothing changes. To be built properly or removed.
+const CHIME = {
+  partials: [5.5, 7, 8.375, 9.875, 11.375, 12.875].map(inches => ({ hz: 15936 / (4 * inches), level: 1 })),
+  openS: 0.072, riseCents: 113, riseS: 0.151, breathLevel: 0.2,
+};
+const TRIES = [['chime', 'Whistle: Milwaukee Road 6-chime, worked out from its dimensions']];
+function tryPanel() {
+  if (typeof location === 'undefined' || typeof document === 'undefined') return null;
+  const asked = new URLSearchParams(location.search).get('try');
+  if (asked === null) return null;
+  const on = new Set(asked.split(',')), state = {};
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:50;padding:10px 12px;border-radius:8px;'
+    + 'background:rgba(20,26,24,.85);color:#fff;font:13px/1.7 system-ui,sans-serif;max-width:280px';
+  box.innerHTML = '<b>Listening test</b>';
+  for (const [id, label] of TRIES) {
+    state[id] = on.has(id);
+    const row = document.createElement('label'), tick = document.createElement('input');
+    row.style.cssText = 'display:block;cursor:pointer';
+    tick.type = 'checkbox'; tick.checked = state[id]; tick.style.marginRight = '6px';
+    tick.addEventListener('change', () => { state[id] = tick.checked; tick.blur(); });
+    row.append(tick, label); box.append(row);
+  }
+  const add = () => document.body.append(box);
+  if (document.body) add(); else addEventListener('DOMContentLoaded', add);
+  return state;
+}
+
 export class Sound {
   /**
    * `ctx`: an audio context to play into, in place of the browser's own (an OfflineAudioContext,
@@ -24,6 +60,7 @@ export class Sound {
     this.ctx = null;
     this.voices = new Map();  // train -> its nodes and running state
     this._v = new THREE.Vector3(); this._q = new THREE.Quaternion();
+    this.trying = tryPanel() || {};   // listening spike, see TRIES
   }
 
   /** Begin (call from a click, tap or key press). Safe to call again. */
@@ -174,7 +211,7 @@ export class Sound {
   whistle(train, secs = 1.3) {
     if (!this.ctx || (this.solo && this.solo !== 'whistle')) return;
     const ctx = this.ctx, v = this._voice(train), t = ctx.currentTime, out = ctx.createGain();
-    const w = whistlePlan(v.voice, { big: v.big, kind: v.kind, sampleRate: ctx.sampleRate });
+    const w = whistlePlan(this.trying.chime ? { ...v.voice, whistle: CHIME } : v.voice, { big: v.big, kind: v.kind, sampleRate: ctx.sampleRate });   // listening spike
     out.gain.setValueAtTime(0, t);
     out.gain.linearRampToValueAtTime(w.level, t + w.rampS);
     out.gain.setValueAtTime(w.level, t + secs);
