@@ -1,0 +1,148 @@
+// Driving laws, machine state and machine parts.
+// How hard an engine pulls at a speed (the piston law as it was, and the propeller law), the few
+// 0..1 numbers every law, moving part and voice reads, how a moving part of a pack is posed from
+// them, and the check on a pack's `moving` list.
+// Pure: no three.js, no DOM, so the game (src/train.js), tools/route-curves.mjs and the tests share it.
+
+// Overdrive: the player's cheeky extra, far beyond what the engine was built for.
+export const OVERDRIVE = { power: 2.5, effort: 1.4, top: 1.7 };
+export const TOP_SPEED = 75;     // m/s, the most any driven engine may reach, whatever its figures say
+// Sideways acceleration that throws a train off the rails, m/s^2. Far beyond what a real train
+// would stand: the user asked (2026-12-24) for derailing speeds about three times the first
+// setting of 6.5, and speed counts squared. It gives 177 km/h on an R144 corner.
+export const DERAIL_PUSH = 58.5;
+
+// Machine state: how fast the prime mover turns (`revs`) and how hard the blowers draw (`draught`),
+// each 0..1. The time constants and resting levels live here, the one place for them.
+export const MACHINE = { idle: 0.25, revsS: 1, stand: 0.15, draughtS: 2 };
+// The propeller law's shape: stalled at a stand (stall), best at peakAt of top speed, unloaded to
+// eased of its thrust from easeFrom to easeTo, nothing over the last fade of top speed, and a
+// reverse creep no faster than creepKmh at creep of full thrust.
+export const PROP = { stall: 0.35, peakAt: 0.4, easeFrom: 0.72, easeTo: 0.8, eased: 0.5, fade: 0.04, creep: 0.15, creepKmh: 8 };
+export const STATES = ['revs', 'draught'];          // what `by` may name, besides 'throttle'
+export const DRIVES = { prop: 'propeller' };        // drive -> the word the card shows
+
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+const rad = deg => deg * Math.PI / 180;
+const TWO_PI = Math.PI * 2;
+const wrap = p => ((p % TWO_PI) + TWO_PI) % TWO_PI;
+
+/** The engine's highest speed in service, m/s (further in overdrive); never above TOP_SPEED. */
+export function topSpeed(engine, overdrive) {
+  const top = engine ? engine.topKmh / 3.6 : 36;
+  return Math.min(TOP_SPEED, overdrive ? top * OVERDRIVE.top : top);
+}
+
+/**
+ * The acceleration the piston law gives at speed v, m/s^2: tractive effort at low speed, then
+ * whatever its power allows (force = power / speed), fading out at its top speed. Shared by the
+ * weight of the whole train. This is `_pull` in src/train.js before the laws were split out,
+ * the same arithmetic in the same order.
+ */
+export function pistonPull(engine, v, trailT, overdrive) {
+  if (!engine) return 0.45;
+  const force = Math.min(engine.effortKN * (overdrive ? OVERDRIVE.effort : 1), engine.powerKW * (overdrive ? OVERDRIVE.power : 1) / Math.max(v, 1));   // kN
+  const top = topSpeed(engine, overdrive);
+  return force / (engine.weightT + trailT) * clamp((top * 1.04 - v) / (top * 0.04), 0, 1);
+}
+
+/** Rolling and air resistance at a speed, m/s^2, plus the brake's share. */
+export function resistance(speed, brake) {
+  return 0.012 + brake * 1.1 + 0.00004 * speed * speed;
+}
+
+/** The speed, m/s, at which sideways push on a curve of this radius reaches the limit. */
+export function tipSpeed(engine, radiusM) {
+  return Math.sqrt(DERAIL_PUSH * (engine?.tipsAt > 0 ? engine.tipsAt : 1) * radiusM);
+}
+
+function propPull(engine, s) {
+  const top = topSpeed(engine, s.overdrive);
+  const E = engine.effortKN * (s.overdrive ? OVERDRIVE.effort : 1);
+  const P = engine.powerKW * (s.overdrive ? OVERDRIVE.power : 1);
+  const W = engine.weightT + s.trailT, v = s.v;
+  const revs = s.machine ? s.machine.revs : MACHINE.idle;
+  const thrust = clamp((revs - MACHINE.idle) / (1 - MACHINE.idle), 0, 1);
+  if (s.dir < 0) return thrust * PROP.creep * clamp((PROP.creepKmh / 3.6 - v) / 0.5, 0, 1);
+  const x = v / top;
+  const rise = PROP.stall + (1 - PROP.stall) * Math.min(1, x / PROP.peakAt);
+  const ease = 1 - PROP.eased * clamp((x - PROP.easeFrom) / (PROP.easeTo - PROP.easeFrom), 0, 1);
+  return thrust * Math.min(E * rise, P / Math.max(v, 1)) / W * ease * clamp((1 - x) / PROP.fade, 0, 1);
+}
+
+// One law per `drive` named in the roster; a drive not here (or none) keeps the piston law.
+const LAWS = { prop: propPull };
+
+/**
+ * The acceleration under the player's hand, m/s^2, already times the regulator.
+ * s = { v, throttle, brake, dir, trailT, overdrive, machine }; v is |speed|.
+ */
+export function handPull(engine, s) {
+  const law = engine?.drive && LAWS[engine.drive];
+  if (!law) return s.throttle * pistonPull(engine, s.v, s.trailT, s.overdrive);
+  if (s.v === 0 && s.brake >= 1) return 0;
+  return law(engine, s);
+}
+
+/**
+ * Follow the machine state towards what the regulator (or a derailment) asks, by one frame of
+ * dt seconds. machine null starts a new one at its targets. s = { throttle, derailed }.
+ */
+export function stepMachine(machine, engine, s, dt) {
+  const prop = engine?.drive === 'prop';
+  const throttle = clamp(s.throttle || 0, 0, 1);
+  const draughtTarget = s.derailed ? 0 : Math.max(MACHINE.stand, throttle);
+  const revsTarget = prop && !s.derailed ? Math.max(MACHINE.idle, throttle) : 0;
+  if (!machine) return { revs: revsTarget, draught: draughtTarget };
+  const kR = 1 - Math.exp(-dt / MACHINE.revsS), kD = 1 - Math.exp(-dt / MACHINE.draughtS);
+  machine.revs += (revsTarget - machine.revs) * kR;
+  machine.draught += (draughtTarget - machine.draught) * kD;
+  return machine;
+}
+
+/**
+ * Where a moving part stands after dt seconds: { phase, turn } in radians for a spin or rock,
+ * { phase, shift } in metres for a slide. value is the state named by `by`, 0..1.
+ */
+export function partPose(spec, phase, value, dt) {
+  if (spec.kind === 'slide' && spec.travelM !== undefined) return { phase, shift: spec.travelM * value };
+  const rate = TWO_PI * spec.perMin / 60 * value * dt;
+  if (spec.kind === 'spin') {
+    const next = wrap(phase + rate);
+    return { phase: next, turn: next };
+  }
+  if (spec.kind === 'rock' || spec.kind === 'slide') {
+    const next = wrap(phase + rate);
+    const angle = Math.sin(next + rad(spec.phase || 0));
+    return spec.kind === 'rock' ? { phase: next, turn: rad(spec.swing) * angle } : { phase: next, shift: spec.swing * angle };
+  }
+  throw new Error(`unknown moving part kind "${spec.kind}"`);
+}
+
+/**
+ * What is wrong with a pack's `moving` list, in words: one message each, naming the item's node.
+ * `taken` names nodes already spoken for by wheelsets or rods. Returns [] when nothing is wrong.
+ */
+export function checkMoving(list, taken = []) {
+  if (!Array.isArray(list)) return ['moving is not a list'];
+  const problems = [], seen = new Set(), used = new Set(taken || []);
+  list.forEach((item, i) => {
+    const spec = item && typeof item === 'object' ? item : {};
+    const named = typeof spec.node === 'string' && spec.node !== '' ? spec.node : `#${i}`;
+    const say = msg => problems.push(`${named}: ${msg}`);
+    if (typeof spec.node !== 'string' || spec.node === '') say('node must be a non-empty string');
+    else {
+      if (seen.has(spec.node)) say(`node "${spec.node}" is listed twice`);
+      if (used.has(spec.node)) say(`node "${spec.node}" is already taken`);
+      seen.add(spec.node);
+    }
+    if (!['spin', 'rock', 'slide'].includes(spec.kind)) say(`kind "${spec.kind}" is not spin, rock or slide`);
+    if (!['x', 'y', 'z'].includes(spec.axis)) say(`axis "${spec.axis}" is not x, y or z`);
+    if (![...STATES, 'throttle'].includes(spec.by)) say(`by "${spec.by}" is not one of ${[...STATES, 'throttle'].join(', ')}`);
+    if (spec.kind === 'spin' && !(Number.isFinite(spec.perMin) && spec.perMin !== 0)) say('a spin needs a finite perMin other than 0');
+    if (spec.kind === 'rock' && !(Number.isFinite(spec.perMin) && Number.isFinite(spec.swing))) say('a rock needs finite perMin and swing');
+    if (spec.kind === 'slide' && !Number.isFinite(spec.travelM) && !(Number.isFinite(spec.perMin) && Number.isFinite(spec.swing)))
+      say('a slide needs a finite travelM, or finite perMin and swing');
+  });
+  return problems;
+}

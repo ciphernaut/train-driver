@@ -1,11 +1,15 @@
-// The engine roster: each locomotive pack's name and its figures, taken from a real class of
-// the same kind. The figures drive how it pulls (src/train.js, `_pull`) and the player can
-// change them in the game (src/card.js); changes are kept in the browser, per pack.
+// The engine roster: each locomotive pack's name, its figures and how it drives. Figures are
+// taken from a real class of the same kind. They drive how it pulls (src/drive.js, by `drive`;
+// none is the piston law) and the player can change them in the game (src/card.js); changes are
+// kept in the browser, per pack.
 //
 // Names are this project's own. Figures marked "published" are from the English Wikipedia
 // article on the class named in `kin` (read 2026-12-24); the rest are estimates and say so.
 //   powerKW   power at the cylinders        effortKN  starting tractive effort
 //   topKmh    highest speed in service      weightT   engine and tender in working order
+//
+// `drive` names the driving law in src/drive.js (no `drive` is the piston law). `tipsAt` is the
+// share of the usual sideways limit at which the engine comes off (default 1).
 //
 // `kinId` and `facts` are what gives the engine its voice (src/voices.js, voices/README.md):
 // the real class, and the facts about it that say which measured voice is nearest. `cylinders`
@@ -78,11 +82,22 @@ export const ROSTER = {
     powerKW: 2000, effortKN: 234, topKmh: 115, weightT: 133,
     kinId: 'soviet-is', facts: { arrangement: '2-8-4', cylinders: 2, layout: 'outside', driverMm: 1850, gaugeMm: 1524, units: 1 },
   },
+  'train-loco-prop': {
+    name: 'Gadfly', wheels: 'four tyres, eight guide wheels',
+    kin: 'Prop-Draisine of 1931, a propeller trolley for a mining company in Congo; every figure estimated',
+    // Source: Douglas Self, "Propellor-Driven Locomotives" (http://www.douglas-self.com/MUSEUM/LOCOLOCO/proprail/proprail.htm,
+    // read 2026-12-25): one picture and a caption. Nothing is published of its power, thrust, speed or weight:
+    // all four are estimates. The top speed is what the page gives the 1917 Aerowagon.
+    // No kinId or facts: it is no steam engine, and its voice is synthesised (src/voices.js, DRONES).
+    // drive: which law drives it (src/drive.js). tipsAt: the share of the usual sideways limit at which it comes off.
+    powerKW: 30, effortKN: 2, topKmh: 140, weightT: 1.5,
+    drive: 'prop', tipsAt: 0.6,
+  },
 };
 const PLAIN = { name: 'Engine', wheels: '', kin: 'no real engine; middling figures, estimated', powerKW: 1000, effortKN: 120, topKmh: 100, weightT: 100 };
 
 /** What each field may be set to in the game: [least, most, step]. */
-export const RANGE = { powerKW: [100, 6000, 20], effortKN: [20, 500, 2], topKmh: [20, 250, 5], weightT: [20, 400, 5] };
+export const RANGE = { powerKW: [20, 6000, 2], effortKN: [1, 500, 1], topKmh: [20, 250, 5], weightT: [1, 400, 0.5] };
 export const FIELDS = Object.keys(RANGE);
 
 /** Rough weight of a vehicle behind the engine, tonnes, from its pack id. */

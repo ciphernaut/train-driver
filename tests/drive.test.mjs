@@ -1,0 +1,314 @@
+// Tests for src/drive.js: the driving laws (piston as it was, the propeller law), the machine
+// state, how a machine part moves, and the check on a pack's `moving` list. Pure, in Node.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  OVERDRIVE, TOP_SPEED, DERAIL_PUSH, MACHINE, PROP, STATES, DRIVES,
+  topSpeed, pistonPull, resistance, tipSpeed, handPull, stepMachine, partPose, checkMoving,
+} from '../src/drive.js';
+import { ROSTER, RANGE } from '../src/roster.js';
+import { compile, DEFAULT_LAYOUT } from '../src/layout.js';
+import { routeCurves } from '../tools/route-curves.mjs';
+
+const pacific = ROSTER['train-loco-pacific'], gadfly = { ...ROSTER['train-loco-prop'], id: 'train-loco-prop' };
+const SPEEDS = [0, 0.3, 1, 2.5, 5, 10.2, 15, 22, 30, 36, 36.11, 37, 37.5, 40, 61, 75];
+const LEN = 4.5;
+const net = compile(DEFAULT_LAYOUT);
+const near = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${a} is not within ${tol} of ${b}`);
+
+// Copied from src/train.js as it stands on master: the old `_pull` and `get top`, with
+// THREE.MathUtils.clamp written out.
+const LEGACY_OVERDRIVE = { power: 2.5, effort: 1.4, top: 1.7 };
+const LEGACY_TOP_SPEED = 75;
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+function legacyTop(engine, overdrive) {
+  const top = engine ? engine.topKmh / 3.6 : 36;
+  return Math.min(LEGACY_TOP_SPEED, overdrive ? top * LEGACY_OVERDRIVE.top : top);
+}
+function legacyPull(engine, v, trailT, overdrive) {
+  const e = engine, od = overdrive;
+  if (!e) return 0.45;
+  const force = Math.min(e.effortKN * (od ? LEGACY_OVERDRIVE.effort : 1), e.powerKW * (od ? LEGACY_OVERDRIVE.power : 1) / Math.max(v, 1));   // kN
+  const top = legacyTop(e, od);
+  return force / (e.weightT + trailT) * clamp((top * 1.04 - v) / (top * 0.04), 0, 1);
+}
+
+function run(engine, { secs, dt = 1 / 60, throttle = 1, dir = 1, brake = 0, overdrive = false, speed = 0, from = 60 } = {}) {
+  let machine = stepMachine(null, engine, { throttle: 0, derailed: false }, 0);
+  let s = from, v = speed;
+  const trace = [];
+  const steps = Math.round(secs / dt);
+  for (let i = 1; i <= steps; i++) {
+    machine = stepMachine(machine, engine, { throttle, derailed: false }, dt);
+    const pull = handPull(engine, { v: Math.abs(v), throttle, brake, dir, trailT: 0, overdrive, machine });
+    if (v !== 0 || pull !== 0) v += dir * pull * dt;
+    const drag = resistance(v, brake) * dt;
+    v -= Math.sign(v) * Math.min(Math.abs(v), drag);
+    s += v * dt;
+    trace.push({ t: i * dt, s, v });
+  }
+  return { speed: v, trace, machine };
+}
+
+const firstOver = (trace, curves, engine) => curves.find(c => {
+  const tip = tipSpeed(engine, c.radiusM);
+  return trace.some(p => p.s >= c.fromM && p.s <= c.toM + LEN && p.v >= tip);
+});
+const firstTime = (trace, kmh) => {
+  const p = trace.find(q => q.v * 3.6 >= kmh);
+  return p ? p.t : Infinity;
+};
+
+test('the piston law is today\'s _pull to the last digit, for every roster engine, load and speed', () => {
+  for (const e of [...Object.values(ROSTER), null]) for (const trail of [0, 49, 160, 420]) for (const od of [false, true]) for (const v of SPEEDS)
+    assert.equal(pistonPull(e, v, trail, od), legacyPull(e, v, trail, od));
+});
+test('three figures worked out by hand', () => {
+  assert.equal(pistonPull(pacific, 0, 160, false), 0.4682080924855491);
+  assert.equal(pistonPull(pacific, 22, 160, false), 0.2165002627430373);
+  assert.equal(pistonPull(pacific, 37, 160, false), 0.049511494598199306);
+});
+test('top speed is today\'s', () => {
+  for (const e of [...Object.values(ROSTER), null]) for (const od of [false, true]) {
+    assert.equal(topSpeed(e, od), legacyTop(e, od));
+    assert.ok(topSpeed(e, od) <= TOP_SPEED);
+  }
+});
+test('an engine with no drive, or an unknown one, is driven by the regulator times the piston law', () => {
+  for (const e of [pacific, null, { ...pacific, drive: 'nope' }]) for (const v of SPEEDS)
+    assert.equal(handPull(e, { v, throttle: 0.6, brake: 1, dir: 1, trailT: 160, overdrive: false, machine: null }), 0.6 * legacyPull(e, v, 160, false));
+});
+test('resistance is today\'s expression', () => assert.equal(resistance(-30, 0.5), 0.012 + 0.5 * 1.1 + 0.00004 * 30 * 30));
+test('tipping speed', () => {
+  near(tipSpeed(gadfly, 144 * 0.287) * 3.6, 137.11, 0.01);
+  near(tipSpeed(gadfly, 160 * 0.287) * 3.6, 144.53, 0.01);
+  near(tipSpeed(pacific, 144 * 0.287) * 3.6, 177.0, 0.1);
+});
+
+test('the trolley: 20 km/h in about 10 s, 100 km/h in about 35 s', () => {
+  const sixty = run(gadfly, { secs: 60, dt: 1 / 60 }).trace;
+  const warp = run(gadfly, { secs: 60, dt: 0.05 }).trace;
+  const s20 = firstTime(sixty, 20), s100 = firstTime(sixty, 100);
+  const w20 = firstTime(warp, 20), w100 = firstTime(warp, 100);
+  assert.ok(s20 >= 9 && s20 <= 11.5, `20 km/h at ${s20.toFixed(2)} s`);
+  assert.ok(s100 >= 31 && s100 <= 37, `100 km/h at ${s100.toFixed(2)} s`);
+  assert.ok(Math.abs(s20 - w20) <= 0.2, `20 km/h: ${s20.toFixed(2)} against ${w20.toFixed(2)} s`);
+  assert.ok(Math.abs(s100 - w100) <= 0.2, `100 km/h: ${s100.toFixed(2)} against ${w100.toFixed(2)} s`);
+});
+test('flat out it settles above the R144 tipping speed and below the R160 one', () => {
+  const kmh = run(gadfly, { secs: 300 }).speed * 3.6;
+  assert.ok(kmh > 137.11 + 1 && kmh < 140 && kmh < 144.53 - 3, `${kmh}`);
+});
+test('poor at a stand, best at 40% of top speed, half thrust from 80%, nothing at top speed', () => {
+  const top = topSpeed(gadfly, false), revs = { revs: 1, draught: 0.15 };
+  const pull = v => handPull(gadfly, { v, throttle: 1, brake: 0, dir: 1, trailT: 0, overdrive: false, machine: revs });
+  near(pull(0), 2 * 0.35 / 1.5, 1e-12);
+  near(pull(0.4 * top), 30 / (0.4 * top) / 1.5, 1e-12);
+  near(pull(0.9 * top), 0.5 * 30 / (0.9 * top) / 1.5, 1e-12);
+  assert.ok(pull(0.4 * top) > pull(0.1 * top) && pull(0.4 * top) > pull(0.8 * top));
+  assert.equal(pull(top), 0);
+  assert.equal(pull(1.2 * top), 0);
+  assert.equal(pull(75), 0);
+});
+test('at idle the propeller gives no thrust: regulator shut, it only coasts', () => {
+  const idle = { revs: 0.25, draught: 0.15 };
+  for (const dir of [1, -1]) for (const v of SPEEDS)
+    assert.equal(handPull(gadfly, { v, throttle: 0, brake: 0, dir, trailT: 0, overdrive: false, machine: idle }), 0);
+  const trace = run(gadfly, { secs: 30, throttle: 0, speed: 20 }).trace;
+  assert.ok(trace.at(-1).v < 20 && trace.at(-1).v > 0, 'it coasts to a stop without thrust');
+});
+test('thrust answers the regulator about a second late', () => {
+  const pullAfter = secs => {
+    let m = stepMachine(null, gadfly, { throttle: 0, derailed: false }, 0);
+    for (let t = 0; t < secs - 1e-9; t += 1 / 60) m = stepMachine(m, gadfly, { throttle: 1, derailed: false }, 1 / 60);
+    return handPull(gadfly, { v: 0, throttle: 1, brake: 0, dir: 1, trailT: 0, overdrive: false, machine: m });
+  };
+  const half = pullAfter(0.5), later = pullAfter(4);
+  assert.ok(half < later * 0.5, `${half} against ${later}`);
+  assert.ok(later > 0);
+});
+test('with the reverser back it creeps, never past 8 km/h', () => {
+  const r = run(gadfly, { secs: 120, dir: -1 });
+  const limit = 8 / 3.6;
+  assert.ok(r.speed >= -limit && r.speed <= -1, `${r.speed * 3.6} km/h`);
+  for (const p of r.trace) assert.ok(p.v >= -limit, `${p.v * 3.6} km/h at ${p.t.toFixed(2)} s`);
+});
+test('at a stand with the brake full on it does not move, whatever the revs', () => {
+  assert.equal(handPull(gadfly, { v: 0, throttle: 1, brake: 1, dir: 1, trailT: 0, overdrive: false, machine: { revs: 1, draught: 1 } }), 0);
+  assert.equal(handPull(gadfly, { v: 0, throttle: 1, brake: 1, dir: -1, trailT: 0, overdrive: false, machine: { revs: 1, draught: 1 } }), 0);
+  const trace = run(gadfly, { secs: 60, speed: 27.8, throttle: 0, brake: 1 }).trace;
+  const stop = trace.find(p => p.v === 0);
+  assert.ok(stop, 'it stops');
+  assert.ok(trace.at(-1).t - stop.t >= 30, 'then stays stopped for 30 s');
+  for (const p of trace.filter(q => q.t >= stop.t)) assert.equal(p.v, 0);
+});
+test('any figures the card allows give a finite pull, never negative, and none at top speed', () => {
+  for (const powerKW of RANGE.powerKW.slice(0, 2)) for (const effortKN of RANGE.effortKN.slice(0, 2))
+    for (const topKmh of RANGE.topKmh.slice(0, 2)) for (const weightT of RANGE.weightT.slice(0, 2))
+      for (const od of [false, true]) {
+        const e = { ...gadfly, powerKW, effortKN, topKmh, weightT }, top = topSpeed(e, od);
+        for (const v of SPEEDS) {
+          const pull = handPull(e, { v, throttle: 1, brake: 0, dir: 1, trailT: 0, overdrive: od, machine: { revs: 1, draught: 1 } });
+          assert.ok(Number.isFinite(pull), `not finite: ${pull}`);
+          assert.ok(pull >= 0, `negative: ${pull}`);
+          if (v >= top) assert.equal(pull, 0, `${pull} at ${v} m/s, top ${top}`);
+        }
+      }
+});
+
+test('the line as planned: two R144 corners before the fast points', () => {
+  const { curves, points } = routeCurves(net, { express: true });
+  const fast = points.find(p => p.id === 'fastIn');
+  assert.ok(fast, 'fastIn is on the route');
+  near(fast.atM, 1774, 2);
+  assert.equal(fast.leg, 'branch');
+  const before = curves.filter(c => c.fromM < fast.atM);
+  assert.equal(before.length, 2);
+  near(before[0].fromM, 1079, 2); near(before[0].toM, 1144, 2); near(before[0].radiusStuds, 144, 1e-6);
+  near(before[1].fromM, 1672, 2); near(before[1].toM, 1737, 2); near(before[1].radiusStuds, 144, 1e-6);
+});
+test('from the default start, flat out, it gets to the fast line and stays on round it', () => {
+  const { curves } = routeCurves(net, { express: true, maxM: 16000 });
+  const trace = run(gadfly, { secs: 400 }).trace;
+  for (const c of curves) {
+    const tip = tipSpeed(gadfly, c.radiusM);
+    const bad = trace.find(p => p.s >= c.fromM && p.s <= c.toM + LEN && p.v >= tip);
+    assert.equal(bad, undefined, `over the limit at ${bad?.s.toFixed(1)} m on curve ${c.fromM.toFixed(1)}-${c.toM.toFixed(1)} m, R${Math.round(c.radiusStuds)}`);
+  }
+  const tip144 = tipSpeed(gadfly, 144 * 0.287);
+  const clear = trace.find(p => p.s >= 1737 + LEN);
+  assert.ok(clear, 'it reaches the end of the second corner');
+  assert.ok((tip144 - clear.v) * 3.6 >= 0.8, `${((tip144 - clear.v) * 3.6).toFixed(2)} km/h under the tipping speed`);
+});
+test('held to the main line it comes off at the corner at 2,816 m', () => {
+  const { curves } = routeCurves(net, { express: true, held: ['fastIn'] });
+  const trace = run(gadfly, { secs: 400 }).trace;
+  const c = firstOver(trace, curves, gadfly);
+  assert.ok(c, 'a curve is over the limit');
+  near(c.fromM, 2816, 2);
+});
+test('in overdrive it comes off at the first corner, at 1,079 m', () => {
+  const { curves } = routeCurves(net, { express: true });
+  const trace = run(gadfly, { secs: 200, overdrive: true }).trace;
+  const c = firstOver(trace, curves, gadfly);
+  assert.ok(c, 'a curve is over the limit');
+  near(c.fromM, 1079, 2);
+});
+test('the same at the warp\'s step of 0.05 s', () => {
+  const dt = 0.05;
+  const { curves } = routeCurves(net, { express: true, maxM: 16000 });
+  const trace = run(gadfly, { secs: 400, dt }).trace;
+  for (const c of curves) {
+    const tip = tipSpeed(gadfly, c.radiusM);
+    const bad = trace.find(p => p.s >= c.fromM && p.s <= c.toM + LEN && p.v >= tip);
+    assert.equal(bad, undefined, `over the limit at ${bad?.s.toFixed(1)} m on curve ${c.fromM.toFixed(1)}-${c.toM.toFixed(1)} m, R${Math.round(c.radiusStuds)}`);
+  }
+  const tip144 = tipSpeed(gadfly, 144 * 0.287);
+  const clear = trace.find(p => p.s >= 1737 + LEN);
+  assert.ok(clear, 'it reaches the end of the second corner');
+  assert.ok((tip144 - clear.v) * 3.6 >= 0.8, `${((tip144 - clear.v) * 3.6).toFixed(2)} km/h under the tipping speed`);
+  const held = firstOver(run(gadfly, { secs: 400, dt }).trace, routeCurves(net, { express: true, held: ['fastIn'] }).curves, gadfly);
+  assert.ok(held, 'a curve is over the limit on the main line');
+  near(held.fromM, 2816, 2);
+  const od = firstOver(run(gadfly, { secs: 200, dt, overdrive: true }).trace, routeCurves(net, { express: true }).curves, gadfly);
+  assert.ok(od, 'a curve is over the limit in overdrive');
+  near(od.fromM, 1079, 2);
+});
+
+test('a new machine starts at its targets', () => assert.deepEqual(stepMachine(null, gadfly, { throttle: 0, derailed: false }, 0), { revs: 0.25, draught: 0.15 }));
+test('revs follow the regulator a second behind', () => {
+  let m = stepMachine(null, gadfly, { throttle: 0, derailed: false }, 0);
+  for (let i = 0; i < 60; i++) m = stepMachine(m, gadfly, { throttle: 1, derailed: false }, 1 / 60);
+  near(m.revs, 0.25 + 0.75 * (1 - Math.exp(-1)), 1e-6);
+});
+test('an engine with no prop has no revs, and its draught follows two seconds behind', () => {
+  let m = stepMachine(null, pacific, { throttle: 0, derailed: false }, 0);
+  assert.equal(m.revs, 0);
+  near(m.draught, 0.15);
+  for (let i = 0; i < 120; i++) {
+    m = stepMachine(m, pacific, { throttle: 1, derailed: false }, 1 / 60);
+    assert.equal(m.revs, 0);
+  }
+  near(m.draught, 0.15 + 0.85 * (1 - Math.exp(-1)), 1e-6);
+});
+test('derailed, everything runs down to nothing', () => {
+  let m = stepMachine(null, gadfly, { throttle: 0, derailed: false }, 0);
+  for (let i = 0; i < 1800; i++) m = stepMachine(m, gadfly, { throttle: 1, derailed: false }, 1 / 60);
+  for (let i = 0; i < 1800; i++) m = stepMachine(m, gadfly, { throttle: 1, derailed: true }, 1 / 60);
+  assert.ok(m.revs < 0.001 && m.draught < 0.001, `${m.revs}, ${m.draught}`);
+});
+test('a frame of no time, and a long one, keep every state finite and within 0..1', () => {
+  for (const engine of [gadfly, pacific]) for (const dt of [0, 0.1, 5]) for (const derailed of [false, true]) {
+    let m = stepMachine(null, engine, { throttle: 0, derailed: false }, 0);
+    m = stepMachine(m, engine, { throttle: 1, derailed }, dt);
+    assert.ok(Number.isFinite(m.revs) && m.revs >= 0 && m.revs <= 1, `revs ${m.revs}`);
+    assert.ok(Number.isFinite(m.draught) && m.draught >= 0 && m.draught <= 1, `draught ${m.draught}`);
+  }
+});
+test('how a part moves', () => {
+  near(partPose({ kind: 'spin', perMin: 900 }, 0, 1, 1 / 60).turn, Math.PI / 2);
+  near(partPose({ kind: 'spin', perMin: 900 }, 0, 0.25, 1 / 60).turn, Math.PI / 8);
+  near(partPose({ kind: 'slide', travelM: 0.6 }, 0, 0.5, 1).shift, 0.3);
+  near(partPose({ kind: 'rock', perMin: 60, swing: 10 }, 0, 1, 0.25).turn, 10 * Math.PI / 180);
+  let phase = 0;
+  for (let i = 0; i < 10000; i++) {
+    const p = partPose({ kind: 'spin', perMin: 900 }, phase, 1, 1 / 60);
+    phase = p.phase;
+    assert.ok(phase >= 0 && phase <= 2 * Math.PI, `phase ${phase}`);
+  }
+  const still = partPose({ kind: 'spin', perMin: 900 }, 0, 0, 1);
+  assert.equal(still.phase, 0); near(still.turn, 0);
+  const slide = partPose({ kind: 'slide', perMin: 60, swing: 10 }, 0, 1, 0.25);
+  near(slide.phase, Math.PI / 2); near(slide.shift, 10);
+});
+test('what is wrong with a moving list is said in words; a good one has nothing wrong', () => {
+  assert.deepEqual(checkMoving([{ node: 'propeller', kind: 'spin', axis: 'z', by: 'revs', perMin: 900 }, { node: 'rods', kind: 'slide', axis: 'y', by: 'throttle', travelM: 0.6 }]), []);
+  assert.deepEqual(checkMoving([]), []);
+  const worth = (list, node, taken) => {
+    const problems = checkMoving(list, taken);
+    assert.equal(problems.length, 1, `${problems.join('; ')}`);
+    if (node) assert.match(problems[0], new RegExp(node));
+    return problems[0];
+  };
+  worth([{ node: 'propeller', kind: 'spin', axis: 'z', by: 'pile', perMin: 900 }], 'propeller');
+  worth([{ node: 'wobblepart', kind: 'wobble', axis: 'z', by: 'revs', perMin: 900 }], 'wobblepart');
+  worth([{ node: 'axispart', kind: 'spin', axis: 'w', by: 'revs', perMin: 900 }], 'axispart');
+  worth([{ node: 'noper', kind: 'spin', axis: 'z', by: 'revs' }], 'noper');
+  worth([{ node: 'rods', kind: 'slide', axis: 'y', by: 'throttle', travelM: 0.6 }, { node: 'rods', kind: 'slide', axis: 'y', by: 'throttle', travelM: 0.6 }], 'rods');
+  worth([{ node: 'rods', kind: 'slide', axis: 'y', by: 'throttle', travelM: 0.6 }], 'rods', ['rods']);
+  worth({ node: 'propeller', kind: 'spin', axis: 'z', by: 'revs', perMin: 900 });
+  worth([{ node: 'emptyrock', kind: 'rock', axis: 'x', by: 'revs', perMin: 10 }], 'emptyrock');
+  worth([{ node: 'emptyslide', kind: 'slide', axis: 'x', by: 'revs' }], 'emptyslide');
+});
+test('the roster: Gadfly is a prop, tips at 0.6, and its figures are inside RANGE', () => {
+  const entry = ROSTER['train-loco-prop'];
+  assert.ok(entry, 'Gadfly is in the roster');
+  assert.equal(entry.drive, 'prop');
+  assert.equal(entry.tipsAt, 0.6);
+  assert.deepEqual({ powerKW: entry.powerKW, effortKN: entry.effortKN, topKmh: entry.topKmh, weightT: entry.weightT },
+    { powerKW: 30, effortKN: 2, topKmh: 140, weightT: 1.5 });
+  for (const f of Object.keys(RANGE)) {
+    const [lo, hi, step] = RANGE[f], x = entry[f];
+    assert.ok(x >= lo && x <= hi, `${f} ${x} is inside ${lo}..${hi}`);
+    near((x - lo) / step, Math.round((x - lo) / step), 1e-9);
+  }
+  const older = {
+    'train-loco-pacific': [1648, 162, 130, 186],
+    'train-loco-garratt': [1400, 203, 80, 155],
+    'train-loco-steampunk': [2240, 137, 181, 244],
+    'train-loco-saddle': [520, 106, 65, 49],
+    'train-crane-steam': [260, 60, 60, 90],
+    'train-br01': [1648, 162, 130, 186],
+    'train-loco-soviet': [2000, 234, 115, 133],
+  };
+  for (const [id, figures] of Object.entries(older)) {
+    const e = ROSTER[id];
+    assert.deepEqual([e.powerKW, e.effortKN, e.topKmh, e.weightT], figures, id);
+  }
+  assert.deepEqual(RANGE, { powerKW: [20, 6000, 2], effortKN: [1, 500, 1], topKmh: [20, 250, 5], weightT: [1, 400, 0.5] });
+  assert.deepEqual(STATES, ['revs', 'draught']);
+  assert.deepEqual(DRIVES, { prop: 'propeller' });
+  assert.deepEqual(OVERDRIVE, { power: 2.5, effort: 1.4, top: 1.7 });
+  assert.deepEqual(MACHINE, { idle: 0.25, revsS: 1, stand: 0.15, draughtS: 2 });
+  assert.deepEqual(PROP, { stall: 0.35, peakAt: 0.4, easeFrom: 0.72, easeTo: 0.8, eased: 0.5, fade: 0.04, creep: 0.15, creepKmh: 8 });
+});

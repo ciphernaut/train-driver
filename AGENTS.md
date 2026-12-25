@@ -74,6 +74,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse; engines going off shed for a lap of the line and coming back |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind), and the in-game card that changes them |
+| `src/drive.js` | Driving laws (piston, propeller), the machine state every law, moving part and voice reads, and how a machine part moves. Pure: no three.js, no DOM |
 | `src/smoke.js` | Exhaust puffs |
 | `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, brakes, whistle, crash; volume by distance and Doppler shift from the camera |
 | `src/voices.js` | Voices: checks and loads the catalogue, matches each engine to the nearest measured voice, and plans what `sound.js` plays for exhaust, whistle and hiss. Pure: no three.js, no DOM |
@@ -90,7 +91,8 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `packs/<id>/` | Asset packs: `manifest.json` + `model.glb` |
 | `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack |
 | `tools/` | Dev tools: screenshots, importing and slimming third-party models, measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), checks |
-| `tests/`, `tools/tests/` | Automated tests: `src/voices.js` (Node), `tools/measure_voice.py` (Python) |
+| `tools/route-curves.mjs` | Lists the curves and points a train meets from the start on the main or flat-out route, in the default line or a grown world; pure, used by the tests |
+| `tests/`, `tools/tests/` | Automated tests: `src/voices.js`, `src/grow.js`, `src/drive.js` (Node), `tools/measure_voice.py` (Python) |
 | `assets/` | Shared third-party assets, `CREDITS.md`, and `SOURCING.md` (how to find and bring in a third-party asset) |
 | `memory/` | Shared agent memory (see above) |
 | `serve.mjs` | Static dev server |
@@ -126,7 +128,7 @@ at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, 
 
 ## Checking your work
 
-Automated tests cover the voices and the world grower: `npm run test:all` runs `npm test` (Node, `src/voices.js` and `src/grow.js`)
+Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, `src/voices.js`, `src/grow.js` and `src/drive.js`)
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
 the facts in `src/roster.js`.
