@@ -253,7 +253,7 @@ export function buildScenery(scene, track, ground, size = 2600) {
       copy.scale.setScalar(item.scale || 1);
       copy.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; extra += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
       group.add(copy);
-      stood.push({ copy, spec: model.prop, id: item.pack });
+      stood.push({ copy, spec: model.prop, id: item.pack, sound: item.sound });
       if (model.clips.length) {
         const mixer = new THREE.AnimationMixer(copy);
         for (const clip of model.clips) mixer.clipAction(clip).play();
@@ -339,6 +339,8 @@ export function buildScenery(scene, track, ground, size = 2600) {
   }
   group.userData = { copies, triangles: Math.round(triangles + extra), moving: movers.length + parts.length, chimneys: stacks.length, vents: vents.length, models: mixers.length, steam: true };
   /** Call before drawing: shows each patch of scenery, in full or as stand-ins, or not at all, by how far the camera is. */
+  // What the plant sounds like and where it stands, for src/sound.js (a `sound` on a scene's `packs` entry).
+  group.userData.plant = stood.filter(s => s.sound).map(({ copy, spec, sound }) => ({ sound, cx: copy.position.x, cz: copy.position.z, r: Math.min(spec.lengthM || 20, spec.widthM || 20) / 2 }));
   group.userData.cull = camera => {
     let shown = 0;
     for (const t of patches) {

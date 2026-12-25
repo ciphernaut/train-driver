@@ -19,6 +19,7 @@ export const DEFAULTS = {
   sndBirds: 1,      // birdsong, heard in and near woods only
   sndWater: 1,      // water lapping and ducks, by a lake
   sndWind: 0.4,     // the wind
+  sndWorks: 0.5,    // a works' plant: furnaces roaring, mills clattering, a power station's hum
   hour: 16.5,       // the time of day the world opens at (and moving it on the panel moves the clock)
   dayMin: 48,       // minutes a whole day takes, the dark hours three times as fast (0: the clock stands still)
   sndHiss: 0.4,     // an engine's steady hiss of steam while it runs (its sigh on stopping is not turned down)

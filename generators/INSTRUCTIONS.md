@@ -668,7 +668,7 @@ put at the water's surface instead (so build it with its waterline at Y = 0:
 `tools/import-prop.mjs --sink`). A model that is not rigged goes through `tools/slim-glb.py`
 and `tools/import-prop.mjs` instead of `tools/blend-to-glb.py`.
 A scene stands copies about with `"packs": [ { "pack": <id>, "near", "alongM", "offsetM",
-"turnDeg", "scale" } ]`, set out as `place` is. They are drawn one by one, not instanced: a
+"turnDeg", "scale" } ]`, set out as `place` is. An entry may say what the thing sounds like, `"sound": "roar"` (a furnace), `"clatter"` (a rolling mill) or `"hum"` (a power station): the engine plays it round where the copy stands, at the player's level. They are drawn one by one, not instanced: a
 few copies only. A scene generator may list them but must not alter them.
 
 A scene may string wires between towers it has stood (pylons, of its own model or a prop pack):

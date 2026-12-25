@@ -74,7 +74,7 @@ export function buildUi(on, get) {
 
   // Sliders and tick boxes: <input data-set="name">, with a <b> after it for the figure.
   const shown = { fly: v => `${v} m/s`, sprint: v => `× ${v}`, puckMove: v => `${Math.round(v * 100)}%`, puckTurn: v => `${Math.round(v * 100)}%` };
-  for (const name of ['sndBirds', 'sndWater', 'sndWind', 'sndHiss']) shown[name] = v => `${Math.round(v * 100)}%`;
+  for (const name of ['sndBirds', 'sndWater', 'sndWind', 'sndHiss', 'sndWorks']) shown[name] = v => `${Math.round(v * 100)}%`;
   shown.hour = v => `${String(Math.floor(v)).padStart(2, '0')}:${String(Math.round((v % 1) * 60)).padStart(2, '0')}`;
   shown.dayMin = v => (v ? `${v} min` : 'clock stopped');
   // The choice of a continuous voice (a drone, src/voices.js): a select for each drive there is

@@ -324,11 +324,11 @@ const terrain = {
 const between = (() => { const c = seg('castHouse'), b = seg('oreBunkers'); return Math.abs((b.x - c.x) * -Math.sin(c.th) + (b.y - c.y) * Math.cos(c.th)); })();
 assert(between > 46 && between < 53, 'the bunkers are ' + between.toFixed(1) + ' m from the cast house road');
 const PLANT = [
-  { pack: 'plant-blast-furnaces', near: 'castHouse', along: 60, off: Math.round(between * 5) / 10, size: [22, 170] },
+  { pack: 'plant-blast-furnaces', near: 'castHouse', along: 60, off: Math.round(between * 5) / 10, size: [22, 170], sound: 'roar' },
   { pack: 'plant-coke-ovens', near: 'coalBunker', along: 0, off: -45, size: [50, 160] },
-  { pack: 'plant-melting-shop', near: 'steelShop', along: -50, off: -53, size: [80, 180] },
-  { pack: 'plant-rolling-mills', near: 'mills', along: 0, off: -42, size: [60, 220] },
-  { pack: 'plant-power-station', near: 'powerStage', along: 0, off: -98, turn: 13, size: [130, 200] },
+  { pack: 'plant-melting-shop', near: 'steelShop', along: -50, off: -53, size: [80, 180], sound: 'roar' },
+  { pack: 'plant-rolling-mills', near: 'mills', along: 0, off: -42, size: [60, 220], sound: 'clatter' },
+  { pack: 'plant-power-station', near: 'powerStage', along: 0, off: -98, turn: 13, size: [130, 200], sound: 'hum' },
   { pack: 'plant-substation', near: 'powerStage', along: 165, off: -52, turn: -21, size: [40, 60] },
   { pack: 'plant-gas-holder', near: 'castHouse', along: -70, off: -62, size: [44, 44] },
   // Third-party models (assets/CREDITS.md), which lie with their length across the track
@@ -342,7 +342,7 @@ const PLANT = [
 ];
 // STEEL_DRAFT=1 writes the pack with plant out of place (to draw it while setting the works out).
 const check = (ok, why) => { if (process.env.STEEL_DRAFT) { if (!ok) console.warn(why); } else assert(ok, why); };
-const packs = PLANT.map(({ pack, near, along, off, size, turn = 0, sideways, quay }) => {
+const packs = PLANT.map(({ pack, near, along, off, size, turn = 0, sideways, quay, sound }) => {
   let [across, length] = size;
   if (existsSync(new URL(`../packs/${pack}/manifest.json`, import.meta.url))) {
     const { prop } = JSON.parse(readFileSync(new URL(`../packs/${pack}/manifest.json`, import.meta.url), 'utf8'));
@@ -363,7 +363,7 @@ const packs = PLANT.map(({ pack, near, along, off, size, turn = 0, sideways, qua
     }
     check(quay || !course2.some(r => Math.hypot(r[0] - q[0], r[1] - q[1]) < 34), `${pack} stands in the river`);
   }
-  return { pack, near, alongM: along, offsetM: off, turnDeg: turn };
+  return { pack, near, alongM: along, offsetM: off, turnDeg: turn, ...(sound ? { sound } : {}) };
 });
 
 // --- the small scenery ----------------------------------------------------------

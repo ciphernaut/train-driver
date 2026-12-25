@@ -107,7 +107,7 @@ export class Sound {
   }
 
   /** Tell the sound where the lakes and forests are ({ cx, cz, r } each), for water and birdsong. */
-  setCountry({ lakes = [], forests = [] } = {}) { this.lakes = lakes; this.forests = forests; }
+  setCountry({ lakes = [], forests = [], plant = [] } = {}) { this.lakes = lakes; this.forests = forests; this.plant = plant; }
 
   /** The country round the camera: wind, birds in and near a wood (nowhere else), water lapping and ducks by a lake. Levels are the player's (src/settings.js). */
   _ambient(dt, camera) {
@@ -154,6 +154,7 @@ export class Sound {
         }
       }
     }
+    this._works(dt, near, a);
     // Birds, in and near a wood and nowhere else: a phrase of a few quick notes now and then,
     // each bird with its own pitch and turn of phrase.
     a.bird -= dt * 1.5 * inWoods;
@@ -211,6 +212,45 @@ export class Sound {
   }
 
   /** Noise that runs for as long as the voice lives, with a gain the caller steers. */
+  /**
+   * A works' plant (the scene says what each sounds like: `sound` on a `packs` entry): a furnace's
+   * roar (`roar`: low noise that breathes, and a little of the blast's hiss), a mill's clatter
+   * (`clatter`: now and then a thud, a ring of struck metal and a rumble of rolls) and a power
+   * station's hum (`hum`: 100 and 200 Hz). All invented, and heard by nobody yet: the level is
+   * the player's (`sndWorks`). `near` is _ambient's; it is heard from the air too.
+   */
+  _works(dt, near, a) {
+    if (!this.plant?.length) return;
+    const ctx = this.ctx, now = ctx.currentTime, level = settings.sndWorks;
+    const by = kind => near(this.plant.filter(o => o.sound === kind), kind === 'hum' ? 160 : 260) ** 2;
+    const w = a.works ||= { roar: this._stream(this.master, 130, 0.5, 'lowpass'), blast: this._stream(this.master, 700, 0.4, 'bandpass'), hum: null, clang: 2 };
+    const roar = by('roar'), hum = by('hum'), clatter = by('clatter');
+    w.roar.gain.gain.setTargetAtTime(0.3 * roar * (0.8 + 0.2 * Math.sin(a.t * 0.37) * Math.sin(a.t * 0.11)) * level, now, 0.4);
+    w.blast.gain.gain.setTargetAtTime(0.012 * roar * (0.7 + 0.3 * Math.sin(a.t * 0.9)) * level, now, 0.4);
+    if (!w.hum && hum * level > 0.001) {
+      w.hum = ctx.createGain(); w.hum.gain.value = 0; w.hum.connect(this.master);
+      for (const [f, g] of [[100, 1], [200, 0.45], [300, 0.12]]) { const o = ctx.createOscillator(), k = ctx.createGain(); o.frequency.value = f; k.gain.value = g; o.connect(k).connect(w.hum); o.start(); }
+    }
+    w.hum?.gain.setTargetAtTime(0.02 * hum * level, now, 0.4);
+    w.clang -= dt;
+    if (w.clang > 0) return;
+    w.clang = 2.5 + Math.random() * 6;
+    if (!(clatter * level > 0.01)) return;
+    const hit = (type, freq, q, peak, attack, decay, at) => {
+      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = now + at;
+      src.buffer = this.noise; src.loop = true;
+      f.type = type; f.frequency.value = freq; f.Q.value = q;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(peak * clatter * level, t + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+      src.connect(f).connect(g).connect(this.master);
+      src.start(t, Math.random()); src.stop(t + attack + decay + 0.05);
+    };
+    hit('lowpass', 110, 0.7, 0.8, 0.01, 0.35, 0);                                   // the bar meets the rolls
+    hit('bandpass', 1500 + 900 * Math.random(), 14, 0.4, 0.004, 0.7, 0.02);        // and rings
+    hit('bandpass', 320, 0.8, 0.2, 0.5, 1.8, 0.1);                                 // the rolls take it
+  }
+
   _stream(to, freq, q, type) {
     const ctx = this.ctx, src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
     src.buffer = this.noise; src.loop = true;

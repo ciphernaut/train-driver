@@ -2763,7 +2763,8 @@
         "near": "castHouse",
         "alongM": 60,
         "offsetM": 24.8,
-        "turnDeg": 0
+        "turnDeg": 0,
+        "sound": "roar"
       },
       {
         "pack": "plant-coke-ovens",
@@ -2777,21 +2778,24 @@
         "near": "steelShop",
         "alongM": -50,
         "offsetM": -53,
-        "turnDeg": 0
+        "turnDeg": 0,
+        "sound": "roar"
       },
       {
         "pack": "plant-rolling-mills",
         "near": "mills",
         "alongM": 0,
         "offsetM": -42,
-        "turnDeg": 0
+        "turnDeg": 0,
+        "sound": "clatter"
       },
       {
         "pack": "plant-power-station",
         "near": "powerStage",
         "alongM": 0,
         "offsetM": -98,
-        "turnDeg": 13
+        "turnDeg": 13,
+        "sound": "hum"
       },
       {
         "pack": "plant-substation",

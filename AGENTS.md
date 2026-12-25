@@ -615,7 +615,12 @@ seasons are wanted later.
   lake water with ducks (an invented quack nobody has heard); no station, village or crane
   sounds. The user found birds everywhere and a constant hiss "a bit much" (2026-12-25): the
   settings panel now has levels for birds, water, wind and an engine's running hiss
-  (`sndBirds`, `sndWater`, `sndWind`, `sndHiss` in `src/settings.js`; wind and hiss default to 40%). Recordings may only be played if CC0 or CC-BY (see Hard rules).
+  (`sndBirds`, `sndWater`, `sndWind`, `sndHiss` in `src/settings.js`; wind and hiss default to 40%).
+  A works' plant sounds too (2026-12-26; `_works` in `src/sound.js`, `"sound"` on a scene's `packs`
+  entry, level `sndWorks`, 50%): the furnaces and melting shop roar, the mills clatter, the power
+  station hums. Invented and heard by nobody: rendered offline in the page and its level measured
+  only (roar about 17 dB over the wind at the furnaces, nothing 600 m away). The slag tip, the coke
+  ovens and the pits are silent. Recordings may only be played if CC0 or CC-BY (see Hard rules).
 - The catalogue of voices has one measured entry (GWR 2251 No. 3205: exhaust and whistle, no
   hiss), so every engine with facts borrows it and they differ only by retuning; the crane has
   the plain voice. The Copper Kestrel's whistle is the Milwaukee Road 6-chime, calculated from

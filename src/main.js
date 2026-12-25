@@ -351,7 +351,7 @@ if (params.get('pan')) {
 // Sound is synthesised (src/sound.js). Browsers keep it silent until the player first clicks,
 // taps or presses a key, so it is started from the first of those.
 const sound = new Sound();
-sound.setCountry(ground);
+sound.setCountry({ lakes: ground.lakes, forests: ground.forests, plant: scenery?.userData.plant });
 const voicesOn = params.get('voices') !== 'off';
 const voices = [];           // measured voices of real engines (voices/), loaded below once the card exists
 if (params.get('sound') === 'off') sound.on = false;
