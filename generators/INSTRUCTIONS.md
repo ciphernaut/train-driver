@@ -337,7 +337,10 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   route leads to an outer line that only a train driven flat out takes, and as `rejoin` the
   points that lead back from it. A run may climb: `S16*70^26` rises over those 70 pieces to 26
   studs above the main line and stays there until the next `^` (`^0` comes back down). The
-  engine carries raised track on a brick viaduct of its own, with a girder span over any track
+  engine carries raised track on a brick viaduct of its own (or, for a run given
+  `"bank": true`, on an earth bank with sides falling at 1 in 1.6: a line over open country,
+  never one that crosses another track or a river, and keep scenery 4 m plus 1.6 times its
+  height from it), with a girder span over any track
   it crosses, and the ground under it stays at the level of the main line: allow 6 m of
   height (21 studs or more) to cross another track, keep points on the level and stops off gradients (a stop may stand
   on raised track where it is level: see "A stop on raised track" below), and

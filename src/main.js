@@ -6,6 +6,7 @@ import { grow } from './grow.js';
 import { DEFAULT_LAYOUT } from './layout.js';
 import { buildTunnels } from './tunnel.js';
 import { buildBridges } from './bridge.js';
+import { buildBanks } from './bank.js';
 import { locate } from './layout.js';
 import { Train, placeholderLoco, placeholderCoach, placeholderCrane, loadPackVehicle } from './train.js';
 import { buildStop } from './stops.js';
@@ -184,7 +185,7 @@ await stage(0.34, 'Painting the fields');
 const terrain = buildTerrain(ground, { trees: !scenePack, size: land });
 let tunnels = buildTunnels(track, ground, trackStyle);       // where a scene's hill stands over the line
 let bridges = buildBridges(track, ground, trackStyle);       // where the line crosses a scene's river
-scene.add(trackMesh, terrain, tunnels, bridges);
+scene.add(trackMesh, terrain, tunnels, bridges, buildBanks(track, ground));   // banks: earth under raised track a layout marks `bank`
 // An engine off shed is one more train on the line until it is back on the turntable.
 const yard = yardDef ? buildYard(track, yardDef, trackStyle, {
   leave: t => { if (!trains.includes(t)) trains.push(t); },

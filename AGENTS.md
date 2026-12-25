@@ -67,6 +67,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/layout.js` | The layout format, the default line, and the compiler from pieces to the track network |
 | `src/world.js` | Draws the track network; terrain |
 | `src/viaduct.js` | The brick viaduct under raised track |
+| `src/bank.js` | The earth bank under raised track of a layout run marked `bank: true` (the steelworks' slag line) |
 | `src/grow.js` | A bigger world grown from a seed: cuts the layout at its `grow` places and lays in more line, with halts, goods depots, hills, rivers, woods, lakes and a patch of dry country. Pure: no three.js, no DOM |
 | `src/tunnel.js` | Tunnels through a scene's hills: lining, portals and the hillside carried over the cutting |
 | `src/bridge.js` | Iron truss bridges where level track crosses a scene's river: deck, trusses, abutments, piers |
@@ -447,8 +448,9 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
 
 - The steelworks (2026-12-25) has its plant, stops, wagons and small scenery (the town and
   the works' clutter seen in one still each; the quay wall and barges not seen at all; the
-  slag tip seen from both sides with a train on it; its ramps are brick arches across open
-  fields because the engine has no embankments, both its legs are dead straight, and
+  slag tip seen from both sides with a train on it; its ramps sway and stand on an earth bank (`src/bank.js`, seen in one still from a
+  distance: one flat colour, its foot not blended into the land, scenery not kept off it, and
+  the ground beside it is still dead level, so there is no fall in the land itself), and
   `stop-slag-bank` is a pack no layout uses now): seen in
   about twenty stills (the railway alone earlier; then the furnace bank from two sides, the
   power station, coke ovens, cast house, ore bunkers, ore mine, wharf, mills and halt, and the

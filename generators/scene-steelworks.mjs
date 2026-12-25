@@ -92,7 +92,8 @@ const minesRun = () => ({ from: 'minesIn.branch', pieces: `RS144R R144L*3 ${stra
 // country away from the works, up a bank to a tip 7.46 m above the fields, round, down again
 // and back to the yard side. Four straights are the solver's.
 const slag = { out: 22 * U16, round: 0, home: 12 * U16, ease: 0, last: 12 * U16 };
-const slagRun = () => ({ from: 'slagIn.branch', pieces: `RS144R R144L*4 ${straight(slag.out)} S16*70^26 S16*12 S16:slagBank S16*12 R144R*3 ${straight(slag.round)} R144R*13 S16*4 S16*70^0 ${straight(slag.home)} R144L*3 ${straight(slag.ease)} R144L*3 ${straight(slag.last)} RS144L@b` });
+// It stands on an earth bank, not arches, and both ramps sway as they climb.
+const slagRun = () => ({ from: 'slagIn.branch', bank: true, pieces: `RS144R R144L*4 ${straight(slag.out)} S16*16^5.94 R1600L*4^13.23 S16*12^17.69 R1600R*4^24.98 S16*3^26 S16*12 S16:slagBank S16*12 R144R*3 ${straight(slag.round)} R144R*13 S16*4 S16*3^24.98 R1600L*4^17.69 S16*12^13.23 R1600R*4^5.94 S16*16^0 ${straight(slag.home)} R144L*3 ${straight(slag.ease)} R144L*3 ${straight(slag.last)} RS144L@b` });
 
 // `P`: where the high line crosses the south side, in pieces from that side's start. The works
 // are set out from it. `works` false leaves the south side bare (to find P).

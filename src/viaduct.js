@@ -23,7 +23,7 @@ const LOOKS = {
   brick: { brick: 0xa3a8ad, stone: 0xe6e6e6, iron: 0xc63a2b },
 };
 
-const isRaised = seg => Math.max(seg.h0, seg.h1) > RAISED;
+const isRaised = seg => Math.max(seg.h0, seg.h1) > RAISED && !seg.bank;      // a run marked `bank` stands on earth: src/bank.js
 
 /** Every unbroken stretch of raised track (or of whatever `raised` picks out), as [{ seg, dir, s0 }] in order with a running distance. */
 export function chains(net, raised = isRaised) {

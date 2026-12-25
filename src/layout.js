@@ -4,6 +4,8 @@
 //
 // Layout format:
 //   { runs: [ { from: 'label.port', pieces: 'S16*40 SW104R:in S16*8 R120R*8 ...' }, ... ],
+//     (a run may also be { ..., bank: true }: where it is raised it stands on an earth bank,
+//      src/bank.js, not the brick viaduct; never where it crosses another track or a river)
 //     stops: [ { at: 'label', clearM: 70, ... } ],   clearM: how far round the stop the ground is levelled
 //     fast: [ 'label', ... ],      points whose diverging route leads to the outer line: a train
 //                                  being driven flat out is turned onto it, others keep off
@@ -165,7 +167,9 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
       if (!item?.ports[port]) throw new Error(`run ${n}: nothing called "${run.from}"`);
       turtle = { ...item.ports[port] };
     } else if (n > 0) throw new Error(`run ${n} needs a "from"`);
+    const first = segments.length;
     for (const tok of parseRun(run.pieces)) turtle = place(tok, turtle);
+    if (run.bank) for (let i = first; i < segments.length; i++) segments[i].bank = true;   // on an earth bank where raised (src/bank.js)
   });
 
   // Join ends that meet. A toe has two segments leaving it, so the neighbour gets two ways on.
