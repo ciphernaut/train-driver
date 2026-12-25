@@ -422,7 +422,9 @@ entry names another law for the player's hand (so far `prop` and `turbine`); a d
 does not know falls back to the piston law. The `turbine` law (`src/drive.js`, `TURBINE`) is
 weak from rest, at full force from half speed, with steam three seconds behind the regulator
 (`steam`, a stored state: shut the regulator and it falls away, rather than cutting at once) and
-a small reverse turbine of its own. Under the auto-driver the machine follows the regulator that would
+a small reverse turbine of its own. Stored pull is dropped at once when the train changes hands
+or the reverser moves: the stored state falls to the incoming regulator (`dropStored` in
+`src/drive.js`, called at the top of `Train.update`). Under the auto-driver the machine follows the regulator that would
 hold the speed, not the one shown (`machineThrottle` in `src/drive.js`): the shown throttle is
 dv / (push·dt), 0 at a steady speed, so without the rule a driven machine idles while cruising. An entry may set `tipsAt` (default 1): the sideways acceleration
 that derails is times it. The player changes the figures on
@@ -473,7 +475,10 @@ Kinds so far: `kit` (the scenery of one kind of country for a grown world: props
 `packs` list; not generated), `scene` (a whole world: layout, stops, terrain and scenery props with placement
 rules; default `scene-ashby-vale`, `?scene=none` for the plain built-in world), `train` (one vehicle, optional spinning wheelsets, steam rods, trucks that swing on
 curves, exhaust outlets, and machine parts: nodes that spin, rock or slide with the engine's machine state rather than with the wheels) and `stop`
-(station or depot). Trains call only at stops that serve their `service`. A train pack may say
+(station or depot). An exhaust outlet's `type` is one of `steam` (puffs in time with the
+wheels), `diesel`, `wisp`, `safety` (the boiler blowing off), `plume` (a steady stream whose
+strength follows the machine's draught: a turbine's chimney) or `gush` (a low white cloud at
+starting, while the drain cocks are open). Trains call only at stops that serve their `service`. A train pack may say
 `"couples": false`: the vehicle always runs alone, nothing is put behind it and a yard will not
 couple wagons to it (give it `"service": "light"`, which calls nowhere).
 

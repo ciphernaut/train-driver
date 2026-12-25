@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GAUGE, RAIL_TOP, segFrame } from './world.js';
-import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, machineThrottle, partPose, takeMoving, derailPush, brakeHolds, restMachine } from './drive.js';
+import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, machineThrottle, partPose, takeMoving, derailPush, brakeHolds, restMachine, dropStored } from './drive.js';
 import { lighter } from './scene.js';
 
 const COUPLING_GAP = 0.6;
@@ -890,6 +890,12 @@ export class Train {
     const express = !this.auto && !this.derailed && this.throttle >= (this.express ? 0.5 : 0.95);
     if (express !== this.express) { this.express = express; this.reroute(); this._extend(); }
     if (this.waiting && !was) this.holds = (this.holds || 0) + 1;
+    // Stored pull (steam kept at the turbine's blades after the regulator is shut) is dropped
+    // when the train changes hands or the reverser moves: the incoming regulator is what counts.
+    if (this._hand !== undefined && (this._hand !== this.auto || this._way !== this.dir)) {
+      this.machine = dropStored(this.machine, this.engine, this.throttle);
+    }
+    this._hand = this.auto; this._way = this.dir;
     // The engine's machine state follows the regulator (or a derailment) towards what it asks.
     // Under the auto-driver an engine with a drive of its own follows the regulator that would
     // hold its speed, not the one shown, which is 0 at a steady speed (src/drive.js).
@@ -1025,8 +1031,10 @@ export class Train {
   }
 
   /** Exhaust from one outlet: steam beats in time with the wheels when moving (a wisp when
-   *  standing), diesel streams, wisp is a lazy plume at any speed, and safety is the safety
-   *  valves, which roar straight up while the boiler blows off. */
+   *  standing), diesel streams, wisp is a lazy plume at any speed, safety is the safety
+   *  valves, which roar straight up while the boiler blows off, plume is a steady stream
+   *  whose strength follows the machine's draught, and gush is the low white cloud at the
+   *  gear case while the drain cocks are open after a stand. */
   _puff(u, e, dt, pull) {
     const speed = Math.abs(this.speed), steam = e.type !== 'diesel';
     const out = u.model.localToWorld(this._p.copy(e.at));
@@ -1035,6 +1043,34 @@ export class Train {
       for (e.idle -= dt * 16; e.idle < 0; e.idle += 1) {
         const j = () => (Math.random() - 0.5) * 0.9;
         this.smoke.emit(out, { x: j(), y: 9 + Math.random() * 4, z: j() }, 0.25, 2.4, 1.5, 0.5, 1);
+      }
+      return;
+    }
+    if (e.type === 'plume') {
+      const d = this.machine?.draught ?? 0;
+      if (d >= 0.02) {
+        const fwd = this._q.set(1, 0, 0).applyQuaternion(u.model.parent.quaternion).multiplyScalar(this.speed);
+        e.idle += dt / 0.08;
+        while (e.idle >= 1) {
+          e.idle -= 1;
+          const j = () => (Math.random() - 0.5) * 1.6;
+          this.smoke.emit(out, { x: fwd.x * 0.25 + j(), y: 2 + 5 * d, z: fwd.z * 0.25 + j() },
+            0.45, 0.45 * (5 + 5 * d), 2 + 1.5 * d, 0.12 + 0.4 * d, 0.6);
+        }
+      }
+      return;
+    }
+    if (e.type === 'gush') {
+      if (this.drains > 0 && !this.derailed) {
+        const a = u.model.localToWorld(this._q.set(e.at.x - 0.5, e.at.y, e.at.z));
+        const side = u.model.localToWorld(new THREE.Vector3(e.at.x + 0.5, e.at.y, e.at.z)).sub(a).normalize();
+        e.idle += dt * 14;
+        while (e.idle >= 1) {
+          e.idle -= 1;
+          e.side = -(e.side || 1);
+          const sp = 2 + Math.random() * 2;
+          this.smoke.emit(out, { x: side.x * sp * e.side, y: 0.3, z: side.z * sp * e.side }, 0.4, 3.2, 1.8, 0.45, 1);
+        }
       }
       return;
     }

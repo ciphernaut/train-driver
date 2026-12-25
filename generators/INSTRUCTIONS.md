@@ -267,6 +267,11 @@ diesel's exhaust stack). The engine draws the smoke; never model it. The types a
 - `safety`: the top of the safety valves (one entry at the middle of a pair or row). The engine
   blows a white jet straight up from it for a few seconds when the boiler blows off: after hard
   work, and now and then at a stand. Model the valves; a steam locomotive should have this entry.
+- `plume`: the steady stream of an engine whose machine has a draught (a turbine's chimney, say):
+  its strength follows the machine's draught state, and it drifts with the vehicle. Below a
+  draught of 0.02 it emits nothing. A turbine has a chimney `plume` and no `steam` entry.
+- `gush`: the low white cloud at the gear case while the drain cocks are open after a stand,
+  thrown to one side and the other.
 
 Cylinder drain cocks need no entry: the engine finds each cylinder from its `connecting` rod's
 `crosshead` (the cylinder lies beyond the crosshead, away from the axle) and blows steam out

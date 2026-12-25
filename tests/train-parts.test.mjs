@@ -99,3 +99,230 @@ test('a part about the vertical in a truck keeps the truck\'s yaw through a dera
   assert.equal(fan.userData.truckYaw, yaw);                  // the truck froze where it was
   near(fan.rotation.y, yaw + fan.userData.turnY);            // the part's own motion, on top of it
 });
+
+// --- Task 4: the train feeds the machine, drops stored pull, and makes a plume and a gush ------
+
+import { engineFor } from '../src/roster.js';
+
+// A model with a named turning wheel in it, for the lead of the exhaust fixture.
+const wheelModel = () => {
+  const m = new THREE.Group();
+  const w = new THREE.Object3D(); w.name = 'wheel'; w.position.y = 0.5; m.add(w);
+  const b = new THREE.Object3D(); b.name = 'body'; b.position.y = 2; m.add(b);
+  return m;
+};
+const coach = () => {
+  const c = buildPackVehicle({ id: 'test-coach', kind: 'train', train: { lengthM: 22 } }, model());
+  c.userData.weightT = 40;
+  return c;
+};
+// A fresh Spindle train: a 24 m lead (with the given exhausts, if any) and four 22 m, 40 t coaches,
+// the front at 'start', s = 60, under the player's hand with the regulator shut and no brake.
+const turbine = (exhausts, leadModel = wheelModel()) => {
+  const track = buildTrack(DEFAULT_LAYOUT);
+  const trains = [buildPackVehicle(
+    { id: 'test', kind: 'train', train: { lengthM: 24, wheelsets: [{ node: 'wheel', radiusM: 0.5 }],
+      ...(exhausts ? { exhausts } : {}) } }, leadModel), ...[0, 0, 0, 0].map(coach)];
+  const t = new Train(track, trains, []);
+  t.engine = engineFor('train-loco-turbine');
+  t.place(locate(track, 'start'));
+  t.s = 60; t.auto = false; t.throttle = 0; t.brake = 0;
+  t.update(0);
+  assert.equal(t.trailT, 160);
+  assert.ok(t.speed === 0, `initial speed ${t.speed}`);
+  return t;
+};
+
+test('a manual run builds steam, and handing to auto drops it exactly', () => {
+  const t = turbine();
+  t.throttle = 1;
+  for (let i = 0; i < 200; i++) t.update(0.05);
+  assert.ok(t.speed > 1 && t.speed < 2, `speed after 10 s: ${t.speed.toFixed(2)} m/s`);
+  assert.ok(t.machine.steam >= 0.96 && t.machine.steam <= 0.97, `steam after 10 s: ${t.machine.steam}`);
+  // The handover of src/main.js:396 — throttle and brake to 0, then given to the auto-driver.
+  t.auto = true; t.throttle = 0; t.brake = 0;
+  t.update(0);
+  assert.equal(t.machine.steam, 0);
+});
+
+test('a fresh run under auto builds steam, and taking it back drops it exactly', () => {
+  const t = turbine();
+  t.auto = true;
+  for (let i = 0; i < 120; i++) t.update(0.05);       // 6 s: the auto-driver has it moving
+  assert.ok(t.speed > 0.5, `speed after 6 s: ${t.speed.toFixed(2)} m/s`);
+  assert.ok(t.machine.steam > 0.5, `steam after 6 s: ${t.machine.steam.toFixed(3)}`);
+  // The handover of src/main.js:396 — back to manual, regulator shut and brake full on.
+  t.auto = false; t.throttle = 0; t.brake = 1;
+  t.update(0);
+  assert.equal(t.machine.steam, 0);
+});
+
+test('stop under brake fully, stand, and reverse: the pinned speeds', () => {
+  const t = turbine();
+  t.throttle = 1;
+  for (let i = 0; i < 200; i++) t.update(0.05);       // 10 s flat out
+  t.throttle = 0; t.brake = 1;
+  let stopped = -1;
+  for (let i = 0; i < 400; i++) { t.update(0.05); if (t.speed === 0) { stopped = i; break; } }
+  assert.ok(stopped >= 0, 'stopped within 400 updates of full brake');
+  assert.equal(t.speed, 0);
+  assert.ok(t.machine.steam > 0, `steam still positive: ${t.machine.steam}`);
+  // A hot machine at rest, no change of hands or direction: it does not start.
+  for (let i = 0; i < 20; i++) { t.update(0.05); assert.equal(t.speed, 0); }
+  // Change only the reverser to −1: the stored pull drops, and it stays standing.
+  t.dir = -1;
+  t.update(0);
+  assert.equal(t.machine.steam, 0);
+  for (let i = 0; i < 100; i++) { t.update(0.05); assert.equal(t.speed, 0, `update ${i}`); }
+  // Release the brake and open fully in reverse, from steam exactly 0.
+  t.brake = 0; t.throttle = 1;
+  for (let i = 0; i < 2400; i++) t.update(0.05);
+  near(t.speed, -6.209, 0.01);
+  for (let i = 0; i < 1800; i++) t.update(0.05);      // 4,200 updates in all
+  near(t.speed, -8.222, 0.01);
+  assert.ok(!t.derailed, 'never derailed');
+});
+
+// A smoke pool that records every emission as a plain copy.
+const recorder = () => {
+  const rec = [];
+  return { rec, pool: { emit: (p, v, s0, s1, life, alpha, shade) =>
+    rec.push({ p: { x: p.x, y: p.y, z: p.z }, v: { ...v }, s0, s1, life, alpha, shade }) } };
+};
+const outlets = t => ({ u: t.lead.userData, plume: t.lead.userData.exhausts.find(e => e.type === 'plume'),
+  gush: t.lead.userData.exhausts.find(e => e.type === 'gush') });
+
+test('plume: 50 grey emissions in 4 s standing, none from the gush outlet', () => {
+  const t = turbine([{ type: 'plume', positionM: [0, 4, 3] }, { type: 'gush', positionM: [0, 0.9, 2.5] }]);
+  const { rec, pool } = recorder();
+  t.smoke = pool;
+  const was = t.lead.userData.model.localToWorld(new THREE.Vector3(0, 4, 3));
+  for (let i = 0; i < 80; i++) t.update(0.05);       // 4 s standing
+  assert.equal(rec.length, 50);                      // one every 0.08 s at draught 0.15
+  const at = t.lead.userData.model.localToWorld(new THREE.Vector3(0, 4, 3));
+  for (const r of rec) {
+    near(r.p.x, was.x, 1e-6); near(r.p.y, was.y, 1e-6); near(r.p.z, was.z, 1e-6);   // from positionM, standing
+    near(at.x, r.p.x, 1e-6);
+    assert.equal(r.s0, 0.45);
+    near(r.s1, 0.45 * (5 + 5 * 0.15), 1e-12);
+    near(r.life, 2 + 1.5 * 0.15, 1e-12);
+    near(r.alpha, 0.12 + 0.4 * 0.15, 1e-12);
+    assert.equal(r.shade, 0.6);
+    near(r.v.y, 2 + 5 * 0.15, 1e-12);
+    assert.ok(Math.abs(r.v.x) <= 0.8 && Math.abs(r.v.z) <= 0.8, `jitter ${r.v.x}, ${r.v.z} within ±0.8`);
+  }
+});
+
+test('plume: below draught 0.02 nothing, and wheel angle or speed do not change the count', () => {
+  const t = turbine([{ type: 'plume', positionM: [0, 4, 3] }, { type: 'gush', positionM: [0, 0.9, 2.5] }]);
+  const { rec, pool } = recorder();
+  t.smoke = pool;
+  const { u, plume } = outlets(t);
+  const wheel = u.wheels[0];
+  wheel.angle = 1.7;                                  // held fixed: no wheel beats must intrude
+  t.machine.draught = 0.01;
+  t._puff(u, plume, 0.05, 0);
+  t._puff(u, plume, 0.4, 0);
+  assert.equal(rec.length, 0);
+  t.machine.draught = 0.15;                          // fixed
+  for (let i = 0; i < 8; i++) t._puff(u, plume, 0.05, 0);   // 0.4 s: five emissions
+  assert.equal(rec.length, 5);
+  rec.length = 0; plume.idle = 0;
+  t.speed = 3;
+  for (let i = 0; i < 8; i++) t._puff(u, plume, 0.05, 0);
+  assert.equal(rec.length, 5);
+  for (const r of rec) assert.ok(Math.abs(r.v.y - (2 + 5 * 0.15)) < 1e-12);   // rise still pinned
+});
+
+test('gush: fourteen white emissions a second, thrown level to alternating sides', () => {
+  const t = turbine([{ type: 'plume', positionM: [0, 4, 3] }, { type: 'gush', positionM: [0, 0.9, 2.5] }]);
+  const { rec, pool } = recorder();
+  t.smoke = pool;
+  const { u, gush } = outlets(t);
+  t.drains = 30;                                     // the yard of drain cocks still to run
+  for (let i = 0; i < 20; i++) t._puff(u, gush, 0.05, 0);    // 1 s
+  assert.equal(rec.length, 14);
+  const at = t.lead.userData.model.localToWorld(new THREE.Vector3(0, 0.9, 2.5));
+  const m = u.model;                                  // the model's own frame gives the side axis
+  const a = m.localToWorld(new THREE.Vector3(-0.5, 0.9, 2.5)), b = m.localToWorld(new THREE.Vector3(0.5, 0.9, 2.5));
+  const side = b.sub(a).normalize();
+  let last = 0;
+  for (const r of rec) {
+    near(r.p.x, at.x, 1e-6); near(r.p.y, at.y, 1e-6); near(r.p.z, at.z, 1e-6);
+    near(r.v.y, 0.3, 1e-12);                          // rising, but thrown level
+    assert.equal(r.s0, 0.4); near(r.s1, 3.2, 1e-12); near(r.life, 1.8, 1e-12);
+    near(r.alpha, 0.45, 1e-12); assert.equal(r.shade, 1);
+    const along = r.v.x * side.x + r.v.z * side.z;    // signed speed along the side axis
+    assert.ok(Math.abs(along) >= 2 && Math.abs(along) <= 4, `thrown at ${along.toFixed(2)} m/s`);
+    assert.equal(Math.sign(along), -last || -1);      // alternates
+    last = Math.sign(along);
+  }
+  // The same second at other frame rates: the count is within one.
+  for (const dt of [1 / 60, 0.05, 0.1]) {
+    rec.length = 0; gush.idle = 0; gush.side = undefined;
+    for (let s = 0; s < Math.round(1 / dt); s++) t._puff(u, gush, dt, 0);
+    assert.ok(Math.abs(rec.length - 14) <= 1, `${rec.length} at dt ${dt}`);
+  }
+});
+
+test('the drain counter: opens over 12 s stood, and the first distance comes off the 30 m', () => {
+  const t = turbine([{ type: 'gush', positionM: [0, 0.9, 2.5] }]);
+  const { rec, pool } = recorder();
+  t.smoke = pool;
+  const { u, gush } = outlets(t);
+  assert.ok(t.stood === 20 && t.drains === 0, `fresh: stood ${t.stood}, drains ${t.drains}`);
+  // Below 0.2 m/s the stand goes on; the gush has not opened, so nothing is emitted.
+  t.update(0.05);
+  near(t.stood, 20.05, 1e-9);
+  assert.equal(t.drains, 0);
+  assert.equal(rec.length, 0);
+  // At exactly 0.2 m/s, either way round, the stand is crossed: a zero-time update at the boundary.
+  t.stood = 5; t.speed = 0.2;
+  t.update(0);
+  assert.equal(t.stood, 0); assert.equal(t.drains, 0);
+  t.stood = 5; t.speed = -0.2; t.drains = 3;
+  t.update(0);
+  assert.equal(t.stood, 0); assert.equal(t.drains, 3);          // kept, not thrown away
+  // Exactly 12 s stood: not opened. Just over: opened.
+  t.stood = 12; t.speed = 4; t.drains = 0;
+  t.update(0);
+  assert.equal(t.stood, 0); assert.equal(t.drains, 0);
+  t.stood = 12.05; t.speed = 4;
+  t.update(0.05);
+  assert.ok(t.drains > 29.5 && t.drains < 30, `drains after opening: ${t.drains}`);
+  // A brief stop inside the 30 m keeps the counter and the gush.
+  t.speed = 0;
+  rec.length = 0; gush.idle = 0;
+  const before = t.drains;
+  for (let i = 0; i < 20; i++) t.update(0.05);                  // 1 s stopped
+  assert.equal(t.drains, before);                               // no distance run off
+  near(t.stood, 1, 1e-9);
+  assert.equal(rec.length, 14);                                 // the gush went on through the stop
+  // Moving again, less than 12 s stood: the distance keeps coming off, and then it runs out.
+  t.speed = 2;
+  t.update(0.05);
+  assert.ok(t.drains < before, `drains fell to ${t.drains}`);
+  t.drains = 0;
+  rec.length = 0;
+  t._puff(u, gush, 1, 0);
+  assert.equal(rec.length, 0);                                  // run out: no gush
+  t.drains = 30;
+  t.derail(1);
+  assert.ok(t.derailed);
+  t._puff(u, gush, 1, 0);
+  assert.equal(rec.length, 0);                                  // derailed: no gush
+});
+
+test('the first frame drops nothing: a machine stored before it is kept as it was', () => {
+  const track = buildTrack(DEFAULT_LAYOUT);
+  const t = new Train(track, [buildPackVehicle(
+    { id: 'test', kind: 'train', train: { lengthM: 24 } }, model()), ...[0, 0, 0, 0].map(coach)], []);
+  t.engine = engineFor('train-loco-turbine');
+  t.place(locate(track, 'start'));
+  t.s = 60; t.auto = false; t.throttle = t.brake = 0;
+  t.machine = { revs: 0.3, steam: 0.5, draught: 0.2 };           // steam already at the blades
+  t.update(0);                                                   // its very first frame
+  near(t.machine.steam, 0.5, 1e-12);
+  near(t.machine.revs, 0.3, 1e-12);
+  near(t.machine.draught, 0.2, 1e-12);
+});
