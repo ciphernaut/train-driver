@@ -170,7 +170,8 @@ train (`_slope` in `src/train.js`). A scene can stand hills on the line (`terrai
 the ground is dug into a cutting through the hill (`makeGround` in `src/world.js`), and where
 the hill is more than 9 m over the rails the cutting is roofed as a tunnel (`src/tunnel.js`);
 tracks abreast share a bore. No signal stands within 30 m of a tunnel. While the followed
-engine is in a tunnel every camera but the cab's stands in the bore ahead of it. The default
+engine is in a tunnel the views keep following from above the hill (the user's choice), except the cab, and the
+front and wheels views, which stand in the bore ahead of it. The default
 scene has one hill, 26 m high, just beyond Ashby yard: about 235 m of tunnel on both running lines. Points, stops and signals are always on the level.
 
 Record where a piece's numbers come from in a comment beside it, and mark invented pieces

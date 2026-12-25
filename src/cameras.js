@@ -228,15 +228,16 @@ export class CameraRig {
         want.copy(lead.position).addScaledVector(fwd, -len / 2 - 14).addScaledVector(side, 15).add(v3(0, 7, 0));
         look.copy(lead.position).addScaledVector(fwd, 12).add(v3(0, 2, 0));
     }
-    // In a tunnel there is nowhere to stand beside the train: every view but the footplate's
-    // goes into the bore ahead of the engine and watches it come on.
-    const bored = this.mode !== 'cab' && this.ground && this.ground.at(lead.position.x, lead.position.z, this._g || (this._g = {})).tunnel;
+    // In a tunnel the views from close in front and beside the wheels go into the bore ahead
+    // of the engine and watch it come on; the others keep following from above the hill.
+    const under = this.mode !== 'cab' && this.ground ? this.ground.at(lead.position.x, lead.position.z, this._g || (this._g = {})) : null;
+    const bored = !!under?.tunnel && ['front', 'wheels'].includes(this.mode);
     if (bored) {
       train.frameAt(train.s + 18, f);
       want.copy(f.pos).add(v3(0, 3.1, 0));
       look.copy(lead.position).addScaledVector(fwd, len * 0.3).add(v3(0, 2.6, 0));
-    }
-    if (bored !== this.bored) { this.bored = bored; this.snap = this.snap || !!bored; }
+    } else if (under?.tunnel) { want.y = Math.max(want.y, under.top + 14); look.y = Math.max(look.y, under.top); }   // watch the hill over the engine
+    if (bored !== this.bored) { this.bored = bored; this.snap = this.snap || bored; }
     if (this.snap) { this.posNow.copy(want); this.lookNow.copy(look); this.snap = false; }
     else { this.posNow.lerp(want, ease); this.lookNow.lerp(look, lookEase); }
     camera.position.copy(this.posNow);
