@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Worker, isMainThread } from 'node:worker_threads';
 import { once } from 'node:events';
-import { AnimationMixer, Box3, IcosahedronGeometry, Matrix4, Ray, Vector3 } from 'three';
+import { AnimationMixer, Box3, IcosahedronGeometry, Matrix4, Object3D, Ray, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeGround, TRACK_Y } from '../src/world.js';
 import { DEFAULT_LAYOUT, compile, locate, pose } from '../src/layout.js';
@@ -1543,6 +1543,8 @@ async function assembleWorks(){
 const packs=[
   {pack:'prop-stirling-engine',near:'thornfield',alongM:98,offsetM:39,turnDeg:90,scale:1},
   {pack:'prop-geared-steam-engine',near:'thornfield',alongM:5.5,offsetM:46.6,turnDeg:90,scale:.82},
+  // A steam hammer of 1907 (a museum's scan), stood on open ground at the east end of the village. It does not move.
+  {pack:'prop-steam-hammer',near:'thornfield',alongM:120,offsetM:60,turnDeg:0,scale:1,still:true},
 ];
 // The scene loader sinks placed geometry 15 cm but stands imported models
 // on the surface. Work in (along, height above the sunk datum, offset).
@@ -1553,6 +1555,12 @@ function townFrame({alongM,offsetM,turnDeg,scale=1,pack}){
 const imports=new Map();
 for(const item of packs){
   assert(item.scale>=.8&&item.scale<=1.25);
+  if(item.still){
+    // A textured model that does not move: its size is in its manifest (this script cannot load textures).
+    const {lengthM,widthM,heightM}=JSON.parse(readFileSync(new URL('../packs/'+item.pack+'/manifest.json',import.meta.url))).prop;
+    imports.set(item.pack,{scene:new Object3D(),bounds:new Box3(new Vector3(-lengthM/2,0,-widthM/2),new Vector3(lengthM/2,heightM,widthM/2)),moving:[]});
+    continue;
+  }
   const bytes=readFileSync(new URL('../packs/'+item.pack+'/model.glb',import.meta.url));
   const {scene,animations}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),'');
   const mixer=new AnimationMixer(scene),bounds=new Box3(),swept=new Map();
@@ -1560,7 +1568,7 @@ for(const item of packs){
   for(const clip of animations)mixer.clipAction(clip).play();
   // Include the swept rods, not just the extents of the first frame.
   for(let step=0;step<=120;step++){
-    mixer.setTime(step*Math.max(...animations.map(c=>c.duration))/120);
+    mixer.setTime(step*Math.max(0,...animations.map(c=>c.duration))/120);
     scene.updateMatrixWorld(true);
     bounds.expandByObject(scene,true);
     scene.traverse(o=>{

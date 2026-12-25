@@ -126,7 +126,7 @@ The second world is `scene-steelworks` (see "The steelworks").
 
 Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=700` for longer still; `&kits=off` for no dry country; four trains by default, `&trains=6` at most), `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
-`train-loco-steampunk`, `train-loco-saddle`, and the imported `train-loco-soviet`),
+`train-loco-steampunk`, `train-loco-saddle`, and the imported `train-loco-soviet` and `train-loco-works-tank`),
 `/?loco=train-loco-prop&drive=1` (the propeller trolley flat out under the player's hand;
 `/?world=1&loco=train-loco-prop` in a grown world; `?try=prop:rasp` for another drone variant),
 `/?loco=train-loco-saddle&consist=train-wagon-slag,train-wagon-schnabel&service=freight` (works train),
@@ -329,8 +329,8 @@ toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must 
 `docs/superpowers/specs/2026-12-25-steelworks-world-design.md`) is a second world: a steelworks
 and the district that feeds it, about 3 km by 2 km of line (and the slag line beyond it) on 4.2 km by 3.1 km of land.
 It has seven plant packs (`plant-*`, placed by the `PLANT` table in the generator, which fails
-if one stands within 12 m of a track or in the river) and, in the same table, three third-party
-prop packs (`sideways`: a lattice crane on the quay, a gantry crane by the wharf, and five pylons
+if one stands within 12 m of a track or in the river) and, in the same table, five third-party
+prop packs (`sideways`: a lattice crane on the quay, a gantry crane by the wharf, a coal barge and a sailing barge on the river (`afloat` in a prop's manifest: it rides on the water), and five pylons
 of a second power line going west from the substation; `assets/CREDITS.md`), eleven stop packs, five wagons of its
 own, and small scenery in the scene's own model (`generators/steelworks-scenery.mjs`: town,
 quay, works clutter, pylons, country; 30 props, about 1,000 copies). Still to come: then more shunters, fire and dusk, raised track over
@@ -542,7 +542,7 @@ seasons are wanted later.
   (8,000 s, eight trains, no clash, every service at each of its stops) and for 3,000 s in the
   browser. Nobody has ridden it. The high line and the works circuit have been run by the
   auto-driver with the points forced, alone: never by hand, and never meeting a signal at danger there. The high line does not yet pass over the furnaces themselves,
-  the two saddle tanks have the same name, no plant's moving part or smoke has been watched
+  the hot-metal train has the imported works tank "Brindle" (`train-loco-works-tank`, rigged by `tools/rig-saddle-tank.py`: seen in three stills, its rods in place in two close ones, never watched turning, its rod travel not checked by numbers, its cylinders are inclined but the engine slides the crosshead level (a few centimetres out at the ends of the stroke), and it has the plain voice because the one measured engine's drivers are too unlike), no plant's moving part or smoke has been watched
   moving (stills only; one faint puff seen), nothing in a stop pack moves (the stop contract
   has no moving parts), the side camera on a train in the cast house stands inside the furnace
   bank, the coal pit, coke bunker, power stage, slag bank and melting shop stops have not been
@@ -645,6 +645,7 @@ seasons are wanted later.
 
 - A locomotive and its tender are one pack; tender, bogies, trailing axles and a Garratt's
   engine units swing as "trucks".
+- Thornfield has a steam hammer of 1907 (a museum's scan, CC0, enlarged; `still: true` in the scene generator's `packs`: a textured model whose size is read from its manifest) at the east end of the village by the viaduct, seen in one still from a distance; it does not move.
 - Thornfield's six stationary engines (four generated, two imported prop packs) and their
   pipes, leaks and chimney smoke have been seen in stills and pairs of stills only. The
   generated engines' linkages are faked with spin, rock and slide; they make no sound.

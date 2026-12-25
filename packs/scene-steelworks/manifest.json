@@ -318,7 +318,7 @@
           "name": "Hot metal",
           "service": "hot",
           "locos": [
-            "train-loco-saddle"
+            "train-loco-works-tank"
           ],
           "rake": [
             "train-wagon-torpedo",
@@ -2073,6 +2073,20 @@
         "alongM": -60,
         "offsetM": -36,
         "turnDeg": 0
+      },
+      {
+        "pack": "prop-coal-barge",
+        "near": "wharf",
+        "alongM": 128,
+        "offsetM": -80,
+        "turnDeg": 90
+      },
+      {
+        "pack": "prop-sailing-barge",
+        "near": "wharf",
+        "alongM": -45,
+        "offsetM": -93,
+        "turnDeg": 78
       },
       {
         "pack": "prop-pylon",

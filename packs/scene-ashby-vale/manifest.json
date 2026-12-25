@@ -2542,6 +2542,15 @@
         "offsetM": 46.6,
         "turnDeg": 90,
         "scale": 0.82
+      },
+      {
+        "pack": "prop-steam-hammer",
+        "near": "thornfield",
+        "alongM": 120,
+        "offsetM": 60,
+        "turnDeg": 0,
+        "scale": 1,
+        "still": true
       }
     ],
     "edges": [
