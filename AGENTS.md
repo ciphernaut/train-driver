@@ -80,7 +80,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse; engines going off shed for a lap of the line and coming back |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind), and the in-game card that changes them |
-| `src/drive.js` | Driving laws (piston, propeller), the machine state every law, moving part and voice reads, and how a machine part moves. Pure: no three.js, no DOM |
+| `src/drive.js` | Driving laws (piston, propeller, turbine), the machine state every law, moving part and voice reads, the stored states a law keeps through a change of hands (the turbine's steam), and how a machine part moves. Pure: no three.js, no DOM |
 | `src/smoke.js` | Exhaust puffs |
 | `src/daylight.js`, `src/sky.js` | The time of day: the sun's path, the light and colours for each hour and the clock (pure); and the drawing of it: sky dome, sun or moon, haze, lamps, lit windows and fire at dark |
 | `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, the dull clank of a coupling rod at low speed, brakes, whistle, crash, and the continuous drone an engine with a drive makes (tones and noise that follow its machine, and a soft hum for wheelsets on tyres); volume by distance and Doppler shift from the camera |
@@ -130,10 +130,11 @@ The second world is `scene-steelworks` (see "The steelworks").
 
 Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=700` for longer still; `&kits=off` for no dry country; four trains by default, `&trains=6` at most), `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
-`train-loco-steampunk`, `train-loco-saddle`, and the imported `train-loco-soviet` and `train-loco-works-tank`),
+`train-loco-steampunk`, `train-loco-saddle`, `train-loco-turbine`, and the imported `train-loco-soviet` and `train-loco-works-tank`),
 `/?loco=train-loco-prop&drive=1` (the propeller trolley flat out under the player's hand;
 `/?world=1&loco=train-loco-prop` in a grown world; `?try=prop:rasp` for another drone variant),
 `/?loco=train-loco-saddle&consist=train-wagon-slag,train-wagon-schnabel&service=freight` (works train),
+`/?loco=train-loco-turbine&drive=1` (the steam turbine express under the player's hand; `?try=turbine:rush` for another drone variant),
 `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,
 `/?trains=1..4` (one to four trains; default two), `/?time=20.6` (the hour of the day, clock stopped: dusk; `&day=48` starts it again, minutes to a day), `/?steam=off` (no chimney smoke or leaking
 steam from the scenery; V),
@@ -151,7 +152,7 @@ an engine with a `drive` keeps its synthesised voice, which never came from the 
 
 ## Checking your work
 
-Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: closing, daylight, drive, fleet, grow, pack, props, routes, run-world, settings, sound-drone, steelworks, train-parts, voices-drone, voices and worlds)
+Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: closing, check-drone, daylight, drive, fleet, grow, pack, props, routes, run-world, settings, sound-drone, steelworks, train-parts, voices-drone, voices and worlds)
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
 the facts in `src/roster.js`. `tools/voice-render.sh <engine> drone` renders a drive's continuous
@@ -667,6 +668,7 @@ seasons are wanted later.
   in front of the seat. `tools/check-alone.sh` checks that it is left alone in the yard and in
   `?consist=`.
 
+- The steam turbine express (`train-loco-turbine`, "Spindle"): seen in stills only, nothing driven by hand. Its voice was measured against its plan (`tools/check-drone.mjs`), not heard, and `whine` is the default only until the user chooses; the rod clank's level and tone are invented and unmeasured; its whistle and standing hiss are the plain ones. Where a stand-in is used beyond 300 m it animates nothing: the fans, drum and rods stand still there. Whine pitch levels off above its own top speed in overdrive, while the fans keep following the draught. The auto-driver drives it by the piston law, so watched running by itself it starts as briskly as any engine. Its effort, top speed and tender weight are estimates, and the law's shape is rigged for play; as built it stayed on both tested running routes without overdrive. The plume is one grey whatever the fire; the gush comes whenever a piston engine's drain cocks would open. The light-engine performance table was worked out in Node; the close views use `n=0`.
 - A locomotive and its tender are one pack; tender, bogies, trailing axles and a Garratt's
   engine units swing as "trucks".
 - Thornfield has a steam hammer of 1907 (a museum's scan, CC0, enlarged; `still: true` in the scene generator's `packs`: a textured model whose size is read from its manifest) at the east end of the village by the viaduct, seen in one still from a distance; it does not move.
