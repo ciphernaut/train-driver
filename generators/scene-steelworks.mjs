@@ -292,7 +292,9 @@ const terrain = {
   // (four patches run together along the circuit and the bunkers, and one at the power station)
   countries: [[-34, 12, 300], [6, 16, 330], [44, 14, 300], [78, 20, 240]].map(([on, out, radiusM]) => ({ kind: 'works', at: add(add([cx, cy], sOn, on * U), sOut, out * U).map(Math.round), radiusM, ground: ['#4a4744', '#5c564f'] }))
     .concat([{ kind: 'slag', at: add(at('slagBank'), unit(seg('slagBank').th + Math.PI / 2), 20).map(Math.round), radiusM: 110, ground: ['#4d4640', '#5e554b'] }])
-    .concat([{ kind: 'works', at: add(at('powerStage'), unit(seg('powerStage').th + Math.PI / 2), 90).map(Math.round), radiusM: 170, ground: ['#4a4744', '#5c564f'] }]),
+    .concat([{ kind: 'works', at: add(at('powerStage'), unit(seg('powerStage').th + Math.PI / 2), 90).map(Math.round), radiusM: 170, ground: ['#4a4744', '#5c564f'] }])
+    // The wharf's own yard, from its road down to the quay wall: cinders, not meadow.
+    .concat([{ kind: 'works', at: add(add(at('wharf'), unit(seg('wharf').th + Math.PI / 2), 24), unit(seg('wharf').th), 48).map(Math.round), radiusM: 74, ground: ['#4a4744', '#5c564f'] }]),
   hills: [{ near: 'valley', alongM: 0, offsetM: 0, radiusM: 95, heightM: 24 }],
 };
 

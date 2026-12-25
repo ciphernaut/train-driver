@@ -554,7 +554,7 @@ seasons are wanted later.
   drawn from a lighter stand-in made when its pack loads (`standIn` in `src/train.js`,
   `?lod=off` for none; an imported, textured one is always drawn whole): 1.7 million in that
   view, seen in one still from far off; the change from one to the other has not been watched, hills stand
-  where a works would have levelled them, and the wharf is 80 m from the water. Ashby Vale and
+  where a works would have levelled them, and the wharf's road is 80 m from the water (a cinder yard now lies between it and the quay wall, seen in one still). Ashby Vale and
   the lines a grown world lays are still square to the compass.
 
 - Choosing a world (2026-12-25): the panel seen in stills, and its buttons clicked by a script in
