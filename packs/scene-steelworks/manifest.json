@@ -1978,6 +1978,38 @@
         "scale": 1
       },
       {
+        "prop": "belt_house",
+        "near": "castHouse",
+        "alongM": 165,
+        "offsetM": 39,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "belt_coal",
+        "near": "coalBunker",
+        "alongM": 0,
+        "offsetM": -14.6,
+        "turnDeg": 518.028,
+        "scale": 1
+      },
+      {
+        "prop": "belt_coke",
+        "near": "coalBunker",
+        "alongM": 76,
+        "offsetM": -33,
+        "turnDeg": 341.9,
+        "scale": 1
+      },
+      {
+        "prop": "belt_stock",
+        "near": "castHouse",
+        "alongM": 165,
+        "offsetM": 39,
+        "turnDeg": 180,
+        "scale": 1
+      },
+      {
         "prop": "spoil_tip",
         "near": "oreMine",
         "alongM": -10,
@@ -2440,6 +2472,22 @@
       {
         "node": "telegraph",
         "heightM": 8.48
+      },
+      {
+        "node": "belt_house",
+        "heightM": 26.7
+      },
+      {
+        "node": "belt_coal",
+        "heightM": 36.57141
+      },
+      {
+        "node": "belt_coke",
+        "heightM": 22.31102
+      },
+      {
+        "node": "belt_stock",
+        "heightM": 7.51703
       }
     ]
   },

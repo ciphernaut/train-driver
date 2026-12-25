@@ -352,7 +352,7 @@ const packs = PLANT.map(({ pack, near, along, off, size, turn = 0, sideways, qua
 
 // --- the small scenery ----------------------------------------------------------
 // The town, the quay, the works' clutter and the country: steelworks-scenery.mjs.
-buildProps();
+buildProps(net);
 // The second power line's conductors: on the third-party pylon's three arms (measured from its
 // model: insulators 7.6 m out, at about 20.5, 25 and 29.5 m).
 const scenery = rules(net);

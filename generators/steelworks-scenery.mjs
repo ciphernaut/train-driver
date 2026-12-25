@@ -1,6 +1,7 @@
 // Small scenery for Corvane. The front of a house is +Z, its ridge runs across X.
 import {node,box,beam,rod,prism,face,pi,sides} from './pack.mjs';
 import {locate,pose} from '../src/layout.js';
+import assert from 'node:assert/strict';
 
 const iron=0x34383a, rust=0x834d39, slate=0x49545a, brick=0x904735,
   fired=0x723c33, stone=0xb99975, soot=0x25272a, glass=0x35454b,
@@ -263,11 +264,123 @@ function country(){
   }
 }
 
-export function buildProps(){
+// --- conveyors ---------------------------------------------------------------------
+// Covered belts between the plant: coal from the bunker's own short belt up to the coke
+// ovens' coal tower, coke from the ovens over the high line to a junction house by the ore
+// bunkers, and a stock gallery from there along the foot of the furnaces' skip hoists.
+// Each is one prop made to measure (its length and rise come from where its ends stand), so
+// it is built here from the compiled line, and the generator fails if a leg would stand
+// within 5 m of a track or the gallery pass less than 6 m over one.
+const belts=[];
+// A gallery from the origin along +Z: `run` m on the plan, from y0 up to y1, on a bent at each of `bents`.
+function gallery(run,y0,y1,bents,house){
+  const len=Math.hypot(run,y1-y0),c=run/len,sn=(y1-y0)/len;
+  const at=(z,lift=0)=>[0,y0+(y1-y0)*z/run+lift*c,z-lift*sn];
+  beam(at(0),at(run),2.6,2.3,0x6d6f68,1);
+  beam(at(-.3,1.22),at(run+.3,1.22),3.1,.16,slate,1);
+  for(const s of sides) beam(at(0,-1.2).map((v,i)=>i?v:s*1.05),at(run,-1.2).map((v,i)=>i?v:s*1.05),.3,.36,iron,1);
+  for(let z=4;z<run-4;z+=7) beam(at(z,.3),at(z+1.5,.3),2.66,.62,glass,2);
+  for(let z=0;z<=run;z+=14) beam(at(Math.max(.2,z-.17)),at(Math.min(run-.2,z+.17)),2.76,2.46,rust,1);
+  for(const z of bents){
+    const y=at(z,-1.35)[1],out=1.05+y*.09;
+    for(const s of sides){
+      beam([s*1.05,y,z],[s*out,0,z],.38,.38,iron,1);
+      box(s*out,.22,z,1.2,.44,1.2,0x82786a);
+      if(y>7) for(let h=0;h<y-3;h+=7){
+        const a=h/y,b=Math.min(1,(h+7)/y),w=k=>1.05+(out-1.05)*(1-k);
+        beam([s*w(a),y*a,z],[-s*w(b),y*b,z],.15,.15,rust,1);
+      }
+    }
+    box(0,y,z,2.5,.3,.5,iron,1);
+  }
+  // A long span (over a track that the legs must keep clear of) is hung from a truss above the roof.
+  [0,...bents,run].forEach((z,i,all)=>{
+    const a=all[i-1];
+    if(!i||z-a<22) return;
+    const n=Math.round((z-a)/5),p=(k,s,top)=>at(a+(z-a)*k/n,top?4:1.2).map((v,j)=>j?v:s*1.5);
+    for(const s of sides){
+      beam(p(1,s,1),p(n-1,s,1),.3,.3,iron,1);
+      for(let k=0;k<n;k++) beam(p(k,s,k%2),p(k+1,s,(k+1)%2),.22,.22,k&&k<n-1?rust:iron,1);
+    }
+    for(let k=1;k<n;k+=2) beam(p(k,-1,1),p(k,1,1),.2,.2,iron,1);
+  });
+  if(house){
+    box(0,(y0+2.2)/2,0,4.6,y0+2.2,5.2,brick);
+    roof(5.1,5.8,y0+2.2,1.3);
+    sash(0,y0-.2,2.63,1.6,1.3);
+  }
+}
+function conveyors(net){
+  const track=[];
+  for(const g of net.segments) for(let i=0,n=Math.ceil(g.len/1.5);i<=n;i++){const p=pose(g,g.len*i/n,{});track.push([p.x,p.y,p.h]);}
+  // A frame at a place on the line: (along, left) in metres to a spot on the plan.
+  const frame=(near,along)=>{
+    const l=locate(net,near,along),p=pose(l.seg,l.d,{}),th=p.th+(l.dir<0?pi:0);
+    return (z,x)=>[p.x+z*Math.cos(th)-x*Math.sin(th),p.y+z*Math.sin(th)+x*Math.cos(th)];
+  };
+  // The same spot as the scene places a prop: metres along from the label and out to the right.
+  const spot=(near,[x,y])=>{
+    let a=0,best=1e9,l,p,th;
+    for(let t=-320;t<=320;t+=2){l=locate(net,near,t);p=pose(l.seg,l.d,{});const d=Math.hypot(p.x-x,p.y-y);if(d<best){best=d;a=t;}}
+    for(let i=0;i<8;i++){l=locate(net,near,a);p=pose(l.seg,l.d,{});th=p.th+(l.dir<0?pi:0);a+=(x-p.x)*Math.cos(th)+(y-p.y)*Math.sin(th);}
+    l=locate(net,near,a);p=pose(l.seg,l.d,{});th=p.th+(l.dir<0?pi:0);
+    const off=(x-p.x)*Math.sin(th)-(y-p.y)*Math.cos(th);
+    assert(Math.hypot(p.x+off*Math.sin(th)-x,p.y-off*Math.cos(th)-y)<.05,'no place beside '+near+' for a belt');
+    return {alongM:+a.toFixed(2),offsetM:+off.toFixed(2),th};
+  };
+  const run=(name,near,A,B,y0,y1,{house=false,more}={})=>{
+    const L=Math.hypot(B[0]-A[0],B[1]-A[1]),phi=Math.atan2(B[1]-A[1],B[0]-A[0]);
+    const on=(z,x=0)=>[A[0]+z*Math.cos(phi)-x*Math.sin(phi),A[1]+z*Math.sin(phi)+x*Math.cos(phi)];
+    const clear=(q,ground,raised)=>track.every(t=>Math.hypot(t[0]-q[0],t[1]-q[1])>=(t[2]>1?raised:ground));
+    const bents=[];
+    // A leg about every 13 m, wherever both feet are clear of the tracks: the furthest such place within reach of the last.
+    const free=z=>{const y=y0+(y1-y0)*z/L-1.35,out=1.05+y*.09;return [-out,0,out].every(x=>clear(on(z,x),5,4));};
+    for(let last=-4;;){
+      let z=Math.min(last+13,L-5);
+      while(z>last+5&&!free(z)) z--;
+      if(z<=last+5){z=last+14;while(z<L-5&&!free(z)) z++;}
+      if(z>=L-5&&(z<=last+5||!free(z))) break;
+      bents.push(+z.toFixed(2));last=z;
+      if(z>=L-5.5) break;
+    }
+    if(process.env.STEEL_DRAFT) console.warn(name,L.toFixed(1),bents.join(' '));
+    [0,...bents,L].forEach((z,i,all)=>assert(!i||z-all[i-1]<=46,name+': '+(z-all[i-1]).toFixed(0)+' m between legs'));
+    for(let z=0;z<=L;z+=1){
+      const q=on(z),under=y0+(y1-y0)*z/L-1.4;
+      for(const t of track) if(Math.hypot(t[0]-q[0],t[1]-q[1])<3.2) assert(under-t[2]>=6,name+' is '+(under-t[2]).toFixed(1)+' m over the rails at '+z+' m');
+    }
+    node(name);
+    gallery(L,y0,y1,bents,house);
+    more?.(L);
+    const {alongM,offsetM,th}=spot(near,A);
+    belts.push({prop:name,near,alongM,offsetM,turnDeg:+((phi-th)*180/pi).toFixed(3),scale:1});
+  };
+  const ovens=frame('coalBunker',0),bank=frame('castHouse',60);
+  // The junction house: 14 m outside the furnaces' middle line, just beyond the last ore bin.
+  const house=bank(105,-39);
+  node('belt_house');
+  box(0,12.5,0,6.4,25,6.4,brick);
+  roof(7,7,25,1.7);
+  for(const y of [8,15,21]) for(const z of [-3.22,3.22]) sash(0,y,z,1.5,1.7);
+  box(0,.3,0,7.4,.6,7.4,0x82786a);
+  belts.push({prop:'belt_house',near:'castHouse',...(({alongM,offsetM})=>({alongM,offsetM}))(spot('castHouse',house)),turnDeg:0,scale:1});
+  run('belt_coal','coalBunker',ovens(0,14.6),ovens(-58,38),5.9,35.2,{house:true});
+  run('belt_coke','coalBunker',ovens(76,33),house,5,20,{house:true});
+  // The stock gallery, level, with a chute down to the foot of each furnace's skip hoist.
+  run('belt_stock','castHouse',house,bank(-86,-39),6.2,6.2,{more(){
+    for(const z of [75,131,187]){
+      beam([-1.2,5.6,z],[-7.6,1.7,z],1.5,1.3,0x6d6f68,1);
+      box(-8,1.1,z,2.6,2.2,3,iron,1);
+    }
+  }});
+}
+
+export function buildProps(net){
   town();
   quay();
   works();
   country();
+  conveyors(net);
 }
 
 // All authored distances below are metres from the named label. The street
@@ -305,6 +418,7 @@ export function rules(net){
     if(net.segments.every(g=>Math.hypot(g.x-x,g.y-y)>g.len+21))
       {put('pylon','powerStage',alongM,offsetM,-112.97);strung.push({near:'powerStage',alongM,offsetM,turnDeg:-112.97});}
   }
+  place.push(...belts);
   put('spoil_tip','oreMine',-10,-76,27);
   put('spoil_tip','coalMine',-6,77,-32);
   put('farmstead','town',-290,150,43);

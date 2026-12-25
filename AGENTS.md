@@ -337,7 +337,7 @@ if one stands within 12 m of a track or in the river) and, in the same table, fi
 prop packs (`sideways`: a lattice crane on the quay, a gantry crane by the wharf, a coal barge and a sailing barge on the river (`afloat` in a prop's manifest: it rides on the water), and five pylons
 of a second power line going west from the substation; `assets/CREDITS.md`). Both power lines carry wires (`wires` in the scene, drawn by `src/scene.js`; seen in two stills), eleven stop packs, five wagons of its
 own, and small scenery in the scene's own model (`generators/steelworks-scenery.mjs`: town,
-quay, works clutter, pylons, country; 30 props, about 1,000 copies). Still to come: then more shunters, fire and dusk, raised track over
+quay, works clutter, pylons, country; 34 props, about 1,000 copies; among them three covered conveyors made to measure from the compiled line (`conveyors`: coal from the bunker up to the coke ovens' coal tower, coke over the high line to a junction house, and a stock gallery along the foot of the furnaces' skip hoists; the generator fails if a leg stands within 5 m of a track or a gallery passes less than 6 m over one; seen in four stills, nothing moves on them)). Still to come: then more shunters, fire and dusk, raised track over
 water, and electric locomotives (the user wants those last).
 
 The main line and its outer line run clockwise round a six-sided loop whose sides are at odd
