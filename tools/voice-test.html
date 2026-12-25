@@ -70,12 +70,17 @@ try {
   };
   const camera = new THREE.PerspectiveCamera();
   if (mix) camera.rotation.y = Math.PI / 2;          // look along -X, the way the camera travels
+  const steady = { throttle, derailed: false, speed };
+  const settled = driven ? stepMachine(stepMachine(null, engine, steady, 0), engine, steady, 1e9) : null;
   const frame = k => {
     if (mix) camera.position.set(60 - 20 * (k / FPS), 1, 60);   // starts 60 m to one side and ahead, passes the engine at 20 m/s
     if (k > 0) { train.s += speed / FPS; for (const w of wheels) w.angle += speed / FPS / w.radius; }
     // The machine a driven engine's drone follows (src/drive.js): none for the lead-in, then the
-    // drive's figures for the throttle and speed given — whatever they are, at the drive's targets.
-    if (driven) train.machine = k >= 0.5 * FPS ? stepMachine(null, engine, { throttle, derailed: false, speed }, 0) : null;
+    // drive's figures for the throttle and speed given — whatever they are, settled at the drive's
+    // targets. A new machine starts with nothing stored (a turbine's steam is 0), so it is stepped
+    // on for a very long time: every state then stands exactly at its target, and one that began
+    // there (the trolley's) is not moved at all.
+    if (driven) train.machine = k >= 0.5 * FPS ? settled : null;
     sound.update(1 / FPS, [train], camera);
     if (part === 'whistle' && k === Math.round(0.3 * FPS)) sound.whistle(train, secs - 1);
   };
