@@ -2,6 +2,7 @@
 // (src/ui.js). Pure data: the cameras and the input read it every frame.
 const KEY = 'train-driver:settings';
 export const DEFAULTS = {
+  world: '',        // the scene pack chosen on the panel ('' for the usual one): see src/worlds.js
   fly: 25,          // m/s: the free camera's ordinary speed
   sprint: 6,        // times faster when sprinting (and more again high above the ground)
   puckMove: 1,      // 3D mouse: how hard it pushes

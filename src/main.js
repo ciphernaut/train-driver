@@ -18,6 +18,8 @@ import { loadVoices, voiceFor, voiceLine } from './voices.js';
 import { engineFor, trailingT } from './roster.js';
 import { buildCard } from './card.js';
 import { buildUi } from './ui.js';
+import { settings, setSetting } from './settings.js';
+import { WORLDS, chosenWorld, plainAddress } from './worlds.js';
 import { buildMap } from './map.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
 import { buildYard, yardPlace, YARD_CLEAR } from './yard.js';
@@ -26,8 +28,9 @@ import { planFleet, WAGONS } from './fleet.js';
 import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 
 // URL options:
-//   ?scene=<pack id>          the world: layout, stops, terrain and scenery (default scene-ashby-vale;
-//                             `none` or a missing pack gives the plain built-in world)
+//   ?scene=<pack id>          the world: layout, stops, terrain and scenery (default: the one last chosen on
+//                             the settings panel, else scene-ashby-vale; `none` or a missing pack gives
+//                             the plain built-in world)
 //   ?cam=<mode id>            starting camera (see cameras.js)
 //   ?loco=<pack id>           locomotive pack (default train-loco-pacific, then train-br01, then a placeholder)
 //   ?coach=<pack id>&n=4      coach pack and how many (default train-coach-teak)
@@ -136,7 +139,14 @@ async function stage(share, name) {
 
 // --- the line and what stands on it ------------------------------------------
 await stage(0.03, 'Fetching the scenery');
-let scenePack = params.get('scene') === 'none' ? null : await loadScene(params.get('scene') || 'scene-ashby-vale');
+const wanted = chosenWorld(params, settings.world);
+let scenePack = wanted === 'none' ? null : await loadScene(wanted);
+// A world chosen before that will not load is forgotten, and the game opens in the usual one.
+if (!scenePack && !params.get('scene') && wanted !== WORLDS[0].id) {
+  console.warn(`${wanted}: chosen before, but it will not load; opening ${WORLDS[0].name}`);
+  setSetting('world', '');
+  scenePack = await loadScene(WORLDS[0].id);
+}
 // A bigger world grown from a seed (src/grow.js): more line, and country for it to run through.
 let wild = null;
 const KITS = ['kit-drylands'];
@@ -455,8 +465,9 @@ watchLevers(renderer.domElement, camera, () => levers, sw => {
 const card = buildCard(engine => { for (const t of trains) if (t.engine === engine) t.name = engine.name; },
   engine => voicesOn ? voiceLine(voiceFor(engine, voices)) : 'Voice: plain. Measured voices are switched off (?voices=off)');
 document.body.append(card.node);
-const ui = buildUi({ camera: id => rig.setMode(id), train: i => actions.followTrain(i) },
-  { modes: MODES, mode: () => rig.mode, trains: () => trains, train: () => train });
+const ui = buildUi({ camera: id => rig.setMode(id), train: i => actions.followTrain(i),
+    world: id => { setSetting('world', id); history.replaceState(null, '', plainAddress(location.href)); location.reload(); } },
+  { modes: MODES, mode: () => rig.mode, trains: () => trains, train: () => train, worlds: WORLDS, world: scenePack?.id });
 // The map (L): a click stands the free camera over that spot, or beside a named place looking at it.
 const map = buildMap({ track, ground, stops: stops.filter(st => st.name), land,
     extra: yardDef ? [{ name: 'Engine shed', kind: 'shed', x: yardPlace(track, yardDef).pos.x, z: yardPlace(track, yardDef).pos.z }] : [] }, {

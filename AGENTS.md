@@ -86,6 +86,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/stops.js` | Stations and depots placed on the line |
 | `src/cameras.js`, `src/input.js` | Camera modes; keyboard, gamepad and 3D-mouse input |
 | `src/map.js` | The map (L, or the Map button): land, line, stops, water and trains from above, and a list of places; a click stands the free camera there (`CameraRig.teleport`), a click on a train follows it |
+| `src/worlds.js` | The worlds listed on the settings panel, which one to open (address, then the player's stored choice, then Ashby Vale), and the address a newly chosen one opens at. Pure |
 | `src/ui.js`, `src/settings.js` | The camera list, the train list and the settings panel (their frames are in `index.html`); the player's settings, kept in local storage |
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
 | `packs/<id>/` | Asset packs: `manifest.json` + `model.glb` |
@@ -107,6 +108,12 @@ node serve.mjs 8123 0.0.0.0    # also serve the local network
 When serving the network, other machines are read-only and get 403 for dot-files, `scratch/`,
 `tools/` and `generators/`. Keep it that way if you change `serve.mjs`. The host firewall (`ufw`)
 must allow the port; that needs root.
+
+The world is picked on the settings panel (kept in the browser as the setting `world`; the page
+reloads without `scene`, `world`, `at`, `s` and `go`). `?scene=<pack>` wins over that and is not
+remembered. A chosen world that will not load is forgotten and Ashby Vale opens; a pack named in
+the address that will not load gives the plain built-in world. A new world is one line in `src/worlds.js`.
+`scene-steelworks` is listed there already but its pack is not made yet.
 
 Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=700` for longer still; `&kits=off` for no dry country; four trains by default, `&trains=6` at most), `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
@@ -380,6 +387,10 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
 
 ## Known gaps
 
+- Choosing a world (2026-12-25): the panel seen in stills, and its buttons clicked by a script in
+  headless Chrome (the choice stored, the page reloaded, a world that will not load forgotten). Only
+  a pack that fails to load is caught: one that loads but whose layout does not compile stops the
+  page, and does so again each time, until `?scene=scene-ashby-vale` and another choice.
 - Controls (2026-12-25): the top bar is camera (a list drops from its name), train (a list
   with what each is doing), driver's desk and a gear; sound, steam, track look, engine card,
   scenery only, the 3D mouse and all the keys moved to the settings panel (gear or Esc;
