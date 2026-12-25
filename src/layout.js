@@ -9,6 +9,9 @@
 //     stops: [ { at: 'label', clearM: 70, ... } ],   clearM: how far round the stop the ground is levelled
 //     fast: [ 'label', ... ],      points whose diverging route leads to the outer line: a train
 //                                  being driven flat out is turned onto it, others keep off
+//     trail: [ 'label', ... ],     points that are only ever a way in (the far end of a crossover on a
+//                                  line worked both ways): a train that meets them toe first keeps
+//                                  straight on, unless it is driven and their lever is thrown
 //     rejoin: [ 'label', ... ],    points on the outer line whose diverging route leads back to
 //                                  the main line: taken by everything but a train driven flat out
 //     yard: { arrive: 'label', depart: 'label', stalls },   an engine shed: a turntable where the
@@ -168,7 +171,7 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
       const item = labels[label];
       if (!item?.ports[port]) throw new Error(`run ${n}: nothing called "${run.from}"`);
       turtle = { ...item.ports[port] };
-    } else if (run.at) turtle = { x: run.at[0], y: run.at[1], th: (run.at[2] || 0) * Math.PI / 180 };   // a line of its own (one laid the other way round): studs, degrees
+    } else if (run.at) turtle = { x: run.at[0] * scale, y: run.at[1] * scale, th: (run.at[2] || 0) * Math.PI / 180 };   // a line of its own (one laid the other way round): studs, degrees
     else if (n > 0) throw new Error(`run ${n} needs a "from" or an "at"`);
     const first = segments.length;
     for (const tok of parseRun(run.pieces)) turtle = place(tok, turtle);
@@ -246,7 +249,7 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     for (const item of placed) for (const p of Object.values(item.ports)) { p.x -= dx; p.y -= dy; }
   }
 
-  for (const key of ['fast', 'rejoin']) for (const id of layout[key] || []) {
+  for (const key of ['fast', 'rejoin', 'trail']) for (const id of layout[key] || []) {
     const sw = switches.find(x => x.id === id);
     if (!sw) throw new Error(`${key}: no points called "${id}"`);
     sw[key] = true;

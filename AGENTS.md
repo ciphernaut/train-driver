@@ -263,6 +263,20 @@ serves; the player can override them (P, or the Points button), or click the lev
 set of points (`src/levers.js`; a bigger toy lever in the brick look). A lever thrown under a
 moving train derails it; under a standing train it is locked.
 
+Trains run the way a line is laid, so traffic the other way has a line of its own, laid the other
+way round (a run with `at: [x, y, degrees]` in studs joins no other; `tests/routes.test.mjs`). A
+train may also be put on facing against its line (`facing: -1` on a layout's train): it runs and
+calls like any other, and two that meet head-on both wait at red, for ever, so only a line nothing
+else runs on by itself may be worked both ways. That is the middle line of
+`tests/fixtures/three-lines.mjs`: `fast` points lead on to it from the line each way, `rejoin`
+points lead off it again each way, and the far end of each way in is `trail` (a train that meets
+those toe first keeps straight on: the branch leads on to another line against its traffic). A
+train left there by the player takes the next `rejoin` points that face it. No world uses this yet;
+a third world is being built on it (the user's design, 2026-12-26: a loop of twelve sides at odd
+headings, a line each way with the fast middle line between, works and the crane's home on a line
+across the middle, Thornfield again with the Copper Kestrel waiting in its park to be found and
+driven, wyes and turntables the player works).
+
 Several trains run at once under block working (`src/signals.js`). Each set of points is a block,
 plain line is cut into sections of about 450 m, and a train must claim a block before entering
 it; points are claimed together with the section beyond, so a train never stops across them.

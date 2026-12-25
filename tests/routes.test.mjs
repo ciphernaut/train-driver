@@ -5,6 +5,7 @@ import { fouling } from '../tools/scene-layout.mjs';
 import { planFleet } from '../src/fleet.js';
 import { runWorld } from '../tools/run-world.mjs';
 import { TWO_LINES } from './fixtures/two-lines.mjs';
+import { THREE_LINES } from './fixtures/three-lines.mjs';
 
 const fleet = layout => planFleet(layout, new URLSearchParams(), 1000);
 
@@ -47,6 +48,22 @@ test('a train facing against the way its line is laid runs and calls; two that m
   const both = await runWorld({ layout, trains: [train('Back', 40, -1), train('Forth', 400, 1)], seconds: 1500 });
   assert.equal(both.clashes, 0, both.clashed);
   assert.ok(both.ends.every(t => t.kmh === 0 && t.status === 'waiting at a red signal'), JSON.stringify(both.ends));
+});
+
+test('three lines: trains keep to the line going their way, and one left on the middle line takes the next turn on to it', async () => {
+  const net = compile(THREE_LINES);
+  assert.deepEqual([net.open.length, net.misses.length, fouling(net, pose).length], [0, 0, 0]);
+  const train = (name, label, alongM, facing = 1) => ({ name, service: 'passenger', locos: ['train-loco-pacific'], rake: ['train-coach-teak'], label, alongM, facing });
+  const both = await runWorld({ layout: THREE_LINES, trains: [train('Down 1', 'start', 40), train('Down 2', 'start', 900), train('Up 1', 'up', 40), train('Up 2', 'up', 900)], seconds: 2500 });
+  assert.equal(both.clashes, 0, both.clashed);
+  assert.ok(both.calls['Down platform'].passenger >= 10 && both.calls['Up platform'].passenger >= 10, JSON.stringify(both.calls));
+  for (const way of Object.values(both.visited)) assert.ok(!way.some(x => /\.branch$/.test(x) || x === 'mid'), String(way));
+  for (const [alongM, facing, out, platform] of [[30, 1, 'bOut.branch', 'down'], [1100, -1, 'dOut.branch', 'upStation']]) {
+    const run = await runWorld({ layout: THREE_LINES, trains: [train('Down 1', 'start', 900), train('Up 1', 'up', 700), train('Left', 'mid', alongM, facing)], seconds: 2500 });
+    assert.equal(run.clashes, 0, run.clashed);
+    assert.ok(run.visited.Left.includes(out) && run.visited.Left.includes(platform), String(run.visited.Left));
+    assert.ok(!run.visited.Left.some(x => ['aJoin.branch', 'cJoin.branch'].includes(x)), String(run.visited.Left));
+  }
 });
 
 test('each service keeps to its own lines and calls at its own stops', async () => {
