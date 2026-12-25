@@ -138,7 +138,8 @@ steam from the scenery; V),
 player's hand flat out just before the fast line), `/?s=1560&speed=54&drive=0.6&trains=1` (derail
 at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, `/?crane=off`, `/?yard=off`,
 `/?lod=off` (far-off vehicles drawn whole, not from their lighter stand-ins),
-`/?voices=off` (every engine keeps the plain voice, for hearing it against the measured ones),
+`/?voices=off` (every engine keeps the plain voice, for hearing it against the measured ones;
+an engine with a `drive` keeps its synthesised voice, which never came from the catalogue),
 `/?at=shedArr,10,-10,95,0,-89` (over the turntable), `/?at=start,545,-40,16,-20,-14` (Ashby yard),
 `/?s=1680&drive=1&points=yardIn:branch&trains=1` (flat out round to Ashby yard and through its reception road),
 `/?at=yardRoad,-60,-25,14,-150,-12&service=freight&warp=2500` (the yard, about when the first goods train is exchanging wagons).
@@ -595,7 +596,9 @@ seasons are wanted later.
   frame in the chase view in headless Chrome, not measured on a tablet.
 
 - Sound is synthesised and has only been checked by level meter, spectrogram and measurement
-  against the catalogue: no agent can hear it. Tuning by ear is the user's. Ambient sound is wind, birdsong (in and near woods only), and
+  against the catalogue: no agent can hear it. Tuning by ear is the user's. A train that leaves
+  the line (an engine going off shed) now falls silent: its gains fade out and its drone stops
+  with it (`voices` teardown in `src/sound.js`). Ambient sound is wind, birdsong (in and near woods only), and
   lake water with ducks (an invented quack nobody has heard); no station, village or crane
   sounds. The user found birds everywhere and a constant hiss "a bit much" (2026-12-25): the
   settings panel now has levels for birds, water, wind and an engine's running hiss
@@ -631,8 +634,9 @@ seasons are wanted later.
   propeller still: a stand-in does not animate machine parts. With
   `?scene=scene-steelworks&loco=train-loco-prop` the first named train becomes the trolley: it
   runs alone as a light engine and does not work its `ore` round (the layout's other ore train
-  still does; run once, 900 s, below). The stills (side, front quarter and close, both track looks, the card, a wreck in the field)
-  show the blades at different angles from frame to frame at idle; nobody has watched it turn.
+  still does; run once in the browser, 900 s: no clash, the trolley at 8,322 m, not derailed). The stills (side, front quarter and close, both track looks, the card, a wreck in the field)
+  show the blades at different angles from frame to frame — the propeller gathering speed from a
+  stand (revs 0.49 to 0.69), not at idle; nobody has watched it turn.
   At full revs the propeller turns exactly a quarter turn a frame at 60 frames a second (900 a
   minute), so two blades are expected to look like a still cross, not a spin: wanted next, a
   blur at speed. The cab view shows the track ahead and nothing of the trolley, no propeller
