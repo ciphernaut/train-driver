@@ -2,7 +2,7 @@
 // rolling ground. All units are metres. Generated scenery packs will replace the ground later;
 // the track and the way things ride on it stay.
 import * as THREE from 'three';
-import { compile, pose, locate, DEFAULT_LAYOUT } from './layout.js';
+import { compile, pose, locate, DEFAULT_LAYOUT, lapOf } from './layout.js';
 import { buildViaduct } from './viaduct.js';
 
 export const GAUGE = 1.435;
@@ -28,6 +28,7 @@ export function buildTrack(layout = DEFAULT_LAYOUT) {
     console.warn(`layout: ${problem}`);
   }
   net.layout = layout;
+  net.lapM = lapOf(net);         // once round the main line
   return net;
 }
 
@@ -103,11 +104,13 @@ function legParts(segs, a, b, shift) {
   return parts;
 }
 
+const RAILS_SEEN = 1750;      // m: beyond the haze (main.js, the fog ends at 1700) nothing of the line is drawn
+const SLEEPERS_SEEN = 520;    // m: a sleeper is under a pixel wide well before this
+
 export function buildTrackMesh(net, style = 'real') {
   const brick = style === 'brick';
   const group = new THREE.Group();
   const f = {}, g = {}, p = new THREE.Vector3();
-  const all = net.segments.map(seg => ({ seg }));
   group.add(buildViaduct(net, style));
 
   // What each set of points needs to know about its own shape.
@@ -159,93 +162,110 @@ export function buildTrackMesh(net, style = 'real') {
     group.add(stop);
   }
 
-  if (!brick) {
-    const ballast = new THREE.Mesh(
-      sweep(all, [[-2.75, 0.0], [-1.75, 0.2], [1.75, 0.2], [2.75, 0.0]], 2),
-      new THREE.MeshStandardMaterial({ color: 0x8d8478, roughness: 1, side: THREE.DoubleSide }));
-    ballast.receiveShadow = true;
-    group.add(ballast);
+  // The line is drawn in square patches (like the scenery, scene.js), so that what is out of
+  // sight, or too far off to make out, is not drawn: a long line would otherwise cost the same
+  // wherever the camera stood. `tiles` is what each patch holds.
+  const TILE = 400, tiles = new Map();
+  for (const seg of net.segments) {
+    const k = `${Math.floor(seg.x / TILE)},${Math.floor(seg.y / TILE)}`;
+    if (!tiles.has(k)) tiles.set(k, { segs: [], far: [], near: [] });
+    tiles.get(k).segs.push(seg);
   }
-
   // Rails. Through points the two inner rails start as blades, drawn separately so they can move.
   const railMat = brick
     ? new THREE.MeshStandardMaterial({ color: 0x59636b, roughness: 0.55, metalness: 0.1, side: THREE.DoubleSide })
     : new THREE.MeshStandardMaterial({ color: 0x5d4a40, roughness: 0.75, metalness: 0.35, side: THREE.DoubleSide });
   const shine = new THREE.MeshStandardMaterial({ color: brick ? 0x8a949c : 0xc4c8cc, roughness: brick ? 0.4 : 0.25, metalness: brick ? 0.3 : 0.9 });
+  const ballastMat = new THREE.MeshStandardMaterial({ color: 0x8d8478, roughness: 1, side: THREE.DoubleSide });
   const profile = RAIL[brick ? 'brick' : 'real'], half = GAUGE / 2;
   const top = c => [[c - 0.03, RAIL_TOP + 0.002], [c + 0.03, RAIL_TOP + 0.002]];
-  const rails = { body: [], top: [] };
-  for (const sgn of [-1, 1]) {
-    const parts = net.segments.flatMap(seg => {
-      if (!seg.sw) return [{ seg }];
-      // The blade is the straight route's rail on the branch side, and the branch's rail on the other.
-      const blade = seg.leg === 'straight' ? sgn === seg.sw.hand : sgn === -seg.sw.hand;
-      if (!blade) return [{ seg }];
-      const legSegs = seg.sw.legs[seg.leg], before = legSegs.slice(0, legSegs.indexOf(seg)).reduce((a, s) => a + s.len, 0);
-      return [{ seg, d0: Math.max(BLADE_M - before, 0) }];
+  // Sleepers. Through points the two routes share long timbers until they are far enough apart
+  // for a sleeper each. Brick track has wide moulded sleepers four studs apart, with studs.
+  const spacing = brick ? 4 * STUD : 0.65, APART = brick ? 8 * STUD + 0.2 : 2.7;
+  const long = brick ? 8 * STUD : 2.5, wide = brick ? 2 * STUD : 0.26;
+  const sleeperGeo = new THREE.BoxGeometry(wide, brick ? 0.115 : 0.14, long).translate(0, brick ? 0.0625 : 0.15, 0);
+  const sleeperMat = new THREE.MeshStandardMaterial(brick ? { color: 0x59636b, roughness: 0.55, metalness: 0.1 } : { color: 0x4a3a2c, roughness: 1 });
+  // Studs: four between the rails and one outside each, in two rows, on every brick sleeper.
+  const studXs = [-3.5, -1.5, -0.5, 0.5, 1.5, 3.5].map(x => x * STUD), studZs = [-0.5 * STUD, 0.5 * STUD];
+  const studGeo = brick && new THREE.CylinderGeometry(0.3 * STUD, 0.3 * STUD, 0.06, 8, 1).translate(0, 0.15, 0);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), look = new THREE.Matrix4();
+  const size = new THREE.Vector3(1, 1, 1), one = new THREE.Vector3(1, 1, 1), sp = new THREE.Vector3();
+  for (const tile of tiles.values()) {
+    const { segs } = tile;
+    if (!brick) {
+      const ballast = new THREE.Mesh(sweep(segs.map(seg => ({ seg })), [[-2.75, 0.0], [-1.75, 0.2], [1.75, 0.2], [2.75, 0.0]], 2), ballastMat);
+      ballast.receiveShadow = true;
+      tile.far.push(ballast);
+    }
+    for (const sgn of [-1, 1]) {
+      const parts = segs.flatMap(seg => {
+        if (!seg.sw) return [{ seg }];
+        // The blade is the straight route's rail on the branch side, and the branch's rail on the other.
+        const blade = seg.leg === 'straight' ? sgn === seg.sw.hand : sgn === -seg.sw.hand;
+        if (!blade) return [{ seg }];
+        const legSegs = seg.sw.legs[seg.leg], before = legSegs.slice(0, legSegs.indexOf(seg)).reduce((a, s) => a + s.len, 0);
+        return [{ seg, d0: Math.max(BLADE_M - before, 0) }];
+      });
+      tile.far.push(new THREE.Mesh(sweep(parts, at(profile, sgn * half), 1), railMat), new THREE.Mesh(sweep(parts, top(sgn * half), 1), shine));
+    }
+    const counts = segs.map(seg => Math.max(1, Math.round(seg.len / spacing))), total = counts.reduce((a, b) => a + b, 0);
+    const sleepers = new THREE.InstancedMesh(sleeperGeo, sleeperMat, total);
+    const studs = brick && new THREE.InstancedMesh(studGeo, sleeperMat, total * 12);
+    let n = 0, ns = 0;
+    segs.forEach((seg, k) => {
+      for (let i = 0; i < counts[k]; i++) {
+        segFrame(seg, ((i + 0.5) / counts[k]) * seg.len, 1, f);
+        p.copy(f.pos);
+        size.set(1, 1, 1);
+        if (seg.sw) {
+          const { o, along, right } = seg.sw.frame;
+          const u = g.pos.copy(f.pos).sub(o).dot(along), off = seg.sw.offsetAt(u);
+          const shared = Math.abs(off) < APART && u < seg.sw.spread.at(-1)[0];
+          if (seg.leg === 'branch') { if (shared) continue; }       // the straight route's timber covers it
+          else if (shared) {                                          // one long timber under both routes
+            size.z = (long + Math.abs(off)) / long;
+            p.addScaledVector(right, off / 2);
+          }
+        }
+        look.makeBasis(f.tan, THREE.Object3D.DEFAULT_UP, f.side);
+        q.setFromRotationMatrix(look);
+        sleepers.setMatrixAt(n++, m.compose(p, q, size));
+        if (studs) for (const x of studXs) for (const z of studZs) {
+          sp.copy(f.pos).addScaledVector(f.side, x).addScaledVector(f.tan, z);
+          studs.setMatrixAt(ns++, m.compose(sp, q, one));
+        }
+      }
     });
-    rails.body.push(sweep(parts, at(profile, sgn * half), 1));
-    rails.top.push(sweep(parts, top(sgn * half), 1));
+    sleepers.count = n;
+    sleepers.receiveShadow = true;
+    tile.near.push(sleepers);
+    if (studs) { studs.count = ns; tile.near.push(studs); }
+    for (const mesh of [...tile.far, ...tile.near]) {
+      if (mesh.isInstancedMesh) mesh.computeBoundingSphere(); else mesh.geometry.computeBoundingSphere();
+      group.add(mesh);
+    }
+    const ball = tile.far[0].isInstancedMesh ? tile.far[0].boundingSphere : tile.far[0].geometry.boundingSphere;
+    tile.at = ball.center.clone(); tile.r = ball.radius;
   }
   // Check rails opposite the crossing, inside each route's outer rail.
-  const check = [];
   for (const sw of net.switches) {
     const [u, , along] = sw.frog, c = half - 0.11;
-    check.push(sweep(legParts(sw.legs.straight, u - 2.6, u + 2.6), at(profile, -sw.hand * c), 1),
-               sweep(legParts(sw.legs.branch, along - 2.6, along + 2.6), at(profile, sw.hand * c), 1));
+    group.add(new THREE.Mesh(sweep(legParts(sw.legs.straight, u - 2.6, u + 2.6), at(profile, -sw.hand * c), 1), railMat),
+              new THREE.Mesh(sweep(legParts(sw.legs.branch, along - 2.6, along + 2.6), at(profile, sw.hand * c), 1), railMat));
   }
-  for (const geo of [...rails.body, ...check]) group.add(new THREE.Mesh(geo, railMat));
-  for (const geo of rails.top) group.add(new THREE.Mesh(geo, shine));
   for (const sw of net.switches) {
     sw.blades = { style: { profile, top, half, railMat, shine }, meshes: [] };
     sw.shown = null;
   }
   net.trackGroup = group;
-
-  // Sleepers. Through points the two routes share long timbers until they are far enough apart
-  // for a sleeper each. Brick track has wide moulded sleepers four studs apart, with studs.
-  const spacing = brick ? 4 * STUD : 0.65, APART = brick ? 8 * STUD + 0.2 : 2.7;
-  const long = brick ? 8 * STUD : 2.5, wide = brick ? 2 * STUD : 0.26;
-  const counts = net.segments.map(seg => Math.max(1, Math.round(seg.len / spacing)));
-  const total = counts.reduce((a, b) => a + b, 0);
-  const sleepers = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(wide, brick ? 0.115 : 0.14, long).translate(0, brick ? 0.0625 : 0.15, 0),
-    new THREE.MeshStandardMaterial(brick ? { color: 0x59636b, roughness: 0.55, metalness: 0.1 } : { color: 0x4a3a2c, roughness: 1 }), total);
-  // Studs: four between the rails and one outside each, in two rows, on every brick sleeper.
-  const studXs = [-3.5, -1.5, -0.5, 0.5, 1.5, 3.5].map(x => x * STUD), studZs = [-0.5 * STUD, 0.5 * STUD];
-  const studs = brick && new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(0.3 * STUD, 0.3 * STUD, 0.06, 8, 1).translate(0, 0.15, 0), sleepers.material, total * 12);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), look = new THREE.Matrix4();
-  const size = new THREE.Vector3(1, 1, 1), one = new THREE.Vector3(1, 1, 1), sp = new THREE.Vector3();
-  let n = 0, ns = 0;
-  net.segments.forEach((seg, k) => {
-    for (let i = 0; i < counts[k]; i++) {
-      segFrame(seg, ((i + 0.5) / counts[k]) * seg.len, 1, f);
-      p.copy(f.pos);
-      size.set(1, 1, 1);
-      if (seg.sw) {
-        const { o, along, right } = seg.sw.frame;
-        const u = g.pos.copy(f.pos).sub(o).dot(along), off = seg.sw.offsetAt(u);
-        const shared = Math.abs(off) < APART && u < seg.sw.spread.at(-1)[0];
-        if (seg.leg === 'branch') { if (shared) continue; }       // the straight route's timber covers it
-        else if (shared) {                                          // one long timber under both routes
-          size.z = (long + Math.abs(off)) / long;
-          p.addScaledVector(right, off / 2);
-        }
-      }
-      look.makeBasis(f.tan, THREE.Object3D.DEFAULT_UP, f.side);
-      q.setFromRotationMatrix(look);
-      sleepers.setMatrixAt(n++, m.compose(p, q, size));
-      if (studs) for (const x of studXs) for (const z of studZs) {
-        sp.copy(f.pos).addScaledVector(f.side, x).addScaledVector(f.tan, z);
-        studs.setMatrixAt(ns++, m.compose(sp, q, one));
-      }
+  /** Call before drawing: rails and ballast are drawn as far as the haze lets them be seen, sleepers only near by. */
+  group.userData.cull = camera => {
+    for (const t of tiles.values()) {
+      const d = camera.position.distanceTo(t.at) - t.r;
+      for (const mesh of t.far) mesh.visible = d < RAILS_SEEN;
+      for (const mesh of t.near) mesh.visible = d < SLEEPERS_SEEN;
     }
-  });
-  sleepers.count = n;
-  sleepers.receiveShadow = true;
-  group.add(sleepers);
-  if (studs) { studs.count = ns; group.add(studs); }
+  };
 
   // A lamp beside each set of points shows the route that is set: white for straight on,
   // amber for the diverging route.
@@ -307,7 +327,12 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
   const mounds = (terrain.hills || []).flatMap((def, n) => { try { return [patch(def, n + 120)]; } catch (e) { console.warn(`terrain: cannot place a hill: ${e.message}`); return []; } });
   const bump = (x, z) => {
     let b = 0;
-    for (const h of mounds) { const w = h.w(x, z); if (w < 1) b += h.heightM * (1 - w * w) ** 2; }
+    for (const h of mounds) {
+      const dx = x - h.cx, dz = z - h.cz;
+      if (dx * dx + dz * dz > h.r * h.r * 1.7) continue;          // its outline never reaches 1.3 radii
+      const w = h.w(x, z);
+      if (w < 1) b += h.heightM * (1 - w * w) ** 2;
+    }
     return b;
   };
   // `others`: segments of track that is not part of the running lines (yards), levelled the same.
@@ -332,6 +357,13 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
       if (across > 2.5 && across < 6 && along < best) { best = along; x = (a.x + b.x) / 2; z = (a.z + b.z) / 2; }
     }
     covered[a.i] = bump(x, z) > COVER ? 1 : 0;
+  }
+  // The samples in buckets, so the nearest is found by looking round about and not through them all.
+  const CELL = 64, cells = new Map(), cellOf = (i, j) => i * 65537 + j;
+  for (let i = 0; i < samples.length; i += 2) {
+    const k = cellOf(Math.floor(samples[i] / CELL), Math.floor(samples[i + 1] / CELL));
+    if (!cells.has(k)) cells.set(k, []);
+    cells.get(k).push(i);
   }
   const relief = (terrain.reliefM ?? 28) / 28;
   const fields = (terrain.fields || []).map(c => new THREE.Color(c));
@@ -366,7 +398,7 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
    */
   function edges(every, share, reach, maxFromTrack, visit) {
     if (!fields.length) return;
-    const R = reach * 1.4, g = {};
+    const [reachX, reachZ] = Array.isArray(reach) ? reach : [reach, reach], R = Math.max(reachX, reachZ) * 1.4, g = {};
     let n = 0;
     for (const alongV of [true, false]) {                       // boundaries of constant u, then of constant v
       const [S, T] = alongV ? [SU, SV] : [SV, SU];
@@ -378,7 +410,7 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
           const [x0, z0] = alongV ? fromGrid(i * S, t) : fromGrid(t, i * S);
           const [x1, z1] = alongV ? fromGrid(i * S, t + every) : fromGrid(t + every, i * S);
           const x = (x0 + x1) / 2, z = (z0 + z1) / 2;
-          if (Math.abs(x) > reach || Math.abs(z) > reach) continue;
+          if (Math.abs(x) > reachX || Math.abs(z) > reachZ) continue;
           at(x, z, g);
           if (g.dist < 14 || g.dist > maxFromTrack || g.open < 0.6 || g.wet || g.wood || g.town < 1.1) continue;   // clear of the line, stops, water, forest and town
           visit(x, z, Math.atan2(x1 - x0, z1 - z0), n++);
@@ -390,12 +422,20 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
   // Lakes and forests are patches with a wavering outline, set out from a place on the line.
   // patch.w(x, z) is 0 at its middle and 1 on its edge.
   function patch(def, n) {
-    const loc = locate(track, def.near, def.alongM || 0), fr = segFrame(loc.seg, loc.d, loc.dir, {});
-    const cx = fr.pos.x + fr.side.x * (def.offsetM || 0), cz = fr.pos.z + fr.side.z * (def.offsetM || 0), r = def.radiusM;
+    // Set out from a place on the line, or (a grown world's own, src/grow.js) at a point of the layout's plan.
+    let cx, cz;
+    if (Array.isArray(def.at)) [cx, cz] = [def.at[0], -def.at[1]];
+    else {
+      const loc = locate(track, def.near, def.alongM || 0), fr = segFrame(loc.seg, loc.d, loc.dir, {});
+      cx = fr.pos.x + fr.side.x * (def.offsetM || 0); cz = fr.pos.z + fr.side.z * (def.offsetM || 0);
+    }
+    const r = def.radiusM;
     const a = hash(n, 5) * 6.28, b = hash(n, 9) * 6.28;
     const w = (x, z) => {
-      const dx = x - cx, dz = z - cz, th = Math.atan2(dz, dx);
-      return Math.hypot(dx, dz) / (r * (1 + 0.17 * Math.sin(3 * th + a) + 0.09 * Math.sin(5 * th + b) + 0.04 * Math.sin(9 * th + a - b)));
+      const dx = x - cx, dz = z - cz, far = Math.sqrt(dx * dx + dz * dz);
+      if (far > r * 2.6) return far / r;            // well outside (over 2 whatever its outline does): no need for the outline
+      const th = Math.atan2(dz, dx);
+      return far / (r * (1 + 0.17 * Math.sin(3 * th + a) + 0.09 * Math.sin(5 * th + b) + 0.04 * Math.sin(9 * th + a - b)));
     };
     return { ...def, cx, cz, r, w };
   }
@@ -446,9 +486,16 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
 
   function base(x, z, out = {}) {
     let best = Infinity, nearest = 0;
-    for (let i = 0; i < samples.length; i += 2) {
-      const d = (samples[i] - x) ** 2 + (samples[i + 1] - z) ** 2;
-      if (d < best) { best = d; nearest = i; }
+    const ci = Math.floor(x / CELL), cj = Math.floor(z / CELL);
+    // Ring by ring outwards; a ring further off than the best so far cannot hold anything nearer.
+    for (let ring = 0; ring < 90 && (ring - 1) * CELL < Math.sqrt(best); ring++) {
+      for (let i = ci - ring; i <= ci + ring; i++) for (let j = cj - ring; j <= cj + ring; j += (Math.abs(i - ci) === ring ? 1 : 2 * ring || 1)) {
+        const list = cells.get(cellOf(i, j));
+        if (list) for (const n of list) {
+          const d = (samples[n] - x) ** 2 + (samples[n + 1] - z) ** 2;
+          if (d < best) { best = d; nearest = n; }
+        }
+      }
     }
     const d = Math.sqrt(best);
     let flat = 6, open = 1;
@@ -529,13 +576,15 @@ function buildWater(ground, owner) {
   return water;
 }
 
-export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = {}) {
-  const geo = new THREE.PlaneGeometry(size, size, seg, seg);
+export function buildTerrain(ground, { size = 2600, trees = true } = {}) {
+  // size: metres square, or [east-west, north-south] for a world that is not (a grown one). A corner every 10 m.
+  const [wide, deep] = Array.isArray(size) ? size : [size, size], segX = Math.round(wide / 10), segZ = Math.round(deep / 10);
+  const geo = new THREE.PlaneGeometry(wide, deep, segX, segZ);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   const col = new THREE.Color(), g = {};
-  const dist = new Float32Array(pos.count), clear = new Float32Array(pos.count);
+  const dist = new Float32Array(pos.count), clear = new Float32Array(pos.count), patchy = new Float32Array(pos.count);   // patchy: how near the nearest water, wood or town is (under 1 is inside it)
   const base = ground.grass || { h: 0.27, s: 0.42, l: 0.33 };
   // Fields, shores and forest floor are painted in a texture; the vertices only shade it.
   const painted = ground.fields.length > 0 || ground.lakes.length > 0 || ground.forests.length > 0 || ground.towns.length > 0 || ground.hills.length > 0;
@@ -544,7 +593,7 @@ export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = 
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     const { y } = ground.at(x, z, g);
-    dist[i] = g.dist; clear[i] = g.open;
+    dist[i] = g.dist; clear[i] = g.open; patchy[i] = Math.min(g.lake, g.forest, g.town, 9);
     pos.setY(i, y);
     const shade = 0.07 * Math.sin(y * 0.11) + 0.05 * Math.sin(x * 0.05) * Math.cos(z * 0.06);
     if (painted) col.setScalar(0.86 + shade * 1.6);
@@ -556,14 +605,16 @@ export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = 
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
   if (painted) {
     // A picture of the fields, fine enough for crisp boundaries (about 1.3 m a pixel).
-    const N = 2048, px = new Uint8Array(N * N * 4), row = seg + 1;
+    // (No finer for a bigger world than a texture 4096 across, or 6.5 million pixels, allows.)
+    const fine = Math.min(2048 / 2600, 4096 / Math.max(wide, deep), Math.sqrt(6.5e6 / (wide * deep))), NX = Math.round(wide * fine), NZ = Math.round(deep * fine);
+    const px = new Uint8Array(NX * NZ * 4), row = segX + 1;
     const grid = (arr, x, z) => {                 // what the vertex pass worked out, blended between vertices
-      const u = THREE.MathUtils.clamp((x / size + 0.5) * seg, 0, seg - 1e-6), v = THREE.MathUtils.clamp((z / size + 0.5) * seg, 0, seg - 1e-6);
+      const u = THREE.MathUtils.clamp((x / wide + 0.5) * segX, 0, segX - 1e-6), v = THREE.MathUtils.clamp((z / deep + 0.5) * segZ, 0, segZ - 1e-6);
       const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, k = j * row + i;
       return (arr[k] * (1 - fu) + arr[k + 1] * fu) * (1 - fv) + (arr[k + row] * (1 - fu) + arr[k + row + 1] * fu) * fv;
     };
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const x = ((i + 0.5) / N - 0.5) * size, z = (0.5 - (j + 0.5) / N) * size;
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+      const x = ((i + 0.5) / NX - 0.5) * wide, z = (0.5 - (j + 0.5) / NZ) * deep;
       const rise = ground.hills.length ? ground.bump(x, z) * grid(clear, x, z) : 0;
       const field = rise < 0.5 && grid(dist, x, z) > 14 && grid(clear, x, z) > 0.5 && ground.cover(x, z, cv).town > 1.1 ? ground.fieldAt(x, z) : -1;
       if (field >= 0) {
@@ -571,7 +622,7 @@ export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = 
         const [u, v] = ground.toGrid(x, z);
         col.copy(ground.fields[field]).offsetHSL(0, 0, 0.018 * Math.sin((field % 2 ? u : v) * 1.4));
       } else col.setHSL(base.h + 0.03 * Math.sin(x * 0.02 + z * 0.013), base.s, base.l + 0.04);
-      ground.cover(x, z, cv);
+      if (grid(patchy, x, z) < 2.2) ground.cover(x, z, cv); else cv.lake = cv.forest = cv.town = Infinity;     // only where one is near
       const speck = 0.5 + 0.5 * Math.sin(x * 1.7 + 3 * Math.sin(z * 0.9)) * Math.sin(z * 1.9 + 2 * Math.sin(x * 0.7));
       // Leaf litter under the trees, fading out a little way past the last of them.
       if (cv.forest < 1.12) col.lerp(floor, (1 - THREE.MathUtils.smoothstep(cv.forest, 0.9, 1.12)) * (0.75 + 0.25 * speck));
@@ -583,13 +634,13 @@ export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = 
         if (side < rise + 1) col.lerp(earth, (0.55 + 0.35 * speck) * THREE.MathUtils.smoothstep(rise, 0.6, 2.5) * (1 - THREE.MathUtils.smoothstep(side, rise - 1.5, rise + 1)));
       }
       // Under a tunnel's roof nothing grows: cinders and soot.
-      if (rise > 0.6 && ground.at(x, z, cv.at || (cv.at = {})).under) col.setRGB(0.1, 0.095, 0.09);
+      if (rise > 6 && grid(dist, x, z) < CUT_FLOOR + CUT_SLOPE * rise + 4 && ground.at(x, z, cv.at || (cv.at = {})).under) col.setRGB(0.1, 0.095, 0.09);
       // A muddy strand round the water, and the bed showing through the shallows.
       if (cv.lake < 1.2) col.lerp(cv.lake < 1 ? bed : mud, cv.lake < 1 ? 1 : (1 - THREE.MathUtils.smoothstep(cv.lake, 1.04, 1.2)) * 0.85);
       col.convertLinearToSRGB();
-      px.set([col.r * 255, col.g * 255, col.b * 255, 255], (j * N + i) * 4);
+      px.set([col.r * 255, col.g * 255, col.b * 255, 255], (j * NX + i) * 4);
     }
-    const map = new THREE.DataTexture(px, N, N);
+    const map = new THREE.DataTexture(px, NX, NZ);
     map.colorSpace = THREE.SRGBColorSpace;
     map.generateMipmaps = true;
     map.minFilter = THREE.LinearMipmapLinearFilter;
@@ -606,7 +657,7 @@ export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = 
   if (!trees) return group;
 
   // Stand-in trees for when no scene pack supplies scenery: cheap instanced cones, clear of the line.
-  const want = 2600;
+  const want = Math.round(2600 * wide * deep / (2600 * 2600));
   const cones = new THREE.InstancedMesh(
     new THREE.ConeGeometry(2.6, 9, 7).translate(0, 5.5, 0),
     new THREE.MeshStandardMaterial({ color: 0x2f5d34, roughness: 1, flatShading: true }), want);

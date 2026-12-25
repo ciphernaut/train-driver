@@ -159,6 +159,15 @@ Asked for by the user on 2026-12-24, not started (their wording, then an agent's
       station on a girder span and run through the village on brick arches. Seen in stills,
       and in a 4000 s simulation (six trips each by two goods trains, no clashes). Left over:
       passenger trains never use it, nothing stops on it, flat-coloured brickwork.
+- [x] (step 1, 2026-12-25: `?world=<seed>` grows a bigger world round the home layout,
+      `src/grow.js`: the line three to four times as long, with halts and hamlets, hills with
+      tunnels and cuttings, woods and lakes; still one closed loop, built at load.)
+  - [ ] Step 2, truly endless: line laid ahead of the train and taken up behind
+  - [ ] Rivers and bridges over them, roads, deserts and other kinds of country (prop sets
+        from Astra), bigger villages, stations of more than one kind, goods traffic for the
+        new country (the outer line is nearly empty out there)
+  - [ ] The new line only turns through square corners; gentler sweeps need pieces that keep
+        the grid (or pairs of them)
 - [ ] "a generative world like minecraft to make a never ending journey. follow rivers, go
       through villages and deserts, etc.": the line and the land generated in chunks ahead of
       the train and dropped behind it, with biomes. Today everything assumes one closed layout

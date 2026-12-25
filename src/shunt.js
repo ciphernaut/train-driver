@@ -286,7 +286,7 @@ export function buildShunt(net) {
     clock += dt;
     if (!engine) return;
     // The booking lapses once the train has gone on its way (or never came).
-    if (booked && !pending && !booked.held && !inYard(booked) && (booked.service !== 'trip' || clock - bookedAt > 1500)) {
+    if (booked && !pending && !booked.held && !inYard(booked) && (booked.service !== 'trip' || clock - bookedAt > Math.max(1500, (net.track.lapM || 0) / 5))) {
       if (booked.service === 'trip') release(booked);
       booked = null;
     }

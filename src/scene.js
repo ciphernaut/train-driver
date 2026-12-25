@@ -83,6 +83,7 @@ function lighter(geo, cells = 4) {
 
 /** Put the scene's props on the ground by its scatter, along and place rules. Returns one Group. */
 export function buildScenery(scene, track, ground, size = 2600) {
+  const [wide, deep] = Array.isArray(size) ? size : [size, size];     // the land: square, or [east-west, north-south]
   const group = new THREE.Group();
   const spots = new Map();                  // prop name -> list of matrices
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
@@ -111,7 +112,7 @@ export function buildScenery(scene, track, ground, size = 2600) {
         let pick = rnd() * weight, a = patches[0];
         for (const c of patches) { a = c; if ((pick -= c.r * c.r) < 0) break; }
         x = a.cx + (rnd() * 2 - 1) * a.r * 1.4; z = a.cz + (rnd() * 2 - 1) * a.r * 1.4;
-      } else { x = (rnd() - 0.5) * (size - 60); z = (rnd() - 0.5) * (size - 60); }
+      } else { x = (rnd() - 0.5) * (wide - 60); z = (rnd() - 0.5) * (deep - 60); }
       ground.at(x, z, g);
       if (g.dist < near || g.dist > far || g.open < 0.6) continue;
       if (patches) {
@@ -151,7 +152,7 @@ export function buildScenery(scene, track, ground, size = 2600) {
 
   // Hedgerows and walls along the boundaries between fields.
   for (const rule of scene.edges || []) {
-    ground.edges(rule.everyM, rule.share ?? 1, size / 2 - 40, rule.maxFromTrackM ?? 400, (x, z, yaw, n) => put(rule.props[n % rule.props.length], x, z, yaw, 1, 0.2));
+    ground.edges(rule.everyM, rule.share ?? 1, [wide / 2 - 40, deep / 2 - 40], rule.maxFromTrackM ?? 400, (x, z, yaw, n) => put(rule.props[n % rule.props.length], x, z, yaw, 1, 0.2));
   }
 
   for (const item of scene.place || []) {

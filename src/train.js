@@ -339,7 +339,7 @@ export class Train {
   _seek(conn, gone, depth) {
     let { seg, end } = conn;
     const { pos, train } = this.errand;
-    while (gone < 5000) {
+    while (gone < Math.max(5000, (this.track.lapM || 0) * 1.1)) {       // as far as once round
       if (seg.block?.owner === train) return { ok: false, d: gone };
       const p = segFrame(seg, end === 0 ? 0 : seg.len, 1, this._b).pos;
       if (Math.hypot(p.x - pos.x, p.z - pos.z) < ABEAM) return { ok: true, d: gone };

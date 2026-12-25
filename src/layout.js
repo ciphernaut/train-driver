@@ -20,6 +20,10 @@
 //                                  trail back into the line (where the yard ends). A stop on the
 //                                  reception road that serves 'trip' is where goods trains exchange
 //                                  wagons. Yard track holds no blocks and has no signals
+//     grow: [ [main, outer], [main, outer] ]   two places on opposite sides of the loop, where the
+//                                  line runs opposite ways: the labelled pieces after which a longer
+//                                  world lays more line (grow.js), on the main line and on the outer
+//                                  line 16 studs to its left. Both lines must be plain there
 //     high: { points: [ 'label', ... ], service } }   points whose diverging routes lead onto a
 //                                  line of its own (the high line): a train of that service takes
 //                                  them after every other station call
@@ -162,9 +166,14 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     const p = pose(seg, end ? seg.len : 0);
     ends.push({ seg, end, x: p.x, y: p.y, h: p.h, th: end ? p.th : p.th + Math.PI });
   }
-  const near = [];
-  for (let i = 0; i < ends.length; i++) for (let j = i + 1; j < ends.length; j++) {
-    const a = ends[i], b = ends[j], gap = Math.hypot(a.x - b.x, a.y - b.y, a.h - b.h);
+  // (Ends are looked for in buckets NEAR_M across, so a long line does not compare every end with every other.)
+  const near = [], cells = new Map(), cellOf = (x, y) => Math.floor(x / NEAR_M) * 1000003 + Math.floor(y / NEAR_M);
+  ends.forEach((e, i) => { const k = cellOf(e.x, e.y); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); });
+  for (let i = 0; i < ends.length; i++) {
+    const a = ends[i], close = [];
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (const j of cells.get(cellOf(a.x + dx * NEAR_M, a.y + dy * NEAR_M)) || []) if (j > i) close.push(j);
+    for (const j of close.sort((m, n) => m - n)) {
+    const b = ends[j], gap = Math.hypot(a.x - b.x, a.y - b.y, a.h - b.h);
     if (gap > NEAR_M) continue;
     const facing = Math.cos(a.th - b.th) < -0.9999;
     if (gap <= JOIN_M && facing) {
@@ -172,6 +181,7 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
       b.seg.ends[b.end].push({ seg: a.seg, end: a.end });
     } else if (gap > JOIN_M && Math.cos(a.th - b.th) < 0) {
       near.push({ a, b, gapM: gap, gapStuds: gap / scale, angleDeg: (Math.acos(-Math.cos(a.th - b.th)) * 180) / Math.PI });
+    }
     }
   }
   // An end that joins nothing is a mistake, unless it is the far end of a buffer-stop piece.
@@ -265,6 +275,20 @@ export function locate(net, label, offsetM = 0) {
   }
 }
 
+/** Once round the main line from a labelled place, keeping straight on at points: its length in metres. */
+export function lapOf(net, label = 'start') {
+  if (!net.labels[label]) return net.length;
+  const from = net.labels[label].at;
+  let lap = 0;
+  for (let seg = from.seg, dir = from.dir, n = 0; n < net.segments.length; n++) {
+    lap += seg.len;
+    const on = seg.ends[dir > 0 ? 1 : 0], c = on.find(x => x.seg.leg !== 'branch') || on[0];
+    if (!c || c.seg === from.seg) break;
+    seg = c.seg; dir = c.end === 0 ? 1 : -1;
+  }
+  return lap;
+}
+
 // --- the default line ---------------------------------------------------------
 // A rectangle with wide-radius corners, running clockwise seen from above:
 //   side A  Ashby Vale station on a passing loop to the right of the main line
@@ -279,8 +303,8 @@ export const DEFAULT_LAYOUT = {
     { pieces: [
       'S16:start S16*39 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*15 SW144L@straight:highOut S16*115', corner,
       'S16*20 SW144L:goodsIn S16*56 SW144R@straight:goodsOut S16*33', corner,
-      'S16*8 SW600L:fastIn S16*102 S16:thornfield S16*102 SW600R@straight:fastOut S16*8', corner,
-      'S16*115', corner,
+      'S16*8 SW600L:fastIn S16*102 S16:thornfield S16*102 SW600R@straight:fastOut S16*7 S16:growC', corner,
+      'S16*115 R144R*7 R144R:growA',
     ].join(' ') },
     { from: 'ashbyIn.branch', pieces: 'RS144L S16*24 S16:ashby S16*25 RS144R@b' },
     // The outer line: a second track all the way round, 16 studs outside the main line. It is
@@ -289,8 +313,8 @@ export const DEFAULT_LAYOUT = {
     // the main line's, and one on the outer line turned end for end.
     { from: 'goodsIn.branch', pieces: [
       'SW144L@branch:goodsJoin S16*24 S16:millbrook S16*25 SW144R:goodsLeave S16*36', outer,
-      'S16*15 SW600L@straight:fastJoin S16*15 SW144L:highIn S16*173 SW600R:fastLeave S16*15', outer,
-      'S16*20 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*8', outer,
+      'S16*15 SW600L@straight:fastJoin S16*15 SW144L:highIn S16*173 SW600R:fastLeave S16*14 S16:growCo', outer,
+      'S16*20 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*8 R160R*7 R160R:growAo',
       'S16*115 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*47', outer, 'S16*23',
     ].join(' ') },
     // The works siding, outside the outer line: home of the breakdown crane.
@@ -327,6 +351,9 @@ export const DEFAULT_LAYOUT = {
   yard: { arrive: 'shedArr', depart: 'shedDep', stalls: 6 },
   // Ashby yard (src/shunt.js): the reception road and five sidings, all beyond `yardStem`.
   shunt: { root: 'yardStem' },
+  // Where the line may be cut and more laid in (src/grow.js): the last piece before the cut on
+  // the main line and on the outer line, at each of two places that face opposite ways.
+  grow: [['growA', 'growAo'], ['growC', 'growCo']],
   fast: ['fastIn'],
   rejoin: ['goodsLeave', 'fastLeave'],
   stops: [

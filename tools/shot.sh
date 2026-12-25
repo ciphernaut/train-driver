@@ -2,6 +2,7 @@
 # Usage: tools/shot.sh <name> '<query string>'   e.g. tools/shot.sh br01-side 'cam=side&s=300&pack=train-br01'
 # Needs the dev server on :8123 (or on $PORT). Saves scratch/shots/<name>.png after the scene has fully loaded:
 # the 3D view alone. scratch/shots/<name>.page.png is the whole page, with buttons and panels.
+# It waits a minute for the frame; WAIT=<half seconds> waits longer (a long warp in a big world).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 name=$1 q=${2:-}
@@ -11,7 +12,7 @@ google-chrome --headless=new --no-sandbox --enable-gpu --ignore-gpu-blocklist \
   --remote-debugging-port=0 --window-size=1280,720 --enable-logging=stderr \
   "http://127.0.0.1:${PORT:-8123}/?shot=$name&$q" >/dev/null 2>"scratch/shots/$name.log" &
 pid=$!
-for _ in $(seq 120); do [ -f "scratch/shots/$name.done" ] && break; sleep 0.5; done
+for _ in $(seq "${WAIT:-120}"); do [ -f "scratch/shots/$name.done" ] && break; sleep 0.5; done
 [ -f "scratch/shots/$name.done" ] && { node tools/page-shot.mjs "scratch/shots/$name.log" "scratch/shots/$name.page.png" || echo "no page picture"; }
 kill "$pid" 2>/dev/null || true
 grep CONSOLE "scratch/shots/$name.log" | grep -v ReadPixels | cut -c1-300 | head -5 || true

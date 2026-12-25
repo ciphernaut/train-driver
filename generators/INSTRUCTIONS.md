@@ -344,6 +344,15 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   `"yard"` and `serves: ["trip"]` on the reception road, 30 m or more beyond those points and
   with 120 m of road beyond it, is where goods trains stand to exchange wagons. Yard track
   carries no blocks or signals; the engine supplies the pilot and wagons.
+  `grow: [[<main label>, <outer label>], [<main label>, <outer label>]]` says where the engine
+  may cut the line and lay more in to grow a bigger world from a seed (`?world=<seed>`,
+  `src/grow.js`): two places on opposite sides of the loop where the line runs opposite ways,
+  each given by the last piece before the cut on the main line and on the outer line 16 studs
+  to its left. Both lines must be plain there (no points within 30 pieces beyond the cut), and
+  everything on the far side of the cut moves away, so nothing may bridge it: no run that
+  starts on one side and ends on the other. The engine adds square corners, straights, halts
+  (the layout's first station pack, with the scene's cottage, church and farm props if it has
+  them by those names), hills, woods and lakes; a pack lists none of that.
   `yard: { "arrive": <label>, "depart": <label>, "stalls" }` asks for an engine shed: the labels
   are two `TTE` pieces, the ends of a road on shed (off facing points) and a road off shed
   (into trailing points). The turntable stands where their lines cross, which must be 48 studs
@@ -379,6 +388,8 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   - `forests`: woodland, each given the same way. The engine paints a forest floor and keeps
     fields, hedgerows and ordinary scatter out; fill it with `"on": "forest"` scatter rules.
     Keep the edge (centre less `1.2 × radiusM`) at least 40 m from every track.
+  (A world grown by the engine places its own lakes, forests and hills with `"at": [x, y]`,
+  metres on the layout's plan, in place of `near`. Packs use `near`.)
   - `hills`: single hills the line goes through, each `{ "near", "alongM", "offsetM", "radiusM",
     "heightM" }`: a round hill `heightM` high at its centre, falling away to nothing at
     `radiusM`, added on top of the engine's own landform. The track stays level: the engine

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { segFrame, buildTrack, buildTrackMesh, buildTerrain, makeGround, updatePoints, TRACK_STYLES } from './world.js';
 import { loadScene, buildScenery } from './scene.js';
+import { grow } from './grow.js';
+import { DEFAULT_LAYOUT } from './layout.js';
 import { buildTunnels } from './tunnel.js';
 import { locate } from './layout.js';
 import { Train, placeholderLoco, placeholderCoach, placeholderCrane, loadPackVehicle } from './train.js';
@@ -26,7 +28,10 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //   ?loco=<pack id>           locomotive pack (default train-loco-pacific, then train-br01, then a placeholder)
 //   ?coach=<pack id>&n=4      coach pack and how many (default train-coach-teak)
 //   ?consist=<id>,<id>,...    exact list of vehicles behind the locomotive
-//   ?trains=1..4              how many trains run (default 2); N switches which one you follow and drive
+//   ?world=<seed>            a bigger world grown from the seed (any text): the line is cut at the layout's
+//                             `grow` places and country let in, with hills, woods, lakes and halts (src/grow.js);
+//                             ?long=<pieces> how much longer each side is before it wanders (default 420)
+//   ?trains=1..6              how many trains run (default 2, or 4 in a grown world); N switches which one you follow and drive
 //   ?service=passenger|freight  freight runs a goods train that calls at depots, not stations
 //   ?s=<metres>               how far along the line from its start the train begins
 //   ?track=real|brick         how the track is drawn: ballasted railway, or studded toy-brick track (K switches)
@@ -93,19 +98,28 @@ scene.add(sun, sun.target);
 const SUN_DIR = new THREE.Vector3(0.55, 0.62, 0.35).normalize();
 
 // --- the line and what stands on it ------------------------------------------
-const scenePack = params.get('scene') === 'none' ? null : await loadScene(params.get('scene') || 'scene-ashby-vale');
-const track = buildTrack(scenePack?.layout);
+let scenePack = params.get('scene') === 'none' ? null : await loadScene(params.get('scene') || 'scene-ashby-vale');
+// A bigger world grown from a seed (src/grow.js): more line, and country for it to run through.
+let wild = null;
+if (params.get('world')) {
+  try {
+    const grown = grow(scenePack || { layout: DEFAULT_LAYOUT }, { seed: params.get('world'), pieces: Number(params.get('long') || 420) });
+    if (scenePack) scenePack = grown; else wild = grown;
+  } catch (e) { console.warn(`world ${params.get('world')}: ${e.message}; keeping the line as it is`); }
+}
+const land = (scenePack || wild)?.sizeM || 2600;
+const track = buildTrack((scenePack || wild)?.layout);
 const stops = await Promise.all(track.layout.stops.map(def => buildStop(track, def)));
 // The engine shed (a turntable and its roads, src/yard.js) needs level, open ground too.
 const yardDef = params.get('yard') === 'off' ? null : track.layout.yard;
 const clearings = stops.map(st => ({ pos: st.pos, radius: st.clearM || 70 }));
 if (yardDef) clearings.push({ pos: yardPlace(track, yardDef).pos, radius: YARD_CLEAR });
-const ground = makeGround(track, clearings, scenePack?.terrain);
+const ground = makeGround(track, clearings, (scenePack || wild)?.terrain);
 let trackStyle = TRACK_STYLES.includes(params.get('track')) ? params.get('track') : 'real';
 let trackMesh = buildTrackMesh(track, trackStyle);
 let levers = buildLevers(track, trackStyle);
 scene.add(levers);
-const terrain = buildTerrain(ground, { trees: !scenePack });
+const terrain = buildTerrain(ground, { trees: !scenePack, size: land });
 let tunnels = buildTunnels(track, ground, trackStyle);       // where a scene's hill stands over the line
 scene.add(trackMesh, terrain, tunnels);
 // An engine off shed is one more train on the line until it is back on the turntable.
@@ -118,7 +132,7 @@ if (yard) scene.add(yard.group);
 const shunt = params.get('yard') !== 'off' && track.layout.shunt ? buildShunt(shuntNet(track, track.layout.shunt)) : null;
 if (shunt) scene.add(shunt.group);
 let scenery = null;
-if (scenePack) scene.add(scenery = buildScenery(scenePack, track, ground));
+if (scenePack) scene.add(scenery = buildScenery(scenePack, track, ground, land));
 if (scenery && params.get('steam') === 'off') scenery.userData.steam = false;
 for (const st of stops) scene.add(st.object);
 
@@ -137,7 +151,7 @@ const WAGONS = ['train-wagon-van', 'train-wagon-open', 'train-wagon-tank', 'trai
                 'train-wagon-open', 'train-wagon-van', 'train-wagon-tank', 'train-wagon-van'];
 const WORKS = ['train-wagon-slag', 'train-wagon-slag', 'train-wagon-schnabel', 'train-wagon-slag', 'train-wagon-slag'];
 const COACHES = n => Array(n).fill(params.get('coach') || 'train-coach-teak');
-async function makeTrain({ locos, rake, service, at, label = 'start', name, lead = placeholderLoco }) {
+async function makeTrain({ locos, rake, service, at, along, label = 'start', name, lead = placeholderLoco }) {
   const goods = service !== 'passenger';
   const vehicles = [await vehicle(locos, lead)];
   for (const [i, id] of rake.entries()) {
@@ -164,8 +178,9 @@ async function makeTrain({ locos, rake, service, at, label = 'start', name, lead
       else if (t.auto && ++calls % 3 === 0 && shunt.book(t)) t.service = 'trip';
     };
   }
-  t.place(locate(track, label));
-  t.s = at ?? t.length / 2;                     // by default, standing with its middle at the label
+  // `along`: with its front that far round the main line from the label, whatever route its service would take.
+  t.place(locate(track, label, along || 0));
+  t.s = along ? 0 : at ?? t.length / 2;         // by default, standing with its middle at the label
   scene.add(t.group);
   return t;
 }
@@ -183,15 +198,20 @@ const others = [
   { locos: ['train-loco-garratt', 'train-loco-pacific'], rake: WAGONS, service: 'freight' },
   { locos: ['train-loco-steampunk', 'train-loco-pacific'], rake: COACHES(3), service: 'passenger' },
   { locos: ['train-loco-pacific'], rake: COACHES(4), service: 'passenger' },
+  { locos: ['train-loco-steampunk', 'train-loco-garratt'], rake: WAGONS.slice(0, 5), service: 'freight' },
+  { locos: ['train-loco-garratt', 'train-loco-pacific'], rake: COACHES(5), service: 'passenger' },
 ].filter(o => o.service !== (freight ? 'freight' : 'passenger') || o.locos[0] !== (params.get('loco') || 'train-loco-pacific'));
-const count = THREE.MathUtils.clamp(Number(params.get('trains') || 2), 1, 4);
+const count = THREE.MathUtils.clamp(Number(params.get('trains') || (params.get('world') ? 4 : 2)), 1, others.length + 1);
 const first = Number(params.get('s') || 60);
 const trains = [await makeTrain({
   locos: [params.get('loco'), 'train-loco-pacific', 'train-br01'].filter(Boolean),
   rake: params.get('consist') ? params.get('consist').split(',') : freight ? WAGONS : COACHES(Number(params.get('n') || 4)),
   service: params.get('service') || (freight ? 'freight' : 'passenger'), at: first,
 })];
-for (let i = 1; i < count; i++) trains.push(await makeTrain({ ...others[i - 1], at: first + (track.length * 0.35 * i) / count }));
+// The others start evenly round the main line itself: measured along a goods train's own route,
+// which cuts across by the high line, two could start in the same block.
+const lap = track.lapM;
+for (let i = 1; i < count; i++) trains.push(await makeTrain({ ...others[i - 1], along: first + (lap * 0.93 * i) / count }));
 // The breakdown crane waits in steam at the works (a stop that serves 'breakdown') until a train
 // comes off the rails; see breakdown() below.
 let crane = null;
@@ -467,11 +487,11 @@ function breakdown(dt) {
   gear.jib.rotation.x = -part.lift;
 }
 
-let closest = Infinity, clashes = 0;
+let closest = Infinity, clashes = 0, clashed = null;       // clashed: who first, and where
 const under = t => { const set = new Set(); for (let i = t._at(t.s - t.length); i < t.path.length && t.path[i].s0 <= t.s; i++) set.add(t.path[i].seg); return set; };
 function gap() {
   const on = trains.map(under);
-  for (let i = 0; i < trains.length; i++) for (let j = i + 1; j < trains.length; j++) for (const seg of on[i]) if (on[j].has(seg)) { clashes++; break; }
+  for (let i = 0; i < trains.length; i++) for (let j = i + 1; j < trains.length; j++) for (const seg of on[i]) if (on[j].has(seg)) { if (!clashes++) clashed = `${trains[i].name} (${trains[i].duty}: ${trains[i].status}) and ${trains[j].name} (${trains[j].duty}: ${trains[j].status}) on ${seg.piece}${seg.sw ? ' ' + seg.sw.id : ''}, block ${seg.block?.id} owned by ${seg.block?.owner?.name}; they hold ${[trains[i], trains[j]].map(t => [...t.owned].map(b => b.id).join(' ') + (t.unsignalled ? ' (unsignalled)' : '') + (t.auto ? '' : ' (driven)') + ' v=' + t.speed.toFixed(1) + ' s=' + t.s.toFixed(0) + ' len=' + t.length.toFixed(0) + ' path ' + t.path[0].s0.toFixed(0) + '..' + ' at ' + t.lead.position.x.toFixed(0) + ',' + t.lead.position.z.toFixed(0) + ' on ' + [...under(t)].map(g => g.block?.id).filter((v, k, l) => l.indexOf(v) === k).join('>')).join(' | ')} seg at ${seg.x.toFixed(0)},${(-seg.y).toFixed(0)}`; break; }
   for (let i = 0; i < trains.length; i++) for (let j = i + 1; j < trains.length; j++) {
     for (const a of trains[i].vehicles) for (const b of trains[j].vehicles) closest = Math.min(closest, a.position.distanceTo(b.position));
   }
@@ -510,6 +530,7 @@ renderer.setAnimationLoop(() => {
   scenery?.userData.tick?.(dt, smoke);   // flywheels turning and chimneys smoking
   sun.target.position.copy(train.lead.position);   // keep the shadow box centred on the train
   sun.position.copy(train.lead.position).addScaledVector(SUN_DIR, 200);
+  trackMesh.userData.cull?.(camera);      // and the line itself, patch by patch
   scenery?.userData.cull?.(camera);       // scenery out of sight or too far off to make out is not drawn
   const t0 = performance.now();
   renderer.render(scene, camera);
@@ -517,7 +538,7 @@ renderer.setAnimationLoop(() => {
   if (frames % 6 === 0) hud();
   if (skyReady && ++frames === Number(params.get('frames') || 20) && params.get('shot')) {
     gap();
-    const state = { yard: shunt?.engine && { pilot: shunt.engine.status, tow: shunt.towed(train).map(c => c.vehicles.length), booked: shunt.booked?.name || null, roads: shunt.net.sidings.map(i => shunt.net.roads[i].cut?.vehicles.length || 0) }, render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawMs: +cost.toFixed(2) }, closestM: Math.round(closest), clashes, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), duty: t.duty, status: t.status, express: t.express, derailed: !!t.derailed, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
+    const state = { world: (scenePack || wild)?.grown, lapM: Math.round(lap), yard: shunt?.engine && { pilot: shunt.engine.status, tow: shunt.towed(train).map(c => c.vehicles.length), booked: shunt.booked?.name || null, roads: shunt.net.sidings.map(i => shunt.net.roads[i].cut?.vehicles.length || 0) }, render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawMs: +cost.toFixed(2) }, closestM: Math.round(closest), clashes, clashed, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), duty: t.duty, status: t.status, express: t.express, derailed: !!t.derailed, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
     renderer.domElement.toBlob(async png => {   // same tick as the render, so the buffer is still valid
       await fetch(`/scratch/shots/${params.get('shot')}.png`, { method: 'PUT', body: png });
       await fetch(`/scratch/shots/${params.get('shot')}.done`, { method: 'PUT', body: JSON.stringify(state) });

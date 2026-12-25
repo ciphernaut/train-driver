@@ -63,6 +63,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/layout.js` | The layout format, the default line, and the compiler from pieces to the track network |
 | `src/world.js` | Draws the track network; terrain |
 | `src/viaduct.js` | The brick viaduct under raised track |
+| `src/grow.js` | A bigger world grown from a seed: cuts the layout at its `grow` places and lays in more line, with halts, hills, woods and lakes. Pure: no three.js, no DOM |
 | `src/tunnel.js` | Tunnels through a scene's hills: lining, portals and the hillside carried over the cutting |
 | `src/shunt.js` | The shunting yard: the pilot sorting cuts of wagons over a ladder of sidings, exchanging wagons with goods trains on the reception road, and what happens when a driven train comes in |
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse; engines going off shed for a lap of the line and coming back |
@@ -99,7 +100,7 @@ When serving the network, other machines are read-only and get 403 for dot-files
 `tools/` and `generators/`. Keep it that way if you change `serve.mjs`. The host firewall (`ufw`)
 must allow the port; that needs root.
 
-Useful URLs: `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
+Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=700` for longer still; four trains by default, `&trains=6` at most), `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
 `train-loco-steampunk`, `train-loco-saddle`, and the imported `train-loco-soviet`),
 `/?loco=train-loco-saddle&consist=train-wagon-slag,train-wagon-schnabel&service=freight` (works train),
@@ -118,7 +119,7 @@ at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, 
 
 ## Checking your work
 
-Automated tests cover the voices only: `npm run test:all` runs `npm test` (Node, `src/voices.js`)
+Automated tests cover the voices and the world grower: `npm run test:all` runs `npm test` (Node, `src/voices.js` and `src/grow.js`)
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
 the facts in `src/roster.js`.
@@ -135,7 +136,7 @@ tools/shot.sh <name> 'cam=side&warp=30'     # needs the dev server on :8123
 This saves `scratch/shots/<name>.png` (the 3D view alone) and `<name>.page.png` (the whole page,
 with buttons and the driver's desk) after everything has loaded, and prints the train's state
 (position, speed, status, how many wheelsets are spinning). `warp=<seconds>` runs the simulation
-ahead first. Look at the image; do not report a visual change as working without doing so.
+ahead first (`WAIT=600 tools/shot.sh ...` waits five minutes for the frame, for a long warp in a grown world; the state's `clashes` must be 0 and `clashed` says who first stood on whose track). Look at the image; do not report a visual change as working without doing so.
 Screenshots are stills: say so when motion or interaction has not been watched.
 
 `tools/shot.sh` and `tools/voice-render.sh` use the server on `$PORT` if set (a worktree runs
@@ -243,6 +244,28 @@ after five minutes. `?accidents=off` disables derailing. A driven engine tops ou
 The track is drawn in one of two looks, `real` (ballast, timber sleepers) or `brick` (studded
 toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must keep working.
 
+## A grown world
+
+`?world=<seed>` grows the world (`src/grow.js`, called from `src/main.js` after the scene pack
+loads; the pack itself is not changed). A layout names two places where it may be cut
+(`grow`: the west ends of the two long sides of the default line). Everything east of the cut
+moves away by `?long=` pieces (default 420, 1.9 km) and new double track is laid in each gap:
+straights, and loops that go out and back through square corners (main R160 with the outer
+line's R144 inside it on a left turn, R144 and R160 on a right), so every piece stays on the
+16-stud grid and the loop closes by counting. A try that comes within 80 m of old track, 60 m
+of itself, or into the scene's lakes, woods, towns, hills or stops is thrown away and another
+made (up to 80, each with fewer and shallower loops). Then: halts on long straights (the
+layout's first station pack, an invented name, a hamlet of the scene's cottages, church and
+farm), hills over other long straights (a tunnel or a cutting), and woods and lakes beside the
+new line, placed by `at: [x, y]`; the scene's scatter counts grow with the land. The land is no
+longer always 2600 m square: `sizeM` goes to `buildTerrain` and `buildScenery`. The same seed
+always gives the same world; `tests/grow.test.mjs` checks that, and that the line closes.
+
+For a long line: the track is drawn in 400 m patches (rails and ballast out to the haze,
+sleepers to 520 m: `buildTrackMesh`), the nearest-track search and the joining of track ends
+use buckets, `track.lapM` is once round the main line (trains start evenly round it, the
+crane searches that far, the yard keeps a booking a fifth of it in seconds).
+
 ## Engines
 
 Every locomotive pack has an entry in `src/roster.js`: an invented name, the real class its
@@ -320,6 +343,12 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
 
 ## Known gaps
 
+- A grown world (`?world=`): seeds 1, 2 and 3 run headless (four and six trains, up to 8,000
+  simulated seconds, no two trains on one piece of track, trains calling at the halts, yard
+  trips and the crane's errand working) and seen in six stills. Nobody has ridden round one.
+  It takes about half as long again to load. The new line turns only through square corners,
+  has no points, loops, goods traffic or rivers, the halts all use the one station pack, and
+  with `?scene=none` a tunnel's roof is a different green from the land.
 - Landform: one hill with a cutting and a tunnel, seen in stills only (mouth, inside from the
   cab, a train coming out; both track looks). Nobody has watched a train run through, or the
   camera change as it goes in and out. Smoke rises through the roof, the tunnel is no darker
