@@ -213,11 +213,13 @@ const main = wheels[3];
 for (const piece of take('Cylinder.136')) {
   const w = wheels.find(w => Math.abs(w.zM - piece.c.z) < .01);
   w.add(piece, shift(.00145, -piece.c.y, -piece.c.z));
-  // Reuse a half axle as the centre bearing up into the chassis.
+  // Keep the visible base of the centre bearing. Stop its cap at 0.62 m
+  // so it clears the sloping underside of the chassis throughout the swing.
   if (w === wheels[5] && piece.c.x > 0) {
-    trailing(piece, shift(0, .64, (wheels[5].zM + wheels[8].zM) / 2)
+    const base = .29, cap = .62;
+    trailing(piece, shift(0, (base + cap) / 2, (wheels[5].zM + wheels[8].zM) / 2)
       .multiply(new T.Matrix4().makeRotationZ(Math.PI / 2))
-      .multiply(scale(.73, 2, 2)).multiply(shift(-piece.c.x, -piece.c.y, -piece.c.z)));
+      .multiply(scale((cap - base) / piece.size.x, 2, 2)).multiply(shift(-piece.c.x, -piece.c.y, -piece.c.z)));
   }
 }
 const slides = [], links = [];
