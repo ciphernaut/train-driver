@@ -442,13 +442,19 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
 
 ## Known gaps
 
-- The steelworks (2026-12-25) is a railway among stand-in boxes: seen in six stills (from
-  above, the map after 3,000 s, the bunkers on the high line, the high line's girder over the
-  running lines, a river bridge, the works circuit in the brick look) and run headless
+- The steelworks (2026-12-25) has its plant, stops and wagons but no small scenery: seen in
+  about twenty stills (the railway alone earlier; then the furnace bank from two sides, the
+  power station, coke ovens, cast house, ore bunkers, ore mine, wharf, mills and halt, and the
+  whole works from above) and run headless
   (8,000 s, eight trains, no clash, every service at each of its stops) and for 3,000 s in the
   browser. Nobody has ridden it. The high line and the works circuit have been run by the
   auto-driver with the points forced, alone: never by hand, and never meeting a signal at danger there. The high line does not yet pass over the furnaces themselves,
-  the works' ground is one round patch, the two saddle tanks have the same name, hills stand
+  the two saddle tanks have the same name, no plant's moving part or smoke has been watched
+  moving (stills only; one faint puff seen), nothing in a stop pack moves (the stop contract
+  has no moving parts), the side camera on a train in the cast house stands inside the furnace
+  bank, the coal pit, coke bunker, power stage, slag bank and melting shop stops have not been
+  looked at closely, and the frame is heavy: 2.9 million triangles with the whole works in
+  sight, 2.0 million of them trains (nine trains, never thinned with distance), hills stand
   where a works would have levelled them, and the wharf is 80 m from the water. Ashby Vale and
   the lines a grown world lays are still square to the compass.
 
