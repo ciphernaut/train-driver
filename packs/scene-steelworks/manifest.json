@@ -1418,6 +1418,26 @@
       },
       {
         "props": [
+          "workman",
+          "workmen",
+          "foreman",
+          "workman",
+          "handcart"
+        ],
+        "count": 130,
+        "scale": [
+          0.96,
+          1.05
+        ],
+        "fromTrackM": [
+          9,
+          60
+        ],
+        "on": "works",
+        "clump": 0.45
+      },
+      {
+        "props": [
           "thorn",
           "elm",
           "pollard"
@@ -1990,6 +2010,470 @@
         "scale": 1
       },
       {
+        "prop": "townsfolk",
+        "near": "town",
+        "alongM": -58,
+        "offsetM": 55,
+        "turnDeg": 40,
+        "scale": 1
+      },
+      {
+        "prop": "neighbours",
+        "near": "town",
+        "alongM": -29,
+        "offsetM": 53,
+        "turnDeg": -70,
+        "scale": 1
+      },
+      {
+        "prop": "pitmen",
+        "near": "town",
+        "alongM": -1,
+        "offsetM": 57,
+        "turnDeg": 160,
+        "scale": 1
+      },
+      {
+        "prop": "townsfolk",
+        "near": "town",
+        "alongM": 21,
+        "offsetM": 58,
+        "turnDeg": -130,
+        "scale": 1
+      },
+      {
+        "prop": "dray",
+        "near": "town",
+        "alongM": -14,
+        "offsetM": 50,
+        "turnDeg": 84,
+        "scale": 1
+      },
+      {
+        "prop": "neighbours",
+        "near": "town",
+        "alongM": -32,
+        "offsetM": 90,
+        "turnDeg": 15,
+        "scale": 1
+      },
+      {
+        "prop": "pitmen",
+        "near": "town",
+        "alongM": 36,
+        "offsetM": 92,
+        "turnDeg": -100,
+        "scale": 1
+      },
+      {
+        "prop": "townsfolk",
+        "near": "town",
+        "alongM": -10,
+        "offsetM": 118,
+        "turnDeg": 60,
+        "scale": 1
+      },
+      {
+        "prop": "neighbours",
+        "near": "town",
+        "alongM": 19,
+        "offsetM": 121,
+        "turnDeg": -20,
+        "scale": 1
+      },
+      {
+        "prop": "handcart",
+        "near": "town",
+        "alongM": -44,
+        "offsetM": 110,
+        "turnDeg": 119,
+        "scale": 1
+      },
+      {
+        "prop": "townsfolk",
+        "near": "town",
+        "alongM": 48,
+        "offsetM": 56,
+        "turnDeg": 200,
+        "scale": 1
+      },
+      {
+        "prop": "pitmen",
+        "near": "town",
+        "alongM": -64,
+        "offsetM": 100,
+        "turnDeg": 30,
+        "scale": 1
+      },
+      {
+        "prop": "pitmen",
+        "near": "oreMine",
+        "alongM": 6,
+        "offsetM": -40,
+        "turnDeg": 20,
+        "scale": 1
+      },
+      {
+        "prop": "pitmen",
+        "near": "coalMine",
+        "alongM": 10,
+        "offsetM": 42,
+        "turnDeg": -140,
+        "scale": 1
+      },
+      {
+        "prop": "pitmen",
+        "near": "wharf",
+        "alongM": 30,
+        "offsetM": -52,
+        "turnDeg": 75,
+        "scale": 1
+      },
+      {
+        "prop": "pitmen",
+        "near": "mills",
+        "alongM": 10,
+        "offsetM": -22,
+        "turnDeg": -80,
+        "scale": 1
+      },
+      {
+        "prop": "pitmen",
+        "near": "halt",
+        "alongM": 4,
+        "offsetM": 9,
+        "turnDeg": 180,
+        "scale": 1
+      },
+      {
+        "prop": "dray",
+        "near": "wharf",
+        "alongM": 60,
+        "offsetM": -48,
+        "turnDeg": -95,
+        "scale": 1
+      },
+      {
+        "prop": "workmen",
+        "near": "castHouse",
+        "alongM": -10,
+        "offsetM": -7,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "workman",
+        "near": "castHouse",
+        "alongM": 24,
+        "offsetM": -8,
+        "turnDeg": 67,
+        "scale": 1
+      },
+      {
+        "prop": "foreman",
+        "near": "castHouse",
+        "alongM": 49,
+        "offsetM": -9,
+        "turnDeg": 134,
+        "scale": 1
+      },
+      {
+        "prop": "workmen",
+        "near": "castHouse",
+        "alongM": 74,
+        "offsetM": -10,
+        "turnDeg": 201,
+        "scale": 1
+      },
+      {
+        "prop": "handcart",
+        "near": "castHouse",
+        "alongM": 99,
+        "offsetM": -7,
+        "turnDeg": 268,
+        "scale": 1
+      },
+      {
+        "prop": "workman",
+        "near": "castHouse",
+        "alongM": 133,
+        "offsetM": -8,
+        "turnDeg": 335,
+        "scale": 1
+      },
+      {
+        "prop": "workmen",
+        "near": "castHouse",
+        "alongM": 158,
+        "offsetM": -9,
+        "turnDeg": 42,
+        "scale": 1
+      },
+      {
+        "prop": "workman",
+        "near": "steelShop",
+        "alongM": -56,
+        "offsetM": -11,
+        "turnDeg": 109,
+        "scale": 1
+      },
+      {
+        "prop": "foreman",
+        "near": "steelShop",
+        "alongM": -31,
+        "offsetM": -8,
+        "turnDeg": 176,
+        "scale": 1
+      },
+      {
+        "prop": "workmen",
+        "near": "steelShop",
+        "alongM": -6,
+        "offsetM": -9,
+        "turnDeg": 243,
+        "scale": 1
+      },
+      {
+        "prop": "handcart",
+        "near": "steelShop",
+        "alongM": 28,
+        "offsetM": -10,
+        "turnDeg": 310,
+        "scale": 1
+      },
+      {
+        "prop": "workman",
+        "near": "steelShop",
+        "alongM": 53,
+        "offsetM": -11,
+        "turnDeg": 17,
+        "scale": 1
+      },
+      {
+        "prop": "workmen",
+        "near": "slagRoad",
+        "alongM": -27,
+        "offsetM": -7,
+        "turnDeg": 84,
+        "scale": 1
+      },
+      {
+        "prop": "workman",
+        "near": "slagRoad",
+        "alongM": -2,
+        "offsetM": -8,
+        "turnDeg": 151,
+        "scale": 1
+      },
+      {
+        "prop": "foreman",
+        "near": "slagRoad",
+        "alongM": 32,
+        "offsetM": -9,
+        "turnDeg": 218,
+        "scale": 1
+      },
+      {
+        "prop": "workmen",
+        "near": "slagRoad",
+        "alongM": 57,
+        "offsetM": -10,
+        "turnDeg": 285,
+        "scale": 1
+      },
+      {
+        "prop": "handcart",
+        "near": "mills",
+        "alongM": -36,
+        "offsetM": 7,
+        "turnDeg": 352,
+        "scale": 1
+      },
+      {
+        "prop": "workman",
+        "near": "mills",
+        "alongM": -11,
+        "offsetM": 8,
+        "turnDeg": 59,
+        "scale": 1
+      },
+      {
+        "prop": "workmen",
+        "near": "mills",
+        "alongM": 14,
+        "offsetM": 9,
+        "turnDeg": 126,
+        "scale": 1
+      },
+      {
+        "prop": "workman",
+        "near": "mills",
+        "alongM": 48,
+        "offsetM": 10,
+        "turnDeg": 193,
+        "scale": 1
+      },
+      {
+        "prop": "foreman",
+        "near": "wharf",
+        "alongM": -25,
+        "offsetM": -9,
+        "turnDeg": 260,
+        "scale": 1
+      },
+      {
+        "prop": "workmen",
+        "near": "wharf",
+        "alongM": 0,
+        "offsetM": -10,
+        "turnDeg": 327,
+        "scale": 1
+      },
+      {
+        "prop": "handcart",
+        "near": "wharf",
+        "alongM": 25,
+        "offsetM": -11,
+        "turnDeg": 34,
+        "scale": 1
+      },
+      {
+        "prop": "workman",
+        "near": "wharf",
+        "alongM": 59,
+        "offsetM": -12,
+        "turnDeg": 101,
+        "scale": 1
+      },
+      {
+        "prop": "workmen",
+        "near": "coalBunker",
+        "alongM": -24,
+        "offsetM": -22,
+        "turnDeg": 168,
+        "scale": 1
+      },
+      {
+        "prop": "workman",
+        "near": "coalBunker",
+        "alongM": 1,
+        "offsetM": -23,
+        "turnDeg": 235,
+        "scale": 1
+      },
+      {
+        "prop": "foreman",
+        "near": "coalBunker",
+        "alongM": 26,
+        "offsetM": -24,
+        "turnDeg": 302,
+        "scale": 1
+      },
+      {
+        "prop": "workmen",
+        "near": "coalBunker",
+        "alongM": 51,
+        "offsetM": -25,
+        "turnDeg": 9,
+        "scale": 1
+      },
+      {
+        "prop": "handcart",
+        "near": "oreBunkers",
+        "alongM": -13,
+        "offsetM": 14,
+        "turnDeg": 76,
+        "scale": 1
+      },
+      {
+        "prop": "workman",
+        "near": "oreBunkers",
+        "alongM": 12,
+        "offsetM": 15,
+        "turnDeg": 143,
+        "scale": 1
+      },
+      {
+        "prop": "workmen",
+        "near": "oreBunkers",
+        "alongM": 37,
+        "offsetM": 16,
+        "turnDeg": 210,
+        "scale": 1
+      },
+      {
+        "prop": "workman",
+        "near": "powerStage",
+        "alongM": -29,
+        "offsetM": 10,
+        "turnDeg": 277,
+        "scale": 1
+      },
+      {
+        "prop": "foreman",
+        "near": "powerStage",
+        "alongM": 5,
+        "offsetM": 7,
+        "turnDeg": 344,
+        "scale": 1
+      },
+      {
+        "prop": "workmen",
+        "near": "powerStage",
+        "alongM": 30,
+        "offsetM": 8,
+        "turnDeg": 51,
+        "scale": 1
+      },
+      {
+        "prop": "handcart",
+        "near": "oreMine",
+        "alongM": -26,
+        "offsetM": 9,
+        "turnDeg": 118,
+        "scale": 1
+      },
+      {
+        "prop": "workman",
+        "near": "oreMine",
+        "alongM": -1,
+        "offsetM": 10,
+        "turnDeg": 185,
+        "scale": 1
+      },
+      {
+        "prop": "workmen",
+        "near": "oreMine",
+        "alongM": 24,
+        "offsetM": 7,
+        "turnDeg": 252,
+        "scale": 1
+      },
+      {
+        "prop": "workman",
+        "near": "coalMine",
+        "alongM": -23,
+        "offsetM": -8,
+        "turnDeg": 319,
+        "scale": 1
+      },
+      {
+        "prop": "foreman",
+        "near": "coalMine",
+        "alongM": 2,
+        "offsetM": -9,
+        "turnDeg": 26,
+        "scale": 1
+      },
+      {
+        "prop": "workmen",
+        "near": "coalMine",
+        "alongM": 27,
+        "offsetM": -10,
+        "turnDeg": 93,
+        "scale": 1
+      },
+      {
         "prop": "belt_house",
         "near": "castHouse",
         "alongM": 165,
@@ -2375,7 +2859,19 @@
       },
       {
         "node": "terrace_7",
-        "heightM": 11.345
+        "heightM": 11.345,
+        "smoke": [
+          {
+            "at": [
+              -12.9,
+              10.4,
+              1.65
+            ],
+            "perSecond": 0.45,
+            "sizeM": 0.8,
+            "shade": 0.5
+          }
+        ]
       },
       {
         "node": "chapel",
@@ -2383,11 +2879,35 @@
       },
       {
         "node": "corner_pub",
-        "heightM": 13.175
+        "heightM": 13.175,
+        "smoke": [
+          {
+            "at": [
+              5.55,
+              12.95,
+              0
+            ],
+            "perSecond": 0.45,
+            "sizeM": 0.8,
+            "shade": 0.5
+          }
+        ]
       },
       {
         "node": "institute",
-        "heightM": 15.175
+        "heightM": 15.175,
+        "smoke": [
+          {
+            "at": [
+              -10.05,
+              14.95,
+              0
+            ],
+            "perSecond": 0.45,
+            "sizeM": 0.8,
+            "shade": 0.5
+          }
+        ]
       },
       {
         "node": "allotments",
@@ -2475,7 +2995,19 @@
       },
       {
         "node": "farmstead",
-        "heightM": 11.075
+        "heightM": 11.075,
+        "smoke": [
+          {
+            "at": [
+              -10,
+              10.85,
+              0
+            ],
+            "perSecond": 0.45,
+            "sizeM": 0.8,
+            "shade": 0.5
+          }
+        ]
       },
       {
         "node": "spoil_tip",
@@ -2484,6 +3016,38 @@
       {
         "node": "telegraph",
         "heightM": 8.48
+      },
+      {
+        "node": "workman",
+        "heightM": 1.82
+      },
+      {
+        "node": "workmen",
+        "heightM": 1.87746
+      },
+      {
+        "node": "foreman",
+        "heightM": 1.85093
+      },
+      {
+        "node": "handcart",
+        "heightM": 1.81
+      },
+      {
+        "node": "dray",
+        "heightM": 2.6
+      },
+      {
+        "node": "townsfolk",
+        "heightM": 1.81
+      },
+      {
+        "node": "neighbours",
+        "heightM": 1.72814
+      },
+      {
+        "node": "pitmen",
+        "heightM": 1.83047
       },
       {
         "node": "belt_house",

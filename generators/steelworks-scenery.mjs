@@ -264,6 +264,79 @@ function country(){
   }
 }
 
+// --- people ---------------------------------------------------------------------
+// Plain figures of a few boxes each, to be seen from a passing train, not looked in the eye.
+const skin=0xc49a7c,serge=0x2f3238,cord=0x5a4a3a,drab=0x6b6557;
+function person(x,z,{coat=serge,legs=0x35353a,hat=soot,skirt=0,h=1.72,brim=.27}={}){
+  const k=h/1.72;
+  if(skirt) post(x,z,0,.98*k,.36,skirt,.42,6);
+  else for(const s of sides) box(x+s*.1,.44*k,z,.15,.88*k,.18,legs);
+  box(x,1.16*k,z,.42,.6*k,.24,coat);
+  for(const s of sides) box(x+s*.27,1.12*k,z,.11,.58*k,.14,coat);
+  box(x,1.57*k,z,.2,.24*k,.21,skin);
+  box(x,1.71*k,z,brim,.07,brim+.02,hat);
+  box(x,1.76*k,z,.2,.1,.21,hat);
+}
+function cartWheel(x,y,z,r){
+  rod([x-.05,y,z],[x+.05,y,z],r,oak,0,10);
+  rod([x-.07,y,z],[x+.07,y,z],r*.2,iron,0,6);
+}
+function people(){
+  node('workman');
+  person(0,0,{coat:cord,hat:drab});
+  rod([.36,0,.1],[.3,1.5,.1],.025,oak,0,5);
+  box(.37,.12,.1,.24,.26,.03,iron,1);
+  node('workmen');
+  person(-.7,0,{coat:serge,hat:drab});
+  person(.75,.35,{coat:cord,legs:cord,hat:soot,h:1.66});
+  person(.1,1.5,{coat:drab,hat:serge,h:1.78});
+  // A brazier of pierced iron on three legs between them.
+  post(0,.55,.35,.95,.28,iron,1.15,7);
+  for(let i=0;i<3;i++) rod([.2*Math.cos(i*2.1),.4,.55+.2*Math.sin(i*2.1)],[.3*Math.cos(i*2.1),0,.55+.3*Math.sin(i*2.1)],.025,iron,1,4);
+  node('foreman');
+  person(0,0,{coat:soot,hat:soot,brim:.34,h:1.76});
+  box(.3,1.1,.16,.26,.34,.03,cream);
+  node('handcart');
+  box(0,.75,0,1,.12,1.7,oak);
+  for(const s of sides){
+    box(s*.5,.95,0,.06,.4,1.7,oak);
+    cartWheel(s*.6,.5,0,.5);
+    beam([s*.42,.8,.85],[s*.42,.95,1.9],.06,.06,oak);
+  }
+  box(0,1.05,-.2,.8,.5,.9,rust);
+  person(.1,2.3,{coat:cord,hat:drab});
+  node('dray');
+  // A heavy horse in the shafts of a flat dray loaded with casks.
+  const bay=0x5b3d2a;
+  box(0,1.38,2.9,.62,.7,1.9,bay);
+  for(const s of sides) for(const z of [2.2,3.6]) box(s*.2,.52,z,.17,1.04,.2,bay);
+  for(const s of sides) for(const z of [2.2,3.6]) box(s*.2,.08,z,.22,.16,.26,cream);
+  beam([0,1.5,3.75],[0,2.2,4.35],.34,.5,bay);
+  box(0,2.2,4.6,.28,.32,.66,bay);
+  box(0,1.2,1.85,.1,.75,.1,soot);
+  for(const s of sides) beam([s*.48,1.15,3.7],[s*.48,1.2,1.2],.07,.07,oak);
+  box(0,1.2,-.6,1.7,.14,3.6,oak);
+  for(const s of sides){
+    box(s*.85,1.42,-.6,.07,.3,3.6,green);
+    cartWheel(s*.98,.68,-1.5,.68);
+    cartWheel(s*.98,.52,.55,.52);
+  }
+  for(const [x,z] of [[-.4,-1.8],[.4,-1.8],[-.4,-.85],[.4,-.85],[0,-1.3]])
+    rod([x,x?1.27:1.95,z],[x,x?1.95:2.6,z],.33,x?oak:0x6b4a31,0,8,.86);
+  person(.45,.7,{coat:drab,hat:soot,h:1.5});
+  node('townsfolk');
+  person(-.4,0,{coat:0x4b3b45,skirt:0x4b3b45,hat:0x2d2a2c,brim:.36});
+  person(.35,.15,{coat:0x6f7a86,skirt:0x8a8f97,hat:cream,h:1.18,brim:.3});
+  node('neighbours');
+  person(-.45,0,{coat:0x3f4a3c,skirt:0x55604a,hat:0x2d2a2c,brim:.3,h:1.64});
+  person(.5,.2,{coat:0x5e4335,skirt:0x3a3230,hat:cream,brim:.3,h:1.6});
+  box(.86,.75,.2,.3,.24,.4,0x9a7b4f);
+  node('pitmen');
+  person(-.5,0,{coat:serge,hat:drab});
+  person(.3,.4,{coat:cord,hat:drab,h:1.68});
+  person(1.2,0,{coat:soot,hat:serge,h:1.74});
+}
+
 // --- conveyors ---------------------------------------------------------------------
 // Covered belts between the plant: coal from the bunker's own short belt up to the coke
 // ovens' coal tower, coke from the ovens over the high line to a junction house by the ore
@@ -380,6 +453,7 @@ export function buildProps(net){
   quay();
   works();
   country();
+  people();
   conveyors(net);
 }
 
@@ -418,6 +492,18 @@ export function rules(net){
     if(net.segments.every(g=>Math.hypot(g.x-x,g.y-y)>g.len+21))
       {put('pylon','powerStage',alongM,offsetM,-112.97);strung.push({near:'powerStage',alongM,offsetM,turnDeg:-112.97});}
   }
+  // People: a few in the streets of the town, a dray outside the pub, men at the mines' tips.
+  for(const [prop,a,b,t] of [['townsfolk',-58,55,40],['neighbours',-29,53,-70],['pitmen',-1,57,160],['townsfolk',21,58,-130],
+    ['dray',-14,50,84],['neighbours',-32,90,15],['pitmen',36,92,-100],['townsfolk',-10,118,60],['neighbours',19,121,-20],['handcart',-44,110,119],
+    ['townsfolk',48,56,200],['pitmen',-64,100,30]]) put(prop,'town',a,b,t);
+  for(const [near,a,b,t] of [['oreMine',6,-40,20],['coalMine',10,42,-140],['wharf',30,-52,75],['mills',10,-22,-80],['halt',4,9,180]]) put('pitmen',near,a,b,t);
+  put('dray','wharf',60,-48,-95);
+  // Men where the work is: beside the roads the trains stand on (the scatter below strews more, thinly).
+  const gangs=['workmen','workman','foreman','workmen','handcart','workman'];
+  let k=0;
+  for(const [near,side,from,to] of [['castHouse',-7,-10,170],['steelShop',-8,-60,60],['slagRoad',-7,-30,60],['mills',7,-40,50],
+    ['wharf',-9,-30,60],['coalBunker',-22,-30,60],['oreBunkers',14,-20,40],['powerStage',7,-30,40],['oreMine',7,-30,30],['coalMine',-7,-30,30]])
+    for(let a=from;a<=to;a+=27,k++) put(gangs[k%gangs.length],near,a+(k*7)%9,side+(k*5)%4*Math.sign(side),(k*67)%360);
   place.push(...belts);
   put('spoil_tip','oreMine',-10,-76,27);
   put('spoil_tip','coalMine',-6,77,-32);
@@ -432,6 +518,7 @@ export function rules(net){
   strew(['scrap','moulds'],22,21,115,[.85,1.12]);
   strew(['brick_hut','board_hut'],10,20,49,[.91,1.09]);
   strew(['water_column'],7,17,26,[.94,1.04]);
+  strew(['workman','workmen','foreman','workman','handcart'],130,9,60,[.96,1.05],'works',.45);
   strew(['thorn','elm','pollard'],510,20,320,[.65,1.38],'grass',.72);
   strew(['briar','gorse'],255,17,160,[.68,1.4],'grass',.6);
   // Six conductors on the pylons' insulators (see pylon(): posts hang 1.8 m at 6 m out on arms at 20, 25 and 29 m).

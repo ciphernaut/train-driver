@@ -3,7 +3,7 @@
 // plant, stops and wagons are packs of their own; the small scenery is steelworks-scenery.mjs.
 // Every name is invented.
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { once } from 'node:events';
 import { Worker, isMainThread } from 'node:worker_threads';
 import { save } from './pack.mjs';
@@ -360,6 +360,15 @@ buildProps(net);
 const scenery = rules(net);
 scenery.wires.push({ towers: packs.filter(p => p.pack === 'prop-pylon').map(({ near, alongM, offsetM, turnDeg }) => ({ near, alongM, offsetM, turnDeg })), fixings: [20.5, 25, 29.5].flatMap(y => [[-7.6, y], [7.6, y]]), sagAt100M: 2.6 });
 await save(id, 'Corvane Steelworks', input, { layout, terrain, ...scenery, packs });
+// Coal fires in the town: six chimneys smoke (the most a scene's own props may: generators/INSTRUCTIONS.md),
+// counting every copy: the pub, the institute, the two terraces of seven and the two farms.
+{
+  const file = new URL('../packs/' + id + '/manifest.json', import.meta.url), manifest = JSON.parse(readFileSync(file, 'utf8'));
+  const fires = { corner_pub: [5.55, 12.95, 0], institute: [-10.05, 14.95, 0], terrace_7: [-12.9, 10.4, 1.65], farmstead: [-10, 10.85, 0] };
+  for (const prop of manifest.scene.props) if (fires[prop.node]) prop.smoke = [{ at: fires[prop.node], perSecond: 0.45, sizeM: 0.8, shade: 0.5 }];
+  assert.equal(manifest.scene.props.filter(p => p.smoke).length, 4);
+  writeFileSync(file, JSON.stringify(manifest, null, 2) + '\n');
+}
 // Rebuild with independent module state, to prove the pack is made the same way every time.
 if (isMainThread) {
   const files = ['model.glb', 'manifest.json'].map(f => new URL('../packs/' + id + '/' + f, import.meta.url));
