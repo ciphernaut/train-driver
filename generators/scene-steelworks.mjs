@@ -48,7 +48,9 @@ function sway(hand, k, a, b) {
   const seq = [bend(hand), a, bend(o), b, bend(o), a, bend(hand)];
   return [0, 1].map(i => seq.map(s => (Array.isArray(s) ? s[i] : `S16*${s}`)).join(' ')).concat(2 * a + b + Math.round(4 * k * 78.54 / 16));
 }
-const SWAY = { fast: [28, sway('L', 2, 20, 15)], east1: [8, sway('R', 2, 18, 14)], east2: [138, sway('L', 2, 10, 8)], south: [6, sway('L', 2, 14, 8)] };
+const SWAY = { fast: [28, sway('L', 2, 20, 15)], east1: [8, sway('R', 2, 18, 14)], east2: [138, sway('L', 2, 10, 8)], south: [6, sway('L', 2, 14, 8)],
+  // And one each on the yard and north sides, inwards, where both lines are free of points (the west side has none: it is all loops and junctions).
+  yard: [2, sway('R', 2, 1, 1)], north: [122, sway('R', 2, 3, 4)] };
 const swayOn = (name, i) => [SWAY[name][0], SWAY[name][1][i], SWAY[name][1][2]];
 const main = k => `R144R*${TURNS[k]}`, outer = k => `R160R*${TURNS[k]}`;
 const corner = 'R144R*8', cornerL = 'R144L*8';
@@ -119,19 +121,19 @@ function runs(P, works = true) {
       side(len.east, [swayOn('east1', 0), [115, 'S16:eastBridge', 1], swayOn('east2', 0)]), main('east'),
       side(len.south, [swayOn('south', 0), [100, 'S16:southBridge', 1], ...(works ? [[P + 40, loop('halt', 'R'), 62]] : [])]), main('south'),
       side(len.west), main('west'),
-      side(len.yard), main('yard'),
-      side(len.north, [[30, loop('town', 'R'), 62], [112, 'SW144L:crossIn', 3]]), main('north'),
+      side(len.yard, [swayOn('yard', 0)]), main('yard'),
+      side(len.north, [[30, loop('town', 'R'), 62], [112, 'SW144L:crossIn', 3], swayOn('north', 0)]), main('north'),
     ].join(' ') },
     { from: 'townIn.branch', pieces: stand('town', 'R') },
     ...(works ? [{ from: 'haltIn.branch', pieces: stand('halt', 'R') }] : []),
     // The outer line, from the crossover on the north side right round.
     { from: 'crossIn.branch', pieces: [
-      'SW144L@branch:crossJoin', side(len.north, [[172, 'SW144R@straight:minesOut', 3], [179, 'SW144L:highIn', 3]], 118), outer('north'),
+      'SW144L@branch:crossJoin', side(len.north, [swayOn('north', 1), [172, 'SW144R@straight:minesOut', 3], [179, 'SW144L:highIn', 3]], 118), outer('north'),
       side(len.fast, [[17, 'SW600L@straight:fastJoin', 7], swayOn('fast', 1), [130, 'SW600R:fastLeave', 7]]), outer('fast'),
       side(len.east, [swayOn('east1', 1), swayOn('east2', 1)]), outer('east'),
       side(len.south, [swayOn('south', 1), ...south]), outer('south'),
       side(len.west, [[20, loop('crane', 'L'), 62], [86, 'SW144L:slagIn', 3]]), outer('west'),
-      side(len.yard, [[45, 'SW144L:yardIn S16*67 SW144R@straight:yardOut', 73], [135, loop('power', 'L'), 62]]), outer('yard'),
+      side(len.yard, [swayOn('yard', 1), [45, 'SW144L:yardIn S16*67 SW144R@straight:yardOut', 73], [135, loop('power', 'L'), 62]]), outer('yard'),
       side(115 * U16, [[20, 'SW144L:minesIn', 3]]),
     ].join(' ') },
   ];
