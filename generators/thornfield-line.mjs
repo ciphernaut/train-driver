@@ -50,7 +50,7 @@ function sway(hand, k, a, b) {
 // sways alone (they are not a whole number of studs long, so the solver must see them).
 const DOWN = {}, MID = {}, UP = {};
 for (const n of NAMES) { DOWN[n] = []; MID[n] = []; UP[n] = []; }
-const fast = [], rejoin = [], trail = [], sways = new Set();
+const fast = [], rejoin = [], trail = [], escape = [], sways = new Set();
 function swayAt(name, pos, hand, k, a, b) {
   const s = sway(hand, k, a, b);
   [DOWN, MID, UP].forEach((L, i) => { const item = [pos, s.tok[i], s.n]; sways.add(item); L[name].push(item); });
@@ -58,9 +58,9 @@ function swayAt(name, pos, hand, k, a, b) {
 // The four ways on to and off the middle line. `p` is where the first set of points begins.
 const X = {
   downOn: (name, p, id) => { DOWN[name].push([p, `SW144L:${id}Out`, 3]); MID[name].push([p + 3, `SW144L@straight:${id}Join`, 3]); fast.push(`${id}Out`); trail.push(`${id}Join`); },
-  downOff: (name, p, id) => { MID[name].push([p, `SW144R:${id}Out`, 3]); DOWN[name].push([p + 3, `SW144R@straight:${id}Join`, 3]); rejoin.push(`${id}Out`); trail.push(`${id}Join`); },
+  downOff: (name, p, id) => { MID[name].push([p, `SW144R:${id}Out`, 3]); DOWN[name].push([p + 3, `SW144R@straight:${id}Join`, 3]); rejoin.push(`${id}Out`); trail.push(`${id}Join`); escape.push(`${id}Join`); },
   upOn: (name, p, id) => { MID[name].push([p, `SW144L:${id}Join`, 3]); UP[name].push([p + 3, `SW144L:${id}Out`, 3]); fast.push(`${id}Out`); trail.push(`${id}Join`); },
-  upOff: (name, p, id) => { UP[name].push([p, `SW144R@straight:${id}Join`, 3]); MID[name].push([p + 3, `SW144R@straight:${id}Out`, 3]); rejoin.push(`${id}Out`); trail.push(`${id}Join`); },
+  upOff: (name, p, id) => { UP[name].push([p, `SW144R@straight:${id}Join`, 3]); MID[name].push([p + 3, `SW144R@straight:${id}Out`, 3]); rejoin.push(`${id}Out`); trail.push(`${id}Join`); escape.push(`${id}Join`); },
 };
 // A loop off a line for a platform, 62 pieces long, on the right of the way the line runs
 // (inside the down line, outside the up line), and the road through it.
@@ -87,7 +87,10 @@ swayAt('bend', 12, 'L', 2, 6, 4);
 // line), so the up line steps a track spacing further out past it, to a platform of its own.
 // The high line comes down beside the up line and joins it east of the station (`highJoin`);
 // the level way out of the line across the middle joins the down line west of the village (`lowJoin`).
-DOWN.thorn.push([85, 'S16:thornfield', 1], [164, 'SW144L@straight:lowJoin', 3]);
+// The park: a siding off the down line into the village's park, where an engine waits to be
+// found (`waits`). It faces out, so driven off it runs against the down line's traffic for
+// 20 m, to the turn on to the middle line (`fJoin`, an `escape`); sent home it comes in head first.
+DOWN.thorn.push([24, 'SW144R:parkIn', 3], [85, 'S16:thornfield', 1], [164, 'SW144L@straight:lowJoin', 3]);
 UP.thorn.push([5, 'SW144L@straight:highJoin', 3], [51, 'EASE600R S16*20 S16:thornfieldUp S16*19 EASE600L', 68]);
 X.downOff('thorn', 14, 'f'); X.upOn('thorn', 172, 'r'); X.downOn('thorn', 180, 'g');
 X.upOff('west', 40, 's'); X.downOff('west', 80, 'h');
@@ -119,8 +122,10 @@ export const closing = solve(gap([downRun(true)], 'start'), [{ deg: HEADING.thor
 // `thornfield` label, give or take what the solver adds), left over all three lines, down a bank
 // 96 m outside them and into the up line. So a train from either line can reach the works and
 // leave for either, which is how the crane gets to a wreck anywhere and home again.
-const T = { a: 100 * U16, jog: 86 * U16, b: 34 * U16, bank: 0, j2: 0 };
-const trunkRun = () => ({ from: 'chordIn.branch', pieces: `RS144L R144R*7 ${straight(T.a)} SW144R@straight:flyJoin S16*30 S16:sedgeby S16*40 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*10 R144R*2 ${straight(T.j2)} R144R*2 ${straight(T.jog)} R144L*4 ${straight(T.b)} SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 ${straight(T.bank)} R144L*8 R144R*8 RS144R@b` });
+// On its left going south: the yard (its reception road a loop off the line, set out as Ashby
+// yard is in the first world), Sedgeby's dock, the works on the dogleg and the engine shed's roads.
+const T = { a: 100 * U16, jog: 13 * U16, b: 31 * U16, bank: 0, j2: 0 };
+const trunkRun = () => ({ from: 'chordIn.branch', pieces: `RS144L R144R*7 ${straight(T.a)} SW144R@straight:flyJoin S16*6 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*20 S16:sedgeby S16*30 R144R*2 ${straight(T.j2)} R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut ${straight(T.jog)} R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut ${straight(T.b)} SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 ${straight(T.bank)} R144L*8 R144R*8 RS144R@b` });
 const F = { level: 8 * U16, south: 16 * U16, tail: 0, d: 0 };
 const flyRun = () => ({ from: 'flyIn.branch', pieces: `RS144L R144R*8 R144L*4 ${straight(F.d)} R144L*4 S16*70^26 ${straight(F.level)} R144L*8 S16*24 S16*70^0 ${straight(F.south)} R144L ${straight(F.tail)} RS144L@b` });
 const L = { s: 0, a: 70 * U16, b: 30 * U16, c: 0 };
@@ -129,7 +134,7 @@ const loops = () => [downRun(false), midRun(), upRun()];
 const vars = (obj, list) => list.map(([k, deg, small]) => ({ deg, lo: small ? 0 : -obj[k], hi: small ? 40 : 4000 }));
 const settle = (obj, list, g) => { const fix = solve(g, vars(obj, list)); list.forEach(([k], i) => { obj[k] += fix.d[i]; }); return fix; };
 const H = HEADING.thorn;
-const OPEN = ['flyJoin.branch', 'worksIn.branch', 'worksOut.branch', 'lowOut.branch'];
+const OPEN = ['flyJoin.branch', 'worksIn.branch', 'worksOut.branch', 'lowOut.branch', 'yardIn.branch', 'yardOut.branch', 'shedIn.branch', 'shedOut.branch'];
 export const closed = {
   trunk: settle(T, [['b', H + 90], ['jog', H + 45], ['bank', H + 180, true], ['j2', H + 67.5, true]], gap([...loops(), trunkRun()], 'highJoin.branch', OPEN)),
   fly: settle(F, [['south', -90], ['level', 180], ['tail', H + 90, true], ['d', 135, true]], gap([...loops(), trunkRun(), flyRun()], 'flyJoin.branch')),
@@ -141,12 +146,26 @@ const coaches = n => Array(n).fill('train-coach-teak');
 export const layout = {
   runs: [...loops(), stand('ashby'), stand('ashbyUp'), trunkRun(), flyRun(), lowRun(),
     { from: 'worksIn.branch', pieces: 'RS144R S16*24 S16:works S16*25 RS144L@b' },
-    { from: 'millIn.branch', pieces: 'RS144L R144R*8 R144L*8 S16*20 S16:millbrook S16*20 R144L*8 R144R*8 RS144R@b' }],
-  fast, rejoin, trail,
+    { from: 'millIn.branch', pieces: 'RS144L R144R*8 R144L*8 S16*20 S16:millbrook S16*20 R144L*8 R144R*8 RS144R@b' },
+    { from: 'parkIn.branch', pieces: 'RS144L R144R*3 S16*14 S16:park S16*9 BUF' },
+    // Sedgeby yard and the engine shed, as Ashby yard and the shed are laid in the first world.
+    { from: 'yardIn.branch', pieces: 'RS144R:yardStem S16*12 SW144L:yardFan S16*20 S16:yardRoad S16*25 RS144L@b' },
+    { from: 'yardFan.branch', pieces: 'RS144R S16*12 SW144L:shunt1 S16*31 BUF' },
+    { from: 'shunt1.branch', pieces: 'SW144R:shunt2 SW144R:shunt3 SW144R:shunt4 RS144R S16*19 BUF' },
+    { from: 'shunt2.branch', pieces: 'S16*28 BUF' },
+    { from: 'shunt3.branch', pieces: 'S16*25 BUF' },
+    { from: 'shunt4.branch', pieces: 'S16*22 BUF' },
+    { from: 'shedIn.branch', pieces: 'R104AL R104L S16*3 S8 S2 S1 TTE:shedArr' },
+    { from: 'shedOut.branch', pieces: 'R104AR R104R S16*3 S8 S2 S1 TTE:shedDep' }],
+  fast, rejoin, trail, escape, lines: 'each-way',
+  yard: { arrive: 'shedArr', depart: 'shedDep', stalls: 6 },
+  shunt: { root: 'yardStem' },
   // Goods trains go round by the line across the middle, the high line and the up line, and
   // back over the flyover; the crane comes home by whichever way in it meets first.
-  high: [{ points: ['flyIn'], service: 'freight', every: 1 }, { points: ['flyIn', 'chordIn'], service: 'breakdown', every: 1 }],
-  crane: { outer: false },
+  // An engine off shed comes back over the flyover, and so does the engine from the park, which
+  // then takes the level way out and goes round to its siding.
+  high: [{ points: ['flyIn'], service: 'freight', every: 1 }, { points: ['flyIn', 'chordIn'], service: 'breakdown', every: 1 },
+    { points: ['flyIn'], service: 'trip', every: 1 }, { points: ['flyIn'], service: 'light', every: 1 }, { points: ['flyIn', 'lowOut'], service: 'park', every: 1 }],
   stops: [
     { id: 'stop-country-station', name: 'Ashby Vale', type: 'station', serves: ['passenger'], at: 'ashby' },
     { id: 'stop-country-station', name: 'Ashby Vale', type: 'station', serves: ['passenger'], at: 'ashbyUp' },
@@ -155,12 +174,15 @@ export const layout = {
     { id: 'stop-goods-depot', name: 'Millbrook Goods', type: 'depot', serves: ['freight'], at: 'millbrook' },
     { id: 'stop-goods-depot', name: 'Sedgeby Goods', type: 'depot', serves: ['freight'], at: 'sedgeby' },
     { id: 'stop-engine-works', name: 'Sedgeby Works', type: 'depot', serves: ['breakdown'], at: 'works' },
+    { name: 'Sedgeby Yard', type: 'yard', serves: ['trip'], at: 'yardRoad', clearM: 40 },
+    { name: 'Thornfield Park', type: 'park', serves: ['park'], at: 'park', lengthM: 30, clearM: 40 },
   ],
   trains: [
     { name: 'Down passenger', service: 'passenger', locos: ['train-loco-pacific'], rake: coaches(4), at: 'start', alongM: 60 },
     { name: 'Up passenger', service: 'passenger', locos: ['train-loco-pacific'], rake: coaches(4), at: 'ashbyUp' },
     { name: 'Down passenger', service: 'passenger', locos: ['train-loco-saddle'], rake: coaches(3), at: 'thornfield' },
     { name: 'Up passenger', service: 'passenger', locos: ['train-loco-garratt'], rake: coaches(5), at: 'thornfieldUp' },
+    { name: 'In the park', service: 'park', locos: ['train-loco-steampunk'], rake: [], at: 'park', facing: -1, waits: true },
     { name: 'Goods', service: 'freight', locos: ['train-loco-saddle'], rake: ['train-wagon-van', 'train-wagon-open', 'train-wagon-tank', 'train-wagon-flat-timber', 'train-wagon-van'], at: 'sedgeby' },
     { name: 'Goods', service: 'freight', locos: ['train-loco-soviet', 'train-loco-garratt'], rake: ['train-wagon-open', 'train-wagon-van', 'train-wagon-tank', 'train-wagon-open', 'train-wagon-van', 'train-wagon-tank'], at: 'millbrook' },
   ],

@@ -281,8 +281,8 @@ let crane = null;
 if (params.get('crane') !== 'off' && params.get('accidents') !== 'off' && track.layout.stops.some(st => st.serves?.includes('breakdown'))) {
   const home = track.layout.stops.find(st => st.serves.includes('breakdown'));
   crane = await makeTrain({ locos: ['train-crane-steam'], lead: placeholderCrane, rake: ['train-wagon-van'], service: 'breakdown', label: home.at, name: 'Breakdown crane' });
-  // (It keeps to the outer line unless the layout says not: where there are lines each way it goes home as any train would.)
-  Object.assign(crane, { home: true, outer: track.layout.crane?.outer ?? true, accidents: false });
+  // (It keeps to the outer line, unless there are lines each way: then it goes home as any train would.)
+  Object.assign(crane, { home: true, outer: track.layout.lines !== 'each-way', accidents: false });
   trains.push(crane);
 }
 // Spare engines on shed: two that are not out on the line, if they fit the turntable.

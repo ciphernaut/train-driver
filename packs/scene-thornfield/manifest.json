@@ -17,7 +17,7 @@
     "layout": {
       "runs": [
         {
-          "pieces": "S16:start S16*7 SW144L:aOut S16*5 SW144R:chordIn S16*41 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*15 SW144R@straight:bJoin S16*50 R144R*3 S16*22 R1632L*2 S16*12 R1600R*2 S16*9 R1600R*2 S16*12 R1632L*2 S16*16 R144R*2 S16*10 SW144L:cOut S16*100 SW144R@straight:dJoin S16*14 R144R*4 S16*16 R1600R*2 S16*8 R1632L*2 S16*6 R1632L*2 S16*8 R1600R*2 S16*42 S4 R144R*2 S16*70 SW144L:eOut S16*67 R144R*3 S16*12 R1632L*2 S16*6 R1600R*2 S16*4 R1600R*2 S16*6 R1632L*2 S16*23 R144R*1 S16*17 SW144R@straight:fJoin S16*65 S16:thornfield S16*78 SW144L@straight:lowJoin S16*13 SW144L:gOut S16*13 S1 R144R*4 S16*83 SW144R@straight:hJoin S16*25 R144R*3 S16*100 SW144L:iOut S16*47 R144R*2 S16*14 R1600R*2 S16*9 R1632L*2 S16*7 R1632L*2 S16*9 R1600R*2 S16*22 R144R*3 S16*93 SW144R@straight:jJoin S16*34 S8 S1 R144R*2 S16*30 R1632L*2 S16*14 R1600R*2 S16*10 R1600R*2 S16*14 R1632L*2 S16*13 R144R*3"
+          "pieces": "S16:start S16*7 SW144L:aOut S16*5 SW144R:chordIn S16*41 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*15 SW144R@straight:bJoin S16*50 R144R*3 S16*22 R1632L*2 S16*12 R1600R*2 S16*9 R1600R*2 S16*12 R1632L*2 S16*16 R144R*2 S16*10 SW144L:cOut S16*100 SW144R@straight:dJoin S16*14 R144R*4 S16*16 R1600R*2 S16*8 R1632L*2 S16*6 R1632L*2 S16*8 R1600R*2 S16*42 S4 R144R*2 S16*70 SW144L:eOut S16*67 R144R*3 S16*12 R1632L*2 S16*6 R1600R*2 S16*4 R1600R*2 S16*6 R1632L*2 S16*23 R144R*1 S16*17 SW144R@straight:fJoin S16*4 SW144R:parkIn S16*58 S16:thornfield S16*78 SW144L@straight:lowJoin S16*13 SW144L:gOut S16*13 S1 R144R*4 S16*83 SW144R@straight:hJoin S16*25 R144R*3 S16*100 SW144L:iOut S16*47 R144R*2 S16*14 R1600R*2 S16*9 R1632L*2 S16*7 R1632L*2 S16*9 R1600R*2 S16*22 R144R*3 S16*93 SW144R@straight:jJoin S16*34 S8 S1 R144R*2 S16*30 R1632L*2 S16*14 R1600R*2 S16*10 R1600R*2 S16*14 R1632L*2 S16*13 R144R*3"
         },
         {
           "at": [
@@ -45,7 +45,7 @@
         },
         {
           "from": "chordIn.branch",
-          "pieces": "RS144L R144R*7 S16*100 SW144R@straight:flyJoin S16*30 S16:sedgeby S16*40 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*10 R144R*2 S8 S2 R144R*2 S16*79 S1 R144L*4 S16*33 S2 SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 S16*1 S8 S2 R144L*8 R144R*8 RS144R@b"
+          "pieces": "RS144L R144R*7 S16*100 SW144R@straight:flyJoin S16*6 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*20 S16:sedgeby S16*30 R144R*2 S8 S2 R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*13 S1 R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*21 S2 SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 S16*1 S8 S2 R144L*8 R144R*8 RS144R@b"
         },
         {
           "from": "flyIn.branch",
@@ -62,6 +62,42 @@
         {
           "from": "millIn.branch",
           "pieces": "RS144L R144R*8 R144L*8 S16*20 S16:millbrook S16*20 R144L*8 R144R*8 RS144R@b"
+        },
+        {
+          "from": "parkIn.branch",
+          "pieces": "RS144L R144R*3 S16*14 S16:park S16*9 BUF"
+        },
+        {
+          "from": "yardIn.branch",
+          "pieces": "RS144R:yardStem S16*12 SW144L:yardFan S16*20 S16:yardRoad S16*25 RS144L@b"
+        },
+        {
+          "from": "yardFan.branch",
+          "pieces": "RS144R S16*12 SW144L:shunt1 S16*31 BUF"
+        },
+        {
+          "from": "shunt1.branch",
+          "pieces": "SW144R:shunt2 SW144R:shunt3 SW144R:shunt4 RS144R S16*19 BUF"
+        },
+        {
+          "from": "shunt2.branch",
+          "pieces": "S16*28 BUF"
+        },
+        {
+          "from": "shunt3.branch",
+          "pieces": "S16*25 BUF"
+        },
+        {
+          "from": "shunt4.branch",
+          "pieces": "S16*22 BUF"
+        },
+        {
+          "from": "shedIn.branch",
+          "pieces": "R104AL R104L S16*3 S8 S2 S1 TTE:shedArr"
+        },
+        {
+          "from": "shedOut.branch",
+          "pieces": "R104AR R104R S16*3 S8 S2 S1 TTE:shedDep"
         }
       ],
       "fast": [
@@ -110,6 +146,27 @@
         "jJoin",
         "vJoin"
       ],
+      "escape": [
+        "mJoin",
+        "bJoin",
+        "oJoin",
+        "dJoin",
+        "qJoin",
+        "fJoin",
+        "sJoin",
+        "hJoin",
+        "uJoin",
+        "jJoin"
+      ],
+      "lines": "each-way",
+      "yard": {
+        "arrive": "shedArr",
+        "depart": "shedDep",
+        "stalls": 6
+      },
+      "shunt": {
+        "root": "yardStem"
+      },
       "high": [
         {
           "points": [
@@ -125,11 +182,30 @@
           ],
           "service": "breakdown",
           "every": 1
+        },
+        {
+          "points": [
+            "flyIn"
+          ],
+          "service": "trip",
+          "every": 1
+        },
+        {
+          "points": [
+            "flyIn"
+          ],
+          "service": "light",
+          "every": 1
+        },
+        {
+          "points": [
+            "flyIn",
+            "lowOut"
+          ],
+          "service": "park",
+          "every": 1
         }
       ],
-      "crane": {
-        "outer": false
-      },
       "stops": [
         {
           "id": "stop-country-station",
@@ -194,6 +270,25 @@
             "breakdown"
           ],
           "at": "works"
+        },
+        {
+          "name": "Sedgeby Yard",
+          "type": "yard",
+          "serves": [
+            "trip"
+          ],
+          "at": "yardRoad",
+          "clearM": 40
+        },
+        {
+          "name": "Thornfield Park",
+          "type": "park",
+          "serves": [
+            "park"
+          ],
+          "at": "park",
+          "lengthM": 30,
+          "clearM": 40
         }
       ],
       "trains": [
@@ -253,6 +348,17 @@
             "train-coach-teak"
           ],
           "at": "thornfieldUp"
+        },
+        {
+          "name": "In the park",
+          "service": "park",
+          "locos": [
+            "train-loco-steampunk"
+          ],
+          "rake": [],
+          "at": "park",
+          "facing": -1,
+          "waits": true
         },
         {
           "name": "Goods",

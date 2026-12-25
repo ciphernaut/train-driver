@@ -438,9 +438,12 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   makes for the stop that serves its `service` (give it a service and a stop of its own:
   `"type": "park"` builds nothing; the stop may stand on a siding that ends in buffers, which no
   other train will enter), calls there and waits again, facing the way it came in.
-  `"crane": { "outer": false }`: the breakdown crane does not keep to an outer line (which it
-  does by default: fast points taken, rejoin points passed) but goes home as any train would; say
-  so where there are lines each way, and bring it home with a `high` entry for `breakdown`.
+  `"lines": "each-way"`: there is no outer line, so the breakdown crane and engines off shed do
+  not keep to one (by default they do: fast points taken, rejoin points passed) but go as any
+  train would; bring them home with `high` entries for `breakdown` and `light`.
+  `escape` lists those `trail` points that stand on a line worked one way: a train under the
+  player's hand that meets them toe first (it is running against the traffic) takes the branch,
+  off on to the line worked either way.
   **Lines each way.** Trains run the way a run is laid. A run with `"at": [x, y, degrees]` (studs)
   starts at a place of its own and joins nothing behind it: lay a second line the other way round
   for traffic the other way. Points listed in `trail` are a way in only (the far end of a

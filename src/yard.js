@@ -247,7 +247,7 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
         const t = eng.train;
         t.path = [{ seg: table.seg, dir: eng.e, s0: 0 }, { seg: at.depart.seg, dir: -1, s0: 2 * R }];
         t.s = R + eng.len / 2;
-        Object.assign(t, { auto: true, toShed: true, outer: true, dir: 1, brake: 0, throttle: 0, dwell: 0 });
+        Object.assign(t, { auto: true, toShed: true, outer: track.layout?.lines !== 'each-way', dir: 1, brake: 0, throttle: 0, dwell: 0 });
         engines.splice(engines.indexOf(eng), 1);
         away = eng; job.step = 'go'; say(eng, 'coming off shed');
         hooks.leave?.(t);

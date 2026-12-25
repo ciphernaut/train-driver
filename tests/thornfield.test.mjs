@@ -54,3 +54,24 @@ test('driven flat out from either line a train takes the middle line; left alone
     assert.match(run.ends[who].status, /next: |non-stop|standing/);
   }
 });
+
+test('the yard books goods trains, and the engine in the park waits there', async () => {
+  const run = await runWorld({ layout, trains: fleet(), seconds: 6000 });
+  assert.equal(run.clashes, 0, run.clashed);
+  assert.ok(run.calls['Sedgeby Yard']?.trip >= 2, JSON.stringify(run.calls));
+  assert.deepEqual(run.visited['In the park'], ['park']);
+  assert.equal(run.ends.find(e => e.name === 'In the park').status, 'waiting to be taken out');
+});
+
+test('the engine in the park, driven off forwards, is let on to the middle line; left to itself it goes home by the flyover and the level way out', async () => {
+  const plan = fleet(), k = plan.findIndex(t => t.waits);
+  plan[k].hand = (t, s) => { if (s < 100) return; t.auto = s >= 500; if (!t.auto) { t.dir = 1; t.brake = 0; t.throttle = Math.abs(t.speed) < 22 ? 0.9 : 0.3; } };
+  const run = await runWorld({ layout, trains: plan, seconds: 3000 });
+  const way = run.visited['In the park'];
+  assert.equal(run.clashes, 0, run.clashed);
+  assert.deepEqual(run.derailed, []);
+  assert.deepEqual(way.slice(0, 4), ['park', 'parkIn.branch', 'fJoin.branch', 'fOut.branch'], 'out against the down line for 20 m, then on to the middle line');
+  for (const x of ['flyIn.branch', 'flyJoin.branch', 'lowOut.branch', 'lowJoin.branch', 'start']) assert.ok(way.includes(x), `${x}: ${way}`);
+  assert.deepEqual(run.calls['Thornfield Park'], { park: 1 });
+  assert.equal(run.ends[k].status, 'waiting to be taken out');
+});

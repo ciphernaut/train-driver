@@ -384,7 +384,9 @@ export class Train {
     if (ahead && this.toShed && sw.toShed) return conns.find(c => c.seg.leg === sw.toShed) || conns[0];   // going on shed
     // Set by hand: but the auto-driver will not be sent up a siding to stand at the buffers for ever.
     if (sw.mode !== 'auto') leg = (sw.dead === sw.mode || (sw.trail && sw.mode === 'branch')) && this.auto && ahead ? (sw.mode === 'branch' ? 'straight' : 'branch') : sw.mode;
-    else if (ahead && sw.trail) leg = 'straight';       // a way in only: its branch leads on to another line against its traffic
+    // A way in only: its branch leads on to another line against its traffic. But a train driven
+    // against the traffic of its own line is let off it there, on to a line worked either way.
+    else if (ahead && sw.trail) leg = sw.escape && !this.auto ? 'branch' : 'straight';
     else if (ahead && this.errand && !this.errand.arrived) leg = this._errandLeg(conns);
     else if (ahead && sw.high?.[this.service] && !this.express && !this.outer && this.callsMade % sw.high[this.service] === 0) leg = 'branch';
     else if (ahead && sw.fast) leg = this.express || this.outer || this._outerService() ? 'branch' : 'straight';

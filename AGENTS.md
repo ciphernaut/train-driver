@@ -296,19 +296,28 @@ three, eleven turns on to the middle line and eleven off (`X`), Ashby Vale on a 
 Thornfield, where the up line steps a spacing further out past the train shed (`EASE600`). A line across
 the middle, laid and worked north to south (`trunkRun`): in from the down line on the level
 (`chordIn`) and from the up line over a flyover (`flyIn`, `flyRun`, joining at `flyJoin`),
-past Sedgeby Goods and Sedgeby Works (the crane's home, a loop on the left), a dogleg, and at
+past Sedgeby yard (`shunt`, set out as Ashby yard), Sedgeby Goods, Sedgeby Works on a dogleg (the
+crane's home, a loop on the left) and the engine shed's roads (`yard`), all on its left, and at
 `lowOut` either out on the level to the down line west of Thornfield (`lowRun`, `lowJoin`) or
 up the high line, through Thornfield's village as in the first world but the other way round,
 over all three lines and down into the up line (`highJoin`). Millbrook Goods is on a road of
 its own 83 m outside the up line. Goods trains go round by the line across the middle, the high
 line, the up line and the flyover. Each of the three is closed by `solve` (`closed`;
-`LINE_DRAFT=low` prints where the fork and joins are when one will not close). Run headless
-(six trains, 8,000 s, no clash) and in the browser by script: three trains derailed in turn (on
-the down line, the up line and the line across the middle), the crane out to each in 340 to 620 s
-and home again, no clash (its `outer` is off here: `crane: { outer: false }` in the layout).
-Seen only on the map. Still to come: Ashby yard, the shed, wyes, turntables the player works,
-Thornfield's park and the Copper Kestrel, an up platform at Thornfield (a plain stand-in now),
-and all the land and scenery.
+`LINE_DRAFT=low` prints where the fork and joins are when one will not close). The Copper Kestrel waits on a siding
+off the down line east of Thornfield station (`parkIn`, the stop `Thornfield Park`), facing
+out: driven off forwards it runs 20 m against the down line and is let on to the middle line at
+`fJoin` (`escape` in the layout: the `trail` points on the down and up lines; a train under the
+player's hand that meets one toe first takes the branch); left to the auto-driver it goes home
+by the up line, the flyover, the level way out and round the down line, and stands head first
+in its siding. The layout says `lines: 'each-way'`: the crane and engines off shed do not keep
+to an outer line (there is none) and come home by `high` entries. Run headless (seven trains,
+8,000 s, no clash, five trips to the yard; the park engine taken out and left) and in the
+browser by script (3,000 s, two engines off shed and back, no clash; trains derailed on the down
+line, the up line and the line across the middle, the crane out to each in 340 to 620 s and home
+again). Seen on the map and in three stills (the Kestrel on its siding, Ashby Vale's two loops
+with the flyover behind, Thornfield with the high line). Nobody has driven anything there.
+Still to come: wyes, turntables the player works, an up platform at Thornfield (a plain
+stand-in now), and all the land and scenery.
 
 Several trains run at once under block working (`src/signals.js`). Each set of points is a block,
 plain line is cut into sections of about 450 m, and a train must claim a block before entering

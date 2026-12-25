@@ -12,6 +12,11 @@
 //     trail: [ 'label', ... ],     points that are only ever a way in (the far end of a crossover on a
 //                                  line worked both ways): a train that meets them toe first keeps
 //                                  straight on, unless it is driven and their lever is thrown
+//     escape: [ 'label', ... ],    `trail` points on a line worked one way, whose branch leads on to a
+//                                  line worked either way: a train under the player's hand that meets
+//                                  them toe first (so it is running against the traffic) takes the branch
+//     lines: 'each-way',           there is no outer line: the breakdown crane and engines off shed go
+//                                  as any train would (by default they keep to the outer line)
 //     rejoin: [ 'label', ... ],    points on the outer line whose diverging route leads back to
 //                                  the main line: taken by everything but a train driven flat out
 //     yard: { arrive: 'label', depart: 'label', stalls },   an engine shed: a turntable where the
@@ -249,7 +254,7 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     for (const item of placed) for (const p of Object.values(item.ports)) { p.x -= dx; p.y -= dy; }
   }
 
-  for (const key of ['fast', 'rejoin', 'trail']) for (const id of layout[key] || []) {
+  for (const key of ['fast', 'rejoin', 'trail', 'escape']) for (const id of layout[key] || []) {
     const sw = switches.find(x => x.id === id);
     if (!sw) throw new Error(`${key}: no points called "${id}"`);
     sw[key] = true;
