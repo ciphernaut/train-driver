@@ -473,7 +473,7 @@ instead of the rumble and makes no knock at the rail joints.
 +Y up, +Z forward along the track, rail-top at Y = 0, scale baked in, the engine draws the track.
 Kinds so far: `kit` (the scenery of one kind of country for a grown world: props, scatter by the square kilometre and a hamlet; `kit-drylands`), `prop` (one third-party model with its own animation, stood about by a scene's
 `packs` list; not generated), `scene` (a whole world: layout, stops, terrain and scenery props with placement
-rules; default `scene-ashby-vale`, `?scene=none` for the plain built-in world), `train` (one vehicle, optional spinning wheelsets, steam rods, trucks that swing on
+rules; default `scene-ashby-vale`, `?scene=none` for the plain built-in world), `train` (one vehicle, optional spinning wheelsets, a jackshaft: a wheelset marked so carries no rail wheels and turns with the wheels it is coupled to, steam rods, trucks that swing on
 curves, exhaust outlets, and machine parts: nodes that spin, rock or slide with the engine's machine state rather than with the wheels) and `stop`
 (station or depot). An exhaust outlet's `type` is one of `steam` (puffs in time with the
 wheels), `diesel`, `wisp`, `safety` (the boiler blowing off), `plume` (a steady stream whose

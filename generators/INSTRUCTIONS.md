@@ -58,7 +58,8 @@ logos or look taken from any existing game.
     "gaugeM": 1.435, "lengthM": 0, "widthM": 0, "heightM": 0, "railheadYM": 0,
     "bogieCentresZM": [-0.0, 0.0],
     "restsOnZM": [0.0, -0.0],
-    "wheelsets": [ { "node": "wheelset_1", "zM": 0, "radiusM": 0 } ],
+    "wheelsets": [ { "node": "wheelset_1", "zM": 0, "radiusM": 0 },
+                   { "node": "wheelset_2", "zM": 5.9, "radiusM": 0.99, "jackshaft": true, "axleYM": 0.99 } ],
     "animation": "rigid | wheels | rods",
     "scaleSource": "authored"
   },
@@ -138,6 +139,18 @@ listed and still checked against the rails.
   - Gear beyond the link (radius rod, combination lever, valve spindle, reach rod) may be static,
     but must not be drawn attached to the crosshead or to anything else that moves.
 
+> **A jackshaft** is a shaft with cranks and no rail wheels, driven by gears and coupled to the
+> driving wheels by rods. List it among the wheelsets with `"jackshaft": true` and `"axleYM"`,
+> the height of its shaft: `{ "node": "wheelset_3", "zM": 5.9, "radiusM": 0.99,
+> "jackshaft": true, "axleYM": 0.99 }`. Its `radiusM` is the radius of the rail wheels it is
+> coupled to, so that the engine turns it exactly as it turns them (the engine sets
+> `rotation.x = distance / radiusM` for it too). It needs schema 1.3.0, as does a part moved by
+> `steam`. Its node stands at `[0, axleYM, zM]`; nothing of it comes below Y = 0.1 at any angle
+> and it touches no rail. It is in no truck and is not what the vehicle rests on. Its crank pins
+> are part of its mesh, at the same `crankRadiusM` and `phaseRad` as the pins of the wheels it is
+> coupled to; a coupling rod that reaches from it to the wheels is one node, names any one of
+> those wheelsets, and is carried round level by all the pins at once.
+
 ### Machine parts (propellers, fans, pulleys, levers)
 
 A node that moves with the engine's machine state rather than with the wheels is a machine part,
@@ -169,6 +182,9 @@ listed in the `moving` array of the `train` block:
 - The model's bounding box is taken as built, so build a propeller with a blade upright and keep
   the whole swept circle inside the loading gauge; a still part must not cross the swept circle.
 - These fields need `"schemaVersion": "1.2.0"`.
+- A part moved `by` `"steam"` needs `"1.3.0"`, which also covers a jackshaft (see "Wheels and
+  rods"). Where several rules could apply, the newest wins: 1.3.0 over 1.2.0 over 1.1.0 over
+  1.0.0, and each says nothing about the fields below it.
 
 ### Parts that swing on curves (bogies, pony trucks, tenders)
 

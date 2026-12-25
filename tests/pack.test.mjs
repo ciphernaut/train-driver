@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { checkExtras } from '../generators/pack.mjs';
+import { checkExtras, checkWheelsets, checkTrucks, pickSchemaVersion } from '../generators/pack.mjs';
 
 const model = () => { const s = new THREE.Group(); for (const n of ['fixed', 'propeller', 'wheelset_1']) { const o = new THREE.Group(); o.name = n; s.add(o); } return s; };
 const meta = extra => ({ wheelsets: [{ node: 'wheelset_1', zM: 0, radiusM: 0.3 }], ...extra });
@@ -42,4 +42,132 @@ test('moving, when the manifest has it, is a list', () => {
   checkExtras(model(), meta({}));
   for (const moving of [false, null, { node: 'propeller', kind: 'spin', axis: 'z', by: 'revs', perMin: 900 }])
     assert.throws(() => checkExtras(model(), meta({ moving })), /moving is not a list/);
+});
+
+// --- Task 5: a jackshaft, a wheelset that carries no rail wheels ------------------------------------
+
+// A rail wheelset's mesh, as a pack's model would be: a node named on the root, standing on its
+// axle at [0, radiusM, zM], with local vertices at the rail lines — the tyre (x = ±0.665) and
+// the rail head (x = ±0.77) — at mesh-local Y = -radiusM.
+const railWheel = (name, radiusM, zM, xs = [.665, .77]) => {
+  const pts = [];
+  for (const s of [-1, 1]) for (const x of xs) for (const z of [-0.3, 0.3]) pts.push(s * x, -radiusM, z);
+  const wheel = new THREE.Mesh(
+    new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)),
+    new THREE.MeshNormalMaterial());
+  wheel.name = name;
+  wheel.position.set(0, radiusM, zM);
+  return wheel;
+};
+
+// A jackshaft mesh: `vertices` are local (x, y, z) about its node at [0, axleYM, zM].
+const jackshaftMesh = (vertices, axleYM = 0.99, zM = 3.2) => {
+  const shaft = new THREE.Mesh(
+    new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(vertices.flat(), 3)),
+    new THREE.MeshNormalMaterial());
+  shaft.name = 'jackshaft';
+  shaft.position.set(0, axleYM, zM);
+  return shaft;
+};
+
+// One rail wheelset (r 0.99) at Z 1.5 and one jackshaft (sharing its radius) ahead at Z 3.2;
+// `patch` overrides the jackshaft's entry.
+const wheelsets = (patch = {}) => [
+  { node: 'wheelset_1', zM: 1.5, radiusM: 0.99 },
+  { node: 'jackshaft', zM: 3.2, radiusM: 0.99, jackshaft: true, axleYM: 0.99, ...patch },
+];
+
+const wheelScene = shaft => {
+  const scene = new THREE.Group();
+  scene.add(railWheel('wheelset_1', 0.99, 1.5));
+  if (shaft) scene.add(shaft);
+  scene.updateMatrixWorld(true);
+  return scene;
+};
+
+test('a jackshaft stands off the rails and is accepted', () => {
+  // A plain cylinder along the shaft, with its crank pins at the wheels' crank radius.
+  const shaft = jackshaftMesh([[0.8, 0, 0], [-0.8, 0, 0], [1.15, -0.28, 0.28], [1.15, 0.28, -0.28]]);
+  checkWheelsets(wheelScene(shaft), { wheelsets: wheelsets() });
+});
+
+test('a jackshaft that reaches the rails is refused', () => {
+  // A vertex at Y 0.05, below the 0.1 m the shaft must keep above the rails at any angle.
+  assert.throws(() =>
+    checkWheelsets(wheelScene(jackshaftMesh([[0.8, -0.94, 0]])), { wheelsets: wheelsets() }), /jackshaft/);
+});
+
+test('a shaft clear as built but too low a quarter turn later is refused', () => {
+  // A vertex 0.91 m ahead of the axis: 0.99 - 0.91 = 0.08 m above the rails once turned.
+  assert.throws(() =>
+    checkWheelsets(wheelScene(jackshaftMesh([[0.8, 0, 0.91]])), { wheelsets: wheelsets() }), /jackshaft/);
+});
+
+test('the flag must be boolean, the shaft nonempty and its radius finite and positive', () => {
+  assert.throws(() => checkWheelsets(wheelScene(), { wheelsets: wheelsets({ jackshaft: 'yes' }) }), /true or false/);
+  assert.throws(() => checkWheelsets(wheelScene(jackshaftMesh([])), { wheelsets: wheelsets() }), /no mesh/);
+  assert.throws(() => checkWheelsets(wheelScene(), { wheelsets: wheelsets({ radiusM: 0 }) }), /finite and positive/);
+  assert.throws(() => checkWheelsets(wheelScene(), { wheelsets: wheelsets({ radiusM: NaN }) }), /finite and positive/);
+});
+
+test('a jackshaft whose radiusM is no rail wheel\'s is refused', () => {
+  assert.throws(() => checkWheelsets(wheelScene(), { wheelsets: wheelsets({ radiusM: 0.5 }) }), /radiusM/);
+});
+
+test('a jackshaft without axleYM, or with one that is not a number, is refused', () => {
+  const without = [
+    { node: 'wheelset_1', zM: 1.5, radiusM: 0.99 },
+    { node: 'jackshaft', zM: 3.2, radiusM: 0.99, jackshaft: true },
+  ];
+  assert.throws(() => checkWheelsets(wheelScene(), { wheelsets: without }), /axleYM/);
+  assert.throws(() => checkWheelsets(wheelScene(), { wheelsets: wheelsets({ axleYM: 'high' }) }), /axleYM/);
+});
+
+test('a rail wheelset is checked as it always was', () => {
+  // Contacts missing at the tyre line x = ±0.665: the mesh meets only the rail head.
+  const narrow = new THREE.Group();
+  narrow.add(railWheel('wheelset_1', 0.99, 1.5, [0.77]));
+  narrow.updateMatrixWorld(true);
+  assert.throws(() => checkWheelsets(narrow, { wheelsets: [wheelsets()[0]] }), assert.AssertionError);
+  // The wheel standing off its axle height.
+  const high = wheelScene();
+  high.getObjectByName('wheelset_1').position.y = 1.09;
+  assert.throws(() => checkWheelsets(high, { wheelsets: [wheelsets()[0]] }), assert.AssertionError);
+});
+
+test('a jackshaft ahead of what the vehicle rests on is not an unassigned axle', () => {
+  const scene = wheelScene(jackshaftMesh([[0.8, 0, 0]]));
+  checkTrucks(scene, { restsOnZM: [1.5, -1.5], wheelsets: wheelsets() });
+  assert.throws(() => checkTrucks(scene, { restsOnZM: [1.5, -1.5], wheelsets: [
+    { node: 'wheelset_1', zM: 1.5, radiusM: 0.99 },
+    { node: 'jackshaft', zM: 3.2, radiusM: 0.99, axleYM: 0.99 },
+  ] }), /Unassigned axle jackshaft/);
+});
+
+test('a jackshaft may not be in a truck, nor be an end of restsOnZM', () => {
+  const scene = wheelScene(jackshaftMesh([[0.8, 0, 0]]));
+  assert.throws(() =>
+    checkTrucks(scene, { restsOnZM: [3.2, -1.5], wheelsets: wheelsets() }), /jackshaft/);
+  assert.throws(() => checkTrucks(scene, {
+    restsOnZM: [1.5, -1.5],
+    trucks: [{ name: 'shaft truck', restsOnZM: [3.2, 3.2], nodes: ['jackshaft'] }],
+    wheelsets: wheelsets(),
+  }), /jackshaft/);
+});
+
+test('schema 1.3.0 for a jackshaft, a steam-driven part, or both together', () => {
+  assert.equal(pickSchemaVersion(true, { wheelsets: wheelsets() }), '1.3.0');
+  assert.equal(pickSchemaVersion(true, { moving: [{ ...spin, by: 'steam' }] }), '1.3.0');
+  assert.equal(pickSchemaVersion(true, { wheelsets: wheelsets(), moving: [{ ...spin, by: 'steam' }] }), '1.3.0');
+});
+
+test('the older schema rules stand: plain machine parts 1.2.0, rods, trucks and exhausts 1.1.0', () => {
+  assert.equal(pickSchemaVersion(true, { moving: [spin] }), '1.2.0');
+  assert.equal(pickSchemaVersion(true, { couples: false }), '1.2.0');
+  assert.equal(pickSchemaVersion(true, { tyres: true }), '1.2.0');
+  assert.equal(pickSchemaVersion(true, { restsOnZM: [2, -2] }), '1.1.0');
+  assert.equal(pickSchemaVersion(true, { trucks: [{ name: 't', restsOnZM: [2, -2], nodes: ['fixed'] }] }), '1.1.0');
+  assert.equal(pickSchemaVersion(true, { exhausts: [{ type: 'plume', node: 'propeller' }] }), '1.1.0');
+  assert.equal(pickSchemaVersion(true, {}), '1.0.0');
+  assert.equal(pickSchemaVersion(false, { moving: [spin], wheelsets: wheelsets() }), '1.0.0');
 });

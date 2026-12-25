@@ -162,6 +162,16 @@ export function checkTrucks(scene,{restsOnZM,trucks=[],wheelsets}){
     assert(span.length===2&&span.every(Number.isFinite)&&span[0]>=span[1],'Expected front and rear Z');
   }
   if(restsOnZM)checkSpan(restsOnZM);
+  // A jackshaft (a wheelset with `jackshaft: true` and `axleYM`) carries no rail wheels: it may
+  // be in no truck and stand at neither end of any support span. Rejected here, before the rail
+  // axle loops below leave the shafts out of them.
+  const shafts=wheelsets.filter(w=>w.jackshaft===true);
+  for(const w of shafts)for(const truck of trucks){
+    assert(!truck.nodes.includes(w.node),'Jackshaft '+w.node+' may not be in a truck');
+    for(const z of truck.restsOnZM)assert(z!==w.zM,'Jackshaft '+w.node+' may not be an end of restsOnZM');
+  }
+  for(const w of shafts)if(restsOnZM)for(const z of restsOnZM)
+    assert(z!==w.zM,'Jackshaft '+w.node+' may not be an end of restsOnZM');
   const owners=new Map();
   for(const truck of trucks){
     checkSpan(truck.restsOnZM);
@@ -174,6 +184,7 @@ export function checkTrucks(scene,{restsOnZM,trucks=[],wheelsets}){
       owners.set(name,truck);
     }
   }
+  const rails=wheelsets.filter(w=>w.jackshaft!==true);
   for(const truck of trucks){
     const [front,rear]=truck.restsOnZM;
     // A tender spans its bogie centres. The bogies own the axles inside that span.
@@ -181,12 +192,70 @@ export function checkTrucks(scene,{restsOnZM,trucks=[],wheelsets}){
       Math.abs((other.restsOnZM[0]+other.restsOnZM[1])/2-z)<1e-6 &&
       wheelsets.some(w=>owners.get(w.node)===other));
     const body=front!==rear && onBogie(front) && onBogie(rear);
-    if(!body)for(const z of truck.restsOnZM)assert(wheelsets.some(w=>w.zM===z),truck.name);
-    for(const {node,zM} of wheelsets)
+    if(!body)for(const z of truck.restsOnZM)assert(rails.some(w=>w.zM===z),truck.name);
+    for(const {node,zM} of rails)
       assert.equal(owners.get(node)===truck,!body && rear<=zM && zM<=front,truck.name+' / '+node);
   }
-  if(restsOnZM)for(const {node,zM} of wheelsets)
+  if(restsOnZM)for(const {node,zM} of rails)
     assert(owners.has(node)||(zM<=restsOnZM[0]&&zM>=restsOnZM[1]),'Unassigned axle '+node);
+}
+
+// Wheelsets (see "Wheels and rods" in the instructions): a rail wheelset's node stands on its
+// axle at [0, radiusM, zM] and its mesh meets the rails at the tyre and rail-head lines. A
+// jackshaft (`jackshaft: true`) carries no rail wheels: it stands off the rails, clear of them
+// at any angle, and turns with the rail wheels it is coupled to (so it shares their radiusM).
+export function checkWheelsets(scene,meta){
+  const wheels=meta.wheelsets;
+  for(const w of wheels)if(w.jackshaft!==undefined)
+    assert(w.jackshaft===true||w.jackshaft===false,'Jackshaft flag must be true or false on '+w.node);
+  for(const {node,zM,radiusM} of wheels.filter(w=>w.jackshaft!==true)){
+    const wheel=scene.getObjectByName(node);
+    assert.deepEqual(wheel.position.toArray(),[0,radiusM,zM]);
+    const contacts=new Set();
+    wheel.traverse(o=>{
+      if(!o.isMesh)return;
+      const p=o.geometry.attributes.position;
+      for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)+radiusM)<1e-6)contacts.add(round(p.getX(i)));
+    });
+    for(const s of sides)for(const x of [.665,.77])assert(contacts.has(s*x));
+  }
+  const v=new T.Vector3();
+  for(const w of wheels)if(w.jackshaft===true){
+    assert(Number.isFinite(w.radiusM)&&w.radiusM>0,'Jackshaft radiusM must be finite and positive on '+w.node);
+    assert(wheels.some(r=>r.jackshaft!==true&&r.radiusM===w.radiusM),
+      'Jackshaft '+w.node+' must share a rail wheelset\'s radiusM');
+    assert(Number.isFinite(w.axleYM),'Jackshaft axleYM must be a number on '+w.node);
+    const child=scene.children.find(o=>o.name===w.node);
+    assert(child,'Jackshaft '+w.node+' is not a direct child of the root');
+    assert.deepEqual(child.quaternion.toArray(),[0,0,0,1],'Jackshaft '+w.node+' is turned');
+    assert.deepEqual(child.scale.toArray(),[1,1,1],'Jackshaft '+w.node+' is scaled');
+    assert.deepEqual(child.position.toArray(),[0,w.axleYM,w.zM],
+      'Jackshaft '+w.node+' stands at [0, axleYM, zM]');
+    scene.updateMatrixWorld(true);
+    let vertices=0;
+    child.traverse(o=>{
+      if(!o.isMesh)return;
+      const p=o.geometry.attributes.position;
+      for(let i=0;i<p.count;i++){
+        vertices++;
+        // Nothing of the shaft comes below Y = 0.1 at any angle: its farthest point from the
+        // axis is that far under the axleYM line. 1e-6 m allowed for rounding.
+        v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);
+        assert(w.axleYM-Math.hypot(v.y-w.axleYM,v.z-w.zM)>=0.1-1e-6,
+          'Jackshaft '+w.node+' would come below Y = 0.1');
+      }
+    });
+    assert(vertices>0,'Jackshaft '+w.node+' has no mesh');
+  }
+}
+
+// The schema version a manifest gets: 1.3.0 adds a jackshaft or a machine part moved by steam;
+// 1.2.0 the other machine parts; 1.1.0 rods, trucks and exhausts; 1.0.0 the rest.
+export function pickSchemaVersion(train,details){
+  const wheelsets=details.wheelsets||[],moving=details.moving||[];
+  if(train&&(wheelsets.some(w=>w.jackshaft===true)||moving.some(p=>p.by==='steam')))return '1.3.0';
+  return train&&(details.moving!==undefined||details.couples!==undefined||details.tyres!==undefined)
+    ?'1.2.0':details.restsOnZM||details.trucks||details.exhausts?'1.1.0':'1.0.0';
 }
 
 export async function save(id,displayName,input,details){
@@ -222,8 +291,7 @@ export async function save(id,displayName,input,details){
     });
   }
   writeFileSync(file,encode());
-  const schemaVersion=train&&(details.moving!==undefined||details.couples!==undefined||details.tyres!==undefined)
-    ?'1.2.0':details.restsOnZM||details.trucks||details.exhausts?'1.1.0':'1.0.0';
+  const schemaVersion=pickSchemaVersion(train,details);
   writeFileSync(manifest,JSON.stringify({schemaVersion,id,kind,displayName,style:'authored',units:'m',
     coordinates:{up:'+Y',forward:'+Z',handedness:'right'},files:{model:'model.glb'},[kind]:details,
     provenance:{sourceType:'generated',generator:'generators/'+id+'.mjs',input}},null,2)+'\n');
@@ -246,19 +314,9 @@ export async function save(id,displayName,input,details){
   if(train){
     checkTrucks(scene,meta);
     checkExtras(scene,meta);
+    checkWheelsets(scene,meta);
     assert(b.max.x<=1.55&&b.min.x>=-1.55&&b.max.y<=4.6);
     assert.deepEqual(bounds(b),{min:[-meta.widthM/2,-.025,-meta.lengthM/2],max:[meta.widthM/2,meta.heightM,meta.lengthM/2]});
-    for(const {node,zM,radiusM} of meta.wheelsets){
-      const wheel=scene.getObjectByName(node);
-      assert.deepEqual(wheel.position.toArray(),[0,radiusM,zM]);
-      const contacts=new Set();
-      wheel.traverse(o=>{
-        if(!o.isMesh)return;
-        const p=o.geometry.attributes.position;
-        for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)+radiusM)<1e-6)contacts.add(round(p.getX(i)));
-      });
-      for(const s of sides)for(const x of [.665,.77])assert(contacts.has(s*x));
-    }
   }else if(kind==='stop'){
     assert.deepEqual(bounds(b),meta.extentM);
     assert.equal(round(b.max.z-b.min.z),meta.lengthM);

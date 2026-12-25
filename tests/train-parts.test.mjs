@@ -326,3 +326,40 @@ test('the first frame drops nothing: a machine stored before it is kept as it wa
   near(t.machine.revs, 0.3, 1e-12);
   near(t.machine.draught, 0.2, 1e-12);
 });
+
+// --- Task 5: a jackshaft, a wheelset that carries no rail wheels ------------------------------------
+
+// A model with a rail wheel, a jackshaft ahead of it at the same height as the wheel axles, and
+// one coupling rod reaching from the shaft's crank pins to the wheels', as a pack's model would be.
+const shaftModel = () => {
+  const m = new THREE.Group();
+  const wheel = new THREE.Object3D(); wheel.name = 'wheel'; wheel.position.set(1.3, 0.99, 1.5); m.add(wheel);
+  const shaft = new THREE.Object3D(); shaft.name = 'jackshaft'; shaft.position.set(1.3, 0.99, 3.2); m.add(shaft);
+  const rod = new THREE.Object3D(); rod.name = 'rod_coupling'; rod.position.set(1.3, 0.66, 2.35); m.add(rod);
+  return m;
+};
+
+test('a jackshaft turns with the wheels it is coupled to, and carries its coupling rod', () => {
+  const track = buildTrack(DEFAULT_LAYOUT);
+  const v = buildPackVehicle({ id: 'test', kind: 'train', train: {
+    lengthM: 6,
+    wheelsets: [
+      { node: 'wheel', zM: 1.5, radiusM: 0.99 },
+      { node: 'jackshaft', zM: 3.2, radiusM: 0.99, jackshaft: true, axleYM: 0.99 },
+    ],
+    rods: [{ type: 'coupling', node: 'rod_coupling', wheelset: 'jackshaft',
+             crankRadiusM: 0.33, phaseRad: 0.4 }],
+  } }, shaftModel());
+  assert.equal(v.userData.wheels.length, 2);            // the shaft is spun like a wheelset
+  const t = new Train(track, [v], []);
+  t.engine = engineFor('train-loco-turbine');
+  t.place(locate(track, 'start'));
+  const s0 = t.s, rest = v.userData.rods[0].rest;
+  for (let i = 0; i < 4000 && t.s - s0 < 3; i++) t.update(0.05);   // 3 m, drag and all
+  assert.ok(t.s - s0 >= 3, `travelled only ${(t.s - s0).toFixed(2)} m`);
+  const [wheel, shaft] = v.userData.wheels.map(w => w.node);
+  near(shaft.rotation.x, wheel.rotation.x, 1e-12);     // the shaft turns exactly as the wheels do
+  const R = 0.33, p0 = 0.4, a = wheel.rotation.x + p0;
+  near(v.userData.rods[0].node.position.z, rest.z + R * (Math.cos(a) - Math.cos(p0)));
+  near(v.userData.rods[0].node.position.y, rest.y - R * (Math.sin(a) - Math.sin(p0)));
+});
