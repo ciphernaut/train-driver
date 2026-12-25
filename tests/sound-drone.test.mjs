@@ -1,0 +1,117 @@
+// Tests for src/sound.js: the drone (a continuous voice, src/voices.js) is built once for a
+// train and rebuilt exactly once when the chosen variant changes in the settings panel
+// (setSetting, src/settings.js). The audio context is a stand-in that counts oscillators made
+// and stopped; the camera is a real THREE.PerspectiveCamera.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+
+globalThis.location = { search: '' };   // src/settings.js and src/sound.js read these as they load
+globalThis.localStorage = { getItem: () => null, setItem() {} };
+
+const { Sound } = await import('../src/sound.js');
+const { setSetting } = await import('../src/settings.js');
+const { asBuilt } = await import('../src/roster.js');
+
+// A stand-in audio context: every node connects to whatever it is given, every parameter an
+// object with a value, and the oscillators made and stopped are counted.
+const context = () => {
+  const counts = { made: 0, stopped: 0 };
+  const node = () => Object.assign(
+    { connect: x => x, disconnect() {}, start() {}, stop() {} },
+    Object.fromEntries(['gain', 'frequency', 'detune', 'Q', 'pan', 'playbackRate',
+      'threshold', 'ratio', 'attack', 'release'].map(k => [k, { value: 0, setTargetAtTime() {} }])),
+  );
+  return {
+    counts,
+    sampleRate: 44100, currentTime: 0, state: 'running', destination: {},
+    createGain: node, createStereoPanner: node, createDynamicsCompressor: node,
+    createBiquadFilter: node, createBufferSource: node,
+    createAnalyser: () => ({ fftSize: 2048, getFloatTimeDomainData() {}, connect: x => x }),
+    createBuffer: (ch, len, rate) => ({ getChannelData: () => new Float32Array(len) }),
+    createOscillator: () => { counts.made++; const o = node(); o.stop = () => { counts.stopped++; }; o.setPeriodicWave = () => {}; return o; },
+    createPeriodicWave: (real, imag, opts) => ({ real, imag, opts }),
+  };
+};
+
+// A stand-in train, as tools/voice-test.html builds one for the trolley (no pack yet: no
+// manifest, so plain wheels, no exhausts and a machine running flat out).
+const standIn = id => {
+  const engine = { ...asBuilt(id), id };
+  const radius = (engine.facts?.driverMm ?? 1400) / 2000;
+  const wheels = Array.from({ length: engine.facts?.units || 1 }, () => ({ angle: 0, radius }));
+  return {
+    name: engine.name, engine, speed: 0, throttle: 1, s: 0, brake: 0, dwell: 0,
+    auto: false, derailed: null, overdrive: false, home: null,
+    machine: { revs: 1, draught: 1 },
+    lead: {
+      position: new THREE.Vector3(),
+      userData: { length: 12, exhausts: [], wheels, rods: wheels.map(wheel => ({ wheel })) },
+    },
+  };
+};
+
+const rig = () => {
+  const ctx = context();
+  const sound = new Sound({ ctx, solo: 'drone' });
+  sound.start();
+  return { sound, ctx };
+};
+const drive = (sound, train, frames = 200) => {
+  const camera = new THREE.PerspectiveCamera();
+  for (let i = 0; i < frames; i++) { sound.ctx.currentTime += 1 / 60; sound.update(1 / 60, [train], camera); }
+};
+
+test('a trolley\'s drone is built once: two oscillators after 200 frames', () => {
+  setSetting('voiceProp', 'putter');
+  const { sound, ctx } = rig();
+  const train = standIn('train-loco-prop');
+  drive(sound, train, 200);
+  assert.equal(ctx.counts.made, 2);                 // the engine's tone and the propeller's
+  assert.equal(ctx.counts.stopped, 0);
+  assert.equal(sound._voice(train).tones.size, 2);
+});
+
+test('a choice that names nothing builds it once, not every frame', () => {
+  setSetting('voiceProp', 'gone');
+  const { sound, ctx } = rig();
+  drive(sound, standIn('train-loco-prop'), 200);
+  assert.equal(ctx.counts.made, 2);
+  assert.equal(ctx.counts.stopped, 0);
+});
+
+test('a live switch stops the old oscillators and starts new ones, once', () => {
+  const { sound, ctx } = rig();
+  const train = standIn('train-loco-prop');
+  drive(sound, train, 200);
+  assert.equal(ctx.counts.made, 2);
+  setSetting('voiceProp', 'rasp');
+  drive(sound, train, 200);
+  assert.equal(ctx.counts.made, 4);
+  assert.equal(ctx.counts.stopped, 2);
+  const tones = sound._voice(train).tones;
+  assert.equal(tones.size, 2);
+});
+
+test('switching back and forth leaks nothing', () => {
+  const { sound, ctx } = rig();
+  const train = standIn('train-loco-prop');
+  drive(sound, train, 200);
+  for (let i = 0; i < 10; i++) { setSetting('voiceProp', i % 2 ? 'putter' : 'rasp'); drive(sound, train, 20); }
+  assert.equal(ctx.counts.made - ctx.counts.stopped, 2);
+});
+
+test('an engine with no drive makes no oscillator at all', () => {
+  const { sound, ctx } = rig();
+  drive(sound, standIn('train-loco-pacific'), 200);
+  assert.equal(ctx.counts.made, 0);
+});
+
+test('when the catalogue arrives the drone is not doubled', () => {
+  const { sound, ctx } = rig();
+  const train = standIn('train-loco-prop');
+  drive(sound, train, 50);
+  sound.setCatalogue([]);
+  drive(sound, train, 150);
+  assert.equal(ctx.counts.made - ctx.counts.stopped, 2);
+});

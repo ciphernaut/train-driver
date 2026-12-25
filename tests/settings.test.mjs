@@ -1,0 +1,62 @@
+// Tests for src/settings.js: the choice of a continuous voice (a drone, src/voices.js). The
+// module reads the URL and the browser's storage as it is imported, so each case sets its own
+// stand-ins first and imports a fresh copy (?case=<n>). ?try= is never saved: only the settings
+// panel (setSetting) writes, and its choice rules over ?try= for the rest of the visit.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { droneVariant } from '../src/voices.js';
+
+let fresh = 0;
+const visit = (search = '', stored = {}) => {
+  const writes = [];
+  globalThis.location = { search };
+  globalThis.localStorage = {
+    getItem: k => stored[k] ?? null,
+    setItem: (k, v) => { writes.push([k, v]); stored[k] = v; },
+    removeItem: k => { delete stored[k]; },
+  };
+  return { settings: import(`../src/settings.js?case=${++fresh}`), writes };
+};
+
+test('with nothing said, the choice is the default', async () => {
+  const { settings } = visit('', {});
+  assert.equal((await settings).voiceChoice('prop'), 'putter');
+});
+
+test('?try= wins for the visit and is not saved', async () => {
+  const { settings, writes } = visit('?try=prop:rasp', {});
+  assert.equal((await settings).voiceChoice('prop'), 'rasp');
+  assert.equal(writes.length, 0);
+});
+
+test('a stored choice is used', async () => {
+  const { settings } = visit('', { 'train-driver:settings': JSON.stringify({ voiceProp: 'drone' }) });
+  assert.equal((await settings).voiceChoice('prop'), 'drone');
+});
+
+test('a name that does not exist comes back as written, from the URL or from storage, and resolves to the default', async () => {
+  const byUrl = await visit('?try=prop:nope', {}).settings;
+  assert.equal(byUrl.voiceChoice('prop'), 'nope');
+  assert.equal(droneVariant('prop', byUrl.voiceChoice('prop')), 'putter');
+  const byStore = await visit('', { 'train-driver:settings': JSON.stringify({ voiceProp: 'gone' }) }).settings;
+  assert.equal(byStore.voiceChoice('prop'), 'gone');
+  assert.equal(droneVariant('prop', byStore.voiceChoice('prop')), 'putter');
+});
+
+test('choosing in the panel clears the ?try= for that drive and is saved', async () => {
+  const { settings, writes } = visit('?try=prop:rasp', {});
+  const s = await settings;
+  s.setSetting('voiceProp', 'drone');
+  assert.equal(s.voiceChoice('prop'), 'drone');
+  assert.equal(writes.length, 1);
+  assert.equal(JSON.parse(writes[0][1]).voiceProp, 'drone');
+  assert.ok(!writes[0][1].includes('rasp'));
+});
+
+test('?try= that is malformed is ignored', async () => {
+  for (const bad of ['?try=', '?try=prop', '?try=:rasp', '?try=nope:rasp']) {
+    const { settings, writes } = visit(bad, {});
+    assert.equal((await settings).voiceChoice('prop'), 'putter', bad);
+    assert.equal(writes.length, 0, bad);
+  }
+});

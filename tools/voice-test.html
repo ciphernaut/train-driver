@@ -3,11 +3,13 @@
 <title>Voice render</title>
 <!-- Renders one part of one engine's voice (src/sound.js) offline and saves it to scratch/, so that
      tools/measure_voice.py can measure what the game plays. Run by tools/voice-render.sh.
-     Query: engine=<pack id> part=exhaust|whistle|hiss|mix speed=<m/s> throttle=<0..1> secs=<n>
+     Query: engine=<pack id> part=exhaust|whistle|hiss|drone|mix speed=<m/s> throttle=<0..1> secs=<n>
             voices=<catalogue folder, from the site root> pin=<entry id> seed=<integer> out=<path under scratch/, .wav>
             part=mix is the whole of one train's sound as the game mixes it (no solo), in stereo, heard from
             a camera that starts 60 m to one side and ahead of the engine and passes it at 20 m/s;
-            seed=<integer> replaces Math.random before anything is imported, so the render can be repeated. -->
+            part=drone is the continuous voice of an engine with a drive (src/voices.js), following the stand-in
+            machine: both figures 0 for the first half second, then max(0.25, throttle) revs and max(0.15, throttle)
+            draught; seed=<integer> replaces Math.random before anything is imported, so the render can be repeated. -->
 <script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js" } }</script>
 <pre id="log">rendering…</pre>
 <script>
@@ -21,7 +23,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { Sound } from '/src/sound.js';
-import { loadVoices } from '/src/voices.js';
+import { loadVoices, droneLines } from '/src/voices.js';
 import { asBuilt } from '/src/roster.js';
 
 const q = new URLSearchParams(location.search);
@@ -39,21 +41,29 @@ try {
   sound.setCatalogue(await loadVoices(`/${(q.get('voices') || 'voices/').replace(/^\/|\/$/g, '')}/`));
   sound.start();
 
-  // A stand-in for a train: just what the sound reads of one. Its wheels are the real class's size.
+  // A stand-in for a train: just what the sound reads of one. Its wheels are the real class's size,
+  // and its exhausts and tyres are the pack's own, if the pack has a manifest (a pack without one,
+  // or a manifest without them, has none).
+  const manifest = await fetch(`/packs/${id}/manifest.json`).then(r => r.ok ? r.json() : null).catch(() => null);
   const engine = { ...asBuilt(id), id };
   if (q.get('pin')) engine.voice = q.get('pin');
-  const lengthM = await fetch(`/packs/${id}/manifest.json`).then(r => r.json()).then(m => m.train?.lengthM).catch(() => null);
   const radius = (engine.facts?.driverMm ?? 1400) / 2000;
   const wheels = Array.from({ length: engine.facts?.units || 1 }, () => ({ angle: 0, radius }));
+  // The stand-in machine (src/drive.js): both figures 0 for the first half second, then as hard as
+  // the throttle asks. A drone follows it; nothing else reads it.
+  const machine = { revs: 0, draught: 0 };
   const train = {
-    name: engine.name, engine, speed, throttle, s: 0, brake: 0, dwell: 0, auto: false, derailed: null, overdrive: false, home: null,
-    lead: { position: new THREE.Vector3(), userData: { length: lengthM ?? 12, exhausts: [{ type: 'steam' }], wheels, rods: wheels.map(wheel => ({ wheel })) } },
+    name: engine.name, engine, machine, speed, throttle, s: 0, brake: 0, dwell: 0, auto: false, derailed: null, overdrive: false, home: null,
+    tyres: !!manifest?.train?.tyres,
+    lead: { position: new THREE.Vector3(), userData: { length: manifest?.train?.lengthM ?? 12, exhausts: manifest?.train?.exhausts ?? [], wheels, rods: wheels.map(wheel => ({ wheel })) } },
   };
   const camera = new THREE.PerspectiveCamera();
   if (mix) camera.rotation.y = Math.PI / 2;          // look along -X, the way the camera travels
   const frame = k => {
     if (mix) camera.position.set(60 - 20 * (k / FPS), 1, 60);   // starts 60 m to one side and ahead, passes the engine at 20 m/s
     if (k > 0) { train.s += speed / FPS; for (const w of wheels) w.angle += speed / FPS / radius; }
+    machine.revs = k >= 0.5 * FPS ? Math.max(0.25, throttle) : 0;
+    machine.draught = k >= 0.5 * FPS ? Math.max(0.15, throttle) : 0;
     sound.update(1 / FPS, [train], camera);
     if (part === 'whistle' && k === Math.round(0.3 * FPS)) sound.whistle(train, secs - 1);
   };
@@ -73,16 +83,21 @@ try {
   for (let i = 0; i < channels[0].length; i++) for (const d of channels) { wav.setInt16(at44, Math.round(d[i] / peak * 0.9 * 32767), true); at44 += 2; }
   await put(out, wav.buffer);
 
-  const voice = sound._voice(train).voice, from = mix ? {} : voice.from[part], entry = from.entry;
+  const voice = sound._voice(train).voice, from = (mix || part === 'drone') ? {} : voice.from[part], entry = from.entry;
   const summary = {
     engine: id, name: engine.name, part, speed, throttle, secs, sampleRate: RATE, peak: +peak.toFixed(4),
-    ...(mix ? {} : {
+    ...((mix || part === 'drone') ? {} : {           // what a recorded part was: nothing, for a drone (it matches no entry)
       from: { how: from.how, entry: entry?.id ?? null, why: from.why },
       // what the entry's pitches were multiplied by for this engine: give it to measure_voice.py --compare as --scale
       scale: !entry ? 1 : part === 'exhaust' ? voice.exhaust.bands[0].hz / entry.exhaust.bands[0].hz
         : part === 'whistle' ? voice.whistle.partials[0].hz / entry.whistle.partials[0].hz : 1,
       expectedBeatsPerS: part === 'exhaust' ? +(speed / (radius * 2 * Math.PI / voice.rhythm.beatsPerTurn)).toFixed(3) : null,
     }),
+    // A continuous voice: the variant that played, and every line it should show at those revs
+    // (tools/check-drone.mjs): null, [] and 0 for an engine with no drive.
+    variant: voice.drone?.variant ?? null,
+    revs: machine.revs, draught: machine.draught,
+    lines: droneLines(voice.drone, machine),
     rhythm: voice.rhythm,
   };
   document.getElementById('log').textContent = JSON.stringify(summary, null, 2);

@@ -1,7 +1,8 @@
 // The menus over the 3D view: the camera list, the train list and the settings panel. Their
 // frames are in index.html (so the buttons in them are wired with every other button, by
 // `data-act`); this fills the lists, works the sliders and opens and closes things.
-import { settings, setSetting, DEFAULTS } from './settings.js';
+import { settings, setSetting, DEFAULTS, voiceChoice } from './settings.js';
+import { DRONES, droneVariant } from './voices.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -49,15 +50,29 @@ export function buildUi(on, get) {
   // Sliders and tick boxes: <input data-set="name">, with a <b> after it for the figure.
   const shown = { fly: v => `${v} m/s`, sprint: v => `× ${v}`, puckMove: v => `${Math.round(v * 100)}%`, puckTurn: v => `${Math.round(v * 100)}%` };
   for (const name of ['sndBirds', 'sndWater', 'sndWind', 'sndHiss']) shown[name] = v => `${Math.round(v * 100)}%`;
+  // The choice of a continuous voice (a drone, src/voices.js): a select for each drive there is
+  // one for, in the Sounds part of the panel, after its hint paragraph. It shows the variant that
+  // is playing (what ?try= asks to hear, else the setting), and the choice is made by ear.
+  const free = [...panel.children].find(n => n.tagName === 'H4' && n.textContent.startsWith('Free camera'));
+  if (free) {
+    for (const [drive, d] of Object.entries(DRONES)) {
+      const name = 'voice' + drive[0].toUpperCase() + drive.slice(1), select = el('select');
+      select.dataset.set = name; select.dataset.drive = drive;
+      for (const v of Object.keys(d.variants)) select.append(el('option', { value: v, textContent: v }));
+      free.before(el('label', { textContent: d.label }, select));
+    }
+    free.before(el('p', { className: 'hint', textContent: 'Nobody has heard these voices yet: pick the one you like.' }));
+  }
   const inputs = [...panel.querySelectorAll('[data-set]')];
   const show = () => {
     for (const box of inputs) {
       const name = box.dataset.set;
       if (box.type === 'checkbox') box.checked = settings[name];
+      else if (box.dataset.drive) box.value = droneVariant(box.dataset.drive, voiceChoice(box.dataset.drive));
       else { box.value = settings[name]; if (box.nextElementSibling) box.nextElementSibling.textContent = shown[name]?.(settings[name]) ?? settings[name]; }
     }
   };
-  for (const box of inputs) box.addEventListener('input', () => { setSetting(box.dataset.set, box.type === 'checkbox' ? box.checked : Number(box.value)); show(); });
+  for (const box of inputs) box.addEventListener('input', () => { setSetting(box.dataset.set, box.dataset.drive ? box.value : box.type === 'checkbox' ? box.checked : Number(box.value)); show(); });
   $('set-reset')?.addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) setSetting(k, v); show(); });
   show();
 

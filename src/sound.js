@@ -6,8 +6,8 @@
 // its real class (or the nearest one measured, voices/README.md), or else the plain voice.
 // The browser only lets sound start after the player has clicked, tapped or pressed a key.
 import * as THREE from 'three';
-import { settings } from './settings.js';
-import { hash, voiceFor, exhaustBursts, whistlePlan, hissPlan, crossedAt, gallop, wheelRumble } from './voices.js';
+import { settings, voiceChoice } from './settings.js';
+import { hash, voiceFor, exhaustBursts, whistlePlan, hissPlan, crossedAt, gallop, wheelRumble, droneNow, droneVariant, tyreHum } from './voices.js';
 
 const JOINT_M = 18;           // rail length: wheels knock at every joint
 const SOUND_SPEED = 340;      // m/s, for the Doppler shift as a train comes past
@@ -227,18 +227,45 @@ export class Sound {
       hiss: this._stream(bus, 5200, 0.6, 'highpass'),
       rumble: this._stream(bus, 110, 0.7, 'lowpass'),
       squeal: null, beats: [], angles: [], joint: 0, speed: 0, dwell: 0, wrecked: false, s: train.s,
-      far: null, pitch: 1, tones: new Set(),      // distance last frame, Doppler factor, oscillators sounding now
+      far: null, pitch: 1, tones: new Set(), drone: null,      // distance last frame, Doppler factor, oscillators sounding now, the drone's nodes
     };
     this._fit(v, train);
     this.voices.set(train, v);
     return v;
   }
 
-  /** Choose a train's voice from the catalogue (src/voices.js) and tune its hiss to it. */
+  /** Choose a train's voice from the catalogue (src/voices.js) and tune its hiss to it, and
+   *  build the nodes of a continuous voice (a drone): called again when the player changes its
+   *  variant, which first stops and clears away what was there. */
   _fit(v, train) {
-    v.voice = voiceFor(train.engine ?? null, this.catalogue);
+    v.voice = voiceFor(train.engine ?? null, this.catalogue, {
+      variant: voiceChoice(train.engine?.drive), big: v.big, kind: v.kind, sampleRate: this.ctx.sampleRate,
+    });
     const h = hissPlan(v.voice);
     v.hiss.filter.type = h.type; v.hiss.filter.frequency.value = h.freq; v.hiss.filter.Q.value = h.q;
+    if (v.drone) for (const layer of v.drone.layers) {
+      const nodes = layer.kind === 'tone' ? [layer.osc, layer.gain] : [layer.stream.src, layer.stream.filter, layer.stream.gain];
+      if (layer.kind === 'tone') v.tones.delete(layer.osc);          // it no longer carries the Doppler shift
+      for (const n of nodes) { try { n.stop(); } catch { /* already stopped */ } n.disconnect(); }
+    }
+    v.drone = null;
+    const plan = v.voice.drone;
+    if (!plan) return;
+    const layers = plan.layers.map(layer => layer.kind === 'tone'
+      ? (() => {   // the harmonics of the tone, in the imaginary part of an unnormalised wave
+        const osc = this.ctx.createOscillator();
+        const real = new Float32Array(layer.harmonics.length + 1), imag = new Float32Array(layer.harmonics.length + 1);
+        layer.harmonics.forEach((level, i) => { imag[i + 1] = level; });
+        osc.setPeriodicWave(this.ctx.createPeriodicWave(real, imag, { disableNormalization: true }));
+        const gain = this.ctx.createGain();
+        gain.gain.value = 0;
+        osc.connect(gain).connect(v.bus);
+        osc.start();
+        v.tones.add(osc);           // so the Doppler shift reaches it
+        return { kind: 'tone', osc, gain };
+      })()
+      : { kind: 'noise', stream: this._stream(v.bus, 1000, layer.q, layer.type) });
+    v.drone = { plan, layers };
   }
 
   /** The measured voices to choose from (loadVoices in src/voices.js). Trains already sounding are fitted again. */
@@ -334,7 +361,7 @@ export class Sound {
       v.pitch += (want - v.pitch) * Math.min(1, dt * 6);
       const cents = 1200 * Math.log2(v.pitch);
       for (const osc of v.tones) osc.detune.setTargetAtTime(cents, now, 0.05);
-      for (const s of [v.hiss, v.rumble]) s.src.playbackRate.setTargetAtTime(v.pitch, now, 0.05);
+      for (const s of [v.hiss, v.rumble, ...(v.drone?.layers || []).filter(l => l.kind === 'noise').map(l => l.stream)]) s.src.playbackRate.setTargetAtTime(v.pitch, now, 0.05);
       v.bus.gain.setTargetAtTime(gain, now, 0.08);
       v.pan.pan.setTargetAtTime(side, now, 0.08);
       const speed = Math.abs(train.speed), wreck = !!train.derailed;
@@ -345,13 +372,31 @@ export class Sound {
       v.wrecked = wreck;
       const sliding = wreck ? Math.abs(train.derailed.v) : 0;
 
+      // A continuous voice (a drone, src/voices.js): the variant the player has chosen is what
+      // plays (resolved: a name that names nothing is the default, which may be what is already
+      // playing, so nothing is rebuilt), and its layers follow the machine, not the wheels.
+      if (v.drone && droneVariant(v.drone.plan.drive, voiceChoice(v.drone.plan.drive)) !== v.drone.plan.variant) this._fit(v, train);
+      if (v.drone) {
+        const drone = droneNow(v.drone.plan, wreck ? null : train.machine);
+        const soloed = this.solo && this.solo !== 'drone' ? 0 : 1;   // a solo'd part has the drone to itself, and only it
+        v.drone.layers.forEach((layer, i) => {
+          if (layer.kind === 'tone') {
+            layer.osc.frequency.setTargetAtTime(drone[i].hz, now, 0.05);
+            layer.gain.gain.setTargetAtTime(drone[i].gain * soloed, now, 0.08);
+          } else {
+            layer.stream.filter.frequency.setTargetAtTime(drone[i].hz, now, 0.05);
+            layer.stream.gain.gain.setTargetAtTime(drone[i].gain * soloed, now, 0.08);
+          }
+        });
+      }
+
       // Exhaust: beats in time with the driving wheels (four to a turn for two cylinders, six for
       // three), sharp when working and soft when drifting. A Garratt's two engine units beat
       // each for itself, and since no two sets of wheels are quite alike or grip quite alike,
       // the second turns a shade faster in the reckoning: they drift in and out of step.
       const drivers = [...new Set((u.rods || []).map(r => r.wheel))];
       if (!drivers.length && u.wheels?.[0]) drivers.push(u.wheels[0]);
-      if (v.steam && drivers.length && !wreck && only('exhaust')) {
+      if (v.steam && drivers.length && !wreck && only('exhaust') && v.voice.drone?.beats !== false) {
         const { beatsPerTurn, units } = v.voice.rhythm, step = 2 * Math.PI / beatsPerTurn;
         for (let k = 0; k < units; k++) {
           const wheel = drivers[k] || drivers[0];
@@ -370,10 +415,13 @@ export class Sound {
       v.hiss.gain.gain.setTargetAtTime(!only('hiss') ? 0 : v.steam && !wreck ? 0.05 * (this.solo ? 1 : settings.sndHiss) + 0.12 * Math.max(0, 1 - speed / 2) : wreck ? 0.2 : 0, now, 0.3);
 
       // Wheels: a rumble that grows with speed, and a knock at every rail joint from each bogie.
-      const rumble = wheelRumble(speed, sliding);
+      // A vehicle on tyres (its manifest says train.tyres, src/voices.js) hums instead, on a hard
+      // road: there are no rails under it, so there are no joints to knock on.
+      const onTyres = !!train.tyres;
+      const rumble = onTyres ? tyreHum(speed, sliding) : wheelRumble(speed, sliding);
       v.rumble.gain.gain.setTargetAtTime(solo ? 0 : rumble.gain, now, 0.15);
       v.rumble.filter.frequency.setTargetAtTime(rumble.hz, now, 0.15);
-      if (!wreck && speed > 0.5 && !solo) {
+      if (!wreck && speed > 0.5 && !solo && !onTyres) {
         v.joint += Math.abs(train.s - v.s);
         if (v.joint > JOINT_M) {
           v.joint -= JOINT_M;

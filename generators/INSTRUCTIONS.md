@@ -67,6 +67,10 @@ logos or look taken from any existing game.
 `"couples": false` (the vehicle always runs alone: nothing is put behind it and a yard will not
 couple wagons to it; give it `"service": "light"`, which calls nowhere).
 
+`"tyres": true` (in `train`): the vehicle runs on tyres rather than on rails: it is given a soft
+hum in place of the rumble, and there is no knock at the rail joints. Its wheelsets are still
+listed and still checked against the rails.
+
 ### Wheels and rods (how the engine animates them)
 
 - Every `wheelset_<n>` node, and every rod or crosshead node, must be a **direct child of the

@@ -76,8 +76,8 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind), and the in-game card that changes them |
 | `src/drive.js` | Driving laws (piston, propeller), the machine state every law, moving part and voice reads, and how a machine part moves. Pure: no three.js, no DOM |
 | `src/smoke.js` | Exhaust puffs |
-| `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, brakes, whistle, crash; volume by distance and Doppler shift from the camera |
-| `src/voices.js` | Voices: checks and loads the catalogue, matches each engine to the nearest measured voice, and plans what `sound.js` plays for exhaust, whistle and hiss. Pure: no three.js, no DOM |
+| `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, brakes, whistle, crash, and the continuous drone an engine with a drive makes (tones and noise that follow its machine, and a soft hum for wheelsets on tyres); volume by distance and Doppler shift from the camera |
+| `src/voices.js` | Voices: checks and loads the catalogue, matches each engine to the nearest measured voice, and plans what `sound.js` plays for exhaust, whistle and hiss; plans a drive's drone too (`DRONES`, one per drive, each with variants) and what line it sounds at. Pure: no three.js, no DOM |
 | `voices/` | The catalogue of measured voices of real engines (CC0): one JSON entry per class or engine, `index.json`, and `README.md`, which is the format |
 | `src/console.js` | The driver's desk: levers, speedometer, signal repeater (DOM and SVG, styled in `index.html`) |
 | `src/levers.js` | Trackside point levers the player clicks or taps to throw the points |
@@ -86,7 +86,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/stops.js` | Stations and depots placed on the line |
 | `src/cameras.js`, `src/input.js` | Camera modes; keyboard, gamepad and 3D-mouse input |
 | `src/map.js` | The map (L, or the Map button): land, line, stops, water and trains from above, and a list of places; a click stands the free camera there (`CameraRig.teleport`), a click on a train follows it |
-| `src/ui.js`, `src/settings.js` | The camera list, the train list and the settings panel (their frames are in `index.html`); the player's settings, kept in local storage |
+| `src/ui.js`, `src/settings.js` | The camera list, the train list and the settings panel (their frames are in `index.html`); the player's settings, kept in local storage, and the choice of a drive's drone variant (Sounds in the panel) |
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
 | `packs/<id>/` | Asset packs: `manifest.json` + `model.glb` |
 | `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack |
@@ -131,7 +131,9 @@ at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, 
 Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, `src/voices.js`, `src/grow.js` and `src/drive.js`)
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
-the facts in `src/roster.js`.
+the facts in `src/roster.js`. `tools/voice-render.sh <engine> drone` renders a drive's continuous
+voice (TRY=<drive>:<variant> one of its variants) and `node tools/check-drone.mjs
+<render .json>` compares the lines it sounds at with what its plan says, within 3 dB.
 
 `node tools/check-layout.mjs` compiles the
 default layout and fails if any track end is left open or nearly meets another. Run it after
@@ -351,6 +353,14 @@ either. The engine card says whose voice it is. Adding an
 entry (see `voices/README.md`) changes the matches by itself; `node tools/check-voices.mjs`
 shows them. If `src/voices.js` and `voices/README.md` disagree, fix both in the same change.
 
+An engine with a drive also has a continuous voice (`drone` in `src/voices.js`: one per drive,
+each with named variants the player picks between) layered under its pitched one: tones and noise
+that follow the machine's `revs` and `draught` rather than the wheels, with the Doppler shift.
+The panel's Sounds list chooses a variant (kept in local storage), and `?try=<drive>:<variant>`
+tries one for the session without saving it; the variant played is `droneVariant(drive,
+voiceChoice(drive))`. A wheelset drawn on tyres (`"tyres": true` in its manifest) hums softly
+instead of the rumble and makes no knock at the rail joints.
+
 ## Asset packs
 
 `generators/INSTRUCTIONS.md` is the contract between generator and engine. Summary: metres,
@@ -459,6 +469,10 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
   fast, because no recording of one at speed has been measured. The user has heard the exhaust
   on the Ashby Belle from the cab (2026-12-25): good slow, and good at 75 km/h with the gallop
   and the rumble halved. Rail joints are still faint: the user wants more of them at some stage.
+- The propeller trolley's drone (`train-loco-prop`, `src/voices.js`: putter, drone, rasp) has
+  been rendered and measured against its plan (`tools/check-drone.mjs`, within 3 dB) but nobody
+  has heard it; no variant has been chosen yet (`putter` is only the default), and its horn is
+  the plain steam whistle.
 
 - A locomotive and its tender are one pack; tender, bogies, trailing axles and a Garratt's
   engine units swing as "trucks".
