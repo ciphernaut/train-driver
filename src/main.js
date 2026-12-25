@@ -8,7 +8,7 @@ import { buildTunnels } from './tunnel.js';
 import { buildBridges } from './bridge.js';
 import { buildBanks } from './bank.js';
 import { locate } from './layout.js';
-import { Train, placeholderLoco, placeholderCoach, placeholderCrane, loadPackVehicle } from './train.js';
+import { Train, placeholderLoco, placeholderCoach, placeholderCrane, loadPackVehicle, FAR_M } from './train.js';
 import { buildStop } from './stops.js';
 import { CameraRig, MODES } from './cameras.js';
 import * as input from './input.js';
@@ -607,6 +607,7 @@ console.info(`loaded: ${loading.rows.map(r => `${r.name} ${r.s.toFixed(1)} s`).j
 if (params.get('hold') !== 'loading') $('loading').remove();
 const timer = new THREE.Timer();
 let frames = 0, cost = 0;
+const farTrains = params.get('lod') !== 'off';
 renderer.setAnimationLoop(() => {
   timer.update();
   const dt = Math.min(timer.getDelta(), 0.1);
@@ -628,6 +629,13 @@ renderer.setAnimationLoop(() => {
   sun.position.copy(train.lead.position).addScaledVector(SUN_DIR, 200);
   trackMesh.userData.cull?.(camera);      // and the line itself, patch by patch
   scenery?.userData.cull?.(camera);       // scenery out of sight or too far off to make out is not drawn
+  // A vehicle far off is drawn from its lighter stand-in (?lod=off: never).
+  if (farTrains) for (const t of trains) for (const v of t.vehicles) {
+    const lod = v.userData.far;
+    if (!lod) continue;
+    const d = v.position.distanceTo(camera.position), far = d > (lod.visible ? FAR_M * 0.9 : FAR_M);
+    if (far !== lod.visible) { lod.visible = far; v.userData.model.visible = !far; }
+  }
   const t0 = performance.now();
   renderer.render(scene, camera);
   cost += (performance.now() - t0 - cost) * 0.05;       // what drawing a frame costs the processor, smoothed

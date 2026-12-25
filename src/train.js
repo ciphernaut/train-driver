@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GAUGE, RAIL_TOP, segFrame } from './world.js';
+import { lighter } from './scene.js';
 
 const COUPLING_GAP = 0.6;
 
@@ -89,6 +90,37 @@ export function placeholderCoach(color = 0x7a2230) {
  * The engine's vehicles face +X, so the model is only turned, never rescaled.
  * Packs are loaded once and cloned, so a rake of identical coaches costs one download.
  */
+/**
+ * A vehicle to draw far off (main.js swaps it in beyond FAR_M): the whole model as it stands at
+ * rest, its corners gathered on a 0.22 m grid, one mesh for each of its materials. Nothing in it
+ * turns or swings. Null for a model that is textured, or that would not come out under half
+ * its weight (an import: it is drawn whole at any distance).
+ */
+export const FAR_M = 300;
+function standIn(scene) {
+  scene.updateMatrixWorld(true);
+  const by = new Map();
+  let whole = 0, light = 0, ok = true;
+  scene.traverse(o => {
+    if (!o.isMesh || !ok) return;
+    const g = o.geometry.clone().applyMatrix4(o.matrixWorld), l = lighter(g, 4, 0.22);
+    if (!g.attributes.color || g.attributes.uv) { ok = false; return; }
+    const use = l || (g.index ? g.toNonIndexed() : g), part = by.get(o.material) || by.set(o.material, { pos: [], col: [] }).get(o.material);
+    for (const v of use.attributes.position.array) part.pos.push(v);
+    for (const v of use.attributes.color.array) part.col.push(v);
+    whole += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+    light += use.attributes.position.count / 3;
+  });
+  if (!ok || !whole || light > whole * 0.5) return null;
+  return [...by].map(([material, { pos, col }]) => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geometry.computeVertexNormals();
+    return { geometry, material };
+  });
+}
+
 const packCache = new Map();
 export async function loadPackVehicle(id) {
   if (!packCache.has(id)) packCache.set(id, (async () => {
@@ -100,13 +132,19 @@ export async function loadPackVehicle(id) {
     if (String(meta.schemaVersion || '1').split('.')[0] !== '1') throw new Error(`${id}: unsupported schema ${meta.schemaVersion}`);
     const gltf = await new GLTFLoader().loadAsync(`${url}/${meta.files.model}`);
     gltf.scene.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    return { meta, scene: gltf.scene };
+    return { meta, scene: gltf.scene, far: standIn(gltf.scene) };
   })());
-  const { meta, scene } = await packCache.get(id);
+  const { meta, scene, far } = await packCache.get(id);
   const model = scene.clone(true);
   model.rotation.y = Math.PI / 2; // +Z forward -> +X forward
   const v = new THREE.Group();
   v.add(model);
+  if (far) {
+    const lod = v.userData.far = new THREE.Group();
+    for (const { geometry, material } of far) { const m = new THREE.Mesh(geometry, material); m.castShadow = true; lod.add(m); }
+    lod.rotation.y = Math.PI / 2; lod.visible = false;
+    v.add(lod);
+  }
   v.userData.length = meta.train?.lengthM
     ?? new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).x;
   v.userData.meta = meta;

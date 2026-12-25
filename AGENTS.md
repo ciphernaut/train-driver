@@ -132,6 +132,7 @@ steam from the scenery; V),
 `/?view=scenery` (nothing on screen but the view, H), `/?s=1680&drive=1` (start under the
 player's hand flat out just before the fast line), `/?s=1560&speed=54&drive=0.6&trains=1` (derail
 at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, `/?crane=off`, `/?yard=off`,
+`/?lod=off` (far-off vehicles drawn whole, not from their lighter stand-ins),
 `/?voices=off` (every engine keeps the plain voice, for hearing it against the measured ones),
 `/?at=shedArr,10,-10,95,0,-89` (over the turntable), `/?at=start,545,-40,16,-20,-14` (Ashby yard),
 `/?s=1680&drive=1&points=yardIn:branch&trains=1` (flat out round to Ashby yard and through its reception road),
@@ -462,8 +463,11 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
   moving (stills only; one faint puff seen), nothing in a stop pack moves (the stop contract
   has no moving parts), the side camera on a train in the cast house stands inside the furnace
   bank, the coal pit, coke bunker, power stage, slag bank and melting shop stops have not been
-  looked at closely, and the frame is heavy: 2.9 million triangles with the whole works in
-  sight, 2.0 million of them trains (nine trains, never thinned with distance), hills stand
+  looked at closely, and the frame was heavy: 2.9 million triangles with the whole works in
+  sight, 2.0 million of them trains. Now a generated vehicle more than 300 m from the camera is
+  drawn from a lighter stand-in made when its pack loads (`standIn` in `src/train.js`,
+  `?lod=off` for none; an imported, textured one is always drawn whole): 1.7 million in that
+  view, seen in one still from far off; the change from one to the other has not been watched, hills stand
   where a works would have levelled them, and the wharf is 80 m from the water. Ashby Vale and
   the lines a grown world lays are still square to the compass.
 

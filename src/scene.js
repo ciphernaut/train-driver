@@ -44,12 +44,13 @@ const SEEN = 350;             // a prop is drawn out to this many times its own 
  * cell of a coarse grid become one, and the faces that collapse are dropped. Parts of one colour
  * are kept apart, and a part too thin to survive (a trunk) becomes a plain box. Null if the
  * mesh is not vertex-coloured, or would not come out much lighter.
+ * `cellM` gives the grid in metres instead of as a share of the mesh's size (vehicles: src/train.js).
  */
-function lighter(geo, cells = 4) {
+export function lighter(geo, cells = 4, cellM = 0) {
   if (!geo.attributes.color || geo.attributes.uv) return null;
   const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, C = g.attributes.color;
   g.computeBoundingBox();
-  const cell = Math.max(...g.boundingBox.getSize(new THREE.Vector3()).toArray()) / cells;
+  const cell = cellM || Math.max(...g.boundingBox.getSize(new THREE.Vector3()).toArray()) / cells;
   const parts = new Map();
   const key = i => `${Math.round(C.getX(i) * 24)},${Math.round(C.getY(i) * 24)},${Math.round(C.getZ(i) * 24)}`;
   for (let t = 0; t < P.count; t += 3) { const k = key(t); if (!parts.has(k)) parts.set(k, []); parts.get(k).push(t); }
