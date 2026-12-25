@@ -292,10 +292,10 @@ toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must 
 `scene-steelworks` ("Corvane Steelworks", `generators/scene-steelworks.mjs`; design in
 `docs/superpowers/specs/2026-12-25-steelworks-world-design.md`) is a second world: a steelworks
 and the district that feeds it, about 3 km by 2 km of line on 3.6 km by 2.5 km of land.
-**So far it is the railway, the plant and the wagons**: seven plant packs (`plant-*`, placed by the
-`PLANT` table in the generator, which fails if one stands within 12 m of a track or in the
-river) and five wagons of its own, but every stop but the town's station is still the engine's
-plain stand-in and there is no small scenery. Stop packs and scenery are the rest of plan 2; then more shunters, fire and dusk, raised track over
+It has seven plant packs (`plant-*`, placed by the `PLANT` table in the generator, which fails
+if one stands within 12 m of a track or in the river), eleven stop packs, five wagons of its
+own, and small scenery in the scene's own model (`generators/steelworks-scenery.mjs`: town,
+quay, works clutter, pylons, country; 30 props, about 1,000 copies). Still to come: then more shunters, fire and dusk, raised track over
 water, and electric locomotives (the user wants those last).
 
 The main line and its outer line run clockwise round a six-sided loop whose sides are at odd
@@ -442,7 +442,9 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
 
 ## Known gaps
 
-- The steelworks (2026-12-25) has its plant, stops and wagons but no small scenery: seen in
+- The steelworks (2026-12-25) has its plant, stops, wagons and small scenery (the town and
+  the works' clutter seen in one still each; the quay wall and barges not seen at all; the
+  slag bank is heaps on level ground beside the road, not a tip the slag runs down): seen in
   about twenty stills (the railway alone earlier; then the furnace bank from two sides, the
   power station, coke ovens, cast house, ore bunkers, ore mine, wharf, mills and halt, and the
   whole works from above) and run headless
