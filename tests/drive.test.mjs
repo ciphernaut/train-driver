@@ -585,6 +585,15 @@ test('pull follows steam, not the regulator', () => {
   for (const steam of [NaN, Infinity, undefined]) assert.equal(pullAt(80, { machine: { steam } }), 0);
 });
 
+test('turbine steam is clamped to 0..1, forward and backward', () => {
+  for (const dir of [1, -1]) for (const v of dir > 0 ? [5, 20] : [2, 5]) {
+    const pull = steam => handPull(spindle, { v, throttle: 1, brake: 0, dir, trailT: 0, overdrive: false, machine: { ...full, steam } });
+    assert.equal(pull(-0.5), pull(0), `dir ${dir} v ${v}: steam -0.5 against 0`);
+    assert.equal(pull(1.7), pull(1), `dir ${dir} v ${v}: steam 1.7 against 1`);
+    assert.ok(pull(1) > 0, `dir ${dir} v ${v}: full steam pulls`);
+  }
+});
+
 test('steam is about three seconds behind the regulator', () => {
   const steamAfter = secs => {
     let m = restMachine(spindle);
@@ -610,6 +619,43 @@ test('revs are road speed over top speed', () => {
 });
 
 test('a new turbine machine stands at rest', () => assert.deepEqual(restMachine(spindle), { revs: 0, steam: 0, draught: 0.15 }));
+
+test('derailed, a turbine\'s revs run down by the gear lag, and its steam and draught too', () => {
+  // Bring it up to road speed with the regulator open: revs, steam and draught all well above 0.
+  let m = restMachine(spindle);
+  for (let i = 0; i < 600; i++) m = stepMachine(m, spindle, { throttle: 1, derailed: false, speed: 30 }, 1 / 60);
+  assert.ok(m.revs > 0.7 && m.steam > 0.9 && m.draught > 0.9, JSON.stringify(m));
+  const before = { ...m };
+  // One gear time constant derailed: revs are strictly on their way down, not stopped dead.
+  const one = stepMachine({ ...m }, spindle, { throttle: 1, derailed: true, speed: 30 }, MACHINE.gearS);
+  assert.ok(one.revs > 0 && one.revs < before.revs, `revs after one gear lag: ${one.revs} (was ${before.revs})`);
+  assert.ok(one.steam < before.steam && one.draught < before.draught, 'steam and draught fall too');
+  // Two seconds derailed: revs are below 0.01; in the end all three are at nothing.
+  let d = { ...m };
+  for (let i = 0; i < 120; i++) d = stepMachine(d, spindle, { throttle: 1, derailed: true, speed: 30 }, 1 / 60);
+  assert.ok(d.revs < 0.01, `revs after 2 s derailed: ${d.revs}`);
+  assert.ok(d.steam < before.steam && d.draught < before.draught);
+  for (let i = 0; i < 1800; i++) d = stepMachine(d, spindle, { throttle: 1, derailed: true, speed: 30 }, 1 / 60);
+  assert.ok(d.revs < 0.001 && d.steam < 0.001 && d.draught < 0.001, JSON.stringify(d));
+});
+
+test('the turbine\'s revs target uses its own top speed, in overdrive too', () => {
+  const ownTop = topSpeed(spindle, false), odTop = topSpeed(spindle, true);
+  assert.ok(odTop > ownTop);
+  const settle = (speed, overdrive) => {
+    let m = restMachine(spindle);
+    for (let i = 0; i < 180; i++) {
+      m = stepMachine(m, spindle, { throttle: overdrive ? 1 : 0, derailed: false, speed }, 1 / 60);
+    }
+    return m.revs;
+  };
+  // Above its own top speed (and below overdrive's): the target is 1, not a fraction of overdrive.
+  const fast = (ownTop + odTop) / 2;
+  near(settle(fast, true), 1, 0.001);
+  // Half its own top speed: the target is 0.5, never 0.5 / 1.7.
+  near(settle(ownTop * 0.5, false), 0.5, 0.001);
+  near(settle(ownTop * 0.5, true), 0.5, 0.001);
+});
 
 test('Spindle light: 30 km/h in about 19 s, 100 km/h in about 57 s', () => {
   const t = run(spindle, { secs: 120 }).trace;
@@ -662,6 +708,11 @@ test('stored pull is dropped to the regulator, never raised', () => {
   const g = { revs: 0.9, draught: 0.9 }; assert.deepEqual(dropStored({ ...g }, gadfly, 0), g); assert.deepEqual(dropStored({ ...g }, pacific, 0), g);
   for (const bad of [NaN, Infinity, undefined, -1]) assert.equal(dropStored({ revs: 0, steam: 0.5, draught: 0.2 }, spindle, bad).steam, 0);
   assert.equal(dropStored({ revs: 0, steam: 0.5, draught: 0.2 }, spindle, 7).steam, 0.5);
+  // It works on the machine it is given and returns that same object.
+  const m = { revs: 0.4, steam: 0.9, draught: 0.7 };
+  const got = dropStored(m, spindle, 0.2);
+  assert.equal(got, m);
+  assert.equal(m.steam, 0.2);
 });
 
 test('turbine pull is finite and nonnegative, zero from its limit onwards', () => {
@@ -744,6 +795,12 @@ test('the same at the warp\'s step of 0.05 s', () => {
   const c = firstOver(trace, curves, spindle, LOADED);
   assert.ok(c, 'a curve is over the limit');
   near(c.fromM, 4553, 2);
+  // The four-coach times at the warp's step agree with the 1/60 s ones within 0.2 s.
+  const t = run(spindle, { secs: 600, dt: 0.05, trailT: 160 }).trace;
+  const t30 = firstTime(t, 30), t60 = firstTime(t, 60), t100 = firstTime(t, 100);
+  near(t30, 34.1, 0.2); near(t60, 60.4, 0.2); near(t100, 114.0, 0.2);
+  assert.ok(t30 >= 28 && t30 <= 40, `30 km/h at ${t30.toFixed(2)} s`);
+  assert.ok(t100 >= 100 && t100 <= 130, `100 km/h at ${t100.toFixed(2)} s`);
 });
 
 test('on auto Spindle\'s machine follows the regulator that would hold its speed', () => {

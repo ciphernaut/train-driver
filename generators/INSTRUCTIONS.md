@@ -171,10 +171,13 @@ listed in the `moving` array of the `train` block:
   - `"slide"`: the node slides along its axis. With `travelM` it sits `travelM × state` along
     the axis; with `perMin` and `swing` (metres) it goes to and fro as a scene prop's does.
 - `axis` is `"x"`, `"y"` or `"z"`. `by` is the machine state that moves it:
-  - `"revs"`: how fast the prime mover turns, 0.25 at idle (a propeller engine only so far).
+  - `"revs"`: how fast the prime mover turns, which depends on the engine's drive. In a `prop`
+    engine it idles at 0.25 and follows the regulator; in a `turbine` it is the road speed over
+    the engine's own top speed (not overdrive's), 0 at a stand, 1 at top speed and above,
+    smoothed by 0.3 s and running down after a derailment.
   - `"draught"`: fans and blowers; follows the regulator two seconds behind, 0.15 at a stand.
-  - `"steam"`: steam at a turbine's blades; three seconds behind the regulator, decaying towards
-    0 when the regulator shuts.
+  - `"steam"`: steam at a turbine's blades; the regulator three seconds behind, 0 when it has
+    been shut for long, and dropped at once when the reverser moves or the train changes hands.
   - `"throttle"`: the regulator itself.
 - A moving node is a direct child of the scene root with no rotation and unit scale, its origin
   on its axis. It may be listed in a truck: it swings with the truck and keeps its own motion.
