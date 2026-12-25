@@ -4,6 +4,7 @@
 // anywhere, and can be attached so it is carried along with the train.
 import * as THREE from 'three';
 import * as input from './input.js';
+import { settings } from './settings.js';
 
 export const MODES = [
   { id: 'chase', label: 'Chase' },
@@ -32,6 +33,7 @@ export class CameraRig {
     this.free = { pos: v3(), yaw: 0, pitch: 0, attached: false, lastPos: null, lastHeading: 0 };
     this.pan = { yaw: 0, pitch: 0, zoom: 1 };      // the player's adjustment to a follow mode
     this.circle = 0;                               // angle of the Circling camera
+    this.sprint = false;                           // the free camera is sprinting until told otherwise
     this.want = v3(); this.look = v3(); this.posNow = v3(); this.lookNow = v3(); this.f = {};
     this._pointers = new Map();
     this._pinch = 0;
@@ -139,7 +141,10 @@ export class CameraRig {
     fr.yaw += m.yaw * 1.4 * dt;
     fr.pitch = THREE.MathUtils.clamp(fr.pitch + m.pitch * 1.2 * dt, -1.5, 1.5);
     this.camera.rotation.set(fr.pitch, fr.yaw, 0, 'YXZ');
-    const speed = (m.fast ? 120 : 25) * dt;
+    // Sprinting (X to stay in it, Shift for as long as it is held; both together is a walk again)
+    // goes faster the higher the camera is, up to four times at 160 m: a long way is soon covered from high up.
+    const high = this.ground ? THREE.MathUtils.clamp((fr.pos.y - this.ground.at(fr.pos.x, fr.pos.z, this._g || (this._g = {})).y) / 40, 1, 4) : 1;
+    const speed = settings.fly * (this.sprint !== m.fast ? settings.sprint * high : 1) * dt;
     fr.pos.add(v3(m.x, 0, -m.z).multiplyScalar(speed).applyQuaternion(this.camera.quaternion));
     fr.pos.y += m.y * speed;
     this.camera.position.copy(fr.pos);

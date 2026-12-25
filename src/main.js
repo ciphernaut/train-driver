@@ -17,6 +17,7 @@ import { Sound } from './sound.js';
 import { loadVoices, voiceFor, voiceLine } from './voices.js';
 import { engineFor, trailingT } from './roster.js';
 import { buildCard } from './card.js';
+import { buildUi } from './ui.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
 import { buildYard, yardPlace, YARD_CLEAR } from './yard.js';
 import { shuntNet, buildShunt } from './shunt.js';
@@ -51,10 +52,12 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //   ?drive=<0..1>             start under the player's hand with the regulator this far open
 //   ?pan=<yaw>,<pitch>,<zoom> swing a follow camera round from its home position (degrees, degrees, distance factor)
 //   ?puck=debug               show the 3D mouse's raw axes, for checking a device
+// The player's own settings (free-camera speed and sprint, how hard a 3D mouse pushes and turns)
+// are kept in the browser, not the URL: src/settings.js, changed on the settings panel (the gear, or Esc).
 // Dev: ?at=<label>,<alongM>,<offsetM>,<heightM>,<turnDeg>,<pitchDeg> stands the free camera at a spot set out
 //      from the line as a scene's `place` rule is (offset positive to the right), that high above the
 //      ground, turned from facing along the track (positive to the left) and tilted (negative is down).
-//      ?card=1 opens the engine card (G).
+//      ?card=1 opens the engine card (G). ?menu=cam|train|settings opens that list or panel.
 //      ?hide=scenery,track,terrain,trains,stops,signals,yard leaves those out, to see what each costs to draw.
 //      ?blow=1 starts with every engine's safety valves lifting.
 //      ?shot=<name> saves one frame to scratch/shots/<name>.png once everything has loaded.
@@ -313,6 +316,7 @@ function setView(v) {
   view = v;
   document.body.dataset.view = v;
   $('desk').hidden = v !== 'console';
+  if (v === 'scenery') ui.closeAll();
   if (v === 'console' && !['cab', 'free'].includes(rig.mode)) rig.setMode('cab');
   frame();
 }
@@ -327,6 +331,10 @@ const actions = {
   whistle: () => { sound.start(); sound.whistle(train); },
   console: () => setView(view === 'console' ? 'hud' : 'console'),
   scenery: () => setView(view === 'scenery' ? viewBefore : 'scenery'),
+  camMenu: () => ui.cameras(),
+  trainMenu: () => ui.trains(),
+  settings: () => ui.settings(),
+  sprint: () => { rig.sprint = !rig.sprint; },
   camPrev: () => rig.cycle(-1),
   camNext: () => rig.cycle(1),
   auto: () => { train.overdrive = false; train.auto = !train.auto; train.throttle = 0; train.brake = train.auto ? 0 : 1; },
@@ -336,9 +344,11 @@ const actions = {
   reverse: () => { if (Math.abs(train.speed) < 0.5) { train.auto = false; train.dir *= -1; } },
   attach: () => rig.toggleAttached(),
   // Follow and drive the next train; the one left behind carries on under its auto-driver.
-  nextTrain: () => {
+  nextTrain: () => actions.followTrain((trains.indexOf(train) + 1) % trains.length),
+  followTrain: i => {
+    if (!trains[i] || trains[i] === train) return;
     Object.assign(train, { auto: true, throttle: 0, brake: 0, dir: 1, overdrive: false });
-    train = trains[(trains.indexOf(train) + 1) % trains.length];
+    train = trains[i];
     rig.train = train; rig.snap = true; rig.spot = null;
     if (card.open) card.show(train.engine);
   },
@@ -368,6 +378,7 @@ const actions = {
   },
 };
 addEventListener('keydown', e => {
+  if (e.target.closest?.('input, textarea')) return;          // typing a name, or working a slider
   if (e.repeat && e.code !== 'ArrowUp' && e.code !== 'ArrowDown') return;
   const n = e.code.startsWith('Digit') ? (Number(e.code.slice(5)) + 9) % 10 : -1; // 1..9 then 0
   if (n >= 0 && n < MODES.length) rig.setMode(MODES[n].id);
@@ -389,6 +400,8 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyV') actions.steam();
   else if (e.code === 'KeyY') actions.uncouple();
   else if (e.code === 'KeyH') actions.scenery();
+  else if (e.code === 'KeyX') actions.sprint();
+  else if (e.code === 'Escape') { if (view === 'scenery') actions.scenery(); else if (!ui.closeAll()) ui.settings(); }
   else if (e.code === 'BracketLeft') actions.camPrev();
   else if (e.code === 'BracketRight') actions.camNext();
 });
@@ -411,6 +424,10 @@ watchLevers(renderer.domElement, camera, () => levers, sw => {
 const card = buildCard(engine => { for (const t of trains) if (t.engine === engine) t.name = engine.name; },
   engine => voicesOn ? voiceLine(voiceFor(engine, voices)) : 'Voice: plain. Measured voices are switched off (?voices=off)');
 document.body.append(card.node);
+const ui = buildUi({ camera: id => rig.setMode(id), train: i => actions.followTrain(i) },
+  { modes: MODES, mode: () => rig.mode, trains: () => trains, train: () => train });
+// A 3D mouse's buttons: the first sprints, the second steps to the next camera.
+input.onSpaceMouseButton(n => { if (n === 0) actions.sprint(); else if (n === 1) actions.camNext(); });
 if (params.get('card')) card.show(train.engine);
 // Measured voices of real engines (voices/): each of ours takes the nearest. Until they have
 // loaded, and if they never do or are switched off, every engine has the plain voice.
@@ -432,12 +449,18 @@ else input.reconnectSpaceMouse().then(name => { if (name) $('puck').textContent 
 document.body.append(desk.node);
 addEventListener('resize', frame);
 setView(['console', 'scenery'].includes(params.get('view')) ? params.get('view') : 'hud');
+if (params.get('menu')) ({ cam: ui.cameras, train: ui.trains, settings: ui.settings })[params.get('menu')]?.();
 
 let pointsText = '', note = '', noteFor = 0;      // `note`: a line shown in place of the train's status for a few seconds
 function hud() {
   const mode = MODES.find(m => m.id === rig.mode);
-  $('cam').textContent = mode.label + (rig.mode === 'free' ? (rig.free.attached ? ' (riding)' : ' (loose)') : '');
+  $('cam').textContent = mode.label;
   $('attach').hidden = rig.mode !== 'free';
+  $('attach').textContent = rig.free.attached ? 'Riding: stay put' : 'Loose: ride along';
+  $('sprint').hidden = rig.mode !== 'free';
+  $('sprint').classList.toggle('on', rig.sprint);
+  $('look').textContent = `Track: ${trackStyle}`;
+  ui.tick(performance.now());
   $('speed').textContent = `${Math.abs(train.speed * 3.6).toFixed(0)} km/h`;
   $('auto').textContent = train.auto ? 'Auto' : 'Manual';
   $('snd').textContent = sound.on ? 'Sound on' : 'Sound off';
@@ -453,7 +476,7 @@ function hud() {
   $('points').textContent = pointsText;
   updatePoints(track);
   $('train').hidden = trains.length < 2;
-  $('train').textContent = `${train.name} · ${train.duty} (${trains.indexOf(train) + 1}/${trains.length})`;
+  $('train').textContent = `${train.name} · ${train.duty}`;
   $('od').classList.toggle('on', train.overdrive && !train.auto);
   if (params.get('puck') === 'debug') $('help').textContent = input.spaceMouseDebug();
 }

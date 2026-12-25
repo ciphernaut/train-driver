@@ -184,6 +184,14 @@ Asked for by the user on 2026-12-24, not started (their wording, then an agent's
       layout pieces already compose procedurally, which helps. Needs per-chunk track, terrain
       and scenery, a route generator, and biome prop sets from Astra
 
+Added by the user on 2026-12-25:
+
+- [x] "make the game controls a bit friendlier? have a settings gear and panel? have a
+      'sprint' mode for free mode exploring for keyboard and space mouse? make it easier to
+      select cam views and available trains?": `src/ui.js`, `src/settings.js`. Left over: the
+      bottom row of driving buttons is unchanged, no on-screen stick for flying on a tablet,
+      sound has an on/off but no volume, 3D-mouse buttons untried on the device.
+
 Added by the user on 2026-12-24 (their wording kept; the notes after each are an agent's reading):
 
 - [x] Ability to run multiple trains: up to three (`?trains=`), kept apart by block working with

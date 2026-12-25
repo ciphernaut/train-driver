@@ -18,7 +18,36 @@
            min-width: 48px; min-height: 44px; padding: 0 14px; backdrop-filter: blur(4px); touch-action: manipulation; }
   button:active { background: #3b5a6dd0; }
   #speed { font-size: 22px; font-variant-numeric: tabular-nums; min-width: 5.5em; text-align: right; }
-  #cam { min-width: 7em; text-align: center; }
+  #cam { min-width: 8.5em; text-align: center; }
+  #cam::after, #train::after { content: ' ▾'; opacity: .7; }
+  #gear { font-size: 22px; padding: 0 10px; }
+  #sprint.on, .panel button.on { background: #2f6f8fd8; border-color: #bfe6ff; }
+  /* The camera list, the train list and the settings: panels that drop from the top bar. */
+  .panel { position: fixed; top: 64px; left: 12px; width: min(340px, calc(100vw - 24px)); max-height: calc(100vh - 150px); overflow-y: auto; box-sizing: border-box;
+           padding: 10px 12px 12px; border-radius: 12px; background: #14212ae8; border: 1px solid #ffffff55; backdrop-filter: blur(8px);
+           box-shadow: 0 8px 24px #0009; text-shadow: none; overscroll-behavior: contain; touch-action: pan-y; }
+  .panel[hidden] { display: none; }
+  #settings { left: auto; right: 12px; }
+  .panel h3 { margin: 0 0 8px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .panel h4 { margin: 14px 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+  .panel .x { min-width: 36px; min-height: 36px; padding: 0; }
+  .panel .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .panel .grid button { display: flex; justify-content: space-between; align-items: center; gap: 6px; text-align: left; padding: 0 10px; }
+  .panel .list { display: flex; flex-direction: column; gap: 8px; }
+  .panel .list button { text-align: left; padding: 7px 10px; }
+  .panel .list i { display: block; font-style: normal; font-size: 12px; opacity: .75; }
+  .panel kbd { font: 11px system-ui, sans-serif; opacity: .6; border: 1px solid #ffffff55; border-radius: 4px; padding: 0 5px; }
+  .panel .hint { margin: 10px 0 0; font-size: 12px; opacity: .7; }
+  .panel label { display: grid; grid-template-columns: 4.5em 1fr 4em; align-items: center; gap: 8px; margin: 6px 0; }
+  .panel label b { text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .panel label.tick { display: flex; min-height: 36px; }
+  .panel input[type=range] { width: 100%; accent-color: #7cc4ea; }
+  .panel input[type=checkbox] { width: 20px; height: 20px; accent-color: #7cc4ea; }
+  #keys { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 12px; }
+  #keys dt { font-weight: 600; white-space: nowrap; } #keys dd { margin: 0; opacity: .85; }
+  @media (pointer: coarse) { .panel kbd { display: none; } }
+  body[data-view=scenery] .panel { display: none; }
+  body[data-view=console] .panel { max-height: calc(100vh - 280px); }
   #help { opacity: .8; font-size: 12px; }
   @media (pointer: coarse) { #help { display: none; } }
   /* What is on screen: body[data-view] is hud, console (the driver's desk) or scenery (nothing). */
@@ -88,22 +117,59 @@
 <div id="loading">Loading the line…</div>
 <div id="top" class="bar">
   <button data-act="camPrev" aria-label="Previous camera">◀</button>
-  <span id="cam"></span>
+  <button id="cam" data-act="camMenu" aria-label="Choose a camera"></button>
   <button data-act="camNext" aria-label="Next camera">▶</button>
-  <button id="train" data-act="nextTrain" hidden></button>
+  <button id="train" data-act="trainMenu" aria-label="Choose a train" hidden></button>
   <button id="attach" data-act="attach" hidden>Ride / loose</button>
-  <button id="puck" data-act="puck">Connect 3D mouse</button>
+  <button id="sprint" data-act="sprint" hidden>Sprint</button>
   <button id="desk-open" data-act="console">Driver's desk</button>
-  <button data-act="scenery">Scenery only</button>
-  <button data-act="card">Engine</button>
-  <button id="snd" data-act="sound">Sound on</button>
-  <button id="steam" data-act="steam" hidden>Steam on</button>
   <span class="gap"></span>
   <span id="drive"></span>
   <span id="speed"></span>
+  <button id="gear" data-act="settings" aria-label="Settings and keys">⚙</button>
+</div>
+<div id="menu" class="panel" hidden></div>
+<div id="settings" class="panel" hidden>
+  <h3>Settings <button class="x" data-act="settings" aria-label="Close">✕</button></h3>
+  <div class="grid">
+    <button id="snd" data-act="sound">Sound on</button>
+    <button id="steam" data-act="steam" hidden>Steam on</button>
+    <button id="look" data-act="trackStyle">Track: real</button>
+    <button data-act="card">Engine card</button>
+    <button data-act="scenery">Scenery only</button>
+    <button id="puck" data-act="puck">Connect 3D mouse</button>
+  </div>
+  <h4>Free camera</h4>
+  <label>Speed <input type="range" data-set="fly" min="5" max="80" step="1"><b></b></label>
+  <label>Sprint <input type="range" data-set="sprint" min="2" max="20" step="1"><b></b></label>
+  <h4>3D mouse and gamepad</h4>
+  <label>Push <input type="range" data-set="puckMove" min="0.2" max="3" step="0.1"><b></b></label>
+  <label>Turn <input type="range" data-set="puckTurn" min="0.2" max="3" step="0.1"><b></b></label>
+  <label class="tick"><input type="checkbox" data-set="invert"> Tilt forward to look up</label>
+  <div class="grid"><button id="set-reset">Back to defaults</button></div>
+  <h4>Keys</h4>
+  <dl id="keys">
+    <dt>1–9, 0, F</dt><dd>cameras (F is the free camera); [ and ] step through them</dd>
+    <dt>W A S D, Q E</dt><dd>swing round the train and zoom; in the free camera, fly</dd>
+    <dt>Shift, X</dt><dd>free camera: sprint while held, or X to stay sprinting; faster the higher you are</dd>
+    <dt>T</dt><dd>free camera: ride along with the train, or stay put</dd>
+    <dt>N</dt><dd>next train</dd>
+    <dt>↑ ↓</dt><dd>regulator</dd>
+    <dt>Space</dt><dd>brake</dd>
+    <dt>R</dt><dd>reverse (standing)</dd>
+    <dt>M</dt><dd>hand the train back to its driver, or take it</dd>
+    <dt>O</dt><dd>overdrive</dd>
+    <dt>B</dt><dd>whistle</dd>
+    <dt>P</dt><dd>the next points ahead; or click a lever by the track</dd>
+    <dt>Y</dt><dd>set down wagons coupled in the yard</dd>
+    <dt>C, H, G</dt><dd>driver's desk, scenery only, engine card</dd>
+    <dt>K, U, V</dt><dd>track look, sound, scenery steam</dd>
+    <dt>Esc</dt><dd>this panel</dd>
+    <dt>3D mouse</dt><dd>flies the free camera and swings the others; its first button sprints, its second steps the camera</dd>
+  </dl>
 </div>
 <div id="bottom" class="bar">
-  <span id="help">1–9, 0, F cameras · [ ] cycle · drag/scroll or WASD QE to swing round the train and zoom (pick the camera again to recentre) · ↑↓ regulator · Space brake · R reverse · M auto/manual · P points ahead · Y set down wagons coupled in the yard · click a trackside lever to throw its points · K track look · N next train · B whistle · O overdrive · G engine card · U sound on/off · C driver's desk · H scenery only · free camera: WASD QE, Shift fast, T ride along</span>
+  <span id="help">Drag to look round · ↑↓ regulator · Space brake · Esc or ⚙ for settings and all the keys</span>
   <span class="gap"></span>
   <button id="points" data-act="points" hidden></button>
   <button id="uncouple" data-act="uncouple" hidden></button>

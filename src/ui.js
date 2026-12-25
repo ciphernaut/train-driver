@@ -1,0 +1,73 @@
+// The menus over the 3D view: the camera list, the train list and the settings panel. Their
+// frames are in index.html (so the buttons in them are wired with every other button, by
+// `data-act`); this fills the lists, works the sliders and opens and closes things.
+import { settings, setSetting, DEFAULTS } from './settings.js';
+
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+
+/**
+ * `on`: { camera(id), train(i) } called when the player picks one.
+ * `get`: { modes, mode(), trains(), train() } what there is to pick from, asked each time.
+ */
+export function buildUi(on, get) {
+  const menu = $('menu'), panel = $('settings');
+  let showing = null, drawn = 0;            // 'cam' | 'train' | null
+
+  const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'F'];
+  function cameras() {
+    menu.replaceChildren(el('h3', { textContent: 'Camera' }), el('div', { className: 'grid' }, ...get.modes.map((m, i) => {
+      const b = el('button', { className: m.id === get.mode() ? 'on' : '' }, el('span', { textContent: m.label }), el('kbd', { textContent: m.id === 'free' ? 'F' : KEYS[i] || '' }));
+      b.addEventListener('click', () => { on.camera(m.id); close(); });
+      return b;
+    })), el('p', { className: 'hint', textContent: 'Drag, pinch or scroll to look round and zoom. Pick the same camera again to recentre it.' }));
+  }
+  let lines = [];                           // the line under each train's name, rewritten while the list is up
+  const doing = t => `${Math.abs(t.speed * 3.6).toFixed(0)} km/h · ${t.derailed ? 'off the rails' : t.status}`;
+  function trains() {
+    const list = get.trains(), now = get.train();
+    lines = [];
+    menu.replaceChildren(el('h3', { textContent: 'Trains' }), el('div', { className: 'list' }, ...list.map((t, i) => {
+      const line = el('i', { textContent: doing(t) });
+      lines.push([t, line]);
+      const b = el('button', { className: t === now ? 'on' : '' }, el('b', { textContent: t.name }), el('span', { textContent: ` · ${t.duty}` }), line);
+      b.addEventListener('click', () => { on.train(i); close(); });
+      return b;
+    })), el('p', { className: 'hint', textContent: 'The cameras follow the train you pick, and it is yours to drive. N steps to the next.' }));
+  }
+  function open(which) {
+    if (showing === which) return close();
+    showing = which;
+    (which === 'cam' ? cameras : trains)();
+    menu.dataset.kind = which;
+    menu.hidden = false;
+  }
+  function close() { showing = null; menu.hidden = true; }
+  // A tap anywhere else puts a list away (the settings stay until closed: the sliders are for trying things).
+  addEventListener('pointerdown', e => { if (showing && !e.target.closest('#menu, #cam, #train')) close(); }, { capture: true });
+
+  // Sliders and tick boxes: <input data-set="name">, with a <b> after it for the figure.
+  const shown = { fly: v => `${v} m/s`, sprint: v => `× ${v}`, puckMove: v => `${Math.round(v * 100)}%`, puckTurn: v => `${Math.round(v * 100)}%` };
+  const inputs = [...panel.querySelectorAll('[data-set]')];
+  const show = () => {
+    for (const box of inputs) {
+      const name = box.dataset.set;
+      if (box.type === 'checkbox') box.checked = settings[name];
+      else { box.value = settings[name]; if (box.nextElementSibling) box.nextElementSibling.textContent = shown[name]?.(settings[name]) ?? settings[name]; }
+    }
+  };
+  for (const box of inputs) box.addEventListener('input', () => { setSetting(box.dataset.set, box.type === 'checkbox' ? box.checked : Number(box.value)); show(); });
+  $('set-reset')?.addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) setSetting(k, v); show(); });
+  show();
+
+  return {
+    cameras: () => open('cam'),
+    trains: () => open('train'),
+    settings: () => { panel.hidden = !panel.hidden; close(); },
+    /** Put everything away. Returns whether anything was open. */
+    closeAll() { const was = !!showing || !panel.hidden; close(); panel.hidden = true; return was; },
+    get open() { return !!showing || !panel.hidden; },
+    /** Call every frame: keeps the train list's speeds and statuses fresh while it is up. */
+    tick(now) { if (showing === 'train' && now - drawn > 400) { drawn = now; for (const [t, line] of lines) line.textContent = doing(t); } },
+  };
+}

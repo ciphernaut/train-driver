@@ -84,6 +84,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/scene.js` | Scene packs: loads the world's layout, terrain settings and scenery props, and places the props |
 | `src/stops.js` | Stations and depots placed on the line |
 | `src/cameras.js`, `src/input.js` | Camera modes; keyboard, gamepad and 3D-mouse input |
+| `src/ui.js`, `src/settings.js` | The camera list, the train list and the settings panel (their frames are in `index.html`); the player's settings, kept in local storage |
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
 | `packs/<id>/` | Asset packs: `manifest.json` + `model.glb` |
 | `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack |
@@ -363,6 +364,15 @@ options used in the manifest's `provenance.changes`, so the pack can be made aga
 download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thousand and 19 MB).
 
 ## Known gaps
+
+- Controls (2026-12-25): the top bar is camera (a list drops from its name), train (a list
+  with what each is doing), driver's desk and a gear; sound, steam, track look, engine card,
+  scenery only, the 3D mouse and all the keys moved to the settings panel (gear or Esc;
+  `?menu=cam|train|settings` opens one for a still). The free camera sprints (Shift held, X or
+  the Sprint button to stay: `settings.sprint` times faster, and up to four times that by
+  160 m up). Seen in three page stills; nothing clicked, dragged or flown by an agent. A 3D
+  mouse's buttons (first sprints, second next camera) follow the published report layout and
+  have never been tried on the device.
 
 - Rivers, depots and dry country in a grown world: seen in stills only (bridge from the side
   and along the track, river, dry halt, depot; worlds 1 and 3), and world 3 run headless and
