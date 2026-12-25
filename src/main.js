@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { segFrame, buildTrack, buildTrackMesh, buildTerrain, makeGround, updatePoints, TRACK_STYLES } from './world.js';
 import { loadScene, buildScenery } from './scene.js';
+import { buildTunnels } from './tunnel.js';
 import { locate } from './layout.js';
 import { Train, placeholderLoco, placeholderCoach, placeholderCrane, loadPackVehicle } from './train.js';
 import { buildStop } from './stops.js';
@@ -105,7 +106,8 @@ let trackMesh = buildTrackMesh(track, trackStyle);
 let levers = buildLevers(track, trackStyle);
 scene.add(levers);
 const terrain = buildTerrain(ground, { trees: !scenePack });
-scene.add(trackMesh, terrain);
+let tunnels = buildTunnels(track, ground, trackStyle);       // where a scene's hill stands over the line
+scene.add(trackMesh, terrain, tunnels);
 // An engine off shed is one more train on the line until it is back on the turntable.
 const yard = yardDef ? buildYard(track, yardDef, trackStyle, {
   leave: t => { if (!trains.includes(t)) trains.push(t); },
@@ -174,7 +176,8 @@ for (const pair of (params.get('points') || '').split(',').filter(Boolean)) {
 }
 // The first train is the one the URL describes. Others follow round the line, spaced out,
 // alternating goods and passenger so they have different stops to call at.
-buildBlocks(track, locate(track, 'start'), stops.map(st => ({ pos: st.pos, radius: st.lengthM / 2 + 20 })));
+buildBlocks(track, locate(track, 'start'), [...stops.map(st => ({ pos: st.pos, radius: st.lengthM / 2 + 20 })),
+  ...ground.tunnels.map(p => ({ pos: p, radius: 30 }))]);       // no signal in a tunnel, or just outside its mouth
 const others = [
   { locos: ['train-loco-saddle', 'train-loco-garratt'], rake: WORKS, service: 'freight', name: 'Works train' },
   { locos: ['train-loco-garratt', 'train-loco-pacific'], rake: WAGONS, service: 'freight' },
@@ -243,6 +246,7 @@ scene.add(smoke.object);
 
 const followed = trains[Number(params.get('follow') || 1) - 1] || train;
 const rig = new CameraRig(camera, followed, track, renderer.domElement);
+rig.ground = ground;
 rig.setMode(params.get('cam') || 'chase');
 if (params.get('at')) {
   const [label, ...n] = params.get('at').split(','), [along = 0, off = 0, high = 3, turn = 0, pitch = 0] = n.map(Number);
@@ -317,6 +321,8 @@ const actions = {
     scene.add(trackMesh = buildTrackMesh(track, trackStyle));
     scene.remove(levers);
     scene.add(levers = buildLevers(track, trackStyle));
+    scene.remove(tunnels);
+    scene.add(tunnels = buildTunnels(track, ground, trackStyle));
     yard?.setStyle(trackStyle);
   },
   // Cycle the next points ahead: chosen by the train, straight on, diverging.
@@ -479,7 +485,7 @@ window.game = { camera, sound, get train() { return train; }, trains, rig, stops
 
 // Dev: ?hide=scenery,track,terrain,trains,stops,signals,yard leaves those out of the picture, to see what each costs.
 for (const name of (params.get('hide') || '').split(',').filter(Boolean)) {
-  const what = { scenery: [scenery], track: [trackMesh, levers], terrain: [terrain], trains: [...trains.map(t => t.group), shunt?.group], stops: stops.map(st => st.object), signals: [signals], yard: [yard?.group] }[name] || [];
+  const what = { scenery: [scenery], track: [trackMesh, levers, tunnels], terrain: [terrain], trains: [...trains.map(t => t.group), shunt?.group], stops: stops.map(st => st.object), signals: [signals], yard: [yard?.group] }[name] || [];
   for (const o of what) if (o) o.visible = false;
 }
 $('loading').remove();

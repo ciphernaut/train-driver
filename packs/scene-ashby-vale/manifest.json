@@ -192,6 +192,15 @@
           "offsetM": -300,
           "radiusM": 170
         }
+      ],
+      "hills": [
+        {
+          "near": "yardOut",
+          "alongM": 266,
+          "offsetM": 20,
+          "radiusM": 150,
+          "heightM": 26
+        }
       ]
     },
     "scatter": [

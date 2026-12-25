@@ -63,6 +63,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/layout.js` | The layout format, the default line, and the compiler from pieces to the track network |
 | `src/world.js` | Draws the track network; terrain |
 | `src/viaduct.js` | The brick viaduct under raised track |
+| `src/tunnel.js` | Tunnels through a scene's hills: lining, portals and the hillside carried over the cutting |
 | `src/shunt.js` | The shunting yard: the pilot sorting cuts of wagons over a ladder of sidings, exchanging wagons with goods trains on the reception road, and what happens when a driven train comes in |
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse; engines going off shed for a lap of the line and coming back |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
@@ -165,7 +166,12 @@ exported for 3D printing: keep it exact and keep three.js out of that file. A la
 track; a run can climb above it (`S16*70^26`: up to 26 studs over 70 pieces), and raised track
 is carried on a brick viaduct that the engine works out by itself (`src/viaduct.js`: wall,
 arches, and an iron girder span where a pier would stand on another track). Gradients pull on a
-train (`_slope` in `src/train.js`). Points, stops and signals are always on the level.
+train (`_slope` in `src/train.js`). A scene can stand hills on the line (`terrain.hills`): the track stays level,
+the ground is dug into a cutting through the hill (`makeGround` in `src/world.js`), and where
+the hill is more than 9 m over the rails the cutting is roofed as a tunnel (`src/tunnel.js`);
+tracks abreast share a bore. No signal stands within 30 m of a tunnel. While the followed
+engine is in a tunnel every camera but the cab's stands in the bore ahead of it. The default
+scene has one hill, 26 m high, just beyond Ashby yard: about 235 m of tunnel on both running lines. Points, stops and signals are always on the level.
 
 Record where a piece's numbers come from in a comment beside it, and mark invented pieces
 `invented: true`. Do not guess a commercial piece's dimensions: look them up.
@@ -302,6 +308,17 @@ model, sits it on the rails and writes `packs/<id>/model.glb`; write the manifes
 the credit. Downloads are untrusted: keep them under `scratch/research/`.
 
 ## Known gaps
+
+- Landform: one hill with a cutting and a tunnel, seen in stills only (mouth, inside from the
+  cab, a train coming out; both track looks). Nobody has watched a train run through, or the
+  camera change as it goes in and out. Smoke rises through the roof, the tunnel is no darker
+  than its soot-coloured lining makes it, and there are no embankments.
+- Engine steam (safety valves lifting, drain cocks at starting; `?blow=1` starts with the
+  valves lifting) has been seen in stills only. A lever's third pull giving points back to the
+  trains has not been exercised; trailing through points set against a train has been run headless.
+- Scenery is drawn in 400 m patches with far trees as lighter stand-ins (`?hide=scenery,track,terrain,trains,stops,signals,yard`
+  and the `render` figures in `tools/shot.sh`'s state measure it): 1.8 million triangles a
+  frame in the chase view in headless Chrome, not measured on a tablet.
 
 - Sound is synthesised and has only been checked by level meter, spectrogram and measurement
   against the catalogue: no agent can hear it. Tuning by ear is the user's. Ambient sound is wind, birdsong and lake water only; no station,

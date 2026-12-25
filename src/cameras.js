@@ -143,6 +143,16 @@ export class CameraRig {
     fr.pos.add(v3(m.x, 0, -m.z).multiplyScalar(speed).applyQuaternion(this.camera.quaternion));
     fr.pos.y += m.y * speed;
     this.camera.position.copy(fr.pos);
+    this._aboveGround();
+  }
+
+  /** Keep the camera out of the earth: above the ground (over a tunnel, above the hill) unless it is inside the bore with the train. */
+  _aboveGround() {
+    if (!this.ground) return;
+    const p = this.camera.position, g = this.ground.at(p.x, p.z, this._g || (this._g = {}));
+    if (g.tunnel && g.dist < 3 && p.y < g.y + 6) return;
+    const floor = (g.under ? g.top : g.y) + 1.2;
+    if (p.y < floor) p.y = floor;
   }
 
   update(dt) {
@@ -218,14 +228,24 @@ export class CameraRig {
         want.copy(lead.position).addScaledVector(fwd, -len / 2 - 14).addScaledVector(side, 15).add(v3(0, 7, 0));
         look.copy(lead.position).addScaledVector(fwd, 12).add(v3(0, 2, 0));
     }
+    // In a tunnel there is nowhere to stand beside the train: every view but the footplate's
+    // goes into the bore ahead of the engine and watches it come on.
+    const bored = this.mode !== 'cab' && this.ground && this.ground.at(lead.position.x, lead.position.z, this._g || (this._g = {})).tunnel;
+    if (bored) {
+      train.frameAt(train.s + 18, f);
+      want.copy(f.pos).add(v3(0, 3.1, 0));
+      look.copy(lead.position).addScaledVector(fwd, len * 0.3).add(v3(0, 2.6, 0));
+    }
+    if (bored !== this.bored) { this.bored = bored; this.snap = this.snap || !!bored; }
     if (this.snap) { this.posNow.copy(want); this.lookNow.copy(look); this.snap = false; }
     else { this.posNow.lerp(want, ease); this.lookNow.lerp(look, lookEase); }
     camera.position.copy(this.posNow);
     // The follow motion is eased; the player's pan is applied on top so it responds at once.
-    if (!['cab', 'trackside', 'orbit'].includes(this.mode)) {
+    if (!bored && !['cab', 'trackside', 'orbit'].includes(this.mode)) {
       camera.position.sub(this.lookNow);
       this._panned(camera.position, 0.03, 1.45).add(this.lookNow);
     }
+    this._aboveGround();
     camera.lookAt(this.lookNow);
   }
 }

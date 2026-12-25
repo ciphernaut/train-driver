@@ -90,7 +90,7 @@ export function buildScenery(scene, track, ground, size = 2600) {
   const put = (name, x, z, yaw, scale = 1, sink = 0.08, afloat = false) => {
     if (!spots.has(name)) spots.set(name, []);
     ground.at(x, z, g);
-    p.set(x, afloat ? g.water : g.y - sink, z);
+    p.set(x, afloat ? g.water : (g.under ? g.top : g.y) - sink, z);      // over a tunnel, things stand on the hill, not down in its cutting
     q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
     spots.get(name).push(m.compose(p, q, s.set(scale, scale, scale)).clone());
   };
@@ -141,7 +141,7 @@ export function buildScenery(scene, track, ground, size = 2600) {
         for (const side of sides) {
           const x = f.pos.x + f.side.x * side * rule.offsetM, z = f.pos.z + f.side.z * side * rule.offsetM;
           ground.at(x, z, g);
-          if (g.dist < rule.offsetM - 0.6 || g.open < 0.5) continue;   // another track in the way, or a stop
+          if (g.dist < rule.offsetM - 0.6 || g.open < 0.5 || g.tunnel || g.hill > 1.5) continue;   // another track in the way, a stop, a tunnel or a cutting
           put(rule.prop, x, z, Math.atan2(f.tan.x, f.tan.z));
         }
       }

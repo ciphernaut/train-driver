@@ -47,7 +47,10 @@ const stopBounds=stops.map(({id,at,type})=>{
 const terrain={reliefM:24,grass:'#78a45b',fields:['#cbbb68','#92b45a','#9da84e','#729949','#d3bb73','#abb961'],fieldSizeM:118,
   lakes:[{near:'thornfield',alongM:-140,offsetM:230,radiusM:120},{near:'ashby',alongM:420,offsetM:-150,radiusM:42}],
   towns:[{near:'thornfield',alongM:23,offsetM:46,radiusM:40},{near:'thornfield',alongM:88,offsetM:78,radiusM:62}],
-  forests:[{near:'thornfield',alongM:330,offsetM:-290,radiusM:200},{near:'millbrook',alongM:-80,offsetM:-300,radiusM:170}]};
+  forests:[{near:'thornfield',alongM:330,offsetM:-290,radiusM:200},{near:'millbrook',alongM:-80,offsetM:-300,radiusM:170}],
+  // Added by the engine's side (2026-12-26): a hill over the corner between Ashby yard and
+  // Millbrook, which both lines pass under in a tunnel.
+  hills:[{near:'yardOut',alongM:266,offsetM:20,radiusM:150,heightM:26}]};
 const leaves=['oak','ash','beech'];
 function scatter(props,count,fromTrackM,clump,scale,on){
   return {props,count,fromTrackM,clump,scale,on};

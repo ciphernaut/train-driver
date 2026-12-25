@@ -9,6 +9,11 @@ export const GAUGE = 1.435;
 export const RAIL_TOP = 0.35; // rail head height above the track centreline
 export const TRACK_Y = 6;     // the level of the main line and of the ground under every track; raised track stands on a viaduct
 const WATER_DROP = 0.35;      // a lake's surface lies this far below the level of its banks
+// A scene's own hills (terrain.hills) are not levelled for the line: it goes through them in a
+// cutting, and in a tunnel where the hill stands more than COVER above the rails.
+export const CUT_FLOOR = 5.5; // a cutting is level this far either side of a track, m
+export const CUT_SLOPE = 1.2; // and its sides then climb 1 m in this many
+export const COVER = 9;       // m of hill over the track before the cutting is roofed over as a tunnel
 
 function hills(x, z) {
   return 28 * Math.sin(x * 0.0041 + 1.3) * Math.cos(z * 0.0037 - 0.4)
@@ -290,20 +295,48 @@ export function updatePoints(net) {
  * optionally parcelled into fields. `at(x, z)` answers for any point, so the terrain mesh and
  * the scenery standing on it always agree.
  *   clearings: [{ pos: Vector3, radius }] level, open ground for stations and depots
- *   terrain: { reliefM, grass, fields: [colours], fieldSizeM } from a scene pack (all optional)
+ *   terrain: { reliefM, grass, fields: [colours], fieldSizeM, lakes, forests, towns, hills } from a scene pack (all optional)
+ * A point's answer also says  hill (m of a scene's hill standing here), top (the surface of that
+ * hill, were no cutting dug), tunnel (the nearest track is in a tunnel) and under (this spot of
+ * the cutting is roofed over: stand things on `top`, not `y`).
  */
 export function makeGround(track, clearings = [], terrain = {}, others = []) {
   const samples = [], f = {};
+  const hash = (i, j) => { const h = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return h - Math.floor(h); };
+  // Hills of the scene's own: patches like lakes, each a rounded rise of heightM at its middle.
+  const mounds = (terrain.hills || []).flatMap((def, n) => { try { return [patch(def, n + 120)]; } catch (e) { console.warn(`terrain: cannot place a hill: ${e.message}`); return []; } });
+  const bump = (x, z) => {
+    let b = 0;
+    for (const h of mounds) { const w = h.w(x, z); if (w < 1) b += h.heightM * (1 - w * w) ** 2; }
+    return b;
+  };
   // `others`: segments of track that is not part of the running lines (yards), levelled the same.
+  // The track is sampled more closely through a hill, so the mouths of a tunnel are where they should be.
+  const nearHill = [];
   for (const seg of [...track.segments, ...others]) {
-    const n = Math.max(1, Math.round(seg.len / (others.includes(seg) ? 4.5 : 9)));   // yards closer: fences are kept off them by this
-    for (let i = 0; i < n; i++) { const p = segFrame(seg, (i / n) * seg.len, 1, f).pos; samples.push(p.x, p.z); }
+    const mid = segFrame(seg, seg.len / 2, 1, f).pos, hilly = mounds.some(h => Math.hypot(h.cx - mid.x, h.cz - mid.z) < h.r * 1.4 + seg.len);
+    const n = Math.max(1, Math.round(seg.len / (hilly ? 2 : others.includes(seg) ? 4.5 : 9)));   // yards closer: fences are kept off them by this
+    for (let i = 0; i < n; i++) {
+      const fr = segFrame(seg, (i / n) * seg.len, 1, f);
+      if (hilly) nearHill.push({ i: samples.length / 2, x: fr.pos.x, z: fr.pos.z, tx: fr.tan.x, tz: fr.tan.z });
+      samples.push(fr.pos.x, fr.pos.z);
+    }
+  }
+  // Which samples are in a tunnel: the hill stands high enough over the track there.
+  const covered = new Uint8Array(samples.length / 2);
+  // Two tracks abreast are judged at the point half way between them, so they go in side by side.
+  for (const a of nearHill) {
+    let x = a.x, z = a.z, best = 1.5;
+    for (const b of nearHill) {
+      const dx = b.x - a.x, dz = b.z - a.z, along = Math.abs(dx * a.tx + dz * a.tz), across = Math.abs(dx * a.tz - dz * a.tx);
+      if (across > 2.5 && across < 6 && along < best) { best = along; x = (a.x + b.x) / 2; z = (a.z + b.z) / 2; }
+    }
+    covered[a.i] = bump(x, z) > COVER ? 1 : 0;
   }
   const relief = (terrain.reliefM ?? 28) / 28;
   const fields = (terrain.fields || []).map(c => new THREE.Color(c));
   const size = terrain.fieldSizeM || 140;
   const grass = terrain.grass ? new THREE.Color(terrain.grass).getHSL({}) : null;
-  const hash = (i, j) => { const h = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return h - Math.floor(h); };
 
   // Fields are the cells of a grid that is turned and gently bent, so the parcels do not line
   // up with the track. (u, v) are a point's coordinates in that grid, in metres.
@@ -407,15 +440,15 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
     out.wet = out.lake < 1.16;
     out.wood = out.forest < 1;
     out.built = out.town < 1;                  // streets and yards: no fields, hedges or stray trees
-    if (out.wet || out.wood || out.town < 1.1) out.field = -1;
+    if (out.wet || out.wood || out.town < 1.1 || out.hill > 0.5) out.field = -1;
     return out;
   }
 
   function base(x, z, out = {}) {
-    let best = Infinity;
+    let best = Infinity, nearest = 0;
     for (let i = 0; i < samples.length; i += 2) {
       const d = (samples[i] - x) ** 2 + (samples[i + 1] - z) ** 2;
-      if (d < best) best = d;
+      if (d < best) { best = d; nearest = i; }
     }
     const d = Math.sqrt(best);
     let flat = 6, open = 1;
@@ -430,9 +463,24 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
     out.dist = d;            // metres to the nearest track
     out.open = open;         // 0 at a stop, 1 away from every stop
     out.field = d > 14 && open > 0.5 ? fieldAt(x, z) : -1;
+    // A hill of the scene's own stands on top of that, cut through for the line.
+    out.hill = 0; out.top = out.y; out.under = false; out.lid = false;
+    out.tunnel = covered[nearest >> 1] === 1;
+    const b = mounds.length ? bump(x, z) * open : 0;
+    if (b > 0.01) {
+      const side = Math.max(0, d - CUT_FLOOR) / CUT_SLOPE;      // how high a cutting's side has climbed this far out
+      out.hill = b;
+      out.top = out.y + b;
+      out.under = out.tunnel && side < b;                        // in the cutting of a tunnel: roofed over
+      out.lid = out.tunnel && side < b + 3;                      // (the roof laps a little on to the hillside)
+      out.y += Math.min(b, side);
+    }
     return out;
   }
-  return { at, fieldAt, toGrid, edges, fields, grass, cover, lakes, forests, towns };
+  // Where tunnels are, for keeping signals out of them: a point every few samples.
+  const tunnels = [];
+  for (let i = 0; i < covered.length; i += 4) if (covered[i]) tunnels.push({ x: samples[i * 2], z: samples[i * 2 + 1] });
+  return { at, fieldAt, toGrid, edges, fields, grass, cover, lakes, forests, towns, bump, tunnels, hills: mounds };
 }
 
 /** A small tileable picture of ripples, as a normal map. */
@@ -490,9 +538,9 @@ export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = 
   const dist = new Float32Array(pos.count), clear = new Float32Array(pos.count);
   const base = ground.grass || { h: 0.27, s: 0.42, l: 0.33 };
   // Fields, shores and forest floor are painted in a texture; the vertices only shade it.
-  const painted = ground.fields.length > 0 || ground.lakes.length > 0 || ground.forests.length > 0 || ground.towns.length > 0;
+  const painted = ground.fields.length > 0 || ground.lakes.length > 0 || ground.forests.length > 0 || ground.towns.length > 0 || ground.hills.length > 0;
   const setts = new THREE.Color(0x8a8378);
-  const cv = {}, floor = new THREE.Color(0x3d5230), mud = new THREE.Color(0x8d8a5e), bed = new THREE.Color(0x4b5640);
+  const cv = {}, floor = new THREE.Color(0x3d5230), mud = new THREE.Color(0x8d8a5e), bed = new THREE.Color(0x4b5640), earth = new THREE.Color(0x7d705c);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     const { y } = ground.at(x, z, g);
@@ -516,7 +564,8 @@ export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = 
     };
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const x = ((i + 0.5) / N - 0.5) * size, z = (0.5 - (j + 0.5) / N) * size;
-      const field = grid(dist, x, z) > 14 && grid(clear, x, z) > 0.5 && ground.cover(x, z, cv).town > 1.1 ? ground.fieldAt(x, z) : -1;
+      const rise = ground.hills.length ? ground.bump(x, z) * grid(clear, x, z) : 0;
+      const field = rise < 0.5 && grid(dist, x, z) > 14 && grid(clear, x, z) > 0.5 && ground.cover(x, z, cv).town > 1.1 ? ground.fieldAt(x, z) : -1;
       if (field >= 0) {
         // Each parcel is worked in rows, in its own direction.
         const [u, v] = ground.toGrid(x, z);
@@ -528,6 +577,13 @@ export function buildTerrain(ground, { size = 2600, seg = 260, trees = true } = 
       if (cv.forest < 1.12) col.lerp(floor, (1 - THREE.MathUtils.smoothstep(cv.forest, 0.9, 1.12)) * (0.75 + 0.25 * speck));
       // A town stands on setts and trodden earth, not grass.
       if (cv.town < 1.1) col.lerp(setts, (1 - THREE.MathUtils.smoothstep(cv.town, 0.92, 1.1)) * (0.8 + 0.2 * speck));
+      // The sides of a cutting are bare earth and rock.
+      if (rise > 0.6) {
+        const side = (grid(dist, x, z) - CUT_FLOOR) / CUT_SLOPE;
+        if (side < rise + 1) col.lerp(earth, (0.55 + 0.35 * speck) * THREE.MathUtils.smoothstep(rise, 0.6, 2.5) * (1 - THREE.MathUtils.smoothstep(side, rise - 1.5, rise + 1)));
+      }
+      // Under a tunnel's roof nothing grows: cinders and soot.
+      if (rise > 0.6 && ground.at(x, z, cv.at || (cv.at = {})).under) col.setRGB(0.1, 0.095, 0.09);
       // A muddy strand round the water, and the bed showing through the shallows.
       if (cv.lake < 1.2) col.lerp(cv.lake < 1 ? bed : mud, cv.lake < 1 ? 1 : (1 - THREE.MathUtils.smoothstep(cv.lake, 1.04, 1.2)) * 0.85);
       col.convertLinearToSRGB();

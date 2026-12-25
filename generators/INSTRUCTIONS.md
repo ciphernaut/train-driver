@@ -379,6 +379,16 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   - `forests`: woodland, each given the same way. The engine paints a forest floor and keeps
     fields, hedgerows and ordinary scatter out; fill it with `"on": "forest"` scatter rules.
     Keep the edge (centre less `1.2 × radiusM`) at least 40 m from every track.
+  - `hills`: single hills the line goes through, each `{ "near", "alongM", "offsetM", "radiusM",
+    "heightM" }`: a round hill `heightM` high at its centre, falling away to nothing at
+    `radiusM`, added on top of the engine's own landform. The track stays level: the engine
+    digs a cutting through the hill (level for 5.5 m either side of each track, sides at 1 in
+    1.2) and, wherever the hill stands more than 9 m over the rails, roofs it as a tunnel with
+    brick portals; tracks less than 6 m apart share one bore. So a hill under about 9 m gives
+    a cutting only, and a higher one a tunnel with a cutting at each end. Put a hill only over
+    plain level track: no points, stops, raised track, yard or shed within its radius, and
+    clear of lakes, towns and forests. The engine keeps signals 30 m clear of a tunnel and
+    leaves `along` props out of it; scatter still lands on the hill.
 - `props`: every prop node in the GLB, with its height (top to lowest point, including any
   part below ground). Nothing else in the GLB. The bounding-box check in "Before you hand back"
   means this height for a scene pack.
