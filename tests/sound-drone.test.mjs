@@ -12,15 +12,25 @@ globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { Sound, tryWhistles } = await import('../src/sound.js');
 const { setSetting } = await import('../src/settings.js');
 const { asBuilt } = await import('../src/roster.js');
+const { buildPackVehicle, Train } = await import('../src/train.js');
+const { DEFAULT_LAYOUT } = await import('../src/layout.js');
+const { buildTrack } = await import('../src/world.js');
+const { tyreHum, wheelRumble } = await import('../src/voices.js');
 
-// A stand-in audio context: every node connects to whatever it is given, every parameter an
-// object with a value, and the oscillators made and stopped are counted.
+// A stand-in audio context: every node connects to whatever it is given, and every parameter an
+// object with a value (setTargetAtTime records into it, so a test can read the level it was set
+// to), and the oscillators made and stopped are counted.
 const context = () => {
   const counts = { made: 0, stopped: 0 };
   const node = () => Object.assign(
     { connect: x => x, disconnect() {}, start() {}, stop() {} },
     Object.fromEntries(['gain', 'frequency', 'detune', 'Q', 'pan', 'playbackRate',
-      'threshold', 'ratio', 'attack', 'release'].map(k => [k, { value: 0, setTargetAtTime() {} }])),
+      'threshold', 'ratio', 'attack', 'release'].map(k => [k, {
+        value: 0,
+        setTargetAtTime(v) { this.value = v; },
+        setValueAtTime(v) { this.value = v; },
+        linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {},
+      }])),
   );
   return {
     counts,
@@ -125,4 +135,41 @@ test('when the catalogue arrives the drone is not doubled', () => {
   sound.setCatalogue([]);
   drive(sound, train, 150);
   assert.equal(ctx.counts.made - ctx.counts.stopped, 2);
+});
+
+// A train of the game's own (src/train.js), not the render page's stand-in: the tyres come from
+// the vehicle's manifest through Train's getter, so what the manifest says is what sound.js hears.
+test('a real Train on tyres hums on the hard road and does not knock on the rails', () => {
+  const { sound, ctx } = rig();
+  sound.solo = null;                                    // the whole voice, not one part of it
+  const track = buildTrack(DEFAULT_LAYOUT);
+  const trolley = new Train(track, [buildPackVehicle(
+    { id: 'test', kind: 'train', train: { lengthM: 6, tyres: true } }, new THREE.Group())], []);
+  const engine = new Train(track, [buildPackVehicle(
+    { id: 'test', kind: 'train', train: { lengthM: 6 } }, new THREE.Group())], []);
+  const camera = new THREE.PerspectiveCamera();
+  const wasBurst = sound._burst.bind(sound);
+  for (const [t, moving] of [[trolley, true], [engine, true], [trolley, false], [engine, false]]) {
+    t.name = 'test';
+    t.speed = moving ? 25 : 0;
+    let knocks = 0;                                     // every rail joint makes two bursts
+    sound._burst = (...a) => { knocks++; return wasBurst(...a); };
+    for (let i = 0; i < 120; i++) { if (moving) t.s += 25 / 60; sound.update(1 / 60, [t], camera); }
+    sound._burst = wasBurst;
+    const v = sound._voice(t);
+    if (t === trolley) {
+      assert.equal(t.tyres, true);                      // through the getter, from the manifest
+      assert.equal(v.joint, 0);                         // no rail joints under it
+      assert.equal(knocks, 0);                          // so nothing knocks
+      assert.equal(v.rumble.gain.gain.value, tyreHum(moving ? 25 : 0).gain);
+      assert.equal(v.rumble.filter.frequency.value, tyreHum(moving ? 25 : 0).hz);
+    } else {
+      assert.equal(t.tyres, false);
+      if (moving) assert.ok(knocks > 0, `a train on rails knocks (${knocks} bursts in 50 m)`);
+      else assert.equal(knocks, 0);                     // standing: nothing knocks
+      assert.equal(v.rumble.gain.gain.value, wheelRumble(moving ? 25 : 0).gain);
+      assert.equal(v.rumble.filter.frequency.value, wheelRumble(moving ? 25 : 0).hz);
+    }
+    t.speed = 0;
+  }
 });

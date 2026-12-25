@@ -70,6 +70,14 @@ test('a machine part naming the tip node is left out: the tip keeps it', () => {
   assert.deepEqual(warns.map(w => w.replace(/^test: /, '')), ['moving parts left out: pot: node "pot" is already taken']);
 });
 
+test('a train on tyres, and one not', () => {
+  const track = buildTrack(DEFAULT_LAYOUT);
+  const onTyres = new Train(track, [vehicle({ lengthM: 6, tyres: true })], []);
+  assert.equal(onTyres.tyres, true);
+  const onRails = new Train(track, [vehicle({ lengthM: 6 })], []);
+  assert.equal(onRails.tyres, false);
+});
+
 test('a part about the vertical in a truck keeps the truck\'s yaw through a derailment', () => {
   const track = buildTrack(DEFAULT_LAYOUT);
   const v = vehicle({ lengthM: 6, moving: [{ node: 'fan', kind: 'spin', axis: 'y', by: 'draught', perMin: 60 }],

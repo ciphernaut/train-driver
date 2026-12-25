@@ -692,6 +692,12 @@ export class Train {
     return this.vehicles.every(v => v.userData.meta?.train?.couples !== false);
   }
 
+  /** Runs on tyres (`tyres: true` in the lead vehicle's manifest): the wheels hum on a hard
+   *  road instead of rumbling on rails, and there are no joints to knock on (src/sound.js). */
+  get tyres() {
+    return this.lead.userData.meta?.train?.tyres === true;
+  }
+
   /**
    * The acceleration the engine can give at speed v, m/s^2: the piston law (src/drive.js), which
    * is what the auto-driver always drives by, whatever a roster entry's `drive` says.
