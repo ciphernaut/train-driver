@@ -195,11 +195,14 @@ is saved. `?step=<seconds>` gives the simulation, the smoke and the cameras that
 every frame in place of the time that passed (`?step=0` holds the world still after `?warp=`,
 so the saved state is exactly what the warp left); `?od=1` starts the first train in overdrive,
 for use with `?drive=`. `tools/baseline.sh record` records what the existing engines do in
-`scratch/baseline/`: six shots (each its saved state and 3D view picture), six solo sound renders
-and two mixed renders, made with `SEED=7`. `PORT=8124 tools/baseline.sh check` makes the whole
+`scratch/baseline/`: nine shots (each its saved state and 3D view picture; the propeller trolley
+under the player's hand, on auto and wrecked are three of them), nine solo sound renders and
+three mixed renders, made with `SEED=7` (twenty-one items in all: the trolley's drone in each of
+its variants counts as a solo render). `PORT=8124 tools/baseline.sh check` makes the whole
 set afresh in `scratch/baseline-now/` and compares each item, printing `PASS <name>` or
 `FAIL <name>` with the difference: states with `node tools/same-state.mjs` (trains, points,
-signals, clashes, position, speed, status, the lead vehicle's wheels, rods and trucks and its
+signals, clashes, position, speed, status, the lead vehicle's wheels, rods and trucks, its
+machine (every state its drive steps) and its moving parts, and its
 place in the camera's view), pictures with
 `uv run tools/same-picture.py` (the share of pixels allowed is in `scratch/baseline/most.txt`,
 1e-5), and sounds with `uv run tools/same-sound.py`. Every picture item must show the engine:

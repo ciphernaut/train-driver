@@ -26,8 +26,11 @@ shots=(
   'gear-pacific|loco=train-loco-pacific&s=1710&trains=1&yard=off&crane=off&warp=4&time=12&cam=side&step=0|120'
   'gear-garratt|loco=train-loco-garratt&s=1710&trains=1&yard=off&crane=off&warp=4&time=12&cam=side&step=0|120'
   'gear-soviet|loco=train-loco-soviet&s=1710&trains=1&yard=off&crane=off&warp=4&time=12&cam=side&step=0|120'
+  'prop-drive|loco=train-loco-prop&trains=1&yard=off&crane=off&drive=1&warp=20&time=12&cam=side&step=0|120'
+  'prop-auto|loco=train-loco-prop&trains=2&yard=off&crane=off&warp=300&time=12&cam=side&step=0|120'
+  'prop-wreck|loco=train-loco-prop&trains=1&yard=off&crane=off&drive=1&points=fastIn:straight&warp=110&time=12&cam=orbit&step=0|120'
 )
-# name|engine|part|speed m/s|throttle   (all rendered with SEED=7)
+# name|engine|part|speed m/s|throttle|TRY   (all rendered with SEED=7)
 renders=(
   'saddle-exhaust|train-loco-saddle|exhaust|1.61|'
   'pacific-exhaust|train-loco-pacific|exhaust|12|1'
@@ -37,6 +40,10 @@ renders=(
   'crane-exhaust|train-crane-steam|exhaust|8|1'
   'pacific-mix|train-loco-pacific|mix|12|0.7'
   'garratt-mix|train-loco-garratt|mix|8|0.7'
+  'prop-drone-putter|train-loco-prop|drone|0|1|prop:putter'
+  'prop-drone-rasp|train-loco-prop|drone|0|1|prop:rasp'
+  'prop-drone-idle|train-loco-prop|drone|0|0|prop:drone'
+  'prop-mix|train-loco-prop|mix|30|1'
 )
 
 require_view() {  # require_view <name> <done>: the leading vehicle must be in the shot
@@ -64,11 +71,12 @@ make_set() {  # make_set <directory>: make every shot and render, copied in unde
     cp "scratch/shots/$name.done" "$dir/$name.done"
   done
   for r in "${renders[@]}"; do
-    IFS='|' read -r name engine part speed throttle <<< "$r"
+    IFS='|' read -r name engine part speed throttle try <<< "$r"
     speed=${speed:-8} throttle=${throttle:-0.7}
-    SEED=7 tools/voice-render.sh "$engine" "$part" "$speed" "$throttle"
-    cp "scratch/voices/$engine-$part.wav" "$dir/$name.wav"
-    cp "scratch/voices/$engine-$part.json" "$dir/$name.json"
+    suffix=${try:+-${try##*:}}          # scratch/voices carries the variant only when TRY asked for one
+    TRY=${try:-} NAME='' SEED=7 tools/voice-render.sh "$engine" "$part" "$speed" "$throttle"
+    cp "scratch/voices/$engine-$part$suffix.wav" "$dir/$name.wav"
+    cp "scratch/voices/$engine-$part$suffix.json" "$dir/$name.json"
   done
 }
 
@@ -98,7 +106,7 @@ case ${1:-} in
       fi
     done
     for r in "${renders[@]}"; do
-      IFS='|' read -r name engine part speed throttle <<< "$r"
+      IFS='|' read -r name engine part speed throttle try <<< "$r"
       : > scratch/sound.diff
       if uv run tools/same-sound.py "scratch/baseline/$name.wav" "scratch/baseline-now/$name.wav" \
            --json-a "scratch/baseline/$name.json" --json-b "scratch/baseline-now/$name.json" > scratch/sound.diff 2>&1; then
