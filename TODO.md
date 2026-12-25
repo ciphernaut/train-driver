@@ -257,6 +257,12 @@ Design: `docs/superpowers/specs/2026-12-24-steam-voices-design.md`. Plan: `docs/
       noise with voices on or off. Kept after a listening test: the wheel rumble halved, and
       the beats of a turn unequal at speed (a gallop, invented). Tried and disliked: shorter,
       sharper beats at speed ("clappy")
+- [x] A whistle worked out from the size of a real one (`calculated` in an entry): the Milwaukee
+      Road 6-chime on the Copper Kestrel, from a public chart of chamber lengths. The user heard
+      it against the borrowed whistle: "much better"
+- [ ] More whistles from the chart (64 of them, nearly all North American) as engines of those
+      roads arrive; the strengths of a chime's notes and how it opens are still guesses, and the
+      chart's rule from length to note is its compiler's own, untested
 - [ ] More rail-joint clank: there is not much of it (the user, 2026-12-25: "at some stage")
 - [ ] The gallop from a real engine: measure how unequal the beats of a turn are, in strength
       and spacing, from a recording of an engine running fast, and let an entry carry it (one

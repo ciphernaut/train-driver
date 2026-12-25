@@ -24,7 +24,9 @@ Status: prototype. No spec has been approved; treat design choices in the code a
   terms forbid such use (personal-use-only, "no analysis"), and an all-rights-reserved one only
   with its owner's permission. A measured recording is never committed: it stays under
   `scratch/research/sounds/`, and only a few numbers and where they came from go into the entry
-  (`voices/README.md` has the rules; see `memory/measured-voices.md` for why).
+  (`voices/README.md` has the rules; see `memory/measured-voices.md` for why). Published
+  dimensions (a whistle's chamber lengths) are facts and may be used the same way: the numbers,
+  and the document named in the entry.
 - **Secrets:** `.env` holds a Sketchfab API token. Never print it, commit it, or send it anywhere
   except `api.sketchfab.com`.
 - **Commit useful work locally by default** once it is done and checked. **Never push, deploy or publish.**
@@ -287,7 +289,10 @@ looked up, not guessed) decide it. An entry for the engine's own class wins; oth
 comes from the nearest entry (same number of cylinders first, then nearest driving wheels), a
 borrowed exhaust retuned by the ratio of driving wheels and a borrowed whistle shifted up to 3%;
 if the nearest has drivers more than 40% different, or the engine has no facts, that part is the
-plain voice `sound.js` always had. `voice: '<entry id>'` on a roster entry pins one. The rhythm
+plain voice `sound.js` always had. `voice: '<entry id>'` on a roster entry pins one (for the
+parts that entry has; a pinned whistle is not shifted). A whistle can also be worked out from
+the published size of a real one, with no recording (`calculated` in an entry): the Copper
+Kestrel has the Milwaukee Road 6-chime that way. The rhythm
 is always the engine's own: four beats to a turn for two cylinders, six for three, and a
 Garratt's two units each beating for itself. Above 4 beats a second the beats of a turn become
 unequal in strength and spacing (`gallop` in `src/voices.js`, whole from 8 a second): identical
@@ -365,9 +370,12 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
 - Sound is synthesised and has only been checked by level meter, spectrogram and measurement
   against the catalogue: no agent can hear it. Tuning by ear is the user's. Ambient sound is wind, birdsong and lake water only; no station,
   village or crane sounds. Recordings may only be played if CC0 or CC-BY (see Hard rules).
-- The catalogue of voices has one entry (GWR 2251 No. 3205: exhaust and whistle, no hiss), so
-  every engine with facts borrows it and they differ only by retuning; the crane has the plain
-  voice. Nobody has listened to it: `?voices=off` is there so the user can hear it against the
+- The catalogue of voices has one measured entry (GWR 2251 No. 3205: exhaust and whistle, no
+  hiss), so every engine with facts borrows it and they differ only by retuning; the crane has
+  the plain voice. The Copper Kestrel's whistle is the Milwaukee Road 6-chime, calculated from
+  its chamber lengths: the notes only (by the chart's own untested rule, perhaps a semitone
+  out), six equal strengths that are a guess, the plain whistle's opening and breath, and no
+  proof that the class A carried it. The user heard it and preferred it (2026-12-25). Nobody has listened to it: `?voices=off` is there so the user can hear it against the
   plain voice. A measured exhaust is made as loud as the plain one by noise
   power, which the ear may not agree with (this one is a single low band). The measuring tool
   reads the sharpness of a weak band on a stronger band's skirt up to half as sharp again as it

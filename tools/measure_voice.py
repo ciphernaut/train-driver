@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 from scipy import signal
 
-TOOL = "tools/measure_voice.py 2"      # 2: the attack is read from as far back as half the gap between beats, over what sounds between them
+TOOL = "tools/measure_voice.py 3"      # 2: the attack is read from as far back as half the gap between beats, over what sounds between them; 3: a whistle's climb is read on a tone clear of its neighbours (chimes)
 ENV_RATE = 1000                   # envelope samples a second
 
 
@@ -276,18 +276,28 @@ def measure_whistle(x, sr):
                          "level": round(float(10 ** ((y1 - 0.25 * (y0 - y2) * d - top) / 20)), 2)})
     partials[int(np.argmax([p["level"] for p in partials]))]["level"] = 1
 
-    # Pitch as it opens against pitch once steady, on the strongest tone alone: its place in the
-    # spectrum of each 30 ms, every 5 ms, looked for from a fifth below (a whistle climbs to its note).
-    f0 = max(partials, key=lambda p: p["level"])["hz"]
+    # Pitch as it opens against pitch once steady, on one tone alone: its place in the spectrum of
+    # each 30 ms, every 5 ms, looked for from a fifth below (a whistle climbs to its note), but
+    # never nearer another tone than to this one. The tone is the one standing furthest from the
+    # others among those at least half as strong as the strongest: the bells of a chime can be 40 Hz
+    # apart, which 30 ms cannot tell apart, and all of a whistle's tones climb together.
+    alone = lambda p: min([abs(p["hz"] - o["hz"]) for o in partials if o is not p] or [np.inf])
+    f0 = max((p for p in partials if p["level"] >= 0.5), key=alone)["hz"]
+    below = [p["hz"] for p in partials if p["hz"] < f0]
+    above = [p["hz"] for p in partials if p["hz"] > f0]
+    lo_hz = max(0.8 * f0, np.sqrt(f0 * max(below))) if below else 0.8 * f0
+    hi_hz = min(1.06 * f0, np.sqrt(f0 * min(above))) if above else 1.06 * f0
     n, hop = int(0.030 * sr), int(0.005 * sr)
     nfft = 8 * 2 ** int(np.ceil(np.log2(n)))
-    lo_bin, hi_bin = int(0.8 * f0 * nfft / sr), int(1.06 * f0 * nfft / sr) + 1
+    lo_bin, hi_bin = int(np.ceil(lo_hz * nfft / sr)), int(hi_hz * nfft / sr) + 1
     when, cents, weight = [], [], []
     for i in range(max(0, int(began * sr) - n // 2), b - n, hop):
         spec = np.abs(np.fft.rfft(x[i:i + n] * signal.windows.hann(n), nfft))
         j = lo_bin + int(np.argmax(spec[lo_bin:hi_bin]))
         y0, y1, y2 = spec[j - 1], spec[j], spec[j + 1]
-        d = 0.5 * (y0 - y2) / (y0 - 2 * y1 + y2) if y0 - 2 * y1 + y2 else 0.0
+        # Between the bins, where this one stands above both its neighbours; at the edge of the
+        # range it may not, and then there is no peak to place more finely.
+        d = 0.5 * (y0 - y2) / (y0 - 2 * y1 + y2) if y1 > y0 and y1 > y2 else 0.0
         when.append((i + n / 2) / sr - began); cents.append(1200 * np.log2((j + d) * sr / nfft / f0)); weight.append(y1)
     when, cents, weight = np.array(when), np.array(cents), np.array(weight)
     cents -= np.median(cents[when > (a / sr - began)])             # against its own steady pitch
@@ -362,7 +372,7 @@ def report(part, m, cylinders):
         out += ["tones (peaks of the steady middle's spectrum, above 150 Hz, 15 dB clear of the noise around them, within 30 dB of the strongest):"]
         out += [f"  {p['hz']} Hz, level {p['level']}" for p in m["partials"]]
         out += [f"opens in: {m['openS']} s (10% to 90% of its steady level)",
-                f"pitch rise: {m['riseCents']} cents over {m.get('riseS', 'no time to speak of')} s (strongest tone: a line through its pitch",
+                f"pitch rise: {m['riseCents']} cents over {m.get('riseS', 'no time to speak of')} s (the strong tone furthest from the others: a line through its pitch",
                 "  from a tenth open until it stays within 12 cents of its steady pitch; where the line starts, and how long it takes)",
                 f"breath: {m['breathLevel']} (what is left with the tones taken out, over the whole)"]
     else:
@@ -411,11 +421,10 @@ def compare(part, entry_part, ours, scale=1.0):
             got = nearest(ours["partials"], want_hz, 1.03)
             add(f"partials[{i}].hz", want_hz, got and got["hz"], "cents")
             add(f"partials[{i}].level", tone["level"], got and got["level"], "")
-        add("openS", entry_part["openS"], ours["openS"], "%")
-        add("riseCents", entry_part["riseCents"], ours["riseCents"], "cents")
-        if "riseS" in entry_part:
-            add("riseS", entry_part["riseS"], ours.get("riseS"), "%")
-        add("breathLevel", entry_part["breathLevel"], ours["breathLevel"], "")
+        # A whistle worked out from its dimensions gives only its notes: nothing else to set ours beside.
+        for name, unit in (("openS", "%"), ("riseCents", "cents"), ("riseS", "%"), ("breathLevel", "")):
+            if name in entry_part:
+                add(name, entry_part[name], ours.get(name), unit)
     else:
         add("lowHz", entry_part["lowHz"], ours["lowHz"], "%")
         add("highHz", entry_part["highHz"], ours["highHz"], "%")

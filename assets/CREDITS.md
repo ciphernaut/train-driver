@@ -16,3 +16,11 @@ each entry names the recording every part came from, with its author and licence
 `recordings` block. So far: "Steam Train 3205 1.wav" by Keith Selmes
 (https://freesound.org/people/Keith%20Selmes/sounds/248098/, CC BY 4.0), measured for
 `voices/gwr-2251-3205.json`.
+
+## Documents that figures were taken from
+
+Dimensions only, named in each entry's `documents` block. So far: "Whistle measurements cheat
+sheet", a public chart of steam whistle chamber lengths
+(https://docs.google.com/spreadsheets/d/1g7Vm-dtfl4iZWgO_r81MwvOLpOF7vebeTpq_uoNbZxA, no licence
+stated; its compiler gives a contact address on the sheet), for the notes of
+`voices/milwaukee-road-6-chime.json`.

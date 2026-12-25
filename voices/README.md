@@ -66,7 +66,7 @@ is one thing the engine does, measured from one stretch of one recording.
 | `exhaust.unevenness` | how much stronger the strongest beat of a wheel turn is than the others: its mean peak level over the mean of the rest, minus 1. 0 is perfectly even |
 | `whistle.partials` | 1 to 8 steady tones: `hz`, and `level` relative to the strongest, which is 1 |
 | `whistle.openS` | time for the whistle to rise from 10% to 90% of its level |
-| `whistle.riseCents` | how far below its steady pitch the strongest tone is when the whistle is a tenth open, in cents (a line fitted through its pitch as it climbs) |
+| `whistle.riseCents` | how far below its steady pitch the whistle is when a tenth open, in cents (a line fitted through the pitch of one tone as it climbs: of those at least half as strong as the strongest, the one furthest from the others) |
 | `whistle.riseS` | how long from then until it reaches its steady pitch. Optional: left out, the pitch arrives as the level does |
 | `whistle.breathLevel` | how much of the whistle is rushing steam rather than tone: the level of what is left when the tones are taken out, over the whole (both root mean square) |
 | `hiss.lowHz`, `hiss.highHz` | the band the standing hiss fills, at −6 dB |
@@ -96,6 +96,30 @@ that a slip of the pen cannot reach the synthesiser: frequencies 20 to 20000 Hz;
 (none under a thousandth); `atBeatsPerS` 0.05 to 40; `unevenness` 0 to 2; `riseCents` within
 2400 either way; `breathLevel` 0 to 1; `cylinders` and `units` whole, 1 to 4; `driverMm` 300
 to 3000; `gaugeMm` 300 to 2200. `src/voices.js` holds the list.
+
+**A whistle worked out, not recorded.** Where the size of a real whistle is known, its notes
+can be calculated with no recording at all. Such a whistle has `calculated` in place of
+`measured`:
+
+```json
+"whistle": {
+  "partials": [{ "hz": 498, "level": 1 }, { "hz": 398.4, "level": 1 }],
+  "calculated": { "document": "chart-1", "rule": "hz = 15936 / (4 x inches)", "chambersIn": [8, 10], "notes": "" }
+},
+"documents": { "chart-1": { "site": "", "url": "", "title": "", "author": "", "licence": "", "retrieved": "2026-12-25" } }
+```
+
+`document` is a key in `documents` (where the dimensions were published), `rule` says how a
+length became a note, and `chambersIn` gives the lengths in inches, one for each of the
+`partials` in the same order, so that anyone can work the notes out again. Only the notes are
+known: `openS`, `riseCents`, `riseS` and `breathLevel` may be left out, and the game then uses
+its plain whistle's. Say in the notes what is a guess (the levels usually are). A part is
+either measured or calculated, never both; only a whistle can be calculated so far. An entry
+that is a whistle and not an engine has no `facts`, so no engine borrows it by likeness: an
+engine takes it by name (`voice: '<id>'` in `src/roster.js`) and plays it unshifted.
+
+Dimensions are facts, like measurements: take the numbers, name the document, and record its
+licence as stated ("none stated" if so). Do not copy a document's text or layout.
 
 ## Staying a description
 

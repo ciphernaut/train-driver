@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "milwaukee-road-6-chime",
+  "classId": "milwaukee-road-6-chime",
+  "class": "Milwaukee Road 6-chime whistle",
+  "whistle": {
+    "partials": [
+      {
+        "hz": 724.4,
+        "level": 1
+      },
+      {
+        "hz": 569.1,
+        "level": 1
+      },
+      {
+        "hz": 475.7,
+        "level": 1
+      },
+      {
+        "hz": 403.4,
+        "level": 1
+      },
+      {
+        "hz": 350.2,
+        "level": 1
+      },
+      {
+        "hz": 309.4,
+        "level": 1
+      }
+    ],
+    "calculated": {
+      "document": "whistle-chart",
+      "rule": "hz = 15936 / (4 x chamber length in inches): the chart's own rule, a quarter-wave pipe sounded on steam. Its compiler says it will need field testing.",
+      "chambersIn": [
+        5.5,
+        7,
+        8.375,
+        9.875,
+        11.375,
+        12.875
+      ],
+      "notes": "Row 18 of the chart, \"Milwaukee Road 6 Chime\": 5-1/2, 7, 8-3/8, 9-7/8, 11-3/8 and 12-7/8 inches. Only the notes are known. The six are given the same strength, which is a guess; how it opens, climbs in pitch and breathes is not known and is left to the game's plain whistle. Real pitch moves with steam pressure and the shape of the bell, so the notes may be a semitone or so out. The chart does not say which classes carried this whistle."
+    }
+  },
+  "documents": {
+    "whistle-chart": {
+      "site": "Google Sheets",
+      "url": "https://docs.google.com/spreadsheets/d/1g7Vm-dtfl4iZWgO_r81MwvOLpOF7vebeTpq_uoNbZxA",
+      "title": "Whistle measurements cheat sheet",
+      "author": "its compiler, who gives only a contact address on the sheet",
+      "licence": "none stated; only dimensions (facts) and the compiler's rule were taken",
+      "retrieved": "2026-12-25"
+    }
+  },
+  "measuredBy": "nobody: worked out from the chart by Claude (agent), 2026-12-25",
+  "tool": "none: the chart's rule",
+  "checked": "the game's rendering of it measured with tools/measure_voice.py (the six notes come out as calculated), Claude (agent), 2026-12-25; heard by the user on the Copper Kestrel, 2026-12-25: much better than the whistle it borrowed"
+}

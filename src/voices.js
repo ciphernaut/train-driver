@@ -38,6 +38,10 @@ const LISTS = {
   whistle: ['partials', 8, [['hz', HZ], ['level', LEVEL]]],
 };
 const RECORDING = ['site', 'url', 'title', 'author', 'licence', 'retrieved', 'file'];
+const DOCUMENT = ['site', 'url', 'title', 'author', 'licence', 'retrieved'];
+// A whistle worked out from a document (the lengths of its chambers) gives only its notes: how it
+// opens, climbs and breathes is not known, and is then the plain whistle's (see whistlePlan).
+const UNKNOWN_IF_CALCULATED = ['openS', 'riseCents', 'breathLevel'];
 const FACTS = [['cylinders', within(1, 4, true)], ['layout', [v => v === 'inside' || v === 'outside', '"inside" or "outside"']],
   ['driverMm', within(300, 3000)], ['gaugeMm', within(300, 2200)], ['units', within(1, 4, true)]];
 const DAY = 86400;
@@ -52,12 +56,20 @@ export function validateEntry(entry) {
   for (const [key, r] of Object.entries(recordings)) {
     for (const f of RECORDING) if (!text(r?.[f])) bad.push(`recording ${key} has no ${f}`);
   }
+  const documents = isObj(entry.documents) ? entry.documents : {};
+  for (const [key, d] of Object.entries(documents)) {
+    for (const f of DOCUMENT) if (!text(d?.[f])) bad.push(`document ${key} has no ${f}`);
+  }
   const parts = PARTS.filter(p => entry[p] !== undefined);
   if (!parts.length) bad.push('no parts: an entry needs at least one of exhaust, whistle, hiss');
   for (const p of parts) {
     const part = entry[p];
     if (!isObj(part)) { bad.push(`${p} is not an object`); continue; }
-    for (const [f, [ok, want]] of FIELDS[p]) if (!ok(part[f])) bad.push(`${p}.${f} should be ${want}`);
+    const worked = isObj(part.calculated);
+    for (const [f, [ok, want]] of FIELDS[p]) {
+      if (worked && part[f] === undefined && UNKNOWN_IF_CALCULATED.includes(f)) continue;
+      if (!ok(part[f])) bad.push(`${p}.${f} should be ${want}`);
+    }
     if (p === 'hiss' && HZ[0](part.lowHz) && HZ[0](part.highHz) && part.highHz <= part.lowHz) bad.push('hiss.highHz should be above hiss.lowHz');
     // A beat comes up in less than half the time to the next one, or it is not a beat.
     if (p === 'exhaust' && part.attackS * part.atBeatsPerS > 0.5) bad.push('exhaust.attackS should be under half the time between beats (1 / atBeatsPerS)');
@@ -71,7 +83,18 @@ export function validateEntry(entry) {
       }
     }
     const m = part.measured;
-    if (!isObj(m) || !text(m.recording)) { bad.push(`${p}.measured is missing: every part says which recording it was measured from`); continue; }
+    if (worked) {
+      // Worked out, not recorded: which document, by what rule, from which chamber lengths (inches).
+      const c = part.calculated, [inches] = within(1, 40);
+      if (m !== undefined) bad.push(`${p} has both measured and calculated: it is one or the other`);
+      if (p !== 'whistle') { bad.push(`${p}.calculated: only a whistle can be calculated so far`); continue; }
+      if (!text(c.document) || !Object.hasOwn(documents, c.document)) bad.push(`${p}.calculated names a document, ${c.document}, that is not in documents`);
+      if (!text(c.rule)) bad.push(`${p}.calculated.rule should say how each note was worked out`);
+      if (!Array.isArray(c.chambersIn) || !c.chambersIn.every(inches)) bad.push(`${p}.calculated.chambersIn should list the chamber lengths in inches (1 to 40)`);
+      else if (Array.isArray(part.partials) && c.chambersIn.length !== part.partials.length) bad.push(`${p}.calculated.chambersIn should have one length for each of the partials`);
+      continue;
+    }
+    if (!isObj(m) || !text(m.recording)) { bad.push(`${p}.measured is missing: every part says which recording it was measured from (or, a whistle, what it was calculated from)`); continue; }
     if (!Object.hasOwn(recordings, m.recording)) bad.push(`${p}.measured names a recording, ${m.recording}, that is not in recordings`);
     const [ok] = within(0, DAY);
     if (!ok(m.fromS)) bad.push(`${p}.measured.fromS should say at which second of the recording the stretch begins (0 to ${DAY})`);
@@ -176,7 +199,8 @@ export function matchPart(engine, entries, part) {
  * An engine's whole voice: { id, rhythm, exhaust, whistle, hiss, from }. Each part is null
  * (use the plain voice) or the matched entry's part, already fitted to this engine:
  * a borrowed exhaust is retuned by the ratio of driving wheels (a bigger engine sounds deeper),
- * a borrowed whistle is shifted up to 3% either way so engines sharing one can be told apart.
+ * a whistle borrowed as the nearest is shifted up to 3% either way so engines sharing one can be
+ * told apart (one chosen by name, `engine.voice`, is played as it is).
  * `from.<part>` is the matchPart result. `engine` is a roster engine (src/roster.js) or null.
  */
 export function voiceFor(engine, entries) {
@@ -184,10 +208,11 @@ export function voiceFor(engine, entries) {
   for (const part of PARTS) {
     const m = voice.from[part] = matchPart(engine, entries, part);
     if (!m.entry) { voice[part] = null; continue; }
-    const { measured, ...fitted } = structuredClone(m.entry[part]);
+    const { measured, calculated, ...fitted } = structuredClone(m.entry[part]);
     if (m.how !== 'own') {
       if (part === 'exhaust') for (const b of fitted.bands) b.hz *= m.scale;
-      if (part === 'whistle') { const shift = 1 + (hash(voice.id) - 0.5) * 0.06; for (const p of fitted.partials) p.hz *= shift; }
+      // A whistle chosen by name is that whistle; one borrowed as the nearest is made a little its own.
+      if (part === 'whistle' && m.how !== 'pinned') { const shift = 1 + (hash(voice.id) - 0.5) * 0.06; for (const p of fitted.partials) p.hz *= shift; }
     }
     voice[part] = fitted;
   }
@@ -206,7 +231,8 @@ export function voiceLine(voice) {
   if (!sources.size) return 'Voice: generic, nothing measured yet';
   const list = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0];
   const how = m => m.how === 'own' ? 'own class' : m.how === 'pinned' ? 'chosen by name' : `nearest, scaled: ${m.why}`;
-  const bits = [...sources].map(([entry, { parts, m }]) => `${parts.length === PARTS.length ? '' : list(parts) + ' from '}${naming(entry)} (${how(m)})`);
+  const worked = (entry, parts) => parts.some(p => entry[p].calculated) ? ', worked out from its dimensions' : '';
+  const bits = [...sources].map(([entry, { parts, m }]) => `${parts.length === PARTS.length ? '' : list(parts) + ' from '}${naming(entry)} (${how(m)}${worked(entry, parts)})`);
   if (generic.length) bits.push(`${list(generic)} generic`);
   return `Voice: ${bits.join('; ')}`;
 }
@@ -289,7 +315,11 @@ export function exhaustBursts(voice, { rate, working, beat, big, kind }) {
  * tune after `riseS`, and sags `sagCents` as it shuts. `breath` is noise through a band.
  */
 export function whistlePlan(voice, { big, kind, sampleRate = 44100 }) {
-  const w = voice.whistle;
+  let w = voice.whistle;
+  // A whistle worked out from its dimensions has only notes. The rest is the plain whistle's, in
+  // an entry's terms (it opens in 0.09 s and starts a little over a semitone flat). The user heard
+  // the Milwaukee Road chime with exactly these on 2026-12-25 and liked it.
+  if (w && w.openS === undefined) w = { openS: 0.072, riseCents: 113, riseS: 0.151, breathLevel: 0.2, ...w };
   if (!w) {
     const root = 330 - 120 * big + 80 * kind, off = 1 + (kind - 0.5) * 0.01;
     return {

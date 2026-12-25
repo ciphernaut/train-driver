@@ -376,3 +376,66 @@ test('the wheels rumble half as loud as they first did, growing with speed', () 
   near(wheelRumble(0, 12).gain, 1); near(wheelRumble(0, 12).hz, 90 + 360);       // a wreck sliding grinds as it did
 });
 
+// --- a whistle worked out from the size of a real one (no recording) -----------------------
+const chime = () => ({
+  schemaVersion: '1.0.0', id: 'test-chime', classId: 'test-road-chime', class: 'Test Road 3-chime whistle',
+  whistle: {
+    partials: [{ hz: 498, level: 1 }, { hz: 398.4, level: 1 }, { hz: 332, level: 1 }],
+    calculated: { document: 'chart', rule: 'hz = 15936 / (4 x inches)', chambersIn: [8, 10, 12], notes: '' },
+  },
+  documents: { chart: { site: 'Nowhere', url: 'https://example.invalid/chart', title: 'A chart', author: 'the tests', licence: 'none stated', retrieved: '2026-12-25' } },
+  measuredBy: 'nobody', tool: 'none', checked: 'not yet',
+});
+test('a whistle may be calculated from a document, and then needs only its notes', () => assert.deepEqual(validateEntry(chime()), []));
+test('a calculated whistle says which document, by what rule, from which chamber lengths', () => {
+  const broke = (change, want) => { const e = chime(); change(e); assert.match(problems(e), want); };
+  broke(e => { e.whistle.calculated.document = 'gone'; }, /whistle\.calculated.*gone.*not in documents/);
+  broke(e => { e.whistle.calculated.document = 'constructor'; }, /not in documents/);
+  broke(e => { delete e.whistle.calculated.rule; }, /whistle\.calculated\.rule/);
+  broke(e => { delete e.whistle.calculated.chambersIn; }, /chambersIn/);
+  broke(e => { e.whistle.calculated.chambersIn = [8, 10]; }, /chambersIn.*one.*each/);
+  broke(e => { e.whistle.calculated.chambersIn = [8, 10, 900]; }, /chambersIn/);
+  broke(e => { delete e.documents.chart.licence; }, /document chart has no licence/);
+  broke(e => { delete e.documents; }, /not in documents/);
+});
+test('a part is measured or calculated, never both and never neither; only a whistle can be calculated', () => {
+  const both = chime(); both.whistle.measured = { recording: 'r', fromS: 0, toS: 1 };
+  assert.match(problems(both), /whistle.*both/);
+  const neither = chime(); delete neither.whistle.calculated;
+  assert.match(problems(neither), /whistle\.measured is missing.*calculated/);
+  const e = structuredClone(twoCyl); delete e.exhaust.measured; e.exhaust.calculated = chime().whistle.calculated; e.documents = chime().documents;
+  assert.match(problems(e), /exhaust.*only a whistle/);
+});
+test('a measured whistle must still say how it opens, climbs and breathes', () => {
+  for (const f of ['openS', 'riseCents', 'breathLevel']) { const e = structuredClone(twoCyl); delete e.whistle[f]; assert.match(problems(e), new RegExp(`whistle\\.${f}`)); }
+});
+test('a calculated whistle opens, climbs and breathes as the plain one does, and is played at its own pitch', () => {
+  const engine = { ...saddle, voice: 'test-chime' }, v = voiceFor(engine, [chime(), twoCyl]);
+  assert.equal(v.from.whistle.how, 'pinned'); assert.equal(v.from.exhaust.how, 'nearest');          // the chime has no exhaust to give
+  assert.deepEqual(v.whistle.partials.map(p => p.hz), [498, 398.4, 332]);                            // chosen by name: not shifted
+  assert.equal(v.whistle.calculated, undefined);                                                    // where it came from is not for the synthesiser
+  const filled = chime(); Object.assign(filled.whistle, { openS: 0.072, riseCents: 113, riseS: 0.151, breathLevel: 0.2 });
+  assert.deepEqual(whistlePlan(v, { big: 0.5, kind: 0.5 }), whistlePlan(voiceFor(engine, [filled, twoCyl]), { big: 0.5, kind: 0.5 }));
+  const w = whistlePlan(v, { big: 0.5, kind: 0.5 });
+  assert.equal(w.wave, 'sine'); near(w.level * Math.sqrt(3 / 2), 0.25); near(w.rampS, 0.09);
+});
+test('a whistle borrowed as the nearest is still shifted, one chosen by name is not', () => {
+  assert.notEqual(voiceFor(saddle, [twoCyl]).whistle.partials[0].hz, 600);
+  assert.equal(voiceFor({ ...saddle, voice: twoCyl.id }, [twoCyl]).whistle.partials[0].hz, 600);
+});
+test('the card says a calculated whistle was worked out, not recorded', () => {
+  const line = voiceLine(voiceFor({ ...saddle, voice: 'test-chime' }, [chime(), twoCyl]));
+  assert.match(line, /exhaust and hiss from Test two-cylinder class No\. 1 \(nearest/);
+  assert.match(line, /whistle from Test Road 3-chime whistle \(chosen by name, worked out from its dimensions\)/);
+});
+test('the Copper Kestrel whistles with the Milwaukee Road chime, each note from its chamber by the chart\'s rule', () => {
+  const entry = JSON.parse(readFileSync(new URL('../voices/milwaukee-road-6-chime.json', import.meta.url), 'utf8'));
+  assert.deepEqual(validateEntry(entry), []);
+  assert.deepEqual(entry.whistle.calculated.chambersIn, [5.5, 7, 8.375, 9.875, 11.375, 12.875]);
+  entry.whistle.partials.forEach((p, i) => near(p.hz, 15936 / (4 * entry.whistle.calculated.chambersIn[i]), 0.05));
+  const real = JSON.parse(readFileSync(new URL('../voices/gwr-2251-3205.json', import.meta.url), 'utf8'));
+  const v = voiceFor(engineFor('train-loco-steampunk'), [real, entry]);
+  assert.equal(v.from.whistle.entry.id, 'milwaukee-road-6-chime'); assert.equal(v.from.exhaust.entry.id, 'gwr-2251-3205');
+  assert.equal(v.whistle.partials.length, 6); near(v.whistle.partials[0].hz, 724.4, 0.05);
+  for (const id of ['train-loco-pacific', 'train-loco-saddle', 'train-loco-garratt']) assert.equal(voiceFor(engineFor(id), [real, entry]).from.whistle.entry.id, 'gwr-2251-3205');   // nobody else gets it
+});

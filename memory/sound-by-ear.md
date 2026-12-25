@@ -10,7 +10,9 @@ the measured voice is great at low speed; at about 75 km/h it turned to noise, w
 voices on or off. In a listening test they chose the wheel rumble at half its level and a
 "gallop" (the beats of a wheel turn unequal in strength and spacing at speed): "both great".
 Shorter, sharper, brighter beats at speed ("notched up") they disliked: "clappy and less
-pleasant". They want more rail-joint clank "at some stage".
+pleasant". They want more rail-joint clank "at some stage". A six-note chime whistle worked
+out from a real whistle's chamber lengths (equal strengths, plain opening) on the Copper
+Kestrel: "sounds much better" than the single-note whistle it borrowed.
 
 **Why:** no agent can hear. Measurements showed two possible causes and could not tell which
 mattered; a throwaway build with tick boxes to switch each change while running settled it in

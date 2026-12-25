@@ -209,6 +209,18 @@ def test_a_pitch_that_climbs_long_after_the_whistle_is_open():
     assert abs(m["partials"][0]["hz"] / 834 - 1) < 0.005
 
 
+def test_a_chime_of_notes_a_tone_apart_is_tracked_on_one_note_not_its_neighbour():
+    # Six bells as close as a tone: the climb of the strongest must not be read off the bell below it
+    # (which lies within a fifth), whichever of six equals the spectrum calls the strongest.
+    notes = (724.4, 569.1, 475.7, 403.4, 350.2, 309.4)
+    for seed in (2, 3, 4):
+        for strongest in (0, 4, 5):
+            partials = tuple((hz, 1.0 if i == strongest else 0.97) for i, hz in enumerate(notes))
+            m = measure_whistle(chime(partials=partials, open_s=0.072, rise_cents=113, rise_s=0.151, breath=0.2, seed=seed), 44100)
+            assert len(m["partials"]) == 6
+            assert abs(m["riseCents"] - 106) < 25 and abs(m["riseS"] - 0.142) < 0.05, (seed, strongest, m["riseCents"], m.get("riseS"))
+
+
 def test_a_pitch_that_climbs_with_the_level_says_how_long():
     m = measure_whistle(chime(), 44100)                            # 80 cents over a ramp of 0.15 s, read from a tenth open
     assert abs(m["riseS"] - 0.135) < 0.03
@@ -346,6 +358,13 @@ def test_compare_whistle_in_cents():
     assert r["unit"] == "cents" and abs(r["diff"] - 1200 * np.log2(446 / 440)) < 0.5
     assert row(rows, "partials[1].hz")["got"] is None
     assert row(rows, "riseCents")["diff"] == -10 and row(rows, "breathLevel")["diff"] == 0.05
+
+
+def test_compare_with_a_calculated_whistle_that_gives_only_its_notes():
+    entry = {"partials": [{"hz": 440, "level": 1}], "calculated": {"document": "chart"}}
+    ours = {"partials": [{"hz": 441, "level": 1}], "openS": 0.07, "riseCents": 110, "riseS": 0.15, "breathLevel": 0.2}
+    rows = compare("whistle", entry, ours)
+    assert [r["name"] for r in rows] == ["partials[0].hz", "partials[0].level"]   # nothing else to set ours beside
 
 
 def test_compare_hiss():

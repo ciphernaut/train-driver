@@ -275,3 +275,12 @@ The gallop's figures are invented, not measured: the one departure from "every n
 from a recording", made because the ear needed it and no recording at speed has been measured.
 It applies to every voice, the plain one too. A measured pattern, when there is one, belongs in
 the entry, one place for each beat of a turn.
+
+### A whistle from its dimensions (2026-12-25)
+
+The user found a public chart of steam whistle chamber lengths with a rule for turning a
+length into a note. That is a second way to a real engine's voice, with no recording: an
+entry's whistle may be `calculated` (document, rule, chamber lengths) and then holds only its
+notes; the rest is the plain whistle's. First one: the Milwaukee Road 6-chime, pinned to the
+Copper Kestrel after the user heard it in a listening build and preferred it. This is a small
+step on route 3 (working a sound out from the engine) inside route 2's catalogue.

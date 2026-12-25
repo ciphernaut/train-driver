@@ -42,6 +42,11 @@ export const ROSTER = {
     // not in the article: outside, as on our model, is this project's own.
     powerKW: 2240, effortKN: 137, topKmh: 181, weightT: 244,
     kinId: 'milwaukee-a', facts: { arrangement: '4-4-2', cylinders: 2, layout: 'outside', driverMm: 2134, gaugeMm: 1435, units: 1 },
+    // Its whistle is the Milwaukee Road's 6-chime, worked out from the lengths of its chambers
+    // (voices/milwaukee-road-6-chime.json). That the class A carried this whistle is not
+    // established: it is the road's, chosen by the user's ear (2026-12-25). The entry has no
+    // exhaust, so that still comes from the nearest measured engine.
+    voice: 'milwaukee-road-6-chime',
   },
   'train-loco-saddle': {
     name: 'Cinder', wheels: '0-6-0ST',
