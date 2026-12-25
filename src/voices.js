@@ -203,7 +203,7 @@ export function matchPart(engine, entries, part) {
  * told apart (one chosen by name, `engine.voice`, is played as it is).
  * `from.<part>` is the matchPart result. `engine` is a roster engine (src/roster.js) or null.
  */
-export function voiceFor(engine, entries) {
+export function voiceFor(engine, entries, drone = {}) {
   const voice = { id: engine?.id ?? null, rhythm: rhythmFor(engine?.facts), from: {} };
   for (const part of PARTS) {
     const m = voice.from[part] = matchPart(engine, entries, part);
@@ -216,11 +216,16 @@ export function voiceFor(engine, entries) {
     }
     voice[part] = fitted;
   }
+  // An engine with a drive a drone is defined for (below) has a continuous voice as well. Only
+  // then is the key there: a plan is compared whole, so no engine may gain a key it never had.
+  const plan = dronePlan(engine, drone.variant, drone);
+  if (plan) voice.drone = plan;
   return voice;
 }
 
 /** One line for the engine card: whose voice this is, and why. */
 export function voiceLine(voice) {
+  if (voice?.drone) return `Voice: ${voice.drone.label}, synthesised ("${voice.drone.variant}"); measured from no machine`;
   const sources = new Map(), generic = [];
   for (const part of PARTS) {
     const m = voice.from[part];
@@ -354,3 +359,124 @@ export function hissPlan(voice) {
   const freq = Math.sqrt(h.lowHz * h.highHz);
   return { type: 'bandpass', freq, q: Math.sqrt(3) * freq / (h.highHz - h.lowHz) };
 }
+
+// --- engines that are not piston steam engines --------------------------------------------
+// Their voice is continuous: tones and noise that follow the machine (src/drive.js) rather than
+// beating with the wheels. Every figure below is invented, and nobody has heard any of these
+// engines: `putter` is the default variant only until the user has chosen one by ear, and tuning
+// by ear is the user's. See memory/sound-by-ear.md before changing anything here.
+
+// What a bandpass of centre hz and quality q lets through of white noise of level 1/sqrt(3)
+// across the whole band: the share of its power that stays (the reckoning whistlePlan makes of
+// its breath, and droneNow of its noise layers).
+const through = (hz, q, sampleRate = 44100) => Math.sqrt(1 / 3) * Math.sqrt(Math.min(1, Math.PI * hz / (q * sampleRate)));
+
+// The harmonics of a tone: the engine's come in a soft set and a hard one (a rasp), and the
+// propeller's are its own. Twelve partials each, relative to the first.
+const ENGINE_SOFT = [1, 0.9, 0.8, 0.7, 0.55, 0.45, 0.35, 0.3, 0.22, 0.16, 0.12, 0.08];
+const ENGINE_HARD = [1, 1, 0.95, 0.9, 0.85, 0.8, 0.7, 0.65, 0.6, 0.5, 0.45, 0.4];
+const PROPELLER = [1, 0.8, 0.65, 0.5, 0.4, 0.32, 0.25, 0.2, 0.16, 0.12, 0.1, 0.08];
+
+/**
+ * The continuous voices, by drive (src/drive.js). A drive holds its `label`, whether the exhaust
+ * still `beats` with the wheels, its `default` variant, its `variants` (each the three figures of
+ * how loud each layer stands next to the others — normalised by dronePlan into shares — and
+ * whether the engine's tone takes the hard set of harmonics), its `layers`, and `levels`: the one
+ * function that reckons the layers from the machine (`r` revs and `thrust`, both clamped 0..1).
+ */
+export const DRONES = {
+  prop: {
+    label: 'petrol engine and propeller', beats: false, default: 'putter',
+    variants: {
+      putter: { figures: [1, 0.35, 0.15], hard: false },
+      drone: { figures: [0.35, 1, 0.3], hard: false },
+      rasp: { figures: [0.5, 0.3, 1], hard: true },
+    },
+    layers: [
+      { name: 'engine', kind: 'tone', harmonics: variant => variant.hard ? ENGINE_HARD : ENGINE_SOFT },
+      { name: 'propeller', kind: 'tone', harmonics: () => PROPELLER },
+      { name: 'wash', kind: 'noise', type: 'bandpass', q: 0.8 },
+    ],
+    levels(r, thrust, level, shares) {
+      return [
+        { hz: Math.max(1, 80 * r), rms: level * shares[0] * Math.min(1, r / 0.25) * (0.35 + 0.65 * r) },
+        { hz: Math.max(1, 30 * r), rms: level * shares[1] * r ** 2 },
+        { hz: 500 + 700 * r, rms: level * shares[2] * thrust ** 1.5 },
+      ];
+    },
+  },
+};
+
+/** The variant of `drive` that will play: `name` if the drive has it, else the drive's default. */
+export function droneVariant(drive, name) {
+  if (!Object.hasOwn(DRONES, drive)) return null;
+  const variants = DRONES[drive].variants;
+  return typeof name === 'string' && Object.hasOwn(variants, name) ? name : DRONES[drive].default;
+}
+
+/**
+ * The root-mean-square level of one plain exhaust beat at full work: what a continuous voice is
+ * set against. Each burst keeps `gain` times what its band lets through of it.
+ */
+export function plainRms(big = 0, kind = 0, sampleRate = 44100) {
+  const bursts = exhaustBursts(voiceFor(null, []), { rate: 5, working: 1, beat: 1, big, kind });
+  return Math.sqrt(bursts.reduce((sum, b) => sum + (b.gain * through(b.freq, b.q, sampleRate)) ** 2, 0));
+}
+
+/**
+ * An engine's continuous voice, in variants the player chooses between by ear: null if its drive
+ * has none. `{ drive, variant, label, beats, level (half a plain exhaust beat), sampleRate,
+ * layers }`, each layer `{ name, kind: "tone", harmonics, share }` or `{ name, kind: "noise",
+ * type, q, share }` with its share of the whole.
+ */
+export function dronePlan(engine, variant, { big = 0, kind = 0, sampleRate = 44100 } = {}) {
+  if (!Object.hasOwn(DRONES, engine?.drive)) return null;
+  const d = DRONES[engine.drive], name = droneVariant(engine.drive, variant), def = d.variants[name];
+  const root = Math.hypot(...def.figures);
+  const layers = d.layers.map((layer, i) => ({
+    ...layer,
+    harmonics: typeof layer.harmonics === 'function' ? layer.harmonics(def) : layer.harmonics,
+    share: def.figures[i] / root,
+  }));
+  return { drive: engine.drive, variant: name, label: d.label, beats: d.beats,
+    level: 0.5 * plainRms(big, kind, sampleRate), sampleRate, layers };
+}
+
+/**
+ * Where the drone stands: one `{ hz, gain, rms }` a layer, in order. A machine that is missing or
+ * stopped gives every gain 0. A tone's `gain` is the amplitude of its first harmonic (the rest
+ * are `harmonics` times it); noise's is the gain before its band.
+ */
+export function droneNow(plan, machine) {
+  if (!plan || !Object.hasOwn(DRONES, plan.drive)) return [];
+  const revs = machine?.revs;
+  const r = Number.isFinite(revs) ? clamp(revs, 0, 1) : 0;
+  const thrust = clamp((r - 0.25) / 0.75, 0, 1);
+  const levels = DRONES[plan.drive].levels(r, thrust, plan.level, plan.layers.map(l => l.share));
+  return plan.layers.map((layer, i) => ({
+    hz: levels[i].hz, rms: levels[i].rms,
+    gain: layer.kind === 'tone'
+      ? levels[i].rms / Math.sqrt(layer.harmonics.reduce((sum, h) => sum + h * h, 0) / 2)
+      : levels[i].rms / through(levels[i].hz, layer.q, plan.sampleRate),
+  }));
+}
+
+/** Every harmonic of every tone layer: `[{ hz, amp }]` for checking a render (tools/check-drone.mjs). */
+export function droneLines(plan, machine) {
+  if (!plan) return [];
+  const now = droneNow(plan, machine), lines = [];
+  plan.layers.forEach((layer, i) => {
+    if (layer.kind !== 'tone') return;
+    for (let n = 1; n <= layer.harmonics.length; n++) lines.push({ hz: now[i].hz * n, amp: now[i].gain * layer.harmonics[n - 1] });
+  });
+  return lines;
+}
+
+/**
+ * The hum of tyres on a hard road, in place of wheelRumble for a pack that runs on them: the
+ * engine draws no rails under it, and there are no joints to knock on.
+ */
+export function tyreHum(speed, sliding = 0) {
+  return { gain: Math.min(0.3, speed / 90) + sliding / 12, hz: 160 + speed * 7 + sliding * 30 };
+}
+

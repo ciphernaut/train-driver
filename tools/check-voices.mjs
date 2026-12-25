@@ -28,6 +28,7 @@ for (const id of files) {
 
 for (const [id, engine] of Object.entries(ROSTER)) {
   const voice = voiceFor({ ...engine, id }, entries);
+  if (voice.drone) console.log(`${engine.name.padEnd(18)} ${'drone'.padEnd(8)} ${'synth'.padEnd(8)} ${`${voice.drone.drive}/${voice.drone.variant}`.padEnd(22)} ${voice.drone.label}, synthesised; measured from no machine`);
   for (const part of PARTS) {
     const m = voice.from[part];
     console.log(`${engine.name.padEnd(18)} ${part.padEnd(8)} ${m.how.padEnd(8)} ${(m.entry?.id || '-').padEnd(22)} ${m.why}`);

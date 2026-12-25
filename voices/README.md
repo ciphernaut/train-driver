@@ -136,6 +136,15 @@ and the game refuses an entry that breaks it.
   Sound Effects licence is one), or sites that forbid analysis.
 - All-rights-reserved recordings only with the owner's permission, recorded in the entry.
 
+## Voices that are not measured
+
+Engines in the game that are not piston steam engines — a propeller trolley, say — have no entry
+here and match nothing in the catalogue: their voices are synthesised outright, from `DRONES` in
+`src/voices.js`, in variants the player chooses between by ear in the settings panel. Every
+figure of them is invented and measured from nothing: no engine of the kind has been recorded
+here. How loud each one stands is set against the plain exhaust beat of a steam engine
+(`plainRms`, in the same file).
+
 ## Adding an entry
 
 1. Put the recording in `scratch/research/sounds/<site>-<id>/` (never committed) with a
