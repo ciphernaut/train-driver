@@ -1,0 +1,249 @@
+{
+  "schemaVersion": "1.3.0",
+  "id": "train-loco-turbine",
+  "kind": "train",
+  "displayName": "Steam turbine locomotive",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "locomotive",
+    "service": "passenger",
+    "gaugeM": 1.435,
+    "lengthM": 24,
+    "widthM": 3.06,
+    "heightM": 4.53,
+    "railheadYM": 0,
+    "bogieCentresZM": [
+      -7.275,
+      9.35
+    ],
+    "restsOnZM": [
+      4.45,
+      0.05
+    ],
+    "trucks": [
+      {
+        "name": "front bogie",
+        "restsOnZM": [
+          10.15,
+          8.55
+        ],
+        "nodes": [
+          "bogie_front",
+          "wheelset_1",
+          "wheelset_2"
+        ]
+      },
+      {
+        "name": "trailing axle",
+        "restsOnZM": [
+          -1.82,
+          -1.82
+        ],
+        "nodes": [
+          "truck_trailing",
+          "wheelset_7"
+        ]
+      },
+      {
+        "name": "tender",
+        "restsOnZM": [
+          -5.35,
+          -9.2
+        ],
+        "nodes": [
+          "tender",
+          "fan_1",
+          "fan_2",
+          "fan_3",
+          "fan_4",
+          "drum"
+        ]
+      },
+      {
+        "name": "tender front bogie",
+        "restsOnZM": [
+          -4.55,
+          -6.15
+        ],
+        "nodes": [
+          "tender_bogie_front",
+          "wheelset_8",
+          "wheelset_9"
+        ]
+      },
+      {
+        "name": "tender rear bogie",
+        "restsOnZM": [
+          -8.4,
+          -10
+        ],
+        "nodes": [
+          "tender_bogie_rear",
+          "wheelset_10",
+          "wheelset_11"
+        ]
+      }
+    ],
+    "exhausts": [
+      {
+        "type": "plume",
+        "positionM": [
+          0,
+          4.53,
+          9.52
+        ]
+      },
+      {
+        "type": "gush",
+        "positionM": [
+          0,
+          0.9,
+          7.56
+        ]
+      },
+      {
+        "type": "safety",
+        "positionM": [
+          0,
+          4.34,
+          0.68
+        ]
+      }
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": 10.15,
+        "radiusM": 0.46
+      },
+      {
+        "node": "wheelset_2",
+        "zM": 8.55,
+        "radiusM": 0.46
+      },
+      {
+        "node": "wheelset_3",
+        "zM": 6.65,
+        "radiusM": 0.99,
+        "jackshaft": true,
+        "axleYM": 0.99
+      },
+      {
+        "node": "wheelset_4",
+        "zM": 4.45,
+        "radiusM": 0.99
+      },
+      {
+        "node": "wheelset_5",
+        "zM": 2.25,
+        "radiusM": 0.99
+      },
+      {
+        "node": "wheelset_6",
+        "zM": 0.05,
+        "radiusM": 0.99
+      },
+      {
+        "node": "wheelset_7",
+        "zM": -1.82,
+        "radiusM": 0.6
+      },
+      {
+        "node": "wheelset_8",
+        "zM": -4.55,
+        "radiusM": 0.5
+      },
+      {
+        "node": "wheelset_9",
+        "zM": -6.15,
+        "radiusM": 0.5
+      },
+      {
+        "node": "wheelset_10",
+        "zM": -8.4,
+        "radiusM": 0.5
+      },
+      {
+        "node": "wheelset_11",
+        "zM": -10,
+        "radiusM": 0.5
+      }
+    ],
+    "rods": [
+      {
+        "type": "coupling",
+        "node": "rod_coupling_R",
+        "wheelset": "wheelset_4",
+        "crankRadiusM": 0.33,
+        "phaseRad": 1.5707963267948966
+      },
+      {
+        "type": "coupling",
+        "node": "rod_coupling_L",
+        "wheelset": "wheelset_4",
+        "crankRadiusM": 0.33,
+        "phaseRad": 0
+      }
+    ],
+    "moving": [
+      {
+        "node": "fan_1",
+        "kind": "spin",
+        "by": "draught",
+        "axis": "y",
+        "perMin": 300
+      },
+      {
+        "node": "fan_2",
+        "kind": "spin",
+        "by": "draught",
+        "axis": "y",
+        "perMin": 300
+      },
+      {
+        "node": "fan_3",
+        "kind": "spin",
+        "by": "draught",
+        "axis": "y",
+        "perMin": 300
+      },
+      {
+        "node": "fan_4",
+        "kind": "spin",
+        "by": "draught",
+        "axis": "y",
+        "perMin": 300
+      },
+      {
+        "node": "drum",
+        "kind": "spin",
+        "by": "draught",
+        "axis": "z",
+        "perMin": 40
+      },
+      {
+        "node": "smokebox_fan",
+        "kind": "spin",
+        "by": "draught",
+        "axis": "z",
+        "perMin": 420
+      }
+    ],
+    "animation": "rods",
+    "scaleSource": "authored"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-loco-turbine.mjs",
+    "input": "An experimental steam turbine express locomotive of about 1930, with a condensing tender. No cylinders, no pistons, no valve gear. A long boiler on a leading four-wheel bogie, three coupled driving axles and a trailing axle. Ahead of the driving wheels, low down between the bogie and the first driving axle, a bulging riveted gear case as wide as the frames, with two lagged steam pipes sweeping down into it from the smokebox sides; inside it (not seen) the turbine. Out of each side of the gear case comes a blind jackshaft with a heavy crank and counterweight, and one long coupling rod each side runs level from the jackshaft crank back over the three driving wheels. A fat lagged exhaust trunk runs back along one side of the boiler, over the cab roof's shoulder, to the tender. Split it into engine-side and tender-side sections, with a visible flexible joint and clearance through the swing, nothing rigid bridging the gap. The smokebox front is a round grille with a seven-bladed fan behind it; a short main chimney, and a smaller second chimney behind it. Safety valves on the firebox. A plain cab with side windows. The tender is a tall louvred box on two four-wheel bogies: four round openings in its roof, each with a five-bladed fan lying flat in it, and at its very back a horizontal drum, its axis along the track, half let into the tender's end. Experimental and a little ungainly: workshop grey boiler and tender, black frames and gear case, red buffer beams, brass and copper pipework, oil-stained. No lettering, numbers or logos, no crew."
+  }
+}

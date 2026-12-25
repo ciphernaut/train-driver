@@ -240,6 +240,12 @@ rails on them, so say which parts follow the track by themselves.
   sideways under the body, and a tender turns up to 25 degrees against the engine: keep 0.15 m
   clear around a truck, and nothing rigid bridging the gap between engine and tender (a drawbar
   or fall plate belongs to one of them and may overlap the other loosely).
+  A pipe, trunk or hose that runs from the engine to the tender is made as two separate sections, one
+  carried by each, with an open gap between their ends wide enough for the swing on the tightest
+  curve (a pair of bellows or flanged ends facing each other reads well): the engine cannot bend a
+  hose, so a gap shows on straight track.
+  `bogieCentresZM` is not read by the engine. For a locomotive and tender in one pack give, as the
+  Pacific's generator does, the centre of the leading bogie and the middle of the tender.
 - These fields need `"schemaVersion": "1.1.0"`; a pack with none of them may stay on 1.0.0.
 
 ### Load
