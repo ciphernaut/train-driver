@@ -445,6 +445,21 @@ test('braking, or standing, the shown throttle alone', () => {
   near(m.revs, MACHINE.idle, 1e-4);
 });
 
+test('a driven machine\'s cruising regulator is never NaN', () => {
+  // An engine with no top speed to its name (topKmh 0, missing or NaN) has no share to hold:
+  // on auto, not braking, the regulator the machine follows is the shown one alone, finite.
+  for (const topKmh of [0, undefined, NaN]) {
+    const e = { ...gadfly, topKmh };
+    for (const speed of [0, 12]) {
+      const got = machineThrottle(e, { auto: true, throttle: 0.4, speed, brake: 0, derailed: false });
+      assert.ok(Number.isFinite(got), `topKmh ${topKmh}, speed ${speed}: ${got}`);
+      assert.equal(got, 0.4);
+    }
+  }
+  // A train with a real top speed making an infinite speed holds the machine flat out.
+  assert.equal(machineThrottle(gadfly, { auto: true, throttle: 0, speed: Infinity, brake: 0, derailed: false }), 1);
+});
+
 test('an engine without a drive is fed exactly what it was fed before, and the player\'s hand is unchanged', () => {
   const was = (machine, engine, s, dt) => stepMachine(machine, engine, { throttle: s.throttle, derailed: s.derailed }, dt);
   for (const e of [pacific, null]) for (const throttle of [0, 0.2, 1]) {

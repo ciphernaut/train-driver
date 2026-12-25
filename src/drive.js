@@ -133,7 +133,9 @@ export function stepMachine(machine, engine, s, dt) {
 export function machineThrottle(engine, s = {}) {
   const throttle = clamp(s.throttle || 0, 0, 1);
   if (!s.auto || !engine?.drive || s.brake > 0 || s.derailed) return throttle;
-  return Math.max(throttle, clamp(Math.abs(s.speed || 0) / topSpeed(engine, false), 0, 1));
+  const top = topSpeed(engine, false);
+  if (!(top > 0)) return throttle;   // an engine with no top speed (0, missing or NaN) has no share to hold
+  return Math.max(throttle, clamp(Math.abs(s.speed || 0) / top, 0, 1));
 }
 
 /**
