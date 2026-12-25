@@ -62,7 +62,9 @@ logos or look taken from any existing game.
 }
 ```
 
-`lengthM` is over buffers/couplers and must match the geometry within 1 cm.
+`lengthM` is over buffers/couplers and must match the geometry within 1 cm. A vehicle that does not
+couple (`"couples": false`) has neither: its `lengthM` is the whole model, end to end. A length in a
+brief ("a frame about 4.5 m long") is the part it names, not necessarily `lengthM`.
 
 `"couples": false` (the vehicle always runs alone: nothing is put behind it and a yard will not
 couple wagons to it; give it `"service": "light"`, which calls nowhere).

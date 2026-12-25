@@ -12,7 +12,7 @@ import { routeCurves } from '../tools/route-curves.mjs';
 
 const pacific = ROSTER['train-loco-pacific'], gadfly = { ...ROSTER['train-loco-prop'], id: 'train-loco-prop' };
 const SPEEDS = [0, 0.3, 1, 2.5, 5, 10.2, 15, 22, 30, 36, 36.11, 37, 37.5, 40, 61, 75];
-const LEN = 4.5;
+const LEN = 4.8;                 // the pack's lengthM (packs/train-loco-prop/manifest.json)
 const net = compile(DEFAULT_LAYOUT);
 const near = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${a} is not within ${tol} of ${b}`);
 

@@ -1,0 +1,93 @@
+{
+  "schemaVersion": "1.2.0",
+  "id": "train-loco-prop",
+  "kind": "train",
+  "displayName": "Propeller trolley",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "locomotive",
+    "service": "light",
+    "couples": false,
+    "tyres": true,
+    "gaugeM": 1.435,
+    "lengthM": 4.8,
+    "widthM": 2.1,
+    "heightM": 2.795,
+    "railheadYM": 0,
+    "restsOnZM": [
+      1.5,
+      -1.84
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": 1.5,
+        "radiusM": 0.34
+      },
+      {
+        "node": "wheelset_2",
+        "zM": 0.84,
+        "radiusM": 0.155
+      },
+      {
+        "node": "wheelset_3",
+        "zM": 0.31,
+        "radiusM": 0.155
+      },
+      {
+        "node": "wheelset_4",
+        "zM": -0.57,
+        "radiusM": 0.155
+      },
+      {
+        "node": "wheelset_5",
+        "zM": -1.13,
+        "radiusM": 0.155
+      },
+      {
+        "node": "wheelset_6",
+        "zM": -1.84,
+        "radiusM": 0.34
+      }
+    ],
+    "animation": "wheels",
+    "moving": [
+      {
+        "node": "propeller",
+        "kind": "spin",
+        "axis": "z",
+        "by": "revs",
+        "perMin": 900
+      },
+      {
+        "node": "pulley",
+        "kind": "spin",
+        "axis": "z",
+        "by": "revs",
+        "perMin": 900
+      },
+      {
+        "node": "flywheel",
+        "kind": "spin",
+        "axis": "z",
+        "by": "revs",
+        "perMin": 2400
+      }
+    ],
+    "scaleSource": "authored"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-loco-prop.mjs",
+    "input": "A propeller-driven rail trolley of about 1931, built for a mining company in the tropics. An open riveted steel frame about 4.5 m long on standard gauge. Four pneumatic tyres run on the rail heads, on two axles, one near each end; between them four pairs of small flanged guide wheels, on four more axles, keep it on the rails. A petrol engine amidships with an exposed radiator and a bare exhaust stub; a belt from the engine's small pulley and flywheel up to a big pulley; in front of that, on the same shaft, a two-blade wooden propeller about 1.8 m across at the very front of the vehicle, with a headlight at its hub and a token hoop of a guard round it. A bench seat, a fuel can, and a canvas awning on four poles. Workmanlike and a little alarming: varnished wood, dull green and oxide-red steel, brass lamp, sun-bleached canvas. No lettering, numbers or logos, no crew."
+  }
+}
