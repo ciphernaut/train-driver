@@ -156,6 +156,10 @@
 </div>
 <div id="settings" class="panel" hidden>
   <h3>Settings <button class="x" data-act="settings" aria-label="Close">✕</button></h3>
+  <h4>World</h4>
+  <div id="worlds" class="grid"></div>
+  <p class="hint">The game starts again in the world you pick, and opens there next time.</p>
+  <h4>Switches</h4>
   <div class="grid">
     <button id="snd" data-act="sound">Sound on</button>
     <button id="steam" data-act="steam" hidden>Steam on</button>
@@ -164,6 +168,9 @@
     <button data-act="scenery">Scenery only</button>
     <button id="puck" data-act="puck">Connect 3D mouse</button>
   </div>
+  <h4>Daylight</h4>
+  <label>Time <input type="range" data-set="hour" min="0" max="23.75" step="0.25"><b></b></label>
+  <label>Day lasts <input type="range" data-set="dayMin" min="0" max="120" step="4"><b></b></label>
   <h4>Sounds</h4>
   <label>Birds <input type="range" data-set="sndBirds" min="0" max="2" step="0.05"><b></b></label>
   <label>Water <input type="range" data-set="sndWater" min="0" max="2" step="0.05"><b></b></label>

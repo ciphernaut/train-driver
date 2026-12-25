@@ -1,0 +1,110 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "plant-blast-furnaces",
+  "kind": "prop",
+  "displayName": "Corvane furnace bank",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 168,
+    "widthM": 22,
+    "heightM": 64.4,
+    "extentM": {
+      "min": [
+        -11,
+        0,
+        -84
+      ],
+      "max": [
+        11,
+        64.4,
+        84
+      ]
+    },
+    "moving": [
+      {
+        "node": "blast_sheave_0",
+        "kind": "spin",
+        "axis": "x",
+        "perMin": 6
+      },
+      {
+        "node": "blast_sheave_1",
+        "kind": "spin",
+        "axis": "x",
+        "perMin": 7
+      },
+      {
+        "node": "blast_sheave_2",
+        "kind": "spin",
+        "axis": "x",
+        "perMin": 8
+      }
+    ],
+    "smoke": [
+      {
+        "at": [
+          -6,
+          52,
+          -34
+        ],
+        "shade": 0.31,
+        "sizeM": 2,
+        "perSecond": 1
+      },
+      {
+        "at": [
+          -6,
+          52,
+          22
+        ],
+        "shade": 0.31,
+        "sizeM": 2,
+        "perSecond": 1
+      },
+      {
+        "at": [
+          -6,
+          52,
+          78
+        ],
+        "shade": 0.31,
+        "sizeM": 2,
+        "perSecond": 1
+      }
+    ],
+    "vents": [
+      {
+        "at": [
+          4,
+          58,
+          -56
+        ],
+        "everyS": 39,
+        "sizeM": 1
+      },
+      {
+        "at": [
+          4,
+          58,
+          56
+        ],
+        "everyS": 39,
+        "sizeM": 1
+      }
+    ]
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/plant-blast-furnaces.mjs",
+    "input": "Three skip-fed blast furnaces, nine hot-blast stoves, dust catchers and +X iron runners."
+  }
+}

@@ -104,6 +104,10 @@ export const FIELDS = Object.keys(RANGE);
 export function trailingT(id = '', lengthM = 12) {
   if (/schnabel/.test(id)) return 110;
   if (/slag/.test(id)) return 55;
+  if (/torpedo/.test(id)) return 150;                    // loaded with iron; these five are estimates
+  if (/hopper/.test(id)) return 60;
+  if (/coil/.test(id)) return 55;
+  if (/bolster/.test(id)) return 50;
   if (/coach/.test(id)) return 40;
   if (/wagon/.test(id)) return 22;
   return lengthM * 2;

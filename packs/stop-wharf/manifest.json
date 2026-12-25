@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "stop-wharf",
+  "kind": "stop",
+  "displayName": "Works wharf",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "stop": {
+    "type": "depot",
+    "serves": [
+      "steel"
+    ],
+    "lengthM": 108,
+    "platformSide": "left",
+    "extentM": {
+      "min": [
+        1.7805,
+        -0.35,
+        -54
+      ],
+      "max": [
+        29.13,
+        24.23983,
+        54
+      ]
+    }
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/stop-wharf.mjs",
+    "input": "Paved railway quay, two cable-stayed luffing cranes, bollards, timber fenders, packing cases and a brick transit shed."
+  }
+}

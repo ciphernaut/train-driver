@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "plant-substation",
+  "kind": "prop",
+  "displayName": "Corvane switchyard",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 59,
+    "widthM": 39,
+    "heightM": 15.135,
+    "extentM": {
+      "min": [
+        -19.5,
+        0,
+        -29.5
+      ],
+      "max": [
+        19.5,
+        15.135,
+        29.5
+      ]
+    },
+    "moving": [],
+    "smoke": [],
+    "vents": []
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/plant-substation.mjs",
+    "input": "Palisade fence, switch house, three oil transformers and suspended porcelain strings."
+  }
+}

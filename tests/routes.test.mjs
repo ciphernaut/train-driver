@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { compile, pose, DEFAULT_LAYOUT } from '../src/layout.js';
+import { fouling } from '../tools/scene-layout.mjs';
+import { planFleet } from '../src/fleet.js';
+import { runWorld } from '../tools/run-world.mjs';
+import { TWO_LINES } from './fixtures/two-lines.mjs';
+
+const fleet = layout => planFleet(layout, new URLSearchParams(), 1000);
+
+test('the two-lines fixture closes', () => {
+  const net = compile(TWO_LINES);
+  assert.deepEqual([net.open.length, net.misses.length], [0, 0]);
+  assert.deepEqual(fouling(net, pose), []);
+});
+
+test('the fouling check finds a line laid across another, and none on the default line', () => {
+  assert.deepEqual(fouling(compile(DEFAULT_LAYOUT), pose), []);
+  // A line that turns back across itself on the level: every end could join and it would still be wrong.
+  const across = compile({ runs: [{ pieces: 'S16:start S16*30 R144R*8 S16*4 R144R*8 S16*10 R144R*8 S16*30' }], stops: [] });
+  const found = fouling(across, pose);
+  assert.ok(found.length > 0 && found.every(f => f.gapM < 3.4), JSON.stringify(found));
+});
+
+test('each service keeps to its own lines and calls at its own stops', async () => {
+  const run = await runWorld({ layout: TWO_LINES, trains: fleet(TWO_LINES), seconds: 4000 });
+  assert.equal(run.clashes, 0, run.clashed);
+  assert.deepEqual(run.derailed, []);
+  assert.ok(run.calls['Pit Ore']?.ore >= 3, JSON.stringify(run.calls));
+  assert.ok(run.calls['Pit Coal']?.coal >= 3, JSON.stringify(run.calls));
+  assert.ok(run.calls.Station?.passenger >= 3, JSON.stringify(run.calls));
+  // Ore and coal go over the line of their own every time, and stay on the outer line where points lead off it.
+  for (const name of ['Ore', 'Coal']) {
+    assert.ok(run.visited[name].includes('top'), `${name}: ${run.visited[name]}`);
+    assert.ok(!run.visited[name].includes('upIn.straight'), `${name}: ${run.visited[name]}`);
+    assert.ok(run.visited[name].includes('back.straight') && !run.visited[name].includes('back.branch'), `${name}: ${run.visited[name]}`);
+    assert.ok(!run.visited[name].includes('station'), `${name}: ${run.visited[name]}`);
+  }
+  assert.ok(!run.visited.Passenger.some(x => ['top', 'pitOre', 'xIn.branch'].includes(x)), `${run.visited.Passenger}`);
+});
+
+test('a stop on raised level track is called at like any other, and one on a gradient is refused', async () => {
+  const run = await runWorld({ layout: TWO_LINES, trains: fleet(TWO_LINES), seconds: 4000 });
+  assert.equal(run.clashes, 0, run.clashed);
+  assert.ok(run.calls.Top?.ore >= 3, JSON.stringify(run.calls));
+  const runs = TWO_LINES.runs.map(r => ({ ...r, pieces: r.pieces.replace('S16*70^26', 'S16*35^13 S16^13.4:slope S16*34^26') }));
+  const sloping = { ...TWO_LINES, runs, stops: [...TWO_LINES.stops, { name: 'Slope', type: 'depot', serves: ['ore'], at: 'slope' }] };
+  await assert.rejects(runWorld({ layout: sloping, trains: fleet(sloping), seconds: 10 }), /"Slope" stands on a gradient/);
+});
+
+test('the viaduct leaves a raised stop to carry its own rails', async () => {
+  const { buildTrack } = await import('../src/world.js');
+  const { buildViaduct } = await import('../src/viaduct.js');
+  const track = buildTrack(TWO_LINES), plain = buildTrack({ ...TWO_LINES, stops: [] });
+  const span = g => { let n = 0; g.traverse(o => { if (o.isMesh) n += o.geometry.getAttribute('position').count; }); return n; };
+  assert.ok(span(buildViaduct(track)) < span(buildViaduct(plain)), 'less is built where the stop stands');
+});
+
+test('a high line listed with no service of its own is taken by nobody', async () => {
+  const plain = { ...TWO_LINES, high: [] };
+  const run = await runWorld({ layout: plain, trains: fleet(plain), seconds: 2500 });
+  assert.equal(run.clashes, 0, run.clashed);
+  assert.ok(!run.visited.Coal.includes('top'), `${run.visited.Coal}`);
+});
+
+test('the default line still sends a goods train over the high line every other call', async () => {
+  const trains = [{ name: 'Goods', service: 'freight', locos: ['train-loco-garratt'], rake: ['train-wagon-van', 'train-wagon-open'], label: 'start', alongM: 60 }];
+  const run = await runWorld({ layout: DEFAULT_LAYOUT, trains, seconds: 3000 });
+  assert.equal(run.clashes, 0, run.clashed);
+  assert.ok(run.visited.Goods.includes('highIn.branch') && run.visited.Goods.includes('highIn.straight'), `${run.visited.Goods}`);
+});

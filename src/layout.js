@@ -4,6 +4,8 @@
 //
 // Layout format:
 //   { runs: [ { from: 'label.port', pieces: 'S16*40 SW104R:in S16*8 R120R*8 ...' }, ... ],
+//     (a run may also be { ..., bank: true }: where it is raised it stands on an earth bank,
+//      src/bank.js, not the brick viaduct; never where it crosses another track or a river)
 //     stops: [ { at: 'label', clearM: 70, ... } ],   clearM: how far round the stop the ground is levelled
 //     fast: [ 'label', ... ],      points whose diverging route leads to the outer line: a train
 //                                  being driven flat out is turned onto it, others keep off
@@ -14,19 +16,28 @@
 //                                  (see yard.js). Engines come on shed by one and go off by the other
 //     standing: [ { at: 'label', alongM, rake: [pack ids] } ]   wagons left standing with their
 //                                  front that far beyond a label (in a siding: they block nothing)
-//     shunt: { root: 'label' }     a shunting yard (see shunt.js): everything beyond the labelled
+//     trains: [ { name, service, locos: [pack ids], rake: [pack ids], at: 'label', alongM } ]
+//                                  the trains that run, the one the cameras open on first (see
+//                                  fleet.js): `locos` are tried in order until one loads, `rake` is
+//                                  what it hauls, and it starts with its front alongM (default 0)
+//                                  beyond the label. Without it the engine runs its own list
+//     shunt: { root: 'label', service }   a shunting yard (see shunt.js): everything beyond the labelled
 //                                  piece, through facing points, is its track: sidings that end at
 //                                  buffers, and a reception road if one runs through to points that
 //                                  trail back into the line (where the yard ends). A stop on the
 //                                  reception road that serves 'trip' is where goods trains exchange
-//                                  wagons. Yard track holds no blocks and has no signals
+//                                  wagons: those of `service` (default 'freight') make a trip there
+//                                  after every third call. Yard track holds no blocks and has no signals
 //     grow: [ [main, outer], [main, outer] ]   two places on opposite sides of the loop, where the
 //                                  line runs opposite ways: the labelled pieces after which a longer
 //                                  world lays more line (grow.js), on the main line and on the outer
 //                                  line 16 studs to its left. Both lines must be plain there
-//     high: { points: [ 'label', ... ], service } }   points whose diverging routes lead onto a
-//                                  line of its own (the high line): a train of that service takes
-//                                  them after every other station call
+//     high: { points: [ 'label', ... ], service, every: 2 }   points whose diverging routes lead
+//                                  onto a line of its own (the high line): a train of that service
+//                                  takes them after every `every`-th call (1: always). May be a
+//                                  list of such entries, for several services or several lines
+//     outerServices: [ 'ore', ... ]   services that live on the outer line: their trains go
+//                                  straight on at `rejoin` points and take `fast` points to get there }
 // A run lays pieces end to end. The first run starts at the origin heading +x; later runs start
 // at a port of a labelled piece (`from`). Each token is  ID[*count][^height][@port][:label] :
 //   *count  repeat the piece
@@ -156,7 +167,9 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
       if (!item?.ports[port]) throw new Error(`run ${n}: nothing called "${run.from}"`);
       turtle = { ...item.ports[port] };
     } else if (n > 0) throw new Error(`run ${n} needs a "from"`);
+    const first = segments.length;
     for (const tok of parseRun(run.pieces)) turtle = place(tok, turtle);
+    if (run.bank) for (let i = first; i < segments.length; i++) segments[i].bank = true;   // on an earth bank where raised (src/bank.js)
   });
 
   // Join ends that meet. A toe has two segments leaving it, so the neighbour gets two ways on.
@@ -235,10 +248,11 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     if (!sw) throw new Error(`${key}: no points called "${id}"`);
     sw[key] = true;
   }
-  for (const id of layout.high?.points || []) {
+  // Lines of their own: one entry or a list, each { points, service, every }.
+  for (const line of [layout.high || []].flat()) for (const id of line.points || []) {
     const sw = switches.find(x => x.id === id);
     if (!sw) throw new Error(`high: no points called "${id}"`);
-    sw.high = layout.high.service;
+    (sw.high ||= {})[line.service] = line.every || 2;
   }
   // A shunting yard's track, everything beyond its root, is `yard`: it holds no blocks.
   if (layout.shunt) {

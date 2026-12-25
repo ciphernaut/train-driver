@@ -67,15 +67,18 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/layout.js` | The layout format, the default line, and the compiler from pieces to the track network |
 | `src/world.js` | Draws the track network; terrain |
 | `src/viaduct.js` | The brick viaduct under raised track |
+| `src/bank.js` | The earth bank under raised track of a layout run marked `bank: true` (the steelworks' slag line) |
 | `src/grow.js` | A bigger world grown from a seed: cuts the layout at its `grow` places and lays in more line, with halts, goods depots, hills, rivers, woods, lakes and a patch of dry country. Pure: no three.js, no DOM |
 | `src/tunnel.js` | Tunnels through a scene's hills: lining, portals and the hillside carried over the cutting |
 | `src/bridge.js` | Iron truss bridges where level track crosses a scene's river: deck, trusses, abutments, piers |
+| `src/fleet.js` | Which trains run: the ones a layout names (`trains`), or the engine's own list, as the URL would have them. Pure: no three.js, no DOM |
 | `src/shunt.js` | The shunting yard: the pilot sorting cuts of wagons over a ladder of sidings, exchanging wagons with goods trains on the reception road, and what happens when a driven train comes in |
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse; engines going off shed for a lap of the line and coming back |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind), and the in-game card that changes them |
 | `src/drive.js` | Driving laws (piston, propeller), the machine state every law, moving part and voice reads, and how a machine part moves. Pure: no three.js, no DOM |
 | `src/smoke.js` | Exhaust puffs |
+| `src/daylight.js`, `src/sky.js` | The time of day: the sun's path, the light and colours for each hour and the clock (pure); and the drawing of it: sky dome, sun or moon, haze, lamps, lit windows and fire at dark |
 | `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, brakes, whistle, crash, and the continuous drone an engine with a drive makes (tones and noise that follow its machine, and a soft hum for wheelsets on tyres); volume by distance and Doppler shift from the camera |
 | `src/voices.js` | Voices: checks and loads the catalogue, matches each engine to the nearest measured voice, and plans what `sound.js` plays for exhaust, whistle and hiss; plans a drive's drone too (`DRONES`, one per drive, each with variants) and what line it sounds at. Pure: no three.js, no DOM |
 | `voices/` | The catalogue of measured voices of real engines (CC0): one JSON entry per class or engine, `index.json`, and `README.md`, which is the format |
@@ -86,10 +89,11 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/stops.js` | Stations and depots placed on the line |
 | `src/cameras.js`, `src/input.js` | Camera modes; keyboard, gamepad and 3D-mouse input |
 | `src/map.js` | The map (L, or the Map button): land, line, stops, water and trains from above, and a list of places; a click stands the free camera there (`CameraRig.teleport`), a click on a train follows it |
+| `src/worlds.js` | The worlds listed on the settings panel, which one to open (address, then the player's stored choice, then Ashby Vale), and the address a newly chosen one opens at. Pure |
 | `src/ui.js`, `src/settings.js` | The camera list, the train list and the settings panel (their frames are in `index.html`); the player's settings, kept in local storage, and the choice of a drive's drone variant (Sounds in the panel) |
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
 | `packs/<id>/` | Asset packs: `manifest.json` + `model.glb` |
-| `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack |
+| `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack; `closing.mjs` closes a line that is not square |
 | `tools/` | Dev tools: screenshots, importing and slimming third-party models, measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), checks |
 | `tools/route-curves.mjs` | Lists the curves and points a train meets from the start on the main or flat-out route, in the default line or a grown world; pure, used by the tests |
 | `tests/`, `tools/tests/` | Automated tests: `src/voices.js`, `src/grow.js`, `src/drive.js` (Node), `tools/measure_voice.py` (Python) |
@@ -109,6 +113,17 @@ When serving the network, other machines are read-only and get 403 for dot-files
 `tools/` and `generators/`. Keep it that way if you change `serve.mjs`. The host firewall (`ufw`)
 must allow the port; that needs root.
 
+A public demo goes on an external static host, never through a tunnel or port into this machine
+(`serve.mjs` takes tunnelled requests as local). `tools/make-demo.sh` builds the copy to upload
+from the last commit, with three.js moved out of `node_modules` (hosts drop that folder), and
+zips it into `scratch/`; the user uploads it.
+
+The world is picked on the settings panel (kept in the browser as the setting `world`; the page
+reloads without `scene`, `world`, `at`, `s` and `go`). `?scene=<pack>` wins over that and is not
+remembered. A chosen world that will not load is forgotten and Ashby Vale opens; a pack named in
+the address that will not load gives the plain built-in world. A new world is one line in `src/worlds.js`.
+The second world is `scene-steelworks` (see "The steelworks").
+
 Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=700` for longer still; `&kits=off` for no dry country; four trains by default, `&trains=6` at most), `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
 `train-loco-steampunk`, `train-loco-saddle`, and the imported `train-loco-soviet`),
@@ -116,12 +131,13 @@ Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=7
 `/?world=1&loco=train-loco-prop` in a grown world; `?try=prop:rasp` for another drone variant),
 `/?loco=train-loco-saddle&consist=train-wagon-slag,train-wagon-schnabel&service=freight` (works train),
 `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,
-`/?trains=1..4` (one to four trains; default two), `/?steam=off` (no chimney smoke or leaking
+`/?trains=1..4` (one to four trains; default two), `/?time=20.6` (the hour of the day, clock stopped: dusk; `&day=48` starts it again, minutes to a day), `/?steam=off` (no chimney smoke or leaking
 steam from the scenery; V),
 `/?at=thornfield,58,78,6,-90,-4` (the market place and its hot-air engine), `/?view=console` (the driver's desk, C),
 `/?view=scenery` (nothing on screen but the view, H), `/?s=1680&drive=1` (start under the
 player's hand flat out just before the fast line), `/?s=1560&speed=54&drive=0.6&trains=1` (derail
 at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, `/?crane=off`, `/?yard=off`,
+`/?lod=off` (far-off vehicles drawn whole, not from their lighter stand-ins),
 `/?voices=off` (every engine keeps the plain voice, for hearing it against the measured ones),
 `/?at=shedArr,10,-10,95,0,-89` (over the turntable), `/?at=start,545,-40,16,-20,-14` (Ashby yard),
 `/?s=1680&drive=1&points=yardIn:branch&trains=1` (flat out round to Ashby yard and through its reception road),
@@ -138,14 +154,26 @@ voice (TRY=<drive>:<variant> one of its variants) and `node tools/check-drone.mj
 <render .json>` compares the lines it sounds at with what its plan says, within 3 dB.
 
 `node tools/check-layout.mjs` compiles the
-default layout and fails if any track end is left open or nearly meets another. Run it after
+default layout (or a scene's: `node tools/check-layout.mjs <scene pack id>`, and the same for
+the signals check below) and fails if any track end is left open or nearly meets another, or
+if two tracks that are not one junction come within 3.4 m of each other at one height
+(`fouling` in `tools/scene-layout.mjs`: a line can close perfectly and still lie across
+another, where no signal protects it and trains pass through each other; the steelworks'
+first outer line did). Run it after
 changing `src/pieces.js` or a layout, together with `node tools/check-signals.mjs`, which fails
 if a signal post or gantry leg stands within 2.3 m of any track. `tools/page-eval.sh '<query>'
 <script.js>` runs a script inside the loaded game and prints what it returns: use it to check
 anything the state of a still cannot say. `tools/check-alone.sh` checks that a vehicle whose
 pack says it does not couple is left alone: not booked by the yard, nothing in tow, a hard hit
 on a cut still an accident, and `?consist=` leaving it out (or leaving the wagons out behind
-it); it prints one PASS or FAIL line per case. Otherwise verify visually:
+it); it prints one PASS or FAIL line per case.
+
+`node tools/run-world.mjs <scene pack id|default> <seconds> [trains]` runs the trains with nothing
+drawn (hundreds of times as fast as life) and prints clashes, calls at each stop by service
+and derailments as JSON; it fails if two trains ever stood on one piece of track (which is all
+it can see: it does not notice trains passing through each other on tracks that cross, so
+it proves nothing without the layout check above). It has no
+breakdown crane, engine shed or land. Otherwise verify visually:
 
 ```
 tools/shot.sh <name> 'cam=side&warp=30'     # needs the dev server on :8123
@@ -212,7 +240,7 @@ the hill is more than 9 m over the rails the cutting is roofed as a tunnel (`src
 tracks abreast share a bore. No signal stands within 30 m of a tunnel. While the followed
 engine is in a tunnel the views keep following from above the hill (the user's choice), except the cab, and the
 front and wheels views, which stand in the bore ahead of it. The default
-scene has one hill, 26 m high, just beyond Ashby yard: about 235 m of tunnel on both running lines. Points, stops and signals are always on the level.
+scene has one hill, 26 m high, just beyond Ashby yard: about 235 m of tunnel on both running lines. Points and signals are always on the level; a stop may also stand on raised track where it is level (`railHeightM` on the stop; the viaduct leaves a gap `lengthM` long and the stop's own model, or a plain trestle stand-in, carries the rails: `src/viaduct.js`, `src/stops.js`).
 
 Record where a piece's numbers come from in a comment beside it, and mark invented pieces
 `invented: true`. Do not guess a commercial piece's dimensions: look them up.
@@ -234,6 +262,12 @@ The default line has a high line for goods trains (layout key `high`): it leaves
 before Thornfield, climbs a 320 m bank, crosses over both running lines beyond the station, runs
 through the village on arches 7.5 m up and comes down across the middle of the loop to rejoin
 after Ashby Vale. A goods train takes it after every other call at Millbrook; it is one block.
+A layout may have several such lines (`high` as a list, each `{ points, service, every }`) and
+may list services that live on the outer line (`outerServices`: straight on at `rejoin` points,
+the branch at `fast` points). Otherwise a train takes whichever way at a set of points reaches
+the next stop it serves soonest (`_pick`, `_stopBeyond` in `src/train.js`, looking 1200 m
+ahead), which is enough for any loop with a stop on it; `tests/routes.test.mjs` runs a small
+layout (`tests/fixtures/two-lines.mjs`) to check all of this.
 
 A siding ends at buffer stops: the `BUF` piece, whose far end is the only end a layout may
 leave unjoined. Points that lead only to buffers are `dead`: the auto-driver never takes them,
@@ -246,9 +280,14 @@ holds no blocks, has no signals and no levers, the pilot sets its points, and ya
 `unsignalled` (it never claims a block). (`standing` in a layout still leaves wagons on a
 siding as scenery; the default line no longer uses it.)
 
-A goods train makes a trip to the yard after every third call at a depot, if the yard will book
-it (one at a time): its service becomes `trip`, it keeps to the outer line round to the
-reception road and stands at the stop there (`type: 'yard'`, no building), held, while the
+A layout may name its trains (`trains`, planned by `planFleet` in `src/fleet.js`): then those run,
+all of them unless `?trains=` says fewer, the cameras open on the first, and `?loco`, `?consist`
+and `?service` change that one only (`?coach`, `?n` and `?s` do nothing). The default line names none.
+
+A goods train (or one of the service `shunt.service` names) makes a trip to the yard after every
+third call at a depot, if the yard will book it (one at a time): its service becomes `trip`, it
+keeps to the outer line round to the reception road and stands at the stop there
+(`type: 'yard'`, no building), held, while the
 pilot draws up to three wagons off its tail into a siding and couples a cut from another siding
 on (`Train.split`, `Train.join`). Then it is a goods train again and goes on to Millbrook.
 
@@ -283,6 +322,47 @@ after five minutes. `?accidents=off` disables derailing. A driven engine tops ou
 The track is drawn in one of two looks, `real` (ballast, timber sleepers) or `brick` (studded
 toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must keep working.
 
+## The steelworks
+
+`scene-steelworks` ("Corvane Steelworks", `generators/scene-steelworks.mjs`; design in
+`docs/superpowers/specs/2026-12-25-steelworks-world-design.md`) is a second world: a steelworks
+and the district that feeds it, about 3 km by 2 km of line (and the slag line beyond it) on 4.2 km by 3.1 km of land.
+It has seven plant packs (`plant-*`, placed by the `PLANT` table in the generator, which fails
+if one stands within 12 m of a track or in the river), eleven stop packs, five wagons of its
+own, and small scenery in the scene's own model (`generators/steelworks-scenery.mjs`: town,
+quay, works clutter, pylons, country; 30 props, about 1,000 copies). Still to come: then more shunters, fire and dusk, raised track over
+water, and electric locomotives (the user wants those last).
+
+The main line and its outer line run clockwise round a six-sided loop whose sides are at odd
+headings to each other and to the compass (the user asked for that: `memory/odd-angles.md`),
+the high line cuts across it at a slant and the works stand at a skew. Such a line does not
+close by counting pieces: `generators/closing.mjs` solves whole-stud lengths for a few chosen
+straights (`gap`, `solve`, `straight`; `tests/closing.test.mjs`), and the generator's
+comments say which. The running lines also sway (`sway`, `SWAY` in the generator: the invented
+sweeping curves R1600 and R1616 of `src/pieces.js`, 459 m radius, ease the double line 10 to
+15 m aside and back; one on the fast side, two on the east, one on the south) and the river
+wanders between its bridges (`wander`). "North", "south" and so on below are the sides' names. Everything else hangs off
+the outside of the outer line: on the north side the mines branch (`minesIn`: a tunnel, then
+`oreMine` and `coalMine`) and the points for the high line (`highIn`), which climbs beside
+the outer line, crosses both running lines, runs south across the middle on arches, over the
+south side and the works circuit, level over `coalBunker` and `oreBunkers` (raised stops),
+and comes down to `highOut`; on the south side the works (`worksIn` down to a circuit run
+anticlockwise through `slagRoad`, `castHouse` and `steelShop`, back up at `worksOut`; the
+circuit is a wedge, its near side 11.25 degrees off its far side, and must keep three plain
+blocks or its two trains wait for each other for ever: no section ends within 60 m of the high line),
+`mills` and `wharf`; on the west side `craneRoad`, the exchange yard (`exchange`, set out as
+Ashby yard) and `powerStage`. `town` and `halt` are loops inside the main line. The river
+comes in from the east, crosses the east side (`eastBridge`) and the south side
+(`southBridge`), and runs west below the works and past the wharf; the slag line's return crosses it twice more.
+
+Services: `ore` (mine, bunkers), `coal` (pit, coke oven bunker, power station), `hot` (cast
+house, melting shop), `slag` (cast house, then out by `circuitOut` after that call, round the outer line to `slagIn` on the west side and up the slag line to the tip `slagBank`, a raised stop on a bank of slag; then back by the slag line's own return: down, over the river (`slagSouth`), east along its far bank, over it again (`slagNorth`), under the high line between the bunkers and into the cast house road at `slagBack`, so it never comes back by the running lines: the `high` list sends it out, and the return is closed by `solve` like the rest), `steel` (mills, wharf, and a trip to the
+exchange yard after every third call), `passenger`, and the crane. `ore`, `coal` and `steel`
+are `outerServices`; `ore` and `coal` take `highIn` every time. The layout names its eight
+trains. It names no `grow` places, so `?world=` leaves it as it is. `tests/steelworks.test.mjs`
+runs all eight for 8,000 s. The numbers that set it out (`SIDES`, `TURNS`, `P`, `CL`, `circuit`, `leave`, `D`)
+are explained at the top of the generator: change them there, never the manifest.
+
 ## A grown world
 
 `?world=<seed>` grows the world (`src/grow.js`, called from `src/main.js` after the scene pack
@@ -297,7 +377,8 @@ made (up to 80, each with fewer and shallower loops). Then: halts on long straig
 layout's first station pack, an invented name, a hamlet of the scene's cottages, church and
 farm), hills over other long straights (a tunnel or a cutting), and woods and lakes beside the
 new line, placed by `at: [x, y]`; the scene's scatter counts grow with the land. The land is no
-longer always 2600 m square: `sizeM` goes to `buildTerrain` and `buildScenery`. The same seed
+longer always 2600 m square: `sizeM` goes to `buildTerrain` and `buildScenery` (a scene that is not
+grown may ask for its own size with `terrain.sizeM`; a grown world's wins). The same seed
 always gives the same world; `tests/grow.test.mjs` checks that, and that the line closes.
 
 Also grown: a goods depot on the outer line of a straight of 84 pieces or more (crossovers
@@ -307,7 +388,8 @@ straight square on and wandering both ways to the edge of the land, or to a lake
 hemmed in, 75 m clear of all other track; and, when a kit is given (`kits`, loaded by
 `src/main.js` from `packs/kit-*`; `?kits=off`), one patch of dry country about 600 m in
 radius astride the new line (`terrain.countries`): sand for grass and fields, the kit's
-scatter (`on: 'dry'`) in place of the scene's, and the kit's hamlet at a halt inside it.
+scatter (`on: 'dry'`) in place of the scene's, and the kit's hamlet at a halt inside it. A scene may lay
+patches of any kind of its own: a scatter rule's `on` is the `kind` of one of `terrain.countries`.
 
 The ground digs a river's channel under the track too (`makeGround`: `gully`, `stream`),
 and `src/bridge.js` carries each track across on an iron truss with stone abutments and a
@@ -416,8 +498,61 @@ writes them as JPEG, and can narrow running gear drawn to a wider gauge than our
 options used in the manifest's `provenance.changes`, so the pack can be made again from the
 download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thousand and 19 MB).
 
+## Daylight
+
+The world has a clock (`src/daylight.js`, pure, `tests/daylight.test.mjs`): sun up 05:30 to
+20:30, a day in 48 minutes by default with the dark hours three times as fast (settings panel:
+the hour the world opens at, and how long a day lasts, 0 for a stopped clock). Everything is a
+function of the sun's height: one table of colours and strengths (`KEYS`), invented and chosen
+from stills. `src/sky.js` draws it: a dome round the camera shows the day photograph fading
+into a painted dusk and a starry night (`scene.background` is no longer used once the photo
+has loaded), the one shadow lamp is the sun or, at night, the moon, and exposure rises by half
+in the dark. As it gets dark, materials that glow are turned up by name (`TURN_UP`: the pack
+writer's `Lamp glass` and `Molten`), plain `Glass` is lit from inside (every window of every
+generated building and coach alike), each mesh of `Molten` gets a soft glow that rides with it,
+and three point lamps stand at the fires that count for most from the camera. A material with
+no name is left alone (signal and point lamps set their own). Each train shows a white lamp at
+its head and a red one at its tail (`trainLamps`: glows that light nothing). Weather and
+seasons are wanted later.
+
 ## Known gaps
 
+- Daylight (2026-12-25): seen in stills only at 13:00, 16:30, 19:30, 20:18, 20:36, 21:12,
+  21:24 and 01:00 (the furnace bank, the cast house, Corvane Town, Ashby Vale). Nobody has
+  watched the light change, the fires flicker or the lamps move from fire to fire. A train's
+  head and tail lamps (seen in two stills) sit at one fixed height whatever the vehicle and light nothing, the scene's own small buildings (town, farms) and imported models keep dark
+  windows, every lit window is lit alike and all night, smoke is not lit by fire, the sky
+  photograph's clouds do not move and its own sun stays where it was photographed, there is
+  no moon in the sky, and the cost of the three fire lamps has not been measured on a tablet.
+
+- The steelworks (2026-12-25) has its plant, stops, wagons and small scenery (the town and
+  the works' clutter seen in one still each; the quay wall and barges not seen at all; the
+  slag tip seen from both sides with a train on it; the slag line's return seen in three stills with no train on it (its two river bridges, the south one tall over a gully between hills, and the join under the high line's arches); its ramps sway and stand on an earth bank (`src/bank.js`, seen in one still from a
+  distance: one flat colour, its foot not blended into the land, scenery not kept off it, and
+  the ground beside it is still dead level, so there is no fall in the land itself), and
+  `stop-slag-bank` is a pack no layout uses now): seen in
+  about twenty stills (the railway alone earlier; then the furnace bank from two sides, the
+  power station, coke ovens, cast house, ore bunkers, ore mine, wharf, mills and halt, and the
+  whole works from above) and run headless
+  (8,000 s, eight trains, no clash, every service at each of its stops) and for 3,000 s in the
+  browser. Nobody has ridden it. The high line and the works circuit have been run by the
+  auto-driver with the points forced, alone: never by hand, and never meeting a signal at danger there. The high line does not yet pass over the furnaces themselves,
+  the two saddle tanks have the same name, no plant's moving part or smoke has been watched
+  moving (stills only; one faint puff seen), nothing in a stop pack moves (the stop contract
+  has no moving parts), the side camera on a train in the cast house stands inside the furnace
+  bank, the coal pit, coke bunker, power stage, slag bank and melting shop stops have not been
+  looked at closely, and the frame was heavy: 2.9 million triangles with the whole works in
+  sight, 2.0 million of them trains. Now a generated vehicle more than 300 m from the camera is
+  drawn from a lighter stand-in made when its pack loads (`standIn` in `src/train.js`,
+  `?lod=off` for none; an imported, textured one is always drawn whole): 1.7 million in that
+  view, seen in one still from far off; the change from one to the other has not been watched, hills stand
+  where a works would have levelled them, and the wharf is 80 m from the water. Ashby Vale and
+  the lines a grown world lays are still square to the compass.
+
+- Choosing a world (2026-12-25): the panel seen in stills, and its buttons clicked by a script in
+  headless Chrome (the choice stored, the page reloaded, a world that will not load forgotten). Only
+  a pack that fails to load is caught: one that loads but whose layout does not compile stops the
+  page, and does so again each time, until `?scene=scene-ashby-vale` and another choice.
 - Controls (2026-12-25): the top bar is camera (a list drops from its name), train (a list
   with what each is doing), driver's desk and a gear; sound, steam, track look, engine card,
   scenery only, the 3D mouse and all the keys moved to the settings panel (gear or Esc;
@@ -532,7 +667,7 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
   Triangle-to-triangle gaps to the body sampled through the swing in both directions on R144
   and R104 reached a minimum of 185 mm for the frame including its shortened centre bearing
   and 157 mm for the wheels. Seen in stills only (both track looks and a curve).
-- The slag pot does not tip.
+- The slag pots tip at the steelworks' slag tip only (seen in two stills mid-tip, not watched moving): the stream is a plain glowing cone to the lip of the bank; from there what is poured runs on down the face as a glowing ribbon laid on the stop's own model (`_runDown` in `src/train.js`: found by dropping lines on the model, so any tip's face will do), creeps to the foot and cools away in 40 s (seen in three stills, day and dark, not watched moving; a flat ribbon of one colour, and it leaves nothing behind); nothing is heard, and the pots fill again at the cast house with nothing shown.
 - The saddle tank runs at the same cruising speed as the express engines (no per-locomotive top speed).
 - The user ran it on a tablet on 2026-12-24 and said it looks good; no frame rate was measured.
 - `train-br01` (CC-BY, 29 MB) and `train-cc0-transit-01` are early import tests, not defaults.

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "stop-ore-mine",
+  "kind": "stop",
+  "displayName": "Ore mine",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "stop": {
+    "type": "depot",
+    "serves": [
+      "ore"
+    ],
+    "lengthM": 102,
+    "platformSide": "none",
+    "extentM": {
+      "min": [
+        -38,
+        -0.35,
+        -51
+      ],
+      "max": [
+        36,
+        32.51,
+        51
+      ]
+    }
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/stop-ore-mine.mjs",
+    "input": "Steel pit frame with twin winding wheels and a winding house, overhead grading screens, a picking belt and a rust-red tip."
+  }
+}

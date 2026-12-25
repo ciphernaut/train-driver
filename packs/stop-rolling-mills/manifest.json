@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "stop-rolling-mills",
+  "kind": "stop",
+  "displayName": "Rolling mills loading bank",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "stop": {
+    "type": "depot",
+    "serves": [
+      "steel"
+    ],
+    "lengthM": 92,
+    "platformSide": "left",
+    "extentM": {
+      "min": [
+        -2.28386,
+        -0.35,
+        -46
+      ],
+      "max": [
+        9.8895,
+        14.08013,
+        46
+      ]
+    }
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/stop-rolling-mills.mjs",
+    "input": "A paved loading bank with long steel bundles, a travelling gantry spanning the loading road and a suspended lifting beam."
+  }
+}

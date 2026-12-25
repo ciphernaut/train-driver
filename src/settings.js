@@ -4,6 +4,7 @@ import { DRONES } from './voices.js';
 
 const KEY = 'train-driver:settings';
 export const DEFAULTS = {
+  world: '',        // the scene pack chosen on the panel ('' for the usual one): see src/worlds.js
   fly: 25,          // m/s: the free camera's ordinary speed
   sprint: 6,        // times faster when sprinting (and more again high above the ground)
   puckMove: 1,      // 3D mouse: how hard it pushes
@@ -13,6 +14,8 @@ export const DEFAULTS = {
   sndBirds: 1,      // birdsong, heard in and near woods only
   sndWater: 1,      // water lapping and ducks, by a lake
   sndWind: 0.4,     // the wind
+  hour: 16.5,       // the time of day the world opens at (and moving it on the panel moves the clock)
+  dayMin: 48,       // minutes a whole day takes, the dark hours three times as fast (0: the clock stands still)
   sndHiss: 0.4,     // an engine's steady hiss of steam while it runs (its sigh on stopping is not turned down)
   voiceProp: 'putter',   // the variant of the continuous voice for the propeller drive (src/voices.js, DRONES)
 };

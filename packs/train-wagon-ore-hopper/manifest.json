@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "1.1.0",
+  "id": "train-wagon-ore-hopper",
+  "kind": "train",
+  "displayName": "Iron ore hopper",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "wagon",
+    "service": "freight",
+    "gaugeM": 1.435,
+    "lengthM": 9.5,
+    "widthM": 2.98,
+    "heightM": 4.37735,
+    "railheadYM": 0,
+    "bogieCentresZM": [
+      -2,
+      2
+    ],
+    "restsOnZM": [
+      2,
+      -2
+    ],
+    "trucks": [
+      {
+        "name": "front bogie",
+        "restsOnZM": [
+          3,
+          1
+        ],
+        "nodes": [
+          "bogie_front",
+          "wheelset_1",
+          "wheelset_2"
+        ]
+      },
+      {
+        "name": "rear bogie",
+        "restsOnZM": [
+          -1,
+          -3
+        ],
+        "nodes": [
+          "bogie_rear",
+          "wheelset_3",
+          "wheelset_4"
+        ]
+      }
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": 3,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_2",
+        "zM": 1,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_3",
+        "zM": -1,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_4",
+        "zM": -3,
+        "radiusM": 0.45
+      }
+    ],
+    "load": "load",
+    "animation": "wheels",
+    "scaleSource": "authored"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-wagon-ore-hopper.mjs",
+    "input": "Short tall steel bogie hopper for iron ore, 9.5 m over buffers. Sloping ribbed hopper, geared bottom doors, a brake wheel on one end platform and a heaped rust-red ore load. Sooty British-flavoured steam-era works stock."
+  }
+}

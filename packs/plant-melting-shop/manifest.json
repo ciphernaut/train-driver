@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "plant-melting-shop",
+  "kind": "prop",
+  "displayName": "Corvane open hearths",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 178,
+    "widthM": 79,
+    "heightM": 42,
+    "extentM": {
+      "min": [
+        -39.5,
+        0,
+        -89
+      ],
+      "max": [
+        39.5,
+        42,
+        89
+      ]
+    },
+    "moving": [],
+    "smoke": [],
+    "vents": []
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/plant-melting-shop.mjs",
+    "input": "Monitor-roofed melting hall with recessed -X doors, charging aisle, mixer bay and stock crane."
+  }
+}

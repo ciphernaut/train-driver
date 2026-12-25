@@ -8,8 +8,9 @@ const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 
 /**
- * `on`: { camera(id), train(i) } called when the player picks one.
- * `get`: { modes, mode(), trains(), train() } what there is to pick from, asked each time.
+ * `on`: { camera(id), train(i), world(id) } called when the player picks one.
+ * `get`: { modes, mode(), trains(), train(), worlds, world } what there is to pick from, asked each time.
+ * (`world`: the pack id of the world that is open, which may be none of `worlds`.)
  */
 export function buildUi(on, get) {
   const menu = $('menu'), panel = $('settings');
@@ -47,9 +48,17 @@ export function buildUi(on, get) {
   // A tap anywhere else puts a list away (the settings stay until closed: the sliders are for trying things).
   addEventListener('pointerdown', e => { if (showing && !e.target.closest('#menu, #cam, #train')) close(); }, { capture: true });
 
+  $('worlds').replaceChildren(...get.worlds.map(w => {
+    const b = el('button', { className: w.id === get.world ? 'on' : '', textContent: w.name });
+    b.addEventListener('click', () => on.world(w.id));
+    return b;
+  }));
+
   // Sliders and tick boxes: <input data-set="name">, with a <b> after it for the figure.
   const shown = { fly: v => `${v} m/s`, sprint: v => `× ${v}`, puckMove: v => `${Math.round(v * 100)}%`, puckTurn: v => `${Math.round(v * 100)}%` };
   for (const name of ['sndBirds', 'sndWater', 'sndWind', 'sndHiss']) shown[name] = v => `${Math.round(v * 100)}%`;
+  shown.hour = v => `${String(Math.floor(v)).padStart(2, '0')}:${String(Math.round((v % 1) * 60)).padStart(2, '0')}`;
+  shown.dayMin = v => (v ? `${v} min` : 'clock stopped');
   // The choice of a continuous voice (a drone, src/voices.js): a select for each drive there is
   // one for, in the Sounds part of the panel, after its hint paragraph. It shows the variant that
   // is playing (what ?try= asks to hear, else the setting), and the choice is made by ear.
@@ -73,7 +82,7 @@ export function buildUi(on, get) {
     }
   };
   for (const box of inputs) box.addEventListener('input', () => { setSetting(box.dataset.set, box.dataset.drive ? box.value : box.type === 'checkbox' ? box.checked : Number(box.value)); show(); });
-  $('set-reset')?.addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) setSetting(k, v); show(); });
+  $('set-reset')?.addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) if (k !== 'world') setSetting(k, v); show(); });
   show();
 
   return {

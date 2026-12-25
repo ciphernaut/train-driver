@@ -146,13 +146,14 @@ export function checkExtras(scene, meta) {
   }
 }
 
-// Every node the manifest names as a wheelset, rod, crosshead, link or crane part: a machine
-// part may not be one of them.
+// Every node the manifest names as a wheelset, rod, crosshead, link, crane part or tipping pot:
+// a machine part may not be one of them.
 export function packTaken(meta) {
   return [
     ...(meta.wheelsets || []).map(w => w.node),
     ...(meta.rods || []).flatMap(r => [r.node, r.crosshead, r.link]),
     ...(meta.crane ? [meta.crane.slew, meta.crane.jib] : []),
+    ...(meta.tip ? [meta.tip.node] : []),
   ].filter(Boolean);
 }
 
@@ -189,7 +190,8 @@ export function checkTrucks(scene,{restsOnZM,trucks=[],wheelsets}){
 }
 
 export async function save(id,displayName,input,details){
-  const train=!!details.role,kind=train?'train':details.layout?'scene':'stop';
+  // `details.prop`: a plant or other big thing stood in a scene as a pack of its own (kind "prop").
+  const train=!!details.role,kind=train?'train':details.layout?'scene':details.prop?'prop':'stop';
   const dir=new URL('../packs/'+id+'/',import.meta.url);
   mkdirSync(dir,{recursive:true});
   const file=new URL('model.glb',dir),manifest=new URL('manifest.json',dir);
@@ -201,6 +203,13 @@ export async function save(id,displayName,input,details){
       for(let i=0;i<data.length;i+=9)extent.expandByPoint(V().fromArray(data,i).add(offset));
   }
   if(kind==='stop')details.extentM=bounds(extent);
+  if(kind==='prop'){
+    // Stands on the ground (it may reach 0.5 m below), its footprint about its own origin.
+    assert(extent.min.y>=-.500001&&extent.min.y<=0,'a prop stands on the ground');
+    const {prop,...rest}=details;
+    details={lengthM:round(extent.max.z-extent.min.z),widthM:round(extent.max.x-extent.min.x),heightM:round(extent.max.y),
+      extentM:bounds(extent),...rest};
+  }
   if(kind==='scene'){
     // A scenery library has no shared 'fixed' mesh. Heights include the buried footing.
     if(!parts[0].batches.size)parts.shift();
@@ -213,7 +222,7 @@ export async function save(id,displayName,input,details){
     });
   }
   writeFileSync(file,encode());
-  const schemaVersion=details.moving!==undefined||details.couples!==undefined||details.tyres!==undefined
+  const schemaVersion=train&&(details.moving!==undefined||details.couples!==undefined||details.tyres!==undefined)
     ?'1.2.0':details.restsOnZM||details.trucks||details.exhausts?'1.1.0':'1.0.0';
   writeFileSync(manifest,JSON.stringify({schemaVersion,id,kind,displayName,style:'authored',units:'m',
     coordinates:{up:'+Y',forward:'+Z',handedness:'right'},files:{model:'model.glb'},[kind]:details,
@@ -233,7 +242,7 @@ export async function save(id,displayName,input,details){
       if(kind==='stop')assert(v.y>=-.350001 && (meta.platformSide==='left'?v.x:-v.x)>=1.75);
     }
   });
-  assert(triangles<=(train?80000:60000)&&(!train||triangles>=15000)&&materials<=8&&raw.length<10000000);
+  assert(triangles<=(train?80000:kind==='prop'?40000:60000)&&(!train||triangles>=15000)&&materials<=8&&raw.length<10000000);
   if(train){
     checkTrucks(scene,meta);
     checkExtras(scene,meta);
@@ -254,6 +263,8 @@ export async function save(id,displayName,input,details){
     assert.deepEqual(bounds(b),meta.extentM);
     assert.equal(round(b.max.z-b.min.z),meta.lengthM);
     assert.equal(round(b.min.y),-.35);
+  }else if(kind==='prop'){
+    assert.deepEqual(bounds(b),meta.extentM);
   }else{
     assert.equal(parser.json.nodes.length,meta.props.length);
     assert.deepEqual(scene.children.map(o=>o.name),meta.props.map(p=>p.node));

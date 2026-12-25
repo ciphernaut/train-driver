@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "1.1.0",
+  "id": "train-wagon-torpedo",
+  "kind": "train",
+  "displayName": "Torpedo ladle car",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "wagon",
+    "service": "freight",
+    "gaugeM": 1.435,
+    "lengthM": 15,
+    "widthM": 2.98,
+    "heightM": 4.34457,
+    "railheadYM": 0,
+    "bogieCentresZM": [
+      -4.68,
+      4.68
+    ],
+    "restsOnZM": [
+      4.68,
+      -4.68
+    ],
+    "trucks": [
+      {
+        "name": "front bogie",
+        "restsOnZM": [
+          5.68,
+          3.68
+        ],
+        "nodes": [
+          "bogie_front",
+          "wheelset_1",
+          "wheelset_2"
+        ]
+      },
+      {
+        "name": "rear bogie",
+        "restsOnZM": [
+          -3.68,
+          -5.68
+        ],
+        "nodes": [
+          "bogie_rear",
+          "wheelset_3",
+          "wheelset_4"
+        ]
+      }
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": 5.68,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_2",
+        "zM": 3.68,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_3",
+        "zM": -3.68,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_4",
+        "zM": -5.68,
+        "radiusM": 0.45
+      }
+    ],
+    "load": "load",
+    "exhausts": [
+      {
+        "type": "wisp",
+        "positionM": [
+          0,
+          4.26,
+          0
+        ]
+      }
+    ],
+    "animation": "wheels",
+    "scaleSource": "authored"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-wagon-torpedo.mjs",
+    "input": "15 m steam-era torpedo ladle car for molten iron. Riveted cigar vessel slung on trunnions, slag-crusted round mouth and pouring lip, geared drive with case at one end, folded heat shields over the bogies. Molten iron in the mouth and a wisp of fumes. Weathered and sooty."
+  }
+}

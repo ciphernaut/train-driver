@@ -1,0 +1,70 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "plant-coke-ovens",
+  "kind": "prop",
+  "displayName": "Corvane coke battery",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 158,
+    "widthM": 49,
+    "heightM": 58,
+    "extentM": {
+      "min": [
+        -24.5,
+        0,
+        -79
+      ],
+      "max": [
+        24.5,
+        58,
+        79
+      ]
+    },
+    "moving": [
+      {
+        "node": "coke_pusher",
+        "kind": "slide",
+        "axis": "z",
+        "swing": 24,
+        "perMin": 0.55
+      }
+    ],
+    "smoke": [
+      {
+        "at": [
+          16,
+          58,
+          60
+        ],
+        "shade": 0.31,
+        "sizeM": 2,
+        "perSecond": 1
+      }
+    ],
+    "vents": [
+      {
+        "at": [
+          -5,
+          33.22,
+          64
+        ],
+        "everyS": 18,
+        "sizeM": 5
+      }
+    ]
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/plant-coke-ovens.mjs",
+    "input": "Forty brick ovens, charging car, ram, coal and quench towers and by-products plant."
+  }
+}

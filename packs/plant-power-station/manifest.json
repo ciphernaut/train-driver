@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "plant-power-station",
+  "kind": "prop",
+  "displayName": "Corvane generating station",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 198,
+    "widthM": 128,
+    "heightM": 80,
+    "extentM": {
+      "min": [
+        -64,
+        0,
+        -99
+      ],
+      "max": [
+        64,
+        80,
+        99
+      ]
+    },
+    "moving": [],
+    "smoke": [
+      {
+        "at": [
+          -30,
+          55,
+          54
+        ],
+        "shade": 0.93,
+        "sizeM": 5,
+        "perSecond": 0.65
+      },
+      {
+        "at": [
+          30,
+          55,
+          54
+        ],
+        "shade": 0.93,
+        "sizeM": 5,
+        "perSecond": 0.65
+      }
+    ],
+    "vents": []
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/plant-power-station.mjs",
+    "input": "Coal-fired boiler house, turbine hall, twin stacks and open hyperbolic cooling shells."
+  }
+}

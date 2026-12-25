@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "stop-power-stage",
+  "kind": "stop",
+  "displayName": "Power station coal stage",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "stop": {
+    "type": "depot",
+    "serves": [
+      "coal"
+    ],
+    "lengthM": 88,
+    "platformSide": "none",
+    "extentM": {
+      "min": [
+        -2.215,
+        -0.35,
+        -44
+      ],
+      "max": [
+        29.5,
+        13.16,
+        44
+      ]
+    }
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/stop-power-stage.mjs",
+    "input": "Side tippler with twin rolling quadrants and clamps, receiving hopper, coal conveyors, coaling stage and delivery spouts on the left."
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "stop-works-halt",
+  "kind": "stop",
+  "displayName": "Works gate halt",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "stop": {
+    "type": "station",
+    "serves": [
+      "passenger"
+    ],
+    "lengthM": 86,
+    "platformSide": "right",
+    "extentM": {
+      "min": [
+        -8.581,
+        -0.35,
+        -43
+      ],
+      "max": [
+        -1.79,
+        5.24,
+        43
+      ]
+    }
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/stop-works-halt.mjs",
+    "input": "A plain timber platform on the right, with a painted board shelter, lamps, bench and workmen’s gate."
+  }
+}

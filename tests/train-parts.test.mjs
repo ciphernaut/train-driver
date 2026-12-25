@@ -52,6 +52,24 @@ test('a moving list that is not a list gives no parts and warns once, and a node
   ]);
 });
 
+test('a machine part naming the tip node is left out: the tip keeps it', () => {
+  const warns = [], was = console.warn;
+  console.warn = m => warns.push(m);
+  try {
+    const m = model();
+    const pot = new THREE.Object3D(); pot.name = 'pot'; pot.position.y = 1; m.add(pot);
+    const v = buildPackVehicle({ id: 'test', kind: 'train', train: {
+      lengthM: 6, tip: { node: 'pot' },
+      moving: [{ node: 'pot', kind: 'spin', axis: 'y', by: 'revs', perMin: 30 }],
+    } }, m);
+    assert.deepEqual(v.userData.moving, []);                    // the tip node is taken
+    assert.ok(v.userData.tip?.node === pot, 'the tip loaded onto that node');
+    const plain = vehicle({ lengthM: 6, moving: [{ node: 'fan', kind: 'spin', axis: 'y', by: 'revs', perMin: 30 }] });
+    assert.equal(plain.userData.tip, undefined);                // no tip: nothing set
+  } finally { console.warn = was; }
+  assert.deepEqual(warns.map(w => w.replace(/^test: /, '')), ['moving parts left out: pot: node "pot" is already taken']);
+});
+
 test('a part about the vertical in a truck keeps the truck\'s yaw through a derailment', () => {
   const track = buildTrack(DEFAULT_LAYOUT);
   const v = vehicle({ lengthM: 6, moving: [{ node: 'fan', kind: 'spin', axis: 'y', by: 'draught', perMin: 60 }],

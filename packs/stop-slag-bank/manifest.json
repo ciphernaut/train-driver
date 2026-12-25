@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "stop-slag-bank",
+  "kind": "stop",
+  "displayName": "Slag tipping bank",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "stop": {
+    "type": "depot",
+    "serves": [
+      "slag"
+    ],
+    "lengthM": 84,
+    "platformSide": "none",
+    "extentM": {
+      "min": [
+        -3.95,
+        -0.35,
+        -42
+      ],
+      "max": [
+        29.58448,
+        5.27,
+        42
+      ]
+    }
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/stop-slag-bank.mjs",
+    "input": "Low scorched tipping wall, broken fans of cooled slag falling away to the left, quenching main and watch hut."
+  }
+}

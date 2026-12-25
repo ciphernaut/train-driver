@@ -1,0 +1,2192 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "scene-steelworks",
+  "kind": "scene",
+  "displayName": "Corvane Steelworks",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "scene": {
+    "layout": {
+      "runs": [
+        {
+          "pieces": " S16:start S16*9 SW600L:fastIn S16*11 R1616L*2 S16*20 R1600R*2 S16*15 R1600R*2 S16*20 R1616L*2 S16*15 SW600R@straight:fastOut S16*16 R144R*5 S16*8 R1600R*2 S16*18 R1616L*2 S16*14 R1616L*2 S16*18 R1600R*2 S16*18 S16:eastBridge S16*22 R1616L*2 S16*10 R1600R*2 S16*8 R1600R*2 S16*10 R1616L*2 S16*8 S2 R144R*9 S16*6 R1616L*2 S16*14 R1600R*2 S16*8 R1600R*2 S16*14 R1616L*2 S16*19 S16:southBridge S16*105 SW144R:haltIn S16*56 SW144L@straight:haltOut S16*212 R144R*4 S16*120 S8 S2 S1 R144R*6 S16*200 S8 S4 S1 R144R*6 S16*30 SW144R:townIn S16*56 SW144L@straight:townOut S16*20 SW144L:crossIn S16*184 S1 R144R*2"
+        },
+        {
+          "from": "townIn.branch",
+          "pieces": "RS144L S16*24 S16:town S16*25 RS144R@b"
+        },
+        {
+          "from": "haltIn.branch",
+          "pieces": "RS144L S16*24 S16:halt S16*25 RS144R@b"
+        },
+        {
+          "from": "crossIn.branch",
+          "pieces": "SW144L@branch:crossJoin S16*54 SW144R@straight:minesOut S16*4 SW144L:highIn S16*117 S1 R160R*2 S16*17 SW600L@straight:fastJoin S16*4 R1600L*2 S16*20 R1616R*2 S16*15 R1616R*2 S16*20 R1600L*2 S16*8 SW600R:fastLeave S16*23 R160R*5 S16*8 R1616R*2 S16*18 R1600L*2 S16*14 R1600L*2 S16*18 R1616R*2 S16*41 R1600L*2 S16*10 R1616R*2 S16*8 R1616R*2 S16*10 R1600L*2 S16*8 S2 R160R*9 S16*6 R1600L*2 S16*14 R1616R*2 S16*8 R1616R*2 S16*14 R1600L*2 S16*97 SW144L:worksIn S16*25 SW144L:millsIn S16*56 SW144R@straight:millsOut S16*48 SW144R@straight:worksOut S16*37 SW144R@straight:highOut S16*5 SW144L:wharfIn S16*56 SW144R@straight:wharfOut S16*54 R160R*4 S16*20 SW144L:craneIn S16*56 SW144R@straight:craneOut S16*4 SW144L:slagIn S16*31 S8 S2 S1 R160R*6 S16*45 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*17 SW144L:powerIn S16*56 SW144R@straight:powerOut S16*3 S8 S4 S1 R160R*6 S16*20 SW144L:minesIn S16*92"
+        },
+        {
+          "from": "millsIn.branch",
+          "pieces": "RS144R S16*24 S16:mills S16*25 RS144L@b"
+        },
+        {
+          "from": "wharfIn.branch",
+          "pieces": "RS144R S16*24 S16:wharf S16*25 RS144L@b"
+        },
+        {
+          "from": "craneIn.branch",
+          "pieces": "RS144R S16*24 S16:craneRoad S16*25 RS144L@b"
+        },
+        {
+          "from": "powerIn.branch",
+          "pieces": "RS144R S16*24 S16:powerStage S16*25 RS144L@b"
+        },
+        {
+          "from": "minesIn.branch",
+          "pieces": "RS144R R144L*3 S16*2 S8 S4 S2 R144L*3 S16*20 S16:valley S16*4 S2 S1 R144R*6 S16*30 S16:oreMine S16*45 S16:coalMine S16*22 S8 S1 R144R*9 S16*14 S8 S4 R144L*9 RS144L@b"
+        },
+        {
+          "from": "highIn.branch",
+          "pieces": "RS144R S16*70^26 S16*2 R144R*7 S16:highDiag S16*353 S1 R144R*9 S16*14 S16:coalBunker S16*52 S16:oreBunkers S16*12 S16*19 S8 S4 S2 S16*70^0 S16*2 R144R*4 S16*1 R144R*4 S16*53 S8 S2 S1 R144L*8 RS144L@b"
+        },
+        {
+          "from": "worksIn.branch",
+          "pieces": "RS144R R144L*8 S16*11 R144R*9 RS144R@b SW144L@branch:circuitJoin S16*20 S16:slagRoad S16*56 SW144R:circuitOut S16*8 R144L*9 S16*32 S4 S1 R144L*8 S16*40 S16:castHouse S16*56 SW144L@straight:slagBack S16*25 S16:steelShop S16*34 S4 S1 R144L*4 S8 R144L*11 S1 S4 S8 S16*72"
+        },
+        {
+          "from": "circuitOut.branch",
+          "pieces": "RS144L S16*3 S8 S4 S1 R144R*2 S16*1 S4 S2 R144R*2 S16*2 S8 S1 R144L*5 S16*2 S4 S2 S1 RS144L@b"
+        },
+        {
+          "from": "slagIn.branch",
+          "bank": true,
+          "pieces": "RS144R R144L*4 S16*22 S16*16^5.94 R1600L*4^13.23 S16*12^17.69 R1600R*4^24.98 S16*3^26 S16*12 S16:slagBank S16*12 S16*3^24.98 R1600L*4^17.69 S16*12^13.23 R1600R*4^5.94 S16*16^0 S16*6 R144L*8 S16*70 S16:slagSouth S16*26 R144L*3 S8 S2 R144L*5 S16*20 R1600R*2 S16*30 R1600L*2 S16*40 R1600L*2 S16*30 R1600R*2 S16*200 R144R*4 S16*1 S4 R144R*4 S16*50 R144L*8 S16*20 R1600R*2 S16*18 R1600L*2 S16*12 R1600L*2 S16*18 R1600R*2 S16*44 S8 S2 S1 R144L*8 S16*14 S16:slagNorth S16*30 S4 R144R*8 RS144R@b"
+        },
+        {
+          "from": "yardIn.branch",
+          "pieces": "RS144R:yardStem S16*12 SW144L:yardFan S16*20 S16:exchange S16*25 RS144L@b"
+        },
+        {
+          "from": "yardFan.branch",
+          "pieces": "RS144R S16*12 SW144L:shunt1 S16*31 BUF"
+        },
+        {
+          "from": "shunt1.branch",
+          "pieces": "SW144R:shunt2 SW144R:shunt3 SW144R:shunt4 RS144R S16*19 BUF"
+        },
+        {
+          "from": "shunt2.branch",
+          "pieces": "S16*28 BUF"
+        },
+        {
+          "from": "shunt3.branch",
+          "pieces": "S16*25 BUF"
+        },
+        {
+          "from": "shunt4.branch",
+          "pieces": "S16*22 BUF"
+        }
+      ],
+      "shunt": {
+        "root": "yardStem",
+        "service": "steel"
+      },
+      "fast": [
+        "fastIn"
+      ],
+      "rejoin": [
+        "fastLeave"
+      ],
+      "outerServices": [
+        "ore",
+        "coal",
+        "steel"
+      ],
+      "high": [
+        {
+          "points": [
+            "highIn"
+          ],
+          "service": "ore",
+          "every": 1
+        },
+        {
+          "points": [
+            "highIn"
+          ],
+          "service": "coal",
+          "every": 1
+        },
+        {
+          "points": [
+            "slagIn"
+          ],
+          "service": "slag",
+          "every": 1
+        },
+        {
+          "points": [
+            "circuitOut"
+          ],
+          "service": "slag",
+          "every": 2
+        }
+      ],
+      "stops": [
+        {
+          "id": "stop-country-station",
+          "name": "Corvane Town",
+          "type": "station",
+          "serves": [
+            "passenger"
+          ],
+          "at": "town",
+          "clearM": 150
+        },
+        {
+          "id": "stop-works-halt",
+          "name": "Works Gate Halt",
+          "type": "station",
+          "serves": [
+            "passenger"
+          ],
+          "at": "halt"
+        },
+        {
+          "id": "stop-ore-mine",
+          "name": "Drummock Ore Mine",
+          "type": "depot",
+          "serves": [
+            "ore"
+          ],
+          "at": "oreMine"
+        },
+        {
+          "id": "stop-coal-pit",
+          "name": "Tallow Pit",
+          "type": "depot",
+          "serves": [
+            "coal"
+          ],
+          "at": "coalMine"
+        },
+        {
+          "id": "stop-ore-bunkers",
+          "name": "Ore Bunkers",
+          "type": "depot",
+          "serves": [
+            "ore"
+          ],
+          "at": "oreBunkers",
+          "lengthM": 80,
+          "clearM": 170
+        },
+        {
+          "id": "stop-coke-bunker",
+          "name": "Coke Oven Bunker",
+          "type": "depot",
+          "serves": [
+            "coal"
+          ],
+          "at": "coalBunker",
+          "lengthM": 80,
+          "clearM": 170
+        },
+        {
+          "id": "stop-power-stage",
+          "name": "Corvane Power Station",
+          "type": "depot",
+          "serves": [
+            "coal"
+          ],
+          "at": "powerStage",
+          "clearM": 190
+        },
+        {
+          "id": "stop-cast-house",
+          "name": "Cast House",
+          "type": "depot",
+          "serves": [
+            "hot",
+            "slag"
+          ],
+          "at": "castHouse",
+          "clearM": 200
+        },
+        {
+          "id": "stop-melting-shop",
+          "name": "Melting Shop",
+          "type": "depot",
+          "serves": [
+            "hot"
+          ],
+          "at": "steelShop",
+          "clearM": 200
+        },
+        {
+          "id": "stop-slag-tip",
+          "name": "Slag Tip",
+          "type": "depot",
+          "serves": [
+            "slag"
+          ],
+          "at": "slagBank",
+          "lengthM": 80,
+          "clearM": 120,
+          "tips": "left"
+        },
+        {
+          "id": "stop-rolling-mills",
+          "name": "Rolling Mills",
+          "type": "depot",
+          "serves": [
+            "steel"
+          ],
+          "at": "mills",
+          "clearM": 150
+        },
+        {
+          "id": "stop-wharf",
+          "name": "Corvane Wharf",
+          "type": "depot",
+          "serves": [
+            "steel"
+          ],
+          "at": "wharf"
+        },
+        {
+          "name": "Exchange Sidings",
+          "type": "yard",
+          "serves": [
+            "trip"
+          ],
+          "at": "exchange",
+          "clearM": 40
+        },
+        {
+          "name": "Crane Road",
+          "type": "depot",
+          "serves": [
+            "breakdown"
+          ],
+          "at": "craneRoad"
+        }
+      ],
+      "trains": [
+        {
+          "name": "Ore train",
+          "service": "ore",
+          "locos": [
+            "train-loco-garratt"
+          ],
+          "rake": [
+            "train-wagon-ore-hopper",
+            "train-wagon-ore-hopper",
+            "train-wagon-ore-hopper",
+            "train-wagon-ore-hopper",
+            "train-wagon-ore-hopper",
+            "train-wagon-ore-hopper",
+            "train-wagon-ore-hopper",
+            "train-wagon-ore-hopper"
+          ],
+          "at": "oreMine"
+        },
+        {
+          "name": "Coal train",
+          "service": "coal",
+          "locos": [
+            "train-loco-garratt"
+          ],
+          "rake": [
+            "train-wagon-coal-hopper",
+            "train-wagon-coal-hopper",
+            "train-wagon-coal-hopper",
+            "train-wagon-coal-hopper",
+            "train-wagon-coal-hopper",
+            "train-wagon-coal-hopper",
+            "train-wagon-coal-hopper"
+          ],
+          "at": "powerStage"
+        },
+        {
+          "name": "Hot metal",
+          "service": "hot",
+          "locos": [
+            "train-loco-saddle"
+          ],
+          "rake": [
+            "train-wagon-torpedo",
+            "train-wagon-torpedo",
+            "train-wagon-torpedo"
+          ],
+          "at": "castHouse"
+        },
+        {
+          "name": "Steel train",
+          "service": "steel",
+          "locos": [
+            "train-loco-pacific"
+          ],
+          "rake": [
+            "train-wagon-coil",
+            "train-wagon-coil",
+            "train-wagon-bolster",
+            "train-wagon-bolster",
+            "train-wagon-van"
+          ],
+          "at": "mills"
+        },
+        {
+          "name": "Workmen's train",
+          "service": "passenger",
+          "locos": [
+            "train-loco-pacific"
+          ],
+          "rake": [
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak"
+          ],
+          "at": "town"
+        },
+        {
+          "name": "Slag train",
+          "service": "slag",
+          "locos": [
+            "train-loco-saddle"
+          ],
+          "rake": [
+            "train-wagon-slag",
+            "train-wagon-slag",
+            "train-wagon-slag",
+            "train-wagon-slag"
+          ],
+          "at": "slagBank"
+        },
+        {
+          "name": "Ore train",
+          "service": "ore",
+          "locos": [
+            "train-loco-garratt"
+          ],
+          "rake": [
+            "train-wagon-ore-hopper",
+            "train-wagon-ore-hopper",
+            "train-wagon-ore-hopper",
+            "train-wagon-ore-hopper",
+            "train-wagon-ore-hopper",
+            "train-wagon-ore-hopper",
+            "train-wagon-ore-hopper",
+            "train-wagon-ore-hopper"
+          ],
+          "at": "oreBunkers"
+        },
+        {
+          "name": "Coal train",
+          "service": "coal",
+          "locos": [
+            "train-loco-steampunk"
+          ],
+          "rake": [
+            "train-wagon-coal-hopper",
+            "train-wagon-coal-hopper",
+            "train-wagon-coal-hopper",
+            "train-wagon-coal-hopper",
+            "train-wagon-coal-hopper",
+            "train-wagon-coal-hopper"
+          ],
+          "at": "coalMine"
+        }
+      ]
+    },
+    "terrain": {
+      "reliefM": 34,
+      "grass": "#7b8f5c",
+      "fields": [
+        "#8f9a62",
+        "#7f8c58",
+        "#9c9468"
+      ],
+      "fieldSizeM": 170,
+      "sizeM": [
+        4200,
+        3100
+      ],
+      "rivers": [
+        {
+          "points": [
+            [
+              2145.8,
+              1217.1
+            ],
+            [
+              2117.4,
+              1205.8
+            ],
+            [
+              2083.9,
+              1202.5
+            ],
+            [
+              2046.8,
+              1204.4
+            ],
+            [
+              2009.7,
+              1206.3
+            ],
+            [
+              1976.4,
+              1202.4
+            ],
+            [
+              1949.3,
+              1189.3
+            ],
+            [
+              1928.3,
+              1167
+            ],
+            [
+              1911.1,
+              1139.2
+            ],
+            [
+              1894.2,
+              1111
+            ],
+            [
+              1874.8,
+              1086.2
+            ],
+            [
+              1852.2,
+              1066.4
+            ],
+            [
+              1827.6,
+              1049.5
+            ],
+            [
+              1803.8,
+              1031.6
+            ],
+            [
+              1782.7,
+              1009.4
+            ],
+            [
+              1765.1,
+              982.1
+            ],
+            [
+              1749.2,
+              952.2
+            ],
+            [
+              1731.9,
+              924.6
+            ],
+            [
+              1709.7,
+              904.2
+            ],
+            [
+              1679.4,
+              896
+            ],
+            [
+              1643.3,
+              896.2
+            ],
+            [
+              1608,
+              895.3
+            ],
+            [
+              1578,
+              886.6
+            ],
+            [
+              1553.2,
+              870.2
+            ],
+            [
+              1530.4,
+              850.6
+            ],
+            [
+              1506.9,
+              832.2
+            ],
+            [
+              1482.1,
+              815.6
+            ],
+            [
+              1457.3,
+              799
+            ],
+            [
+              1432.5,
+              782.5
+            ],
+            [
+              1407.8,
+              765.9
+            ],
+            [
+              1383,
+              749.4
+            ],
+            [
+              1358.2,
+              732.8
+            ],
+            [
+              1333.4,
+              716.2
+            ],
+            [
+              1308.6,
+              699.7
+            ],
+            [
+              1285.4,
+              680.8
+            ],
+            [
+              1265.4,
+              657.1
+            ],
+            [
+              1247.1,
+              630.9
+            ],
+            [
+              1226.3,
+              608.3
+            ],
+            [
+              1200.2,
+              593.8
+            ],
+            [
+              1169.8,
+              585.6
+            ],
+            [
+              1139.2,
+              578.3
+            ],
+            [
+              1114.1,
+              565.2
+            ],
+            [
+              1097.3,
+              546.6
+            ],
+            [
+              1087.3,
+              525.4
+            ],
+            [
+              1081.9,
+              502.2
+            ],
+            [
+              1078.9,
+              475.6
+            ],
+            [
+              1077.1,
+              443.8
+            ],
+            [
+              1077.3,
+              411.2
+            ],
+            [
+              1083.8,
+              382
+            ],
+            [
+              1100.6,
+              356.8
+            ],
+            [
+              1123.7,
+              334.5
+            ],
+            [
+              1145.8,
+              311.7
+            ],
+            [
+              1162,
+              286.4
+            ],
+            [
+              1173.7,
+              259.4
+            ],
+            [
+              1185,
+              232.1
+            ],
+            [
+              1196.3,
+              204.8
+            ],
+            [
+              1207.6,
+              177.6
+            ],
+            [
+              1218.9,
+              150.3
+            ],
+            [
+              1230.2,
+              123.1
+            ],
+            [
+              1241.5,
+              95.8
+            ],
+            [
+              1252.8,
+              68.5
+            ],
+            [
+              1264.3,
+              41.4
+            ],
+            [
+              1277.3,
+              14.8
+            ],
+            [
+              1289.7,
+              -12
+            ],
+            [
+              1297.1,
+              -40.8
+            ],
+            [
+              1297.7,
+              -72.6
+            ],
+            [
+              1294.8,
+              -105.7
+            ],
+            [
+              1295.7,
+              -137.2
+            ],
+            [
+              1306.7,
+              -164.7
+            ],
+            [
+              1325.9,
+              -187
+            ],
+            [
+              1348.8,
+              -212.2
+            ],
+            [
+              1361.1,
+              -237.6
+            ],
+            [
+              1360.6,
+              -263.6
+            ],
+            [
+              1347.9,
+              -287
+            ],
+            [
+              1325.7,
+              -306.4
+            ],
+            [
+              1296.3,
+              -323.6
+            ],
+            [
+              1269.7,
+              -339.3
+            ],
+            [
+              1244.1,
+              -356.5
+            ],
+            [
+              1217.9,
+              -372.7
+            ],
+            [
+              1189.9,
+              -384.3
+            ],
+            [
+              1159.9,
+              -391.3
+            ],
+            [
+              1129.2,
+              -396.5
+            ],
+            [
+              1099.2,
+              -403.2
+            ],
+            [
+              1070.4,
+              -412.9
+            ],
+            [
+              1042.4,
+              -424.7
+            ],
+            [
+              1014.5,
+              -436.7
+            ],
+            [
+              986.4,
+              -448.3
+            ],
+            [
+              958.4,
+              -459.9
+            ],
+            [
+              930.4,
+              -471.5
+            ],
+            [
+              902.3,
+              -483.1
+            ],
+            [
+              874.3,
+              -494.8
+            ],
+            [
+              846.3,
+              -506.4
+            ],
+            [
+              818.2,
+              -518
+            ],
+            [
+              790.1,
+              -529.4
+            ],
+            [
+              762.2,
+              -541.5
+            ],
+            [
+              735.5,
+              -556.1
+            ],
+            [
+              709.7,
+              -573.1
+            ],
+            [
+              683.7,
+              -589.6
+            ],
+            [
+              656.2,
+              -602.6
+            ],
+            [
+              626.8,
+              -610.9
+            ],
+            [
+              596.4,
+              -616.9
+            ],
+            [
+              566.4,
+              -623.8
+            ],
+            [
+              537.3,
+              -632.9
+            ],
+            [
+              509.1,
+              -644
+            ],
+            [
+              481,
+              -655.5
+            ],
+            [
+              452.4,
+              -665.9
+            ],
+            [
+              423.1,
+              -674.2
+            ],
+            [
+              393.1,
+              -681.2
+            ],
+            [
+              364,
+              -688.3
+            ],
+            [
+              334,
+              -696.4
+            ],
+            [
+              309.5,
+              -701.8
+            ],
+            [
+              286,
+              -702.7
+            ],
+            [
+              261.7,
+              -694.7
+            ],
+            [
+              240,
+              -675.2
+            ],
+            [
+              224.5,
+              -645
+            ],
+            [
+              213.9,
+              -615.9
+            ],
+            [
+              202.3,
+              -587.3
+            ],
+            [
+              190.5,
+              -558.8
+            ],
+            [
+              178.7,
+              -530.3
+            ],
+            [
+              166.9,
+              -501.8
+            ],
+            [
+              151.2,
+              -471.9
+            ],
+            [
+              132.2,
+              -450
+            ],
+            [
+              109.9,
+              -436.1
+            ],
+            [
+              84.3,
+              -430.1
+            ],
+            [
+              55.4,
+              -432.2
+            ],
+            [
+              23.1,
+              -442.2
+            ],
+            [
+              -4.7,
+              -453.8
+            ],
+            [
+              -32.5,
+              -465.3
+            ],
+            [
+              -60.3,
+              -476.8
+            ],
+            [
+              -88.1,
+              -488.3
+            ],
+            [
+              -116,
+              -499.9
+            ],
+            [
+              -143.8,
+              -511.4
+            ],
+            [
+              -171.6,
+              -522.9
+            ],
+            [
+              -199.4,
+              -534.4
+            ],
+            [
+              -227.3,
+              -546
+            ],
+            [
+              -255.1,
+              -557.5
+            ],
+            [
+              -282.9,
+              -569
+            ],
+            [
+              -310.2,
+              -581.8
+            ],
+            [
+              -335.4,
+              -599.9
+            ],
+            [
+              -358.9,
+              -621.7
+            ],
+            [
+              -384.1,
+              -639.5
+            ],
+            [
+              -414.2,
+              -645.4
+            ],
+            [
+              -449.6,
+              -639
+            ],
+            [
+              -485.7,
+              -630.3
+            ],
+            [
+              -518.9,
+              -628.8
+            ],
+            [
+              -548.2,
+              -636.8
+            ],
+            [
+              -574.4,
+              -652.5
+            ],
+            [
+              -599.2,
+              -671.1
+            ],
+            [
+              -624.9,
+              -687.7
+            ],
+            [
+              -652.4,
+              -699.9
+            ],
+            [
+              -681.2,
+              -709.2
+            ],
+            [
+              -709.6,
+              -719.3
+            ],
+            [
+              -735.6,
+              -735.2
+            ],
+            [
+              -758.3,
+              -759
+            ],
+            [
+              -778.5,
+              -789.2
+            ],
+            [
+              -798.3,
+              -820.3
+            ],
+            [
+              -820.2,
+              -845.9
+            ],
+            [
+              -846.4,
+              -861.1
+            ],
+            [
+              -877.2,
+              -865.5
+            ],
+            [
+              -911.4,
+              -861.9
+            ],
+            [
+              -946.1,
+              -856.7
+            ],
+            [
+              -979.3,
+              -855.3
+            ],
+            [
+              -1009.7,
+              -860.5
+            ],
+            [
+              -1038.1,
+              -870.8
+            ],
+            [
+              -1065.8,
+              -882.4
+            ],
+            [
+              -1094.9,
+              -890.8
+            ],
+            [
+              -1126.1,
+              -894.3
+            ],
+            [
+              -1158.7,
+              -894.4
+            ],
+            [
+              -1190.5,
+              -896.3
+            ],
+            [
+              -1219.4,
+              -905.2
+            ],
+            [
+              -1244,
+              -924.6
+            ],
+            [
+              -1264.5,
+              -953.5
+            ],
+            [
+              -1283.5,
+              -986.5
+            ],
+            [
+              -1305.4,
+              -1012.3
+            ],
+            [
+              -1332.2,
+              -1026.2
+            ],
+            [
+              -1362.7,
+              -1031.5
+            ],
+            [
+              -1393.7,
+              -1035.4
+            ],
+            [
+              -1423.3,
+              -1042.5
+            ],
+            [
+              -1451.5,
+              -1053.1
+            ],
+            [
+              -1479.3,
+              -1064.6
+            ],
+            [
+              -1507.2,
+              -1076.1
+            ],
+            [
+              -1535,
+              -1087.6
+            ],
+            [
+              -1562.8,
+              -1099.2
+            ],
+            [
+              -1590.6,
+              -1110.7
+            ],
+            [
+              -1618.5,
+              -1122.2
+            ],
+            [
+              -1646.3,
+              -1133.7
+            ],
+            [
+              -1674.8,
+              -1143.6
+            ],
+            [
+              -1705.1,
+              -1149.1
+            ],
+            [
+              -1735.5,
+              -1154.6
+            ],
+            [
+              -1763.2,
+              -1166.2
+            ],
+            [
+              -1787.9,
+              -1185.4
+            ],
+            [
+              -1811.5,
+              -1207
+            ],
+            [
+              -1836.6,
+              -1225
+            ],
+            [
+              -1864.1,
+              -1237.5
+            ],
+            [
+              -1892,
+              -1248.8
+            ],
+            [
+              -1918.7,
+              -1263.1
+            ],
+            [
+              -1943.3,
+              -1282.4
+            ],
+            [
+              -1966.7,
+              -1304.5
+            ],
+            [
+              -1990.9,
+              -1324.8
+            ],
+            [
+              -2018.2,
+              -1337.7
+            ],
+            [
+              -2049.7,
+              -1340.2
+            ],
+            [
+              -2085.1,
+              -1333.6
+            ],
+            [
+              -2122,
+              -1323.1
+            ],
+            [
+              -2157.8,
+              -1315.3
+            ]
+          ],
+          "widthM": 30,
+          "depthM": 2.4
+        }
+      ],
+      "towns": [
+        {
+          "near": "town",
+          "alongM": 0,
+          "offsetM": 95,
+          "radiusM": 95
+        }
+      ],
+      "countries": [
+        {
+          "kind": "works",
+          "at": [
+            880,
+            -178
+          ],
+          "radiusM": 300,
+          "ground": [
+            "#4a4744",
+            "#5c564f"
+          ]
+        },
+        {
+          "kind": "works",
+          "at": [
+            718,
+            -265
+          ],
+          "radiusM": 330,
+          "ground": [
+            "#4a4744",
+            "#5c564f"
+          ]
+        },
+        {
+          "kind": "works",
+          "at": [
+            553,
+            -323
+          ],
+          "radiusM": 300,
+          "ground": [
+            "#4a4744",
+            "#5c564f"
+          ]
+        },
+        {
+          "kind": "works",
+          "at": [
+            419,
+            -409
+          ],
+          "radiusM": 240,
+          "ground": [
+            "#4a4744",
+            "#5c564f"
+          ]
+        },
+        {
+          "kind": "slag",
+          "at": [
+            -1274,
+            -587
+          ],
+          "radiusM": 110,
+          "ground": [
+            "#4d4640",
+            "#5e554b"
+          ]
+        },
+        {
+          "kind": "works",
+          "at": [
+            -1063,
+            494
+          ],
+          "radiusM": 170,
+          "ground": [
+            "#4a4744",
+            "#5c564f"
+          ]
+        }
+      ],
+      "hills": [
+        {
+          "near": "valley",
+          "alongM": 0,
+          "offsetM": 0,
+          "radiusM": 95,
+          "heightM": 24
+        }
+      ]
+    },
+    "scatter": [
+      {
+        "props": [
+          "ore",
+          "coal",
+          "limestone"
+        ],
+        "count": 42,
+        "scale": [
+          0.75,
+          1.28
+        ],
+        "fromTrackM": [
+          26,
+          155
+        ],
+        "on": "works",
+        "clump": 0.3
+      },
+      {
+        "props": [
+          "scrap",
+          "moulds"
+        ],
+        "count": 22,
+        "scale": [
+          0.85,
+          1.12
+        ],
+        "fromTrackM": [
+          21,
+          115
+        ],
+        "on": "works",
+        "clump": 0.3
+      },
+      {
+        "props": [
+          "brick_hut",
+          "board_hut"
+        ],
+        "count": 10,
+        "scale": [
+          0.91,
+          1.09
+        ],
+        "fromTrackM": [
+          20,
+          49
+        ],
+        "on": "works",
+        "clump": 0.3
+      },
+      {
+        "props": [
+          "water_column"
+        ],
+        "count": 7,
+        "scale": [
+          0.94,
+          1.04
+        ],
+        "fromTrackM": [
+          17,
+          26
+        ],
+        "on": "works",
+        "clump": 0.3
+      },
+      {
+        "props": [
+          "thorn",
+          "elm",
+          "pollard"
+        ],
+        "count": 510,
+        "scale": [
+          0.65,
+          1.38
+        ],
+        "fromTrackM": [
+          20,
+          320
+        ],
+        "on": "grass",
+        "clump": 0.72
+      },
+      {
+        "props": [
+          "briar",
+          "gorse"
+        ],
+        "count": 255,
+        "scale": [
+          0.68,
+          1.4
+        ],
+        "fromTrackM": [
+          17,
+          160
+        ],
+        "on": "grass",
+        "clump": 0.6
+      }
+    ],
+    "along": [
+      {
+        "prop": "telegraph",
+        "everyM": 76,
+        "offsetM": 15,
+        "side": "left"
+      }
+    ],
+    "place": [
+      {
+        "prop": "terrace_5",
+        "near": "town",
+        "alongM": -47,
+        "offsetM": 40,
+        "turnDeg": 102,
+        "scale": 1
+      },
+      {
+        "prop": "corner_pub",
+        "near": "town",
+        "alongM": -13,
+        "offsetM": 39,
+        "turnDeg": 74,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_7",
+        "near": "town",
+        "alongM": 26,
+        "offsetM": 41,
+        "turnDeg": 83,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_4",
+        "near": "town",
+        "alongM": 59,
+        "offsetM": 61,
+        "turnDeg": 133,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_7",
+        "near": "town",
+        "alongM": -51,
+        "offsetM": 72,
+        "turnDeg": -82,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_4",
+        "near": "town",
+        "alongM": -17,
+        "offsetM": 69,
+        "turnDeg": -104,
+        "scale": 1
+      },
+      {
+        "prop": "institute",
+        "near": "town",
+        "alongM": 18,
+        "offsetM": 75,
+        "turnDeg": 98,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_5",
+        "near": "town",
+        "alongM": 55,
+        "offsetM": 98,
+        "turnDeg": -44,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_5",
+        "near": "town",
+        "alongM": -61,
+        "offsetM": 102,
+        "turnDeg": 119,
+        "scale": 1
+      },
+      {
+        "prop": "chapel",
+        "near": "town",
+        "alongM": -28,
+        "offsetM": 103,
+        "turnDeg": 62,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_4",
+        "near": "town",
+        "alongM": 4,
+        "offsetM": 107,
+        "turnDeg": -77,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_4",
+        "near": "town",
+        "alongM": 31,
+        "offsetM": 116,
+        "turnDeg": 115,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_5",
+        "near": "town",
+        "alongM": -39,
+        "offsetM": 131,
+        "turnDeg": -98,
+        "scale": 1
+      },
+      {
+        "prop": "terrace_7",
+        "near": "town",
+        "alongM": 1,
+        "offsetM": 136,
+        "turnDeg": 84,
+        "scale": 1
+      },
+      {
+        "prop": "allotments",
+        "near": "town",
+        "alongM": -70,
+        "offsetM": 124,
+        "turnDeg": 18,
+        "scale": 1
+      },
+      {
+        "prop": "allotments",
+        "near": "town",
+        "alongM": 32,
+        "offsetM": 138,
+        "turnDeg": -13,
+        "scale": 1
+      },
+      {
+        "prop": "allotments",
+        "near": "town",
+        "alongM": 79,
+        "offsetM": 85,
+        "turnDeg": 28,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": -62,
+        "offsetM": 53,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": -31,
+        "offsetM": 51,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": -4,
+        "offsetM": 55,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": 18,
+        "offsetM": 56,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": 46,
+        "offsetM": 54,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": -34,
+        "offsetM": 88,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": -4,
+        "offsetM": 87,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": 34,
+        "offsetM": 94,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": -46,
+        "offsetM": 112,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": -12,
+        "offsetM": 120,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "town",
+        "alongM": 17,
+        "offsetM": 123,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": -12,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 0,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 12,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 24,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 36,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 48,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 60,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 72,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 84,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 96,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "quay_wall",
+        "near": "wharf",
+        "alongM": 108,
+        "offsetM": -70,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "coal_lighter",
+        "near": "wharf",
+        "alongM": 12,
+        "offsetM": -79,
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "prop": "steel_lighter",
+        "near": "wharf",
+        "alongM": 67,
+        "offsetM": -79,
+        "turnDeg": 180,
+        "scale": 1
+      },
+      {
+        "prop": "quay_stock",
+        "near": "wharf",
+        "alongM": -24,
+        "offsetM": -36,
+        "turnDeg": 1,
+        "scale": 1
+      },
+      {
+        "prop": "quay_stock",
+        "near": "wharf",
+        "alongM": 2,
+        "offsetM": -39,
+        "turnDeg": -2,
+        "scale": 1
+      },
+      {
+        "prop": "quay_stock",
+        "near": "wharf",
+        "alongM": 27,
+        "offsetM": -35,
+        "turnDeg": 2,
+        "scale": 1
+      },
+      {
+        "prop": "gas_main",
+        "near": "castHouse",
+        "alongM": -41.2,
+        "offsetM": -54,
+        "turnDeg": -25.85,
+        "scale": 1
+      },
+      {
+        "prop": "gas_main",
+        "near": "castHouse",
+        "alongM": -27.700000000000003,
+        "offsetM": -47.46,
+        "turnDeg": -25.85,
+        "scale": 1
+      },
+      {
+        "prop": "gas_main",
+        "near": "castHouse",
+        "alongM": -14.200000000000003,
+        "offsetM": -40.92,
+        "turnDeg": -25.85,
+        "scale": 1
+      },
+      {
+        "prop": "gas_main",
+        "near": "castHouse",
+        "alongM": -0.7000000000000028,
+        "offsetM": -34.379999999999995,
+        "turnDeg": -25.85,
+        "scale": 1
+      },
+      {
+        "prop": "gas_main",
+        "near": "castHouse",
+        "alongM": 12.799999999999997,
+        "offsetM": -27.84,
+        "turnDeg": -25.85,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": 114,
+        "offsetM": -34,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": 75,
+        "offsetM": 58,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": 36,
+        "offsetM": 150,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -3,
+        "offsetM": 242,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -42,
+        "offsetM": 334,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -81,
+        "offsetM": 426,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -120,
+        "offsetM": 518,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -159,
+        "offsetM": 610,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -198,
+        "offsetM": 702,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -237,
+        "offsetM": 794,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -276,
+        "offsetM": 886,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -315,
+        "offsetM": 978,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -354,
+        "offsetM": 1070,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -393,
+        "offsetM": 1162,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -432,
+        "offsetM": 1254,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -471,
+        "offsetM": 1346,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "pylon",
+        "near": "powerStage",
+        "alongM": -510,
+        "offsetM": 1438,
+        "turnDeg": -112.97,
+        "scale": 1
+      },
+      {
+        "prop": "spoil_tip",
+        "near": "oreMine",
+        "alongM": -10,
+        "offsetM": -76,
+        "turnDeg": 27,
+        "scale": 1
+      },
+      {
+        "prop": "spoil_tip",
+        "near": "coalMine",
+        "alongM": -6,
+        "offsetM": 77,
+        "turnDeg": -32,
+        "scale": 1
+      },
+      {
+        "prop": "farmstead",
+        "near": "town",
+        "alongM": -290,
+        "offsetM": 150,
+        "turnDeg": 43,
+        "scale": 1
+      },
+      {
+        "prop": "farmstead",
+        "near": "coalMine",
+        "alongM": -290,
+        "offsetM": 75,
+        "turnDeg": -54,
+        "scale": 1
+      }
+    ],
+    "packs": [
+      {
+        "pack": "plant-blast-furnaces",
+        "near": "castHouse",
+        "alongM": 60,
+        "offsetM": 24.8,
+        "turnDeg": 0
+      },
+      {
+        "pack": "plant-coke-ovens",
+        "near": "coalBunker",
+        "alongM": 0,
+        "offsetM": -45,
+        "turnDeg": 0
+      },
+      {
+        "pack": "plant-melting-shop",
+        "near": "steelShop",
+        "alongM": -50,
+        "offsetM": -53,
+        "turnDeg": 0
+      },
+      {
+        "pack": "plant-rolling-mills",
+        "near": "mills",
+        "alongM": 0,
+        "offsetM": -42,
+        "turnDeg": 0
+      },
+      {
+        "pack": "plant-power-station",
+        "near": "powerStage",
+        "alongM": 0,
+        "offsetM": -98,
+        "turnDeg": 13
+      },
+      {
+        "pack": "plant-substation",
+        "near": "powerStage",
+        "alongM": 165,
+        "offsetM": -52,
+        "turnDeg": -21
+      },
+      {
+        "pack": "plant-gas-holder",
+        "near": "castHouse",
+        "alongM": -70,
+        "offsetM": -62,
+        "turnDeg": 0
+      }
+    ],
+    "props": [
+      {
+        "node": "terrace_4",
+        "heightM": 10.865
+      },
+      {
+        "node": "terrace_5",
+        "heightM": 11.105
+      },
+      {
+        "node": "terrace_7",
+        "heightM": 11.345
+      },
+      {
+        "node": "chapel",
+        "heightM": 24.1
+      },
+      {
+        "node": "corner_pub",
+        "heightM": 13.175
+      },
+      {
+        "node": "institute",
+        "heightM": 15.175
+      },
+      {
+        "node": "allotments",
+        "heightM": 3.36
+      },
+      {
+        "node": "gas_lamp",
+        "heightM": 5.22
+      },
+      {
+        "node": "quay_wall",
+        "heightM": 4.27
+      },
+      {
+        "node": "coal_lighter",
+        "heightM": 6.74
+      },
+      {
+        "node": "steel_lighter",
+        "heightM": 6.74
+      },
+      {
+        "node": "quay_stock",
+        "heightM": 3.31
+      },
+      {
+        "node": "ore",
+        "heightM": 5.8
+      },
+      {
+        "node": "coal",
+        "heightM": 5.8
+      },
+      {
+        "node": "limestone",
+        "heightM": 5.8
+      },
+      {
+        "node": "scrap",
+        "heightM": 4.20967
+      },
+      {
+        "node": "moulds",
+        "heightM": 2.84
+      },
+      {
+        "node": "brick_hut",
+        "heightM": 5.595
+      },
+      {
+        "node": "board_hut",
+        "heightM": 5.595
+      },
+      {
+        "node": "water_column",
+        "heightM": 5.6
+      },
+      {
+        "node": "gas_main",
+        "heightM": 10.46
+      },
+      {
+        "node": "pylon",
+        "heightM": 31.59931
+      },
+      {
+        "node": "thorn",
+        "heightM": 8.6
+      },
+      {
+        "node": "elm",
+        "heightM": 15.472
+      },
+      {
+        "node": "pollard",
+        "heightM": 10.5
+      },
+      {
+        "node": "gorse",
+        "heightM": 1.95
+      },
+      {
+        "node": "briar",
+        "heightM": 2.95
+      },
+      {
+        "node": "farmstead",
+        "heightM": 11.075
+      },
+      {
+        "node": "spoil_tip",
+        "heightM": 19.46
+      },
+      {
+        "node": "telegraph",
+        "heightM": 8.48
+      }
+    ]
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/scene-steelworks.mjs",
+    "input": "A steam-era steelworks and the district that feeds it: an ore mine and a coal mine in the hills at the end of a branch, a high line on arches that brings both across the district and in over the stock bunkers, three blast furnaces, coke ovens, a steel shop, rolling mills, a slag bank, a power station, a river along the works with a quay and wharf crossed by the main line on iron bridges, a town and a workers' halt, an exchange yard. Supply lines at higher elevations, fly-overs, plenty of railway."
+  }
+}

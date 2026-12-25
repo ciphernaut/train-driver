@@ -28,6 +28,10 @@ logos or look taken from any existing game.
 - Finishes: generators that use `generators/pack.mjs` pick a finish by index: 0 Paint and masonry,
   1 Iron, 2 Glass, 3 Bright metal, 4 Lamp glass (faint glow), 5 Molten (strong orange glow, for
   molten slag or fire). Colour comes from vertex colours.
+  The engine goes by these names as it gets dark (`src/sky.js`): Lamp glass and Molten are turned
+  up, plain Glass is lit from inside (so use Glass for windows, not for things that should stay
+  dark), and every mesh of Molten gets a glow round it and may get a lamp that lights what
+  stands near: keep Molten for fire, hot metal and slag.
 
 ## kind: "train" (one vehicle per pack)
 
@@ -159,7 +163,7 @@ listed in the `moving` array of the `train` block:
   - `"throttle"`: the regulator itself.
 - A moving node is a direct child of the scene root with no rotation and unit scale, its origin
   on its axis. It may be listed in a truck: it swings with the truck and keeps its own motion.
-  It may not be a wheelset, rod, crosshead, link or crane node.
+  It may not be a wheelset, rod, crosshead, link, crane or tipping node.
 - The model's bounding box is taken as built, so build a propeller with a blade upright and keep
   the whole swept circle inside the loading gauge; a still part must not cross the swept circle.
 - These fields need `"schemaVersion": "1.2.0"`.
@@ -213,6 +217,34 @@ rails on them, so say which parts follow the track by themselves.
   clear around a truck, and nothing rigid bridging the gap between engine and tender (a drawbar
   or fall plate belongs to one of them and may overlap the other loosely).
 - These fields need `"schemaVersion": "1.1.0"`; a pack with none of them may stay on 1.0.0.
+
+### Load
+
+`"load": "<node>"` (optional, a wagon) names one node, a direct child of the root, that holds
+everything the wagon carries (ore, coils, the iron in a ladle) and nothing of the wagon itself.
+The engine draws it for now; later it may hide it for an empty wagon, so the wagon must be
+whole without it (a floor under the heap, an inside to the hopper). An exhaust that belongs
+to the load (fumes off hot iron) stays in `exhausts`. `saveWagon` in `wagon-parts.mjs`
+drops fields it does not know: such a wagon calls `save` in `pack.mjs` itself.
+
+### Tipping
+
+```json
+"tip": { "node": "pot", "maxDeg": 100, "rimM": [0.95, 1.25] }
+```
+
+A wagon whose pot tips (a slag pot). `node` is a direct child of the root with its origin on
+the trunnion axis, which runs along Z; it holds everything that turns, the `load` node too
+(then a child of it). The engine turns it about its own Z by up to `maxDeg` degrees, to either
+side: it must clear everything outside it through the whole swing both ways, and look right
+turned over (a closed bottom, an inside). `rimM` is the mouth's radius and its height above the
+node's origin: the pour starts at the low point of the turned rim. Needs schema 1.1.0.
+
+It tips at a stop whose layout entry says `"tips": "left"` or `"right"` (of the way trains run):
+each pot in turn goes over in 5 s, pours for 6 s (the engine draws the stream and its fume, and a glowing run down whatever surface the stop's model has on that side, out to 28 m from the track: give a tip a face there for it to run on)
+and comes back, one starting every 2.5 s, and the train stands until they are all upright.
+The load is hidden once poured and shown again at the train's next call anywhere else.
+`_call` and `_tip` in `src/train.js` must agree with this section.
 
 ### Exhaust
 
@@ -369,9 +401,13 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   route leads to an outer line that only a train driven flat out takes, and as `rejoin` the
   points that lead back from it. A run may climb: `S16*70^26` rises over those 70 pieces to 26
   studs above the main line and stays there until the next `^` (`^0` comes back down). The
-  engine carries raised track on a brick viaduct of its own, with a girder span over any track
+  engine carries raised track on a brick viaduct of its own (or, for a run given
+  `"bank": true`, on an earth bank with sides falling at 1 in 1.6: a line over open country,
+  never one that crosses another track or a river, and keep scenery 4 m plus 1.6 times its
+  height from it), with a girder span over any track
   it crosses, and the ground under it stays at the level of the main line: allow 6 m of
-  height (21 studs or more) to cross another track, keep points and stops on the level, and
+  height (21 studs or more) to cross another track, keep points on the level and stops off gradients (a stop may stand
+  on raised track where it is level: see "A stop on raised track" below), and
   keep `place`d props 3.4 m clear of raised track (12 m of track on the level, as below).
   A siding ends with the piece `BUF` (buffer stops), the one end that need not join.
   `standing: [{ "at": <label>, "alongM", "rake": [pack ids] }]` leaves wagons standing there, and
@@ -384,7 +420,17 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   back there with a 37 m cut, and must stay clear of the line). A stop with no `id`, `type`
   `"yard"` and `serves: ["trip"]` on the reception road, 30 m or more beyond those points and
   with 120 m of road beyond it, is where goods trains stand to exchange wagons. Yard track
-  carries no blocks or signals; the engine supplies the pilot and wagons.
+  carries no blocks or signals; the engine supplies the pilot and wagons. The trains that go there,
+  after every third call at a stop of theirs, are those of service `freight`; `shunt` may name
+  another (`"service": "steel"`).
+  `trains: [{ "name", "service", "locos": [pack ids], "rake": [pack ids], "at": <label>, "alongM" }]`
+  names the trains that run, the one the cameras open on first. `name` says what the train is for
+  ("Ore train"; the engine's own name comes from its pack), `service` is matched against the
+  `serves` of the stops, `locos` are tried in order until one loads, `rake` lists the vehicles
+  behind it in order, and the train starts with its front `alongM` (default 0) beyond the start of
+  the labelled piece. Start each on track of its own: no two in one block (plain line is cut into
+  sections of about 450 m). Without `trains` the engine runs its own passenger and goods trains.
+  The breakdown crane and the yard's pilot are extra, and not listed.
   `grow: [[<main label>, <outer label>], [<main label>, <outer label>]]` says where the engine
   may cut the line and lay more in to grow a bigger world from a seed (`?world=<seed>`,
   `src/grow.js`): two places on opposite sides of the loop where the line runs opposite ways,
@@ -400,16 +446,38 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   beyond each end; the engine builds it and that many shed roads fanned away from the line, and
   levels 56 m of ground round its middle. See the default layout in `src/layout.js` for the
   R104 arrangement that does this, and keep the shed clear of stops, lakes, forests and props.
-  `high: { "points": [...], "service": "freight" }` names points that lead to a line of its
-  own, which trains of that service take after every other call. Every end must join: check it by compiling the layout in your
+  `high: { "points": [...], "service": "freight", "every": 2 }` names points that lead to a line of its
+  own, which trains of that service take after every `every`-th call (1: always; default 2). It
+  may be a list of such entries, for several services or several lines. You need one only where
+  the line has no stop of that service within 1,200 m of the points: left alone, a train takes
+  whichever way at a set of points reaches the next stop it serves soonest, which finds any loop
+  with its stop on it. `outerServices: ["ore", ...]` lists services that live on the outer line:
+  their trains go straight on at `rejoin` points (everything else leaves the outer line there)
+  and take `fast` points to reach it.
+  **A stop on raised track:** allowed where the track is level (never on the climb). The
+  engine's viaduct leaves a gap there as long as the stop's `lengthM` in the layout (give it:
+  default 80 m), so the stop pack must carry the rails itself: a deck under the track across
+  its whole length and legs down to the ground (or a solid bank under the track in place of
+  deck and legs: `stop-slag-tip`; what holds the track up may fill the space under it, which the
+  rule about keeping the track's corridor clear does not cover), which is the layout's raised height plus 0.35 m
+  below the pack's rail-top. The viaduct's deck that meets each end is 5.8 m wide. The brief for such a pack gives that height. Every end must join: check it by compiling the layout in your
   generator (`import { compile } from '../src/layout.js'`) and failing if `open` or `misses` is
   not empty. The first piece must be labelled `start`; trains begin there. Each stop's `id` is a
   stop pack and `at` a label in the layout; put stations on a straight at least 140 m long.
-  The whole layout must fit inside a square 2,400 m on a side.
+  A line need not be square, and one with sides at odd headings looks better: such a loop
+  does not close by counting pieces, so solve its straights to the stud with
+  `generators/closing.mjs` (see `generators/scene-steelworks.mjs`), and run
+  `node tools/check-layout.mjs <id>`, which also fails on tracks laid across each other.
+  The whole layout must lie inside the land, 100 m or more from its edge: the land is 2,600 m
+  square (so a layout of up to 2,400 m a side) unless `terrain.sizeM` says otherwise.
 - `terrain`: the ground is level beside the track and rolls into hills further away.
   `reliefM` is roughly the height of the biggest hills. `grass` is the base colour. `fields` is
   a list of colours for a patchwork of fields about `fieldSizeM` across (leave it empty for
   open grassland).
+  - `sizeM`: `[east-west, north-south]`, the size of the land in metres, centred on the middle
+    of the layout (default `[2600, 2600]`). Leave it out unless the layout needs more: the
+    counts in `scatter` are for the whole land, so they must grow with its area to look as
+    full, and every square metre costs loading time. A grown world works out its own size.
   - `lakes`: sheets of water, each `{ "near": <layout label>, "alongM", "offsetM", "radiusM" }`,
     set out from the line exactly as `place` is (below). The engine gives each a wavering
     outline of about that radius, sinks it in a hollow, lays a muddy strand round it and draws
@@ -446,8 +514,9 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   - `countries`: patches of another kind of country, each `{ "kind": "dry", "at": [x, y],
     "radiusM", "ground": ["#...", "#..."] }`, the outline wavering like a lake's. Inside, the
     ground is painted in the two colours, and fields, hedgerows and the scene's ordinary
-    scatter are kept out; only rules with `"on": "<kind>"` land there. A grown world makes
-    these from a kit (see `kind: "kit"`); a pack need not.
+    scatter are kept out; only rules with `"on": "<kind>"` land there. `kind` is any
+    one word (`"dry"`, `"cinder"`) but the values `on` already has. A grown world makes
+    these from a kit (see `kind: "kit"`); a pack need not have any.
   - `hills`: single hills the line goes through, each `{ "near", "alongM", "offsetM", "radiusM",
     "heightM" }`: a round hill `heightM` high at its centre, falling away to nothing at
     `radiusM`, added on top of the engine's own landform. The track stays level: the engine
@@ -486,7 +555,10 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
     cannot be faked (a cased crank, a rod that rocks a little while its end is out of sight).
   - `smoke`: a chimney top, `at` in the prop's own coordinates (metres). `perSecond` puffs
     (2 or fewer), each starting `sizeM` across and drifting up and downwind; `shade` runs
-    from 0 (black) to 1 (white steam). Six chimneys in a scene at most.
+    from 0 (black) to 1 (white steam). Six chimneys among a scene's own props at most, and
+    three on a generated prop pack; a scene's `packs` may bring more (the steelworks has
+    six, on three plant packs: about 15,000 triangles of puffs in a frame of 2.9 million,
+    and no difference in drawing time that could be measured).
   - `"vents": [ { "at": [x, y, z], "dir": [x, y, z], "everyS": 30, "sizeM": 0.3 } ]`: a leak (a
     cracked pipe, a weeping joint, a safety valve). About every `everyS` seconds (15 or more;
     the engine varies it) it blows white steam for two seconds or so from `at`, along `dir`
@@ -502,7 +574,10 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   `"forest"` (inside a forest: about one tree to 60 m² reads as woodland), `"shore"` (the
   strand at the water's edge, from just inside the waterline to a few metres up the bank, so
   most spots are dry: reeds, a jetty) and `"water"` (afloat, well
-  out from the bank; the prop's Y = 0 is the waterline). Nothing is scattered at a stop.
+  out from the bank; the prop's Y = 0 is the waterline). Any other word is the `kind` of one of
+  `terrain.countries`: the rule draws its spots from the patches of that country and puts
+  nothing anywhere else (nothing at all if the scene has none), in clumps about a quarter of the
+  usual size. Nothing is scattered at a stop.
 - `edges`: run a prop along the boundaries between fields (hedgerows, walls): one copy each
   `everyM` metres, which should be the prop's length along Z, turned to follow the boundary.
   `share` (0 to 1) is how many of the boundaries get one; `maxFromTrackM` keeps them to land
@@ -563,9 +638,23 @@ limits for each prop), with its own budget for the whole file: 45k triangles, 6 
   hamlets. `yard`: one or two big things 60 to 70 m back. `small`: a few stood between.
   Every list needs at least one name.
 
-## kind: "prop" (a third-party model stood in a scene)
+## kind: "prop" (a big thing stood in a scene as a pack of its own)
 
-Not generated: a model imported with `tools/blend-to-glb.py`, its manifest written by hand
+Two sorts. **A generated plant** (a blast furnace, a power station: anything too big for a
+scene's own model): build it with `generators/pack.mjs` and
+`save(id, displayName, input, { prop: true, moving: [...], smoke: [...], vents: [...] })`.
+One GLB, at most 40,000 triangles, 8 materials and 10 MB. Origin on the ground at the middle
+of the footprint, +Z the front, ground at Y = 0; it stands exactly on the ground (not sunk)
+and may reach 0.5 m below so it meets ground that is not quite level. The helper works out
+`lengthM` (along Z), `widthM` (along X), `heightM` and `extentM` and writes them under
+`"prop"`. `moving`, `smoke` and `vents` are exactly as for a scene's props ("Moving parts
+and smoke": spin, rock, slide; chimney tops; leaks), in the pack's own axes, and the same
+rules hold for the moving nodes (named with `node(name, translation, parent)`, origin at the
+pivot, no rotation, not inside one another). Smoke and steam can be switched off by the
+player, so the plant must look whole without them. Keep everything 6.0 m clear above any
+track the brief says passes through or under it.
+
+**A third-party model** is not generated: a model imported with `tools/blend-to-glb.py`, its manifest written by hand
 (`"prop": { "lengthM", "widthM", "heightM" }`: length along the model's X, width along Z,
 height the highest any part reaches while it moves; and the licence under `provenance`).
 Origin on the ground at the middle of the footprint, and the model stands exactly on the

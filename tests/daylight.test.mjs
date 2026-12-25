@@ -1,0 +1,51 @@
+// The time of day (src/daylight.js): the sun's path, a light for every hour, and the clock.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { daylight, advance, clock, sunHeight, SUNRISE, SUNSET } from '../src/daylight.js';
+
+test('the sun is on the horizon at sunrise and sunset, high at midday, under at midnight', () => {
+  assert.ok(Math.abs(sunHeight(SUNRISE)) < 1e-9 && Math.abs(sunHeight(SUNSET)) < 1e-9);
+  assert.ok(sunHeight(13) > 55);
+  assert.ok(sunHeight(1) < -25);
+  assert.equal(sunHeight(37), sunHeight(13));
+  assert.equal(sunHeight(-11), sunHeight(13));
+});
+
+test('every quarter hour has a whole light: numbers in range, unit directions, the lamp above the ground', () => {
+  for (let h = 0; h < 24; h += 0.25) {
+    const d = daylight(h);
+    for (const k of ['sun', 'hemiSky', 'hemiGround', 'skyTint', 'horizon', 'zenith', 'fog', 'light']) assert.ok(Number.isInteger(d[k]) && d[k] >= 0 && d[k] <= 0xffffff, `${k} at ${h}`);
+    for (const k of ['sky', 'dark', 'stars']) assert.ok(d[k] >= 0 && d[k] <= 1, `${k} at ${h}`);
+    assert.ok(d.hemiPower > 0.2 && d.lightPower >= 0 && d.env > 0);
+    for (const v of [d.sunDir, d.lightDir]) assert.ok(Math.abs(Math.hypot(...v) - 1) < 1e-9);
+    assert.ok(d.lightDir[1] > 0.15, `the lamp at ${h}`);
+  }
+});
+
+test('nothing jumps: a minute on, the light has hardly changed', () => {
+  for (let h = 0; h < 24; h += 1 / 60) {
+    const a = daylight(h), b = daylight(h + 1 / 60);
+    for (const k of ['hemiPower', 'sky', 'env', 'dark', 'stars']) assert.ok(Math.abs(a[k] - b[k]) < 0.03, `${k} at ${h}`);
+    assert.ok(Math.abs(a.lightPower - b.lightPower) < 0.09, `lamp at ${h}: ${a.lightPower} ${b.lightPower}`);
+  }
+});
+
+test('day is day and night is night', () => {
+  const noon = daylight(13), dusk = daylight(20.6), night = daylight(1);
+  assert.equal(noon.dark, 0); assert.equal(noon.sky, 1); assert.equal(noon.light, noon.sun);
+  assert.ok(dusk.dark > 0.2 && dusk.dark < 0.8 && dusk.stars === 0);
+  assert.equal(night.dark, 1); assert.equal(night.sky, 0); assert.ok(night.stars > 0.9);
+  assert.notEqual(night.light, night.sun);
+  assert.ok(night.lightPower > 0.3 && night.lightPower < noon.lightPower / 2);
+  // The afternoon the game always had: the sun where it stood before there was a clock.
+  const was = daylight(16.5).sunDir, old = [0.55, 0, 0.35];
+  assert.ok(Math.abs(Math.atan2(was[2], was[0]) - Math.atan2(old[2], old[0])) < 1e-9);
+});
+
+test('the clock: a day takes the minutes asked, the dark hours go faster, nought stops it', () => {
+  assert.equal(advance(10, 60, 0), 10);
+  assert.ok(Math.abs(advance(10, 60, 24) - 11) < 1e-9);
+  assert.ok(Math.abs(advance(23, 60, 24) - 2) < 1e-9);
+  assert.ok(Math.abs(advance(20, 60, 48) - 20.5) < 1e-9);
+  assert.equal(clock(18.75), '18:45'); assert.equal(clock(24), '00:00'); assert.equal(clock(-0.5), '23:30');
+});

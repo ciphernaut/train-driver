@@ -1,10 +1,11 @@
-// Usage: node tools/check-signals.mjs
-// Builds the default line's signals and fails if any post or gantry leg stands within 2.3 m of a track centre.
+// Usage: node tools/check-signals.mjs [scene pack id]
+// Builds the signals of the default line, or of that scene's, and fails if any post or gantry leg stands within 2.3 m of a track centre.
 import * as THREE from 'three';
 import { buildTrack, segFrame } from '../src/world.js';
 import { locate } from '../src/layout.js';
 import { buildBlocks, buildSignals } from '../src/signals.js';
-const track = buildTrack();
+import { sceneLayout } from './scene-layout.mjs';
+const track = buildTrack(sceneLayout(process.argv[2]));
 // Stops keep signals away, as in the game (which takes each stop's length from its pack; 80 m here covers the longest).
 const keep = track.layout.stops.map(st => { const l = locate(track, st.at); return { pos: segFrame(l.seg, l.d, l.dir, {}).pos.clone(), radius: 80 }; });
 buildBlocks(track, locate(track, 'start'), keep);

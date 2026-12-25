@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GAUGE, RAIL_TOP, segFrame } from './world.js';
 import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, partPose, takeMoving, derailPush, brakeHolds, restMachine } from './drive.js';
+import { lighter } from './scene.js';
 
 const COUPLING_GAP = 0.6;
 
@@ -90,6 +91,37 @@ export function placeholderCoach(color = 0x7a2230) {
  * The engine's vehicles face +X, so the model is only turned, never rescaled.
  * Packs are loaded once and cloned, so a rake of identical coaches costs one download.
  */
+/**
+ * A vehicle to draw far off (main.js swaps it in beyond FAR_M): the whole model as it stands at
+ * rest, its corners gathered on a 0.22 m grid, one mesh for each of its materials. Nothing in it
+ * turns or swings. Null for a model that is textured, or that would not come out under half
+ * its weight (an import: it is drawn whole at any distance).
+ */
+export const FAR_M = 300;
+function standIn(scene) {
+  scene.updateMatrixWorld(true);
+  const by = new Map();
+  let whole = 0, light = 0, ok = true;
+  scene.traverse(o => {
+    if (!o.isMesh || !ok) return;
+    const g = o.geometry.clone().applyMatrix4(o.matrixWorld), l = lighter(g, 4, 0.22);
+    if (!g.attributes.color || g.attributes.uv) { ok = false; return; }
+    const use = l || (g.index ? g.toNonIndexed() : g), part = by.get(o.material) || by.set(o.material, { pos: [], col: [] }).get(o.material);
+    for (const v of use.attributes.position.array) part.pos.push(v);
+    for (const v of use.attributes.color.array) part.col.push(v);
+    whole += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
+    light += use.attributes.position.count / 3;
+  });
+  if (!ok || !whole || light > whole * 0.5) return null;
+  return [...by].map(([material, { pos, col }]) => {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geometry.computeVertexNormals();
+    return { geometry, material };
+  });
+}
+
 const packCache = new Map();
 export async function loadPackVehicle(id) {
   if (!packCache.has(id)) packCache.set(id, (async () => {
@@ -101,19 +133,26 @@ export async function loadPackVehicle(id) {
     if (String(meta.schemaVersion || '1').split('.')[0] !== '1') throw new Error(`${id}: unsupported schema ${meta.schemaVersion}`);
     const gltf = await new GLTFLoader().loadAsync(`${url}/${meta.files.model}`);
     gltf.scene.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    return { meta, scene: gltf.scene };
+    return { meta, scene: gltf.scene, far: standIn(gltf.scene) };
   })());
-  const { meta, scene } = await packCache.get(id);
+  const { meta, scene, far } = await packCache.get(id);
   const model = scene.clone(true);
   model.rotation.y = Math.PI / 2; // +Z forward -> +X forward
-  return buildPackVehicle(meta, model);
+  return buildPackVehicle(meta, model, far);
 }
 
 /** Everything the pack loader works out from a loaded model: usable apart from it, so the tests
- *  can run it in Node on a stub scene graph. */
-export function buildPackVehicle(meta, model) {
+ *  can run it in Node on a stub scene graph. `far` is the pack's lighter stand-in (`standIn`),
+ *  if it has one: the meshes main.js swaps in beyond FAR_M. */
+export function buildPackVehicle(meta, model, far) {
   const v = new THREE.Group();
   v.add(model);
+  if (far) {
+    const lod = v.userData.far = new THREE.Group();
+    for (const { geometry, material } of far) { const m = new THREE.Mesh(geometry, material); m.castShadow = true; lod.add(m); }
+    lod.rotation.y = Math.PI / 2; lod.visible = false;
+    v.add(lod);
+  }
   v.userData.length = meta.train?.lengthM
     ?? new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).x;
   v.userData.meta = meta;
@@ -155,6 +194,7 @@ export function buildPackVehicle(meta, model) {
       ...(t.wheelsets || []).map(w => w.node),
       ...(t.rods || []).flatMap(r => [r.node, r.crosshead, r.link]),
       ...(t.crane ? [t.crane.slew, t.crane.jib] : []),
+      ...(t.tip ? [t.tip.node] : []),
     ].filter(Boolean));
     if (problems.length) console.warn(`${meta.id}: moving parts left out: ${problems.join('; ')}`);
     v.userData.moving = parts.flatMap(p => {
@@ -164,6 +204,9 @@ export function buildPackVehicle(meta, model) {
     });
   }
   v.userData.exhausts = (t.exhausts || []).map(e => ({ type: e.type || 'steam', at: new THREE.Vector3(...e.positionM), beat: [], idle: 0 }));
+  // A pot that tips at a stop that says so (see "Tipping" in generators/INSTRUCTIONS.md).
+  const pot = t.tip && model.getObjectByName(t.tip.node);
+  if (pot) v.userData.tip = { node: pot, max: THREE.MathUtils.degToRad(t.tip.maxDeg || 90), rim: t.tip.rimM || [0.9, 1.2], load: t.load ? model.getObjectByName(t.load) : null, idle: 0 };
   // One driving wheelset for each engine unit (those a connecting rod turns): each beats for itself.
   const main = v.userData.rods.filter(r => r.type === 'connecting');
   v.userData.drivers = [...new Set(main.map(r => r.wheel))];
@@ -219,6 +262,15 @@ function moveRod(r) {
 
 const CRUISE = 22;        // m/s, about 80 km/h
 const DWELL = 14;         // seconds standing at a stop
+// At a stop that tips (`tips: 'left' | 'right'` on the layout's stop) each pot in turn goes over
+// in TIP_TURN seconds, pours for TIP_POUR and comes back; one starts every TIP_NEXT seconds.
+const TIP_WAIT = 3, TIP_NEXT = 2.5, TIP_TURN = 5, TIP_POUR = 6;
+const POUR = new THREE.MeshBasicMaterial({ color: 0xffa53a, fog: false, toneMapped: false });
+// What is poured runs on down the face of the tip at RUN_SPEED and cools there for RUN_COOL
+// seconds: a glowing ribbon laid on whatever the stop's own model has under it, found by
+// dropping a line every RUN_STEP metres out from the track, up to RUN_FAR away.
+const RUN_SPEED = 2.2, RUN_COOL = 40, RUN_STEP = 1.3, RUN_FAR = 28;
+const RUN_HOT = new THREE.Color(0xffa53a), RUN_COLD = new THREE.Color(0x4a1206), DOWN = new THREE.Vector3(0, -1, 0);
 const SERVICE_BRAKE = 0.45;
 const AHEAD = 1500;       // how far ahead of the engine the route is worked out, metres
 const BEHIND = 60;        // and how far behind the last vehicle
@@ -257,7 +309,7 @@ export class Train {
     this.claims = new Set();   // blocks set for this train that it has yet to enter
     this.owned = new Set();    // every block this train holds, entered or not
     this.waiting = false;      // standing at a signal
-    this.highTurn = true;      // takes the high line next time round, if its service does (see layout `high`)
+    this.callsMade = 0;        // station calls so far: a line of its own is taken after every so many (see layout `high`)
     this.express = false;      // driven flat out: takes a fast line where there is one
     this.derailed = null;      // after an accident (see _wreck)
     this.outer = false;        // keeps to the outer line when it has the choice (the breakdown crane)
@@ -330,9 +382,9 @@ export class Train {
     // Set by hand: but the auto-driver will not be sent up a siding to stand at the buffers for ever.
     if (sw.mode !== 'auto') leg = sw.dead === sw.mode && this.auto && ahead ? (sw.mode === 'branch' ? 'straight' : 'branch') : sw.mode;
     else if (ahead && this.errand && !this.errand.arrived) leg = this._errandLeg(conns);
-    else if (ahead && sw.high && !this.express && !this.outer && this.highTurn && this.service === sw.high) leg = 'branch';
-    else if (ahead && sw.fast) leg = this.express || this.outer ? 'branch' : 'straight';
-    else if (ahead && sw.rejoin) leg = this.express || this.outer || this.service === 'trip' ? 'straight' : 'branch';   // a trip to the yard stays on the outer line
+    else if (ahead && sw.high?.[this.service] && !this.express && !this.outer && this.callsMade % sw.high[this.service] === 0) leg = 'branch';
+    else if (ahead && sw.fast) leg = this.express || this.outer || this._outerService() ? 'branch' : 'straight';
+    else if (ahead && sw.rejoin) leg = this.express || this.outer || this.service === 'trip' || this._outerService() ? 'straight' : 'branch';   // a trip to the yard stays on the outer line
     else if (ahead) {
       let best = Infinity;
       leg = 'straight';
@@ -343,6 +395,9 @@ export class Train {
     }
     return conns.find(c => c.seg.leg === leg) || conns[0];
   }
+
+  /** Does this train's service live on the outer line (layout `outerServices`)? */
+  _outerService() { return !!this.track.layout?.outerServices?.includes(this.usual || this.service); }
 
   /** On an errand: the way at these points that comes abeam of the train in trouble, on a track it is not blocking. */
   _errandLeg(conns) {
@@ -646,6 +701,93 @@ export class Train {
   }
 
   /** How steeply the line climbs under the train, front above back: rise over length. */
+  /** Come to a stand at a stop: how long for, and whether the pots tip there or are filled. */
+  _call(stop) {
+    const pots = this.vehicles.filter(v => v.userData.tip);
+    this.dwell = DWELL; this.tipT = null;
+    if (!pots.length) return;
+    if (stop.tips) {
+      this.tipT = 0; this.tipSide = stop.tips === 'right' ? -1 : 1; this.tipStop = stop;
+      for (const v of pots) v.userData.tip.ran = false;
+      this.dwell = TIP_WAIT + (pots.length - 1) * TIP_NEXT + 2 * TIP_TURN + TIP_POUR + 2;
+    } else for (const v of pots) { v.userData.tip.empty = false; if (v.userData.tip.load) v.userData.tip.load.visible = true; }   // filled again
+  }
+
+  // Lay the ribbon for one pot's pour down the face of the stop it stands at.
+  _runDown(u, tp, bx, by, side) {
+    const holder = this.tipStop?.object;
+    if (!holder) return;
+    if (tp.run) { tp.run.mesh.removeFromParent(); tp.run.mesh.geometry.dispose(); tp.run.mesh.material.dispose(); tp.run = null; }
+    const from = u.model.localToWorld(new THREE.Vector3(bx, by, tp.node.position.z));
+    const out = new THREE.Vector3(side, 0, 0).transformDirection(u.model.matrixWorld).setY(0).normalize();
+    const along = new THREE.Vector3(-out.z, 0, out.x), ray = new THREE.Raycaster(), at = new THREE.Vector3();
+    ray.far = 40;
+    holder.updateMatrixWorld(true);
+    const pos = [], index = [];
+    let drift = 0, n = 0;
+    for (let d = 0; d <= RUN_FAR; d += RUN_STEP, n++) {
+      drift += (Math.random() - 0.5) * 0.6;
+      at.copy(from).addScaledVector(out, d).addScaledVector(along, drift); at.y = from.y + 4;
+      ray.set(at, DOWN);
+      const hit = ray.intersectObject(holder, true)[0];
+      if (!hit) break;                                         // off the end of the tip
+      const half = 0.2 + 0.55 * d / RUN_FAR + 0.15 * Math.random();
+      for (const sgn of [-1, 1]) {
+        at.copy(hit.point).addScaledVector(along, sgn * half); at.y += 0.08;
+        holder.worldToLocal(at);
+        pos.push(at.x, at.y, at.z);
+      }
+      if (n) index.push(n * 2 - 2, n * 2 - 1, n * 2, n * 2 - 1, n * 2 + 1, n * 2);
+    }
+    if (n < 2) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(index); geo.computeBoundingSphere(); geo.setDrawRange(0, 0);
+    const mat = new THREE.MeshBasicMaterial({ color: RUN_HOT, fog: false, toneMapped: false, side: THREE.DoubleSide, transparent: true });
+    mat.name = 'Molten';                                       // so it glows at dark (src/sky.js)
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.raycast = () => {};                                   // the next pour runs on the tip, not on this
+    holder.add(mesh);
+    tp.run = { mesh, parts: n - 1, t: 0 };
+  }
+
+  // The ribbon creeps down, then cools from orange to a dull red and is gone.
+  _cool(run, dt) {
+    run.t += dt;
+    const { mesh } = run, reach = run.parts * RUN_STEP / RUN_SPEED, k = Math.max(0, (run.t - reach - TIP_POUR * 0.5) / RUN_COOL);
+    mesh.geometry.setDrawRange(0, Math.min(run.parts, Math.floor(run.t * RUN_SPEED / RUN_STEP)) * 6);
+    mesh.material.color.lerpColors(RUN_HOT, RUN_COLD, Math.min(1, k * 1.6));
+    mesh.material.opacity = 1 - k * k;
+    mesh.visible = k < 1;
+  }
+
+  /** One pot, the k-th of the train: turned as far as the time says, pouring while it is over. */
+  _tip(u, k, dt) {
+    const tp = u.tip, t = this.tipT == null ? -1 : this.tipT - TIP_WAIT - k * TIP_NEXT, back = TIP_TURN + TIP_POUR;
+    const over = t < 0 ? 0 : t < TIP_TURN ? ease(t / TIP_TURN) : t < back ? 1 : t < back + TIP_TURN ? ease((back + TIP_TURN - t) / TIP_TURN) : 0;
+    const th = over * tp.max, side = this.tipSide || 1;
+    tp.node.rotation.z = -side * th;
+    const pouring = over > 0.6 && t < back - 0.5 && !tp.empty;
+    if (t >= back - 0.5 && this.tipT != null && !tp.empty) { tp.empty = true; if (tp.load) tp.load.visible = false; }
+    if (tp.run) this._cool(tp.run, dt);
+    if (!pouring) { if (tp.stream) tp.stream.visible = false; return; }
+    // The low point of the turned rim, and where the stream lands just beyond the sleeper ends.
+    const [r, h] = tp.rim, p = tp.node.position;
+    const ax = p.x + side * (r * Math.cos(th) + h * Math.sin(th)), ay = p.y - r * Math.sin(th) + h * Math.cos(th);
+    const bx = side * Math.max(Math.abs(ax) + 0.7, 2.7), by = -0.75;
+    if (!tp.stream) { tp.stream = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.26, 1, 7, 1, true), POUR); u.model.add(tp.stream); }
+    if (!tp.ran) { tp.ran = true; this._runDown(u, tp, bx, by, side); }
+    const s = tp.stream, len = Math.hypot(bx - ax, by - ay);
+    s.visible = true;
+    s.position.set((ax + bx) / 2, (ay + by) / 2, p.z);
+    s.rotation.set(0, 0, Math.atan2(bx - ax, ay - by));
+    s.scale.set(0.85 + 0.3 * Math.random(), len, 0.85 + 0.3 * Math.random());
+    if (this.smoke) for (tp.idle += dt * 7; tp.idle > 1; tp.idle -= 1) {
+      const out = u.model.localToWorld(this._p.set(bx + side * Math.random(), by, p.z + (Math.random() - 0.5)));
+      this.smoke.emit(out, { x: (Math.random() - 0.5) * 1.2, y: 2.2 + Math.random() * 1.5, z: (Math.random() - 0.5) * 1.2 }, 0.7, 5, 3.2, 0.32, 0.86);
+    }
+  }
+
   _slope() {
     return (this.frameAt(this.s, this._a).pos.y - this.frameAt(this.s - this.length, this._b).pos.y) / Math.max(this.length, 1);
   }
@@ -713,7 +855,7 @@ export class Train {
       if (d < 0.4 && Math.abs(this.speed) < 0.4) {
         this.speed = 0;
         if (this.errand) this.errand.arrived = true;
-        else { this.dwell = DWELL; this.served = next.stop; this.servedS = this.s; this.highTurn = !this.highTurn; this.onCall?.(next.stop); this.reroute(); }   // the high line after every other call
+        else { this._call(next.stop); this.served = next.stop; this.servedS = this.s; this.callsMade++; this.onCall?.(next.stop); this.reroute(); }   // the high line after every other call
         return;
       }
       want = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * Math.max(d, 0)) + 0.25);
@@ -785,6 +927,8 @@ export class Train {
     // Starting after a long stand, the drain cocks are open for the first few lengths.
     if (Math.abs(this.speed) < 0.2) this.stood += dt;
     else { if (this.stood > 12) this.drains = 30; this.stood = 0; this.drains = Math.max(0, this.drains - Math.abs(ds)); }
+    if (this.tipT != null) { this.tipT += dt; if (this.dwell <= 0) this.tipT = null; }
+    let pot = 0;
     for (const v of this.vehicles) {
       // Each vehicle rides on two points like the real thing (its bogie centres, or a steam
       // engine's outer driving axles), so long vehicles cut the inside of curves correctly.
@@ -813,6 +957,7 @@ export class Train {
       if (u.wheels) for (const w of u.wheels) { w.angle += ds / w.radius; w.node.rotation.x = w.angle; }
       if (u.trucks) for (const tr of u.trucks) for (const n of tr.nodes) n.node.position.copy(n.rest);
       if (u.rods) for (const r of u.rods) moveRod(r);
+      if (u.tip) this._tip(u, pot++, dt);
       // Machine parts: after the rods are moved and before the trucks swing, so a part in a
       // swinging truck turns with the machine and then swings with the truck. The part's own
       // motion is always applied on top of whatever its truck last gave it, so a part keeps
