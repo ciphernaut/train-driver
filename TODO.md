@@ -308,3 +308,21 @@ Design: `docs/superpowers/specs/2026-12-24-steam-voices-design.md`. Plan: `docs/
 - [ ] Smoke puffs four to a turn whatever the cylinders; a Garratt should puff from two units
 - [ ] Route 3, for engines nobody recorded: work the exhaust and whistle out from the engine's
       own dimensions (cylinders, valve events, chimney, whistle bell)
+
+## The steelworks world (`scene-steelworks`)
+
+Design: `docs/superpowers/specs/2026-12-25-steelworks-world-design.md`.
+
+- [x] Plan 1, the railway proved (`docs/superpowers/plans/2026-12-25-steelworks-1-the-railway.md`):
+      the district's line with stand-in stops, eight trains on seven services, a world chooser
+- [ ] Plan 2, to be written from the labels in `AGENTS.md` ("The steelworks"): the plant as
+      packs of its own (the spec's engine change 4: budgets by measuring; the district draws
+      1.2 million triangles before any plant), the stop packs (two of them raised: 7.5 m of
+      legs, 80 m long), ore and coal hoppers, torpedo ladles, coil and bolster wagons (each
+      load a node called `load`), terraces, quay wall, pylons, the conveyor from the coke ovens
+- [ ] Then, in this order (the user's): plenty of shunters; fire (tipping, pouring, glow,
+      dusk); raised track over water; electric locomotives under wires
+- [ ] Small things seen: bring the high line over the furnaces; the works' ground as more than
+      one round patch; level the hills inside the works; the wharf nearer the water; give the
+      two saddle tanks different names; a remembered world whose layout will not compile would
+      stop the page at the loading screen (the fallback only catches a pack that fails to load)

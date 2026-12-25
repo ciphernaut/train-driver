@@ -2,7 +2,7 @@
 // three.js, no DOM. Any other scene pack still opens with ?scene=<pack id>.
 export const WORLDS = [
   { id: 'scene-ashby-vale', name: 'Ashby Vale' },
-  { id: 'scene-steelworks', name: 'Steelworks' },
+  { id: 'scene-steelworks', name: 'Corvane Steelworks' },
 ];
 
 /**

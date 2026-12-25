@@ -113,7 +113,7 @@ The world is picked on the settings panel (kept in the browser as the setting `w
 reloads without `scene`, `world`, `at`, `s` and `go`). `?scene=<pack>` wins over that and is not
 remembered. A chosen world that will not load is forgotten and Ashby Vale opens; a pack named in
 the address that will not load gives the plain built-in world. A new world is one line in `src/worlds.js`.
-`scene-steelworks` is listed there already but its pack is not made yet.
+The second world is `scene-steelworks` (see "The steelworks").
 
 Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=700` for longer still; `&kits=off` for no dry country; four trains by default, `&trains=6` at most), `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
@@ -276,6 +276,36 @@ after five minutes. `?accidents=off` disables derailing. A driven engine tops ou
 The track is drawn in one of two looks, `real` (ballast, timber sleepers) or `brick` (studded
 toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must keep working.
 
+## The steelworks
+
+`scene-steelworks` ("Corvane Steelworks", `generators/scene-steelworks.mjs`; design in
+`docs/superpowers/specs/2026-12-25-steelworks-world-design.md`) is a second world: a steelworks
+and the district that feeds it, about 2.4 km by 1.7 km of line on 3.0 km by 2.6 km of land.
+**So far it is the railway only**: every stop but the town's station is the engine's plain
+stand-in, the wagons are Ashby's, and the one prop is a boundary post. The plant, stop packs,
+wagons and scenery are the next plan; then more shunters, fire and dusk, raised track over
+water, and electric locomotives (the user wants those last).
+
+The main line and its outer line run clockwise round a rectangle. Everything else hangs off
+the outside of the outer line: on the north side the mines branch (`minesIn`: a tunnel, then
+`oreMine` and `coalMine`) and the points for the high line (`highIn`), which climbs beside
+the outer line, crosses both running lines, runs south across the middle on arches, over the
+south side and the works circuit, level over `coalBunker` and `oreBunkers` (raised stops),
+and comes down to `highOut`; on the south side the works (`worksIn` down to a circuit run
+anticlockwise through `slagBank`, `castHouse` and `steelShop`, back up at `worksOut`),
+`mills` and `wharf`; on the west side `craneRoad`, the exchange yard (`exchange`, set out as
+Ashby yard) and `powerStage`. `town` and `halt` are loops inside the main line. The river
+comes in from the east, crosses the east side (`eastBridge`) and the south side
+(`southBridge`), and runs west below the works and past the wharf.
+
+Services: `ore` (mine, bunkers), `coal` (pit, coke oven bunker, power station), `hot` (cast
+house, melting shop), `slag` (cast house, slag bank), `steel` (mills, wharf, and a trip to the
+exchange yard after every third call), `passenger`, and the crane. `ore`, `coal` and `steel`
+are `outerServices`; `ore` and `coal` take `highIn` every time. The layout names its eight
+trains. It names no `grow` places, so `?world=` leaves it as it is. `tests/steelworks.test.mjs`
+runs all eight for 8,000 s. The numbers that set it out (`N`, `E`, `P`, `CL`, `G`, `M`, `D`)
+are explained at the top of the generator: change them there, never the manifest.
+
 ## A grown world
 
 `?world=<seed>` grows the world (`src/grow.js`, called from `src/main.js` after the scene pack
@@ -392,6 +422,14 @@ options used in the manifest's `provenance.changes`, so the pack can be made aga
 download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thousand and 19 MB).
 
 ## Known gaps
+
+- The steelworks (2026-12-25) is a railway among stand-in boxes: seen in six stills (from
+  above, the map after 3,000 s, the bunkers on the high line, the high line's girder over the
+  running lines, a river bridge, the works circuit in the brick look) and run headless
+  (8,000 s, eight trains, no clash, every service at each of its stops) and for 3,000 s in the
+  browser. Nobody has ridden it. The high line does not yet pass over the furnaces themselves,
+  the works' ground is one round patch, the two saddle tanks have the same name, hills stand
+  where a works would have levelled them, and the wharf is 80 m from the water.
 
 - Choosing a world (2026-12-25): the panel seen in stills, and its buttons clicked by a script in
   headless Chrome (the choice stored, the page reloaded, a world that will not load forgotten). Only
