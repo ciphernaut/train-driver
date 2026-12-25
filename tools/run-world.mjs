@@ -1,7 +1,8 @@
 // Runs a layout's trains with nothing drawn, to prove the railway: do any two stand on the same
 // track, and does every service call where it should?
 // Usage: node tools/run-world.mjs <scene pack id|default> <seconds> [trains]
-// Prints { clashes, clashed, calls, derailed } as JSON; exits 1 if there was a clash. `trains` is how many.
+// Prints { clashes, clashed, calls, derailed } as JSON; exits 1 if there was a clash. `trains` is how
+// many, as the game's ?trains= (all the layout names, or two).
 //
 // Vehicles are empty groups with the length and weight of their packs, and stops have their
 // packs' length. The shunting yard works, as in the game. Left out: the breakdown crane (a
@@ -16,10 +17,11 @@ import { buildStop } from '../src/stops.js';
 import { Train, placeholderLoco } from '../src/train.js';
 import { shuntNet, buildShunt } from '../src/shunt.js';
 import { engineFor, trailingT } from '../src/roster.js';
+import { planFleet, WAGONS } from '../src/fleet.js';
 import { sceneLayout } from './scene-layout.mjs';
 
 const STEP = 0.05;           // s, the step of the game's own ?warp=
-const CUTS = [['van', 'open', 'tank'], ['flat-timber', 'open'], ['van', 'tank', 'van'], ['open', 'van']];   // the yard's own wagons, as in src/main.js
+const CUTS = [[0, 1, 2], [3, 4], [5, 6, 7], [4, 0]];   // the yard's own wagons, as in src/main.js
 
 function manifest(id) {
   try { return JSON.parse(fs.readFileSync(new URL(`../packs/${id}/manifest.json`, import.meta.url), 'utf8')); }
@@ -40,8 +42,8 @@ function seeded(n) {
 }
 
 /**
- * Run trains round a layout. `trains`: [{ name, service, locos, rake, label = 'start', alongM = 0 }]
- * (packs by id; each starts with its front that far beyond the label). `points`: { [name]: 'straight'|'branch' }
+ * Run trains round a layout. `trains`: [{ name, service, locos, rake, label = 'start', alongM = 0 }],
+ * as planFleet in src/fleet.js gives them (packs by id; each starts with its front that far beyond the label). `points`: { [name]: 'straight'|'branch' }
  * sets points by hand. Gives how many checks found two trains on one piece of track (one a
  * second), who first, the calls at each stop by service, and the names of trains that came off.
  */
@@ -64,7 +66,7 @@ export async function runWorld({ layout, trains: fleet, seconds, points = {} }) 
     const shunt = layout.shunt ? buildShunt(shuntNet(track, layout.shunt)) : null;
     if (shunt) {
       shunt.addEngine(placeholderLoco());
-      for (const cut of CUTS) shunt.addCut(cut.map(w => vehicle([`train-wagon-${w}`])));
+      for (const cut of CUTS) shunt.addCut(cut.map(i => vehicle([WAGONS[i]])));
     }
     const calls = {};
     const trains = fleet.map(({ name, service, locos, rake, label = 'start', alongM = 0 }) => {
@@ -76,8 +78,8 @@ export async function runWorld({ layout, trains: fleet, seconds, points = {} }) 
       t.onCall = stop => {
         const at = calls[stop.name] ||= {};
         at[t.service] = (at[t.service] || 0) + 1;
-        // Goods trains exchange wagons in the yard after every third call, as in src/main.js.
-        if (service !== 'freight' || !shunt) return;
+        // Exchanging wagons in the yard after every third call, as in src/main.js.
+        if (!shunt || service !== (layout.shunt.service || 'freight')) return;
         if (stop.type === 'yard') shunt.receive(t);
         else if (++trips % 3 === 0 && shunt.book(t)) t.service = 'trip';
       };
@@ -109,23 +111,11 @@ export async function runWorld({ layout, trains: fleet, seconds, points = {} }) 
   } finally { Math.random = random; }
 }
 
-// Until a layout can name its trains: the first few the game runs on the default line.
-const WAGONS = ['van', 'open', 'tank', 'flat-timber', 'open', 'van', 'tank', 'van'].map(w => `train-wagon-${w}`);
-const COACHES = n => Array(n).fill('train-coach-teak');
-const BUILT_IN = [
-  { service: 'passenger', locos: ['train-loco-pacific'], rake: COACHES(4) },
-  { service: 'freight', locos: ['train-loco-saddle'], rake: ['slag', 'slag', 'schnabel', 'slag', 'slag'].map(w => `train-wagon-${w}`) },
-  { service: 'freight', locos: ['train-loco-garratt'], rake: WAGONS },
-  { service: 'passenger', locos: ['train-loco-steampunk'], rake: COACHES(3) },
-  { service: 'freight', locos: ['train-loco-steampunk'], rake: WAGONS.slice(0, 5) },
-  { service: 'passenger', locos: ['train-loco-garratt'], rake: COACHES(5) },
-];
-
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename) {
-  const [id, secs, count = 2] = process.argv.slice(2), seconds = Number(secs);
+  const [id, secs, count = ''] = process.argv.slice(2), seconds = Number(secs);
   if (!id || !(seconds > 0)) { console.error('Usage: node tools/run-world.mjs <scene pack id|default> <seconds> [trains]'); process.exit(2); }
   const layout = sceneLayout(id), lapM = buildTrack(layout).lapM;
-  const trains = BUILT_IN.slice(0, Number(count)).map((t, i, all) => ({ ...t, label: 'start', alongM: 60 + lapM * 0.93 * i / all.length }));
+  const trains = planFleet(layout, new URLSearchParams({ trains: count }), lapM);
   const run = await runWorld({ layout, trains, seconds });
   console.log(JSON.stringify(run, null, 2));
   if (run.clashes) process.exitCode = 1;

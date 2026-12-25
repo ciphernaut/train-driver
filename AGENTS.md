@@ -70,6 +70,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/grow.js` | A bigger world grown from a seed: cuts the layout at its `grow` places and lays in more line, with halts, goods depots, hills, rivers, woods, lakes and a patch of dry country. Pure: no three.js, no DOM |
 | `src/tunnel.js` | Tunnels through a scene's hills: lining, portals and the hillside carried over the cutting |
 | `src/bridge.js` | Iron truss bridges where level track crosses a scene's river: deck, trusses, abutments, piers |
+| `src/fleet.js` | Which trains run: the ones a layout names (`trains`), or the engine's own list, as the URL would have them. Pure: no three.js, no DOM |
 | `src/shunt.js` | The shunting yard: the pilot sorting cuts of wagons over a ladder of sidings, exchanging wagons with goods trains on the reception road, and what happens when a driven train comes in |
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse; engines going off shed for a lap of the line and coming back |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
@@ -220,9 +221,14 @@ holds no blocks, has no signals and no levers, the pilot sets its points, and ya
 `unsignalled` (it never claims a block). (`standing` in a layout still leaves wagons on a
 siding as scenery; the default line no longer uses it.)
 
-A goods train makes a trip to the yard after every third call at a depot, if the yard will book
-it (one at a time): its service becomes `trip`, it keeps to the outer line round to the
-reception road and stands at the stop there (`type: 'yard'`, no building), held, while the
+A layout may name its trains (`trains`, planned by `planFleet` in `src/fleet.js`): then those run,
+all of them unless `?trains=` says fewer, the cameras open on the first, and `?loco`, `?consist`
+and `?service` change that one only (`?coach`, `?n` and `?s` do nothing). The default line names none.
+
+A goods train (or one of the service `shunt.service` names) makes a trip to the yard after every
+third call at a depot, if the yard will book it (one at a time): its service becomes `trip`, it
+keeps to the outer line round to the reception road and stands at the stop there
+(`type: 'yard'`, no building), held, while the
 pilot draws up to three wagons off its tail into a siding and couples a cut from another siding
 on (`Train.split`, `Train.join`). Then it is a goods train again and goes on to Millbrook.
 

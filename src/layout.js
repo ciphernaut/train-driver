@@ -14,12 +14,18 @@
 //                                  (see yard.js). Engines come on shed by one and go off by the other
 //     standing: [ { at: 'label', alongM, rake: [pack ids] } ]   wagons left standing with their
 //                                  front that far beyond a label (in a siding: they block nothing)
-//     shunt: { root: 'label' }     a shunting yard (see shunt.js): everything beyond the labelled
+//     trains: [ { name, service, locos: [pack ids], rake: [pack ids], at: 'label', alongM } ]
+//                                  the trains that run, the one the cameras open on first (see
+//                                  fleet.js): `locos` are tried in order until one loads, `rake` is
+//                                  what it hauls, and it starts with its front alongM (default 0)
+//                                  beyond the label. Without it the engine runs its own list
+//     shunt: { root: 'label', service }   a shunting yard (see shunt.js): everything beyond the labelled
 //                                  piece, through facing points, is its track: sidings that end at
 //                                  buffers, and a reception road if one runs through to points that
 //                                  trail back into the line (where the yard ends). A stop on the
 //                                  reception road that serves 'trip' is where goods trains exchange
-//                                  wagons. Yard track holds no blocks and has no signals
+//                                  wagons: those of `service` (default 'freight') make a trip there
+//                                  after every third call. Yard track holds no blocks and has no signals
 //     grow: [ [main, outer], [main, outer] ]   two places on opposite sides of the loop, where the
 //                                  line runs opposite ways: the labelled pieces after which a longer
 //                                  world lays more line (grow.js), on the main line and on the outer

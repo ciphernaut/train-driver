@@ -22,6 +22,7 @@ import { buildMap } from './map.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
 import { buildYard, yardPlace, YARD_CLEAR } from './yard.js';
 import { shuntNet, buildShunt } from './shunt.js';
+import { planFleet, WAGONS } from './fleet.js';
 import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 
 // URL options:
@@ -36,7 +37,10 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //                             halts, goods depots and a patch of dry country (src/grow.js);
 //                             ?long=<pieces> how much longer each side is before it wanders (default 420);
 //                             ?kits=off leaves out other kinds of country (packs/kit-*)
-//   ?trains=1..6              how many trains run (default 2, or 4 in a grown world); N switches which one you follow and drive
+//   ?trains=1..6              how many trains run (default 2, or 4 in a grown world, or all that the scene's layout
+//                             names); N switches which one you follow and drive
+//                             (where the layout names its trains, ?loco, ?consist and ?service change the first of
+//                             them, and ?coach, ?n and ?s do nothing)
 //   ?service=passenger|freight  freight runs a goods train that calls at depots, not stations
 //   ?s=<metres>               how far along the line from its start the train begins
 //   ?track=real|brick         how the track is drawn: ballasted railway, or studded toy-brick track (K switches)
@@ -196,11 +200,6 @@ async function vehicle(ids, fallback) {
   }
   return weigh(fallback());
 }
-const freight = params.get('service') === 'freight';
-const WAGONS = ['train-wagon-van', 'train-wagon-open', 'train-wagon-tank', 'train-wagon-flat-timber',
-                'train-wagon-open', 'train-wagon-van', 'train-wagon-tank', 'train-wagon-van'];
-const WORKS = ['train-wagon-slag', 'train-wagon-slag', 'train-wagon-schnabel', 'train-wagon-slag', 'train-wagon-slag'];
-const COACHES = n => Array(n).fill(params.get('coach') || 'train-coach-teak');
 async function makeTrain({ locos, rake, service, at, along, label = 'start', name, lead = placeholderLoco }) {
   const goods = service !== 'passenger';
   const vehicles = [await vehicle(locos, lead)];
@@ -217,10 +216,10 @@ async function makeTrain({ locos, rake, service, at, along, label = 'start', nam
   t.trailT = vehicles.slice(1).reduce((sum, v) => sum + trailingT(v.userData.meta?.id, v.userData.length), 0);
   t.name = t.engine.name;
   t.duty = name || (service === 'freight' ? 'goods' : service);
-  // A goods train makes a trip to the yard after every third call at a depot, if the yard will
-  // have it: it keeps to the outer line round to the reception road, where the pilot takes
-  // wagons off its tail and puts others on (src/shunt.js).
-  if (service === 'freight' && shunt) {
+  // A goods train (or one of the service the layout's `shunt.service` names) makes a trip to the
+  // yard after every third call at a depot, if the yard will have it: it keeps to the outer line
+  // round to the reception road, where the pilot takes wagons off its tail and puts others on (src/shunt.js).
+  if (shunt && service === (track.layout.shunt?.service || 'freight')) {
     t.usual = service;
     let calls = 0;
     t.onCall = stop => {
@@ -230,7 +229,7 @@ async function makeTrain({ locos, rake, service, at, along, label = 'start', nam
   }
   // `along`: with its front that far round the main line from the label, whatever route its service would take.
   t.place(locate(track, label, along || 0));
-  t.s = along ? 0 : at ?? t.length / 2;         // by default, standing with its middle at the label
+  t.s = along !== undefined ? 0 : at ?? t.length / 2;   // by default, standing with its middle at the label
   scene.add(t.group);
   return t;
 }
@@ -239,30 +238,15 @@ for (const pair of (params.get('points') || '').split(',').filter(Boolean)) {
   if (sw && ['straight', 'branch'].includes(mode)) sw.mode = mode;
   else console.warn(`?points: cannot set "${pair}"`);
 }
-// The first train is the one the URL describes. Others follow round the line, spaced out,
-// alternating goods and passenger so they have different stops to call at.
 buildBlocks(track, locate(track, 'start'), [...stops.map(st => ({ pos: st.pos, radius: st.lengthM / 2 + 20 })),
   ...[...ground.tunnels, ...ground.bridges].map(p => ({ pos: p, radius: 30 }))]);       // no signal in a tunnel or just outside its mouth, nor on a bridge
-const others = [
-  { locos: ['train-loco-saddle', 'train-loco-garratt'], rake: WORKS, service: 'freight', name: 'Works train' },
-  { locos: ['train-loco-garratt', 'train-loco-pacific'], rake: WAGONS, service: 'freight' },
-  { locos: ['train-loco-steampunk', 'train-loco-pacific'], rake: COACHES(3), service: 'passenger' },
-  { locos: ['train-loco-pacific'], rake: COACHES(4), service: 'passenger' },
-  { locos: ['train-loco-steampunk', 'train-loco-garratt'], rake: WAGONS.slice(0, 5), service: 'freight' },
-  { locos: ['train-loco-garratt', 'train-loco-pacific'], rake: COACHES(5), service: 'passenger' },
-].filter(o => o.service !== (freight ? 'freight' : 'passenger') || o.locos[0] !== (params.get('loco') || 'train-loco-pacific'));
-const count = THREE.MathUtils.clamp(Number(params.get('trains') || (params.get('world') ? 4 : 2)), 1, others.length + 1);
-const first = Number(params.get('s') || 60);
 await stage(0.75, 'Raising steam');
-const trains = [await makeTrain({
-  locos: [params.get('loco'), 'train-loco-pacific', 'train-br01'].filter(Boolean),
-  rake: params.get('consist') ? params.get('consist').split(',') : freight ? WAGONS : COACHES(Number(params.get('n') || 4)),
-  service: params.get('service') || (freight ? 'freight' : 'passenger'), at: first,
-})];
-// The others start evenly round the main line itself: measured along a goods train's own route,
-// which cuts across by the high line, two could start in the same block.
-const lap = track.lapM;
-for (let i = 1; i < count; i++) trains.push(await makeTrain({ ...others[i - 1], along: first + (lap * 0.93 * i) / count }));
+// The trains the layout names, or the engine's own list, as the URL would have them (src/fleet.js);
+// the cameras open on the first. That one goes its own route to where it starts on the engine's own line.
+const trains = [];
+for (const [i, { label, alongM, ...what }] of planFleet(track.layout, params, track.lapM).entries()) {
+  trains.push(await makeTrain({ ...what, label, ...(i === 0 && !track.layout.trains?.length ? { at: alongM } : { along: alongM }) }));
+}
 // The breakdown crane waits in steam at the works (a stop that serves 'breakdown') until a train
 // comes off the rails; see breakdown() below.
 let crane = null;
@@ -637,7 +621,7 @@ renderer.setAnimationLoop(() => {
   if (frames % 6 === 0) hud();
   if (skyReady && ++frames === Number(params.get('frames') || 20) && params.get('shot')) {
     gap();
-    const state = { world: (scenePack || wild)?.grown, lapM: Math.round(lap), yard: shunt?.engine && { pilot: shunt.engine.status, tow: shunt.towed(train).map(c => c.vehicles.length), booked: shunt.booked?.name || null, roads: shunt.net.sidings.map(i => shunt.net.roads[i].cut?.vehicles.length || 0) }, render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawMs: +cost.toFixed(2) }, closestM: Math.round(closest), clashes, clashed, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), duty: t.duty, status: t.status, express: t.express, derailed: !!t.derailed, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
+    const state = { world: (scenePack || wild)?.grown, lapM: Math.round(track.lapM), yard: shunt?.engine && { pilot: shunt.engine.status, tow: shunt.towed(train).map(c => c.vehicles.length), booked: shunt.booked?.name || null, roads: shunt.net.sidings.map(i => shunt.net.roads[i].cut?.vehicles.length || 0) }, render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawMs: +cost.toFixed(2) }, closestM: Math.round(closest), clashes, clashed, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), duty: t.duty, status: t.status, express: t.express, derailed: !!t.derailed, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
     renderer.domElement.toBlob(async png => {   // same tick as the render, so the buffer is still valid
       await fetch(`/scratch/shots/${params.get('shot')}.png`, { method: 'PUT', body: png });
       await fetch(`/scratch/shots/${params.get('shot')}.done`, { method: 'PUT', body: JSON.stringify(state) });

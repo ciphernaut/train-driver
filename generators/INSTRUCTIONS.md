@@ -343,7 +343,17 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   back there with a 37 m cut, and must stay clear of the line). A stop with no `id`, `type`
   `"yard"` and `serves: ["trip"]` on the reception road, 30 m or more beyond those points and
   with 120 m of road beyond it, is where goods trains stand to exchange wagons. Yard track
-  carries no blocks or signals; the engine supplies the pilot and wagons.
+  carries no blocks or signals; the engine supplies the pilot and wagons. The trains that go there,
+  after every third call at a stop of theirs, are those of service `freight`; `shunt` may name
+  another (`"service": "steel"`).
+  `trains: [{ "name", "service", "locos": [pack ids], "rake": [pack ids], "at": <label>, "alongM" }]`
+  names the trains that run, the one the cameras open on first. `name` says what the train is for
+  ("Ore train"; the engine's own name comes from its pack), `service` is matched against the
+  `serves` of the stops, `locos` are tried in order until one loads, `rake` lists the vehicles
+  behind it in order, and the train starts with its front `alongM` (default 0) beyond the start of
+  the labelled piece. Start each on track of its own: no two in one block (plain line is cut into
+  sections of about 450 m). Without `trains` the engine runs its own passenger and goods trains.
+  The breakdown crane and the yard's pilot are extra, and not listed.
   `grow: [[<main label>, <outer label>], [<main label>, <outer label>]]` says where the engine
   may cut the line and lay more in to grow a bigger world from a seed (`?world=<seed>`,
   `src/grow.js`): two places on opposite sides of the loop where the line runs opposite ways,
