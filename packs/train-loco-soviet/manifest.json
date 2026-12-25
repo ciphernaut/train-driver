@@ -18,14 +18,188 @@
     "service": "passenger",
     "gaugeM": 1.435,
     "lengthM": 13.75,
-    "widthM": 2.945,
+    "widthM": 2.857,
     "heightM": 4.589,
     "railheadYM": 0,
-    "animation": "rigid",
+    "animation": "rods",
     "scaleSource": "estimated",
     "exhausts": [
-      { "type": "steam", "positionM": [0, 3.63, 3.65] },
-      { "type": "safety", "positionM": [0, 3.49, -1.66] }
+      {
+        "type": "steam",
+        "positionM": [
+          0,
+          3.63,
+          3.65
+        ]
+      },
+      {
+        "type": "safety",
+        "positionM": [
+          0,
+          3.49,
+          -1.66
+        ]
+      }
+    ],
+    "restsOnZM": [
+      3.6129010915756226,
+      -1.0353630781173706
+    ],
+    "trucks": [
+      {
+        "name": "pony",
+        "restsOnZM": [
+          5.787536144256592,
+          5.787536144256592
+        ],
+        "nodes": [
+          "pony",
+          "wheelset_1"
+        ]
+      },
+      {
+        "name": "trailing truck",
+        "restsOnZM": [
+          -2.3701473474502563,
+          -5.007150888442993
+        ],
+        "nodes": [
+          "trailing",
+          "wheelset_6",
+          "wheelset_7",
+          "wheelset_8",
+          "wheelset_9"
+        ]
+      }
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": 5.787536144256592,
+        "radiusM": 0.32975
+      },
+      {
+        "node": "wheelset_2",
+        "zM": 3.6129010915756226,
+        "radiusM": 0.666
+      },
+      {
+        "node": "wheelset_3",
+        "zM": 2.0926478505134583,
+        "radiusM": 0.666
+      },
+      {
+        "node": "wheelset_4",
+        "zM": 0.5296693444252014,
+        "radiusM": 0.666
+      },
+      {
+        "node": "wheelset_5",
+        "zM": -1.0353630781173706,
+        "radiusM": 0.666
+      },
+      {
+        "node": "wheelset_6",
+        "zM": -2.3701473474502563,
+        "radiusM": 0.32975
+      },
+      {
+        "node": "wheelset_7",
+        "zM": -3.2481993436813354,
+        "radiusM": 0.32975
+      },
+      {
+        "node": "wheelset_8",
+        "zM": -4.137023210525513,
+        "radiusM": 0.32975
+      },
+      {
+        "node": "wheelset_9",
+        "zM": -5.007150888442993,
+        "radiusM": 0.32975
+      }
+    ],
+    "rods": [
+      {
+        "type": "coupling",
+        "node": "rod_coupling_L",
+        "wheelset": "wheelset_4",
+        "crankRadiusM": 0.32478536218293536,
+        "phaseRad": 1.739926029179912
+      },
+      {
+        "type": "connecting",
+        "node": "rod_main_upper_L",
+        "wheelset": "wheelset_4",
+        "crankRadiusM": 0.32478536218293536,
+        "phaseRad": 1.739926029179912,
+        "lengthM": 2.840532466929732,
+        "axleYM": 0.666,
+        "axleZM": 0.5296693444252014,
+        "crosshead": "crosshead_upper_L"
+      },
+      {
+        "type": "connecting",
+        "node": "rod_main_lower_L",
+        "wheelset": "wheelset_4",
+        "crankRadiusM": 0.32478536218293536,
+        "phaseRad": 1.739926029179912,
+        "lengthM": 2.7929426190972477,
+        "axleYM": 0.666,
+        "axleZM": 0.5296693444252014,
+        "crosshead": "crosshead_lower_L"
+      },
+      {
+        "type": "rocking",
+        "node": "rod_eccentric_L",
+        "wheelset": "wheelset_4",
+        "crankRadiusM": 0.20740922000333203,
+        "phaseRad": 0.16912970238501535,
+        "link": "link_L",
+        "lengthM": 2.392071634517725,
+        "axleYM": 0.666,
+        "axleZM": 0.5296693444252014
+      },
+      {
+        "type": "coupling",
+        "node": "rod_coupling_R",
+        "wheelset": "wheelset_4",
+        "crankRadiusM": 0.32478536218293536,
+        "phaseRad": 3.3107223559748085
+      },
+      {
+        "type": "connecting",
+        "node": "rod_main_upper_R",
+        "wheelset": "wheelset_4",
+        "crankRadiusM": 0.32478536218293536,
+        "phaseRad": 3.3107223559748085,
+        "lengthM": 2.840532466929732,
+        "axleYM": 0.666,
+        "axleZM": 0.5296693444252014,
+        "crosshead": "crosshead_upper_R"
+      },
+      {
+        "type": "connecting",
+        "node": "rod_main_lower_R",
+        "wheelset": "wheelset_4",
+        "crankRadiusM": 0.32478536218293536,
+        "phaseRad": 3.3107223559748085,
+        "lengthM": 2.7929426190972477,
+        "axleYM": 0.666,
+        "axleZM": 0.5296693444252014,
+        "crosshead": "crosshead_lower_R"
+      },
+      {
+        "type": "rocking",
+        "node": "rod_eccentric_R",
+        "wheelset": "wheelset_4",
+        "crankRadiusM": 0.20740922000333203,
+        "phaseRad": 1.739926029179912,
+        "link": "link_R",
+        "lengthM": 2.392071634517725,
+        "axleYM": 0.666,
+        "axleZM": 0.5296693444252014
+      }
     ]
   },
   "provenance": {
@@ -33,6 +207,6 @@
     "licence": "CC-BY-4.0",
     "author": "AJAY.K",
     "source": "https://sketchfab.com/3d-models/soviet-train-3d-model-by-ajay-high-poly-train-6a4518dd6bd4472083834bac4d905c70",
-    "changes": "tools/slim-glb.py --base 2500 --per-m 1500 --tex-other 512 --quality 75 --ratio 'bolts=0.02' --narrow '^(wheel|p[123]|sIde guns|Cylinder\\.(128|001|005|006|007))=0.72', then tools/import-model.sh <slim.glb> train-loco-soviet 13.75 noflip"
+    "changes": "From the repository root with the download at scratch/research/sf-soviet/soviet.glb: TMPDIR=\"$PWD/scratch\" uv run --python 3.11 --with bpy==4.2.0 python -I tools/slim-glb.py -- scratch/research/sf-soviet/soviet.glb \"$PWD/scratch/slim.glb\" --base 2500 --per-m 1500 --tex-other 512 --quality 75 --ratio 'bolts=0.02' --narrow '^(wheel|p[123]|sIde guns|Cylinder\\.(128|001|005|006|007))=0.72' && node tools/rig-soviet.mjs scratch/slim.glb. Rigging includes the 13.75 m noflip import, tread and flange adjustment, quartering, repeating the rear coupling span and fitting the twin piston rods and valve gear. The model is a 2-8-8 with four trailing axles and no tender. The roster uses performance figures from the 2-8-4 Soviet class IS. The trailing frame was separated from the buffer housing and narrowed. The beam and rear brake hanger were adjusted and the centre bearing shortened to a cap height of 0.62 m. Sampled triangle-to-triangle clearance against all body nodes in both directions on R144 and R104, including curve entry and exit. Minimum for the frame including the bearing was 184.8 mm and for the entire trailing truck including wheels 157.4 mm. Return cranks were set 90 degrees behind the main pins and eccentric rods refitted. Blender decimation can vary slightly. Slim GLB SHA-256 for this build: bf05dd55e5fb6c7e2d023093d8b8c4d128c484ebe1ff289ff42c0cc63de3f3f9."
   }
 }

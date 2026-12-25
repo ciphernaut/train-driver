@@ -7,7 +7,7 @@
 | `packs/train-br01/model.glb` | https://sketchfab.com/3d-models/br-01-german-steam-locomotive-cdf7e415aa75441897c0b5dfb384302f (display track and plinth removed, rescaled) | Tom Zimmermann (tomm8) | CC BY 4.0 |
 | `packs/prop-stirling-engine/model.glb` | https://blendswap.com/blend/31971 ("A Stirling 60"; motion baked to keyframes, plain materials in place of the textures, enlarged 55 times) | WayneC2e | CC BY 4.0 |
 | `packs/prop-geared-steam-engine/model.glb` | https://blendswap.com/blend/16867 ("Geared Steam Engine"; lights and backdrop removed, valve rod motion rebuilt, motion baked to keyframes, plain materials, lighter meshes, enlarged 1.5 times) | Pb2 | CC BY 4.0 on the page; the licence file in the download says CC BY 3.0 and, as Blend Swap "Fan Art", **no commercial use**. Remove before any commercial use. |
-| `packs/train-loco-soviet/model.glb` | https://sketchfab.com/3d-models/soviet-train-3d-model-by-ajay-high-poly-train-6a4518dd6bd4472083834bac4d905c70 ("Soviet Train 3d Model By Ajay"; thinned from 2.7 million triangles to 220 thousand, textures shrunk and written as JPEG, wheels, rods and cylinders narrowed to 72% across to stand on standard gauge, rescaled) | AJAY.K | CC BY 4.0 |
+| `packs/train-loco-soviet/model.glb` | https://sketchfab.com/3d-models/soviet-train-3d-model-by-ajay-high-poly-train-6a4518dd6bd4472083834bac4d905c70 ("Soviet Train 3d Model By Ajay"; thinned from 2.7 million triangles to 220 thousand, textures shrunk and written as JPEG, wheels, rods and cylinders narrowed to 72% across to stand on standard gauge, rescaled, tyres and cylinder covers adjusted, running gear separated and quartered, rear coupling span repeated, wheels and linkages rigged) | AJAY.K | CC BY 4.0 |
 
 ## Recordings that were measured, not used
 

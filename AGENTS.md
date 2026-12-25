@@ -438,9 +438,13 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
   driven backwards.
 - Full-size 20 m coaches still swing noticeably on the R144 corners (41 m radius at game scale).
 - `train-br01` and `train-cc0-transit-01` are rigid imports with no trucks or exhaust.
-- `train-loco-soviet` (CC-BY, 19 MB, 220 thousand triangles) is a rigid import too: it smokes
-  from its chimney, but its wheels and rods do not turn and nothing swings on curves. Its
-  wheels, rods and cylinders are narrowed to 72% across to stand on our gauge. Seen in stills only.
+- `train-loco-soviet` (CC-BY, 18 MB, 227 thousand triangles) is a 2-8-8 with no tender. Its
+  roster figures come from the 2-8-4 Soviet class IS. All nine axles spin, the pony and
+  four-axle trailing frame swing, and the rods, crossheads and valve gear move. Only the rear
+  coupling span was modelled, repeated forward by `tools/rig-soviet.mjs`. Rod travel checked numerically.
+  Triangle-to-triangle gaps to the body sampled through the swing in both directions on R144
+  and R104 reached a minimum of 185 mm for the frame including its shortened centre bearing
+  and 157 mm for the wheels. Seen in stills only (both track looks and a curve).
 - The slag pot does not tip.
 - The saddle tank runs at the same cruising speed as the express engines (no per-locomotive top speed).
 - The user ran it on a tablet on 2026-12-24 and said it looks good; no frame rate was measured.
