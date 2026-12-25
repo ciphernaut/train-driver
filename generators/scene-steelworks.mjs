@@ -209,7 +209,7 @@ const layout = {
   trains: [
     { name: 'Ore train', service: 'ore', locos: ['train-loco-garratt'], rake: Array(8).fill('train-wagon-ore-hopper'), at: 'oreMine' },
     { name: 'Coal train', service: 'coal', locos: ['train-loco-garratt'], rake: Array(7).fill('train-wagon-coal-hopper'), at: 'powerStage' },
-    { name: 'Hot metal', service: 'hot', locos: ['train-loco-saddle'], rake: Array(3).fill('train-wagon-torpedo'), at: 'castHouse' },
+    { name: 'Hot metal', service: 'hot', locos: ['train-loco-works-tank'], rake: Array(3).fill('train-wagon-torpedo'), at: 'castHouse' },
     { name: 'Steel train', service: 'steel', locos: ['train-loco-pacific'], rake: ['train-wagon-coil', 'train-wagon-coil', 'train-wagon-bolster', 'train-wagon-bolster', 'train-wagon-van'], at: 'mills' },
     { name: 'Workmen\'s train', service: 'passenger', locos: ['train-loco-pacific'], rake: Array(4).fill('train-coach-teak'), at: 'town' },
     { name: 'Slag train', service: 'slag', locos: ['train-loco-saddle'], rake: Array(4).fill('train-wagon-slag'), at: 'slagBank' },

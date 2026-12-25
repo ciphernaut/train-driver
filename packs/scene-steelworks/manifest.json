@@ -318,7 +318,7 @@
           "name": "Hot metal",
           "service": "hot",
           "locos": [
-            "train-loco-saddle"
+            "train-loco-works-tank"
           ],
           "rake": [
             "train-wagon-torpedo",

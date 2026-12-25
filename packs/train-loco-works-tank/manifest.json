@@ -1,0 +1,106 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "train-loco-works-tank",
+  "kind": "train",
+  "displayName": "Works saddle tank (after \"0-4-0ST Industrial Steam Locomotive\")",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "locomotive",
+    "service": "freight",
+    "gaugeM": 1.435,
+    "lengthM": 7.553,
+    "widthM": 2.725,
+    "heightM": 3.502,
+    "railheadYM": 0,
+    "restsOnZM": [
+      1.1327,
+      -0.6693
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": 1.1327,
+        "radiusM": 0.583
+      },
+      {
+        "node": "wheelset_2",
+        "zM": -0.6693,
+        "radiusM": 0.583
+      }
+    ],
+    "animation": "rods",
+    "rods": [
+      {
+        "type": "coupling",
+        "node": "rod_coupling_L",
+        "wheelset": "wheelset_2",
+        "crankRadiusM": 0.299,
+        "phaseRad": 1.5707963267948966
+      },
+      {
+        "type": "connecting",
+        "node": "rod_main_L",
+        "wheelset": "wheelset_2",
+        "crankRadiusM": 0.299,
+        "phaseRad": 1.5707963267948966,
+        "lengthM": 1.9711,
+        "axleYM": 0.583,
+        "axleZM": -0.6693,
+        "crosshead": "crosshead_L"
+      },
+      {
+        "type": "coupling",
+        "node": "rod_coupling_R",
+        "wheelset": "wheelset_2",
+        "crankRadiusM": 0.299,
+        "phaseRad": 0
+      },
+      {
+        "type": "connecting",
+        "node": "rod_main_R",
+        "wheelset": "wheelset_2",
+        "crankRadiusM": 0.299,
+        "phaseRad": 0,
+        "lengthM": 1.9711,
+        "axleYM": 0.583,
+        "axleZM": -0.6693,
+        "crosshead": "crosshead_R"
+      }
+    ],
+    "exhausts": [
+      {
+        "type": "steam",
+        "positionM": [
+          0,
+          3.502,
+          2.451
+        ]
+      },
+      {
+        "type": "safety",
+        "positionM": [
+          0,
+          3.4,
+          -0.04
+        ]
+      }
+    ],
+    "scaleSource": "the model's own size, in metres as drawn"
+  },
+  "provenance": {
+    "sourceType": "third-party",
+    "licence": "CC-BY-4.0",
+    "author": "tomegerton",
+    "source": "https://sketchfab.com/3d-models/0-4-0st-industrial-steam-locomotive-ab1e49aca79f47b1b709b11a2b9b0909",
+    "changes": "tools/rig-saddle-tank.py: cut into its loose parts and sorted into wheelsets, coupling rods, connecting rods, crossheads and body; the right-hand wheels, pins and rods quartered; the piston rods drawn twice so they reach the glands; body thinned to 30% and wheels to 45% of their triangles (132 thousand to 48 thousand); stood on the rails and centred; the glass material renamed"
+  }
+}

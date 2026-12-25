@@ -124,7 +124,7 @@ The second world is `scene-steelworks` (see "The steelworks").
 
 Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=700` for longer still; `&kits=off` for no dry country; four trains by default, `&trains=6` at most), `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
-`train-loco-steampunk`, `train-loco-saddle`, and the imported `train-loco-soviet`),
+`train-loco-steampunk`, `train-loco-saddle`, and the imported `train-loco-soviet` and `train-loco-works-tank`),
 `/?loco=train-loco-saddle&consist=train-wagon-slag,train-wagon-schnabel&service=freight` (works train),
 `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,
 `/?trains=1..4` (one to four trains; default two), `/?time=20.6` (the hour of the day, clock stopped: dusk; `&day=48` starts it again, minutes to a day), `/?steam=off` (no chimney smoke or leaking
@@ -487,7 +487,7 @@ seasons are wanted later.
   (8,000 s, eight trains, no clash, every service at each of its stops) and for 3,000 s in the
   browser. Nobody has ridden it. The high line and the works circuit have been run by the
   auto-driver with the points forced, alone: never by hand, and never meeting a signal at danger there. The high line does not yet pass over the furnaces themselves,
-  the two saddle tanks have the same name, no plant's moving part or smoke has been watched
+  the hot-metal train has the imported works tank "Brindle" (`train-loco-works-tank`, rigged by `tools/rig-saddle-tank.py`: seen in three stills, its rods in place in two close ones, never watched turning, its rod travel not checked by numbers, its cylinders are inclined but the engine slides the crosshead level (a few centimetres out at the ends of the stroke), and it has the plain voice because the one measured engine's drivers are too unlike), no plant's moving part or smoke has been watched
   moving (stills only; one faint puff seen), nothing in a stop pack moves (the stop contract
   has no moving parts), the side camera on a train in the cast house stands inside the furnace
   bank, the coal pit, coke bunker, power stage, slag bank and melting shop stops have not been

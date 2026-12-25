@@ -56,6 +56,15 @@ export const ROSTER = {
     powerKW: 520, effortKN: 106, topKmh: 65, weightT: 49,
     kinId: 'hunslet-austerity', facts: { arrangement: '0-6-0ST', cylinders: 2, layout: 'inside', driverMm: 1295, gaugeMm: 1435, units: 1 },
   },
+  'train-loco-works-tank': {
+    name: 'Brindle', wheels: '0-4-0ST',
+    kin: 'W. G. Bagnall 15-inch four-coupled saddle tank of 1940, a works shunter',
+    // Published (one source, a preservation listing of works No 2623): tractive effort 17,820 lbf
+    // (79.3 kN), 33 tons 10 cwt (34 t), outside cylinders 15 in by 22 in, drivers 3 ft 6 1/2 in
+    // (1.080 m; the model's are drawn larger). Power and top speed estimated.
+    powerKW: 300, effortKN: 79, topKmh: 45, weightT: 34,
+    kinId: 'bagnall-15in', facts: { arrangement: '0-4-0ST', cylinders: 2, layout: 'outside', driverMm: 1080, gaugeMm: 1435, units: 1 },
+  },
   'train-crane-steam': {
     name: 'Old Samson', wheels: '4-4 crane',
     kin: 'no one class; a 45-ton steam breakdown crane, all figures estimated',
