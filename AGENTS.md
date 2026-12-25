@@ -335,7 +335,7 @@ and the district that feeds it, about 3 km by 2 km of line (and the slag line be
 It has seven plant packs (`plant-*`, placed by the `PLANT` table in the generator, which fails
 if one stands within 12 m of a track or in the river) and, in the same table, five third-party
 prop packs (`sideways`: a lattice crane on the quay, a gantry crane by the wharf, a coal barge and a sailing barge on the river (`afloat` in a prop's manifest: it rides on the water), and five pylons
-of a second power line going west from the substation; `assets/CREDITS.md`), eleven stop packs, five wagons of its
+of a second power line going west from the substation; `assets/CREDITS.md`). Both power lines carry wires (`wires` in the scene, drawn by `src/scene.js`; seen in two stills), eleven stop packs, five wagons of its
 own, and small scenery in the scene's own model (`generators/steelworks-scenery.mjs`: town,
 quay, works clutter, pylons, country; 30 props, about 1,000 copies). Still to come: then more shunters, fire and dusk, raised track over
 water, and electric locomotives (the user wants those last).

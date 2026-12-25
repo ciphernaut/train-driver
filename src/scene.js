@@ -192,6 +192,32 @@ export function buildScenery(scene, track, ground, size = 2600) {
     } catch (e) { console.warn(`scene ${scene.id}: cannot place ${item.prop}: ${e.message}`); }
   }
 
+  // Wires strung from tower to tower (`wires` in the scene): each conductor hangs in a curve
+  // between the same fixing on one tower and the next, sagging more the longer the span.
+  const strung = [];
+  for (const run of scene.wires || []) {
+    let before = null;
+    for (const t of run.towers || []) {
+      let here = null;
+      try {
+        const loc = locate(track, t.near, t.alongM || 0);
+        segFrame(loc.seg, loc.d, loc.dir, f);
+        const off = t.offsetM || 0, x = f.pos.x + f.side.x * off, z = f.pos.z + f.side.z * off;
+        const yaw = Math.atan2(f.tan.x, f.tan.z) + THREE.MathUtils.degToRad(t.turnDeg || 0), c = Math.cos(yaw), sn = Math.sin(yaw), y = ground.at(x, z, g).y;
+        here = (run.fixings || []).map(([across, up]) => [x + across * c, y + up, z - across * sn]);
+      } catch (e) { console.warn(`scene ${scene.id}: wires: ${e.message}`); }
+      if (before && here) before.forEach((a, k) => {
+        const b = here[k], span = Math.hypot(b[0] - a[0], b[2] - a[2]), sag = (run.sagAt100M ?? 3) * (span / 100) ** 2, N = 14;
+        for (let i = 0; i < N; i++) for (const u of [i / N, (i + 1) / N]) strung.push(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - sag * 4 * u * (1 - u), a[2] + (b[2] - a[2]) * u);
+      });
+      if (here) before = here;
+    }
+  }
+  if (strung.length) {
+    const lines = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(strung, 3)), new THREE.LineBasicMaterial({ color: 0x23262a, transparent: true, opacity: 0.75 }));
+    group.add(lines);
+  }
+
   // One instanced mesh per mesh of each prop, so thousands of copies cost a handful of draw calls.
   // Prop packs: one copy of the pack's model at each spot, its animation playing round and round.
   const mixers = [], stood = [];

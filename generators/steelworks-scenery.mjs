@@ -274,7 +274,7 @@ export function buildProps(){
 // spaces are the exposed setts between the houses. Follow the fork from the
 // station past the pub, then between the chapel and the institute.
 export function rules(net){
-  const place=[];
+  const place=[],strung=[];
   const put=(prop,near,alongM,offsetM,turnDeg,scale=1)=>
     place.push({prop,near,alongM,offsetM,turnDeg,scale});
   for(const [prop,a,b,turn] of [
@@ -303,7 +303,7 @@ export function rules(net){
     const {seg,d}=locate(net,'powerStage',alongM),p=pose(seg,d);
     const x=p.x+offsetM*Math.sin(p.th),y=p.y-offsetM*Math.cos(p.th);
     if(net.segments.every(g=>Math.hypot(g.x-x,g.y-y)>g.len+21))
-      put('pylon','powerStage',alongM,offsetM,-112.97);
+      {put('pylon','powerStage',alongM,offsetM,-112.97);strung.push({near:'powerStage',alongM,offsetM,turnDeg:-112.97});}
   }
   put('spoil_tip','oreMine',-10,-76,27);
   put('spoil_tip','coalMine',-6,77,-32);
@@ -320,5 +320,7 @@ export function rules(net){
   strew(['water_column'],7,17,26,[.94,1.04]);
   strew(['thorn','elm','pollard'],510,20,320,[.65,1.38],'grass',.72);
   strew(['briar','gorse'],255,17,160,[.68,1.4],'grass',.6);
-  return {scatter,along:[{prop:'telegraph',everyM:76,offsetM:15,side:'left'}],place};
+  // Six conductors on the pylons' insulators (see pylon(): posts hang 1.8 m at 6 m out on arms at 20, 25 and 29 m).
+  const wires=[{towers:strung,fixings:[20,25,29].flatMap(y=>[[-6,y-1.95],[6,y-1.95]]),sagAt100M:2.6}];
+  return {scatter,along:[{prop:'telegraph',everyM:76,offsetM:15,side:'left'}],place,wires};
 }

@@ -667,6 +667,14 @@ A scene stands copies about with `"packs": [ { "pack": <id>, "near", "alongM", "
 "turnDeg", "scale" } ]`, set out as `place` is. They are drawn one by one, not instanced: a
 few copies only. A scene generator may list them but must not alter them.
 
+A scene may string wires between towers it has stood (pylons, of its own model or a prop pack):
+`"wires": [ { "towers": [ { "near", "alongM", "offsetM", "turnDeg" }, ... ], "fixings": [[acrossM,
+upM], ...], "sagAt100M": 2.6 } ]`. The towers are in order and set out as `place` is (give each
+the same place and turn as the tower itself); a fixing is where a conductor is held, across the
+tower's X from its middle and up from the ground. The engine draws one thin line for each fixing
+from every tower to the next, sagging by `sagAt100M` on a span of 100 m and as the square of
+the span otherwise.
+
 ## Before you hand back
 
 Re-read your GLB from disk and check, in a script, that: it parses; the bounding box matches the

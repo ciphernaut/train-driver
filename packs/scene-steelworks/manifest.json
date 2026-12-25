@@ -2010,6 +2010,202 @@
         "scale": 1
       }
     ],
+    "wires": [
+      {
+        "towers": [
+          {
+            "near": "powerStage",
+            "alongM": 114,
+            "offsetM": -34,
+            "turnDeg": -112.97
+          },
+          {
+            "near": "powerStage",
+            "alongM": 75,
+            "offsetM": 58,
+            "turnDeg": -112.97
+          },
+          {
+            "near": "powerStage",
+            "alongM": 36,
+            "offsetM": 150,
+            "turnDeg": -112.97
+          },
+          {
+            "near": "powerStage",
+            "alongM": -3,
+            "offsetM": 242,
+            "turnDeg": -112.97
+          },
+          {
+            "near": "powerStage",
+            "alongM": -42,
+            "offsetM": 334,
+            "turnDeg": -112.97
+          },
+          {
+            "near": "powerStage",
+            "alongM": -81,
+            "offsetM": 426,
+            "turnDeg": -112.97
+          },
+          {
+            "near": "powerStage",
+            "alongM": -120,
+            "offsetM": 518,
+            "turnDeg": -112.97
+          },
+          {
+            "near": "powerStage",
+            "alongM": -159,
+            "offsetM": 610,
+            "turnDeg": -112.97
+          },
+          {
+            "near": "powerStage",
+            "alongM": -198,
+            "offsetM": 702,
+            "turnDeg": -112.97
+          },
+          {
+            "near": "powerStage",
+            "alongM": -237,
+            "offsetM": 794,
+            "turnDeg": -112.97
+          },
+          {
+            "near": "powerStage",
+            "alongM": -276,
+            "offsetM": 886,
+            "turnDeg": -112.97
+          },
+          {
+            "near": "powerStage",
+            "alongM": -315,
+            "offsetM": 978,
+            "turnDeg": -112.97
+          },
+          {
+            "near": "powerStage",
+            "alongM": -354,
+            "offsetM": 1070,
+            "turnDeg": -112.97
+          },
+          {
+            "near": "powerStage",
+            "alongM": -393,
+            "offsetM": 1162,
+            "turnDeg": -112.97
+          },
+          {
+            "near": "powerStage",
+            "alongM": -432,
+            "offsetM": 1254,
+            "turnDeg": -112.97
+          },
+          {
+            "near": "powerStage",
+            "alongM": -471,
+            "offsetM": 1346,
+            "turnDeg": -112.97
+          },
+          {
+            "near": "powerStage",
+            "alongM": -510,
+            "offsetM": 1438,
+            "turnDeg": -112.97
+          }
+        ],
+        "fixings": [
+          [
+            -6,
+            18.05
+          ],
+          [
+            6,
+            18.05
+          ],
+          [
+            -6,
+            23.05
+          ],
+          [
+            6,
+            23.05
+          ],
+          [
+            -6,
+            27.05
+          ],
+          [
+            6,
+            27.05
+          ]
+        ],
+        "sagAt100M": 2.6
+      },
+      {
+        "towers": [
+          {
+            "near": "powerStage",
+            "alongM": 215,
+            "offsetM": -95,
+            "turnDeg": 26
+          },
+          {
+            "near": "powerStage",
+            "alongM": 275,
+            "offsetM": -220,
+            "turnDeg": 26
+          },
+          {
+            "near": "powerStage",
+            "alongM": 335,
+            "offsetM": -345,
+            "turnDeg": 26
+          },
+          {
+            "near": "powerStage",
+            "alongM": 395,
+            "offsetM": -470,
+            "turnDeg": 26
+          },
+          {
+            "near": "powerStage",
+            "alongM": 455,
+            "offsetM": -595,
+            "turnDeg": 26
+          }
+        ],
+        "fixings": [
+          [
+            -7.6,
+            20.5
+          ],
+          [
+            7.6,
+            20.5
+          ],
+          [
+            -7.6,
+            25
+          ],
+          [
+            7.6,
+            25
+          ],
+          [
+            -7.6,
+            29.5
+          ],
+          [
+            7.6,
+            29.5
+          ]
+        ],
+        "sagAt100M": 2.6
+      }
+    ],
     "packs": [
       {
         "pack": "plant-blast-furnaces",

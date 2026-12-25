@@ -353,7 +353,11 @@ const packs = PLANT.map(({ pack, near, along, off, size, turn = 0, sideways, qua
 // --- the small scenery ----------------------------------------------------------
 // The town, the quay, the works' clutter and the country: steelworks-scenery.mjs.
 buildProps();
-await save(id, 'Corvane Steelworks', input, { layout, terrain, ...rules(net), packs });
+// The second power line's conductors: on the third-party pylon's three arms (measured from its
+// model: insulators 7.6 m out, at about 20.5, 25 and 29.5 m).
+const scenery = rules(net);
+scenery.wires.push({ towers: packs.filter(p => p.pack === 'prop-pylon').map(({ near, alongM, offsetM, turnDeg }) => ({ near, alongM, offsetM, turnDeg })), fixings: [20.5, 25, 29.5].flatMap(y => [[-7.6, y], [7.6, y]]), sagAt100M: 2.6 });
+await save(id, 'Corvane Steelworks', input, { layout, terrain, ...scenery, packs });
 // Rebuild with independent module state, to prove the pack is made the same way every time.
 if (isMainThread) {
   const files = ['model.glb', 'manifest.json'].map(f => new URL('../packs/' + id + '/' + f, import.meta.url));
