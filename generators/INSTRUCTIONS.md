@@ -36,7 +36,9 @@ logos or look taken from any existing game.
 - Loading gauge: at most 3.1 m wide, 4.6 m high.
 - Wheels must sit on the rails (tread centres at X = +-0.7175 +- 0.05).
 - Something that should turn with the wheels but is not a rail wheel (a flywheel, a gear) is
-  built into the mesh of a wheelset node, on that axle. There is no separate spinning-node type.
+  built into the mesh of a wheelset node, on that axle. A node that moves with the engine's
+  machine state instead of with the wheels — a propeller, a fan, a lever — is a machine part:
+  see "Machine parts" below.
 - If you can, make each wheelset a separate named node `wheelset_<n>` whose local origin is on
   its axle centre, so the engine can spin it; list them in the manifest. Otherwise use "rigid".
 
@@ -122,6 +124,35 @@ logos or look taken from any existing game.
     along local -Z to the pin as built, so build it pointing the right way.
   - Gear beyond the link (radius rod, combination lever, valve spindle, reach rod) may be static,
     but must not be drawn attached to the crosshead or to anything else that moves.
+
+### Machine parts (propellers, fans, pulleys, levers)
+
+A node that moves with the engine's machine state rather than with the wheels is a machine part,
+listed in the `moving` array of the `train` block:
+
+```json
+"moving": [
+  { "node": "propeller", "kind": "spin", "axis": "z", "by": "revs", "perMin": 900 },
+  { "node": "lever", "kind": "slide", "axis": "x", "by": "throttle", "travelM": 0.2 }
+]
+```
+
+- `kind` is one of:
+  - `"spin"`: the node turns about its axis, `perMin` turns a minute at state 1.
+  - `"rock"`: the node turns to and fro, `swing` degrees either side of as built, `perMin`
+    swings a minute, optional `phase` degrees.
+  - `"slide"`: the node slides along its axis. With `travelM` it sits `travelM × state` along
+    the axis; with `perMin` and `swing` (metres) it goes to and fro as a scene prop's does.
+- `axis` is `"x"`, `"y"` or `"z"`. `by` is the machine state that moves it:
+  - `"revs"`: how fast the prime mover turns, 0.25 at idle (a propeller engine only so far).
+  - `"draught"`: fans and blowers; follows the regulator two seconds behind, 0.15 at a stand.
+  - `"throttle"`: the regulator itself.
+- A moving node is a direct child of the scene root with no rotation and unit scale, its origin
+  on its axis. It may be listed in a truck: it swings with the truck and keeps its own motion.
+  It may not be a wheelset, rod, crosshead, link or crane node.
+- The model's bounding box is taken as built, so build a propeller with a blade upright and keep
+  the whole swept circle inside the loading gauge; a still part must not cross the swept circle.
+- These fields need `"schemaVersion": "1.2.0"`.
 
 ### Parts that swing on curves (bogies, pony trucks, tenders)
 

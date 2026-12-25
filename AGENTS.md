@@ -352,7 +352,7 @@ shows them. If `src/voices.js` and `voices/README.md` disagree, fix both in the 
 Kinds so far: `kit` (the scenery of one kind of country for a grown world: props, scatter by the square kilometre and a hamlet; `kit-drylands`), `prop` (one third-party model with its own animation, stood about by a scene's
 `packs` list; not generated), `scene` (a whole world: layout, stops, terrain and scenery props with placement
 rules; default `scene-ashby-vale`, `?scene=none` for the plain built-in world), `train` (one vehicle, optional spinning wheelsets, steam rods, trucks that swing on
-curves, and exhaust outlets) and `stop`
+curves, exhaust outlets, and machine parts: nodes that spin, rock or slide with the engine's machine state rather than with the wheels) and `stop`
 (station or depot). Trains call only at stops that serve their `service`.
 
 If the engine and the instructions disagree, fix both in the same change. `moveRod` in

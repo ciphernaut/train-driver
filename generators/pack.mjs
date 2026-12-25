@@ -3,6 +3,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import { checkMoving } from '../src/drive.js';
 
 export const sides=[-1,1], pi=Math.PI;
 const finishes=[
@@ -127,6 +128,33 @@ export function axleTruck(name,frame,...wheels){
   return {name,restsOnZM:[wheels[0].zM,wheels.at(-1).zM],nodes:[frame,...wheels.map(w=>w.node)]};
 }
 
+// Machine parts: nodes that spin, rock or slide with the engine's machine state (revs, draught
+// or throttle) rather than with the wheels. Whatever checkMoving refuses, the pack check
+// refuses; a moving node must also be a direct child of the root, unturned and unscaled.
+export function checkExtras(scene, meta) {
+  const wrong = checkMoving(meta.moving || [], packTaken(meta));
+  assert(!wrong.length, wrong.join('; '));
+  for (const p of meta.moving || []) {
+    const child = scene.children.find(o => o.name === p.node);
+    if (!child) assert(false, 'Moving node ' + p.node + ' is not a direct child of the root');
+    assert.deepEqual(child.quaternion.toArray(), [0, 0, 0, 1], 'Moving node ' + p.node + ' is turned');
+    assert.deepEqual(child.scale.toArray(), [1, 1, 1], 'Moving node ' + p.node + ' is scaled');
+  }
+  for (const key of ['couples', 'tyres']) {
+    assert(meta[key] === undefined || meta[key] === true || meta[key] === false, key + ' must be true or false');
+  }
+}
+
+// Every node the manifest names as a wheelset, rod, crosshead, link or crane part: a machine
+// part may not be one of them.
+export function packTaken(meta) {
+  return [
+    ...(meta.wheelsets || []).map(w => w.node),
+    ...(meta.rods || []).flatMap(r => [r.node, r.crosshead, r.link]),
+    ...(meta.crane ? [meta.crane.slew, meta.crane.jib] : []),
+  ].filter(Boolean);
+}
+
 export function checkTrucks(scene,{restsOnZM,trucks=[],wheelsets}){
   function checkSpan(span){
     assert(span.length===2&&span.every(Number.isFinite)&&span[0]>=span[1],'Expected front and rear Z');
@@ -184,7 +212,8 @@ export async function save(id,displayName,input,details){
     });
   }
   writeFileSync(file,encode());
-  const schemaVersion=details.restsOnZM||details.trucks||details.exhausts?'1.1.0':'1.0.0';
+  const schemaVersion=details.moving!==undefined||details.couples!==undefined||details.tyres!==undefined
+    ?'1.2.0':details.restsOnZM||details.trucks||details.exhausts?'1.1.0':'1.0.0';
   writeFileSync(manifest,JSON.stringify({schemaVersion,id,kind,displayName,style:'authored',units:'m',
     coordinates:{up:'+Y',forward:'+Z',handedness:'right'},files:{model:'model.glb'},[kind]:details,
     provenance:{sourceType:'generated',generator:'generators/'+id+'.mjs',input}},null,2)+'\n');
@@ -206,6 +235,7 @@ export async function save(id,displayName,input,details){
   assert(triangles<=(train?80000:60000)&&(!train||triangles>=15000)&&materials<=8&&raw.length<10000000);
   if(train){
     checkTrucks(scene,meta);
+    checkExtras(scene,meta);
     assert(b.max.x<=1.55&&b.min.x>=-1.55&&b.max.y<=4.6);
     assert.deepEqual(bounds(b),{min:[-meta.widthM/2,-.025,-meta.lengthM/2],max:[meta.widthM/2,meta.heightM,meta.lengthM/2]});
     for(const {node,zM,radiusM} of meta.wheelsets){
