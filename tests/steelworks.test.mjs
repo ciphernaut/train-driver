@@ -54,17 +54,18 @@ test('asked to grow, the district stays as it is', async () => {
   try { assert.equal(grow(scene, { seed: '5', pieces: 420 }).grown, undefined); } finally { console.warn = warn; console.log = log; }
 });
 
-test('the river crosses plain level straight track twice and keeps 75 m from the rest', () => {
+test('the river crosses plain level straight track four times, square on, and keeps 75 m from the rest', () => {
   const net = compile(layout), river = scene.terrain.rivers[0].points;
   const near = net.segments.filter(g => river.some(p => Math.hypot(p[0] - g.x, p[1] - g.y) < 75));
   assert.ok(near.every(g => g.piece === 'S16' && !g.h0 && !g.h1 && !g.sw && !g.yard), 'only plain level straights near the river');
-  // Two crossings: the pieces near it lie along two straights at two headings, a fair number on each.
+  // Four crossings (the running lines twice, the slag line out and back): the pieces near it lie
+  // along straights at three headings (the slag line's two are parallel), a fair number on each.
   const by = {};
   for (const g of near) { const k = Math.round(((g.th * 180 / Math.PI) % 180 + 180) % 180); (by[k] ||= []).push(g); }
-  assert.equal(Object.keys(by).length, 2, Object.keys(by).join());
+  assert.equal(Object.keys(by).length, 3, Object.keys(by).join());
   for (const group of Object.values(by)) assert.ok(group.length >= 20, `${group.length}`);
   // And it crosses each square on: the river there runs at right angles to the track.
-  for (const label of ['eastBridge', 'southBridge']) {
+  for (const label of ['eastBridge', 'southBridge', 'slagSouth', 'slagNorth']) {
     const seg = net.labels[label].at.seg, i = river.reduce((best, p, j) => (Math.hypot(p[0] - seg.x, p[1] - seg.y) < Math.hypot(river[best][0] - seg.x, river[best][1] - seg.y) ? j : best), 0);
     const flow = Math.atan2(river[i + 1][1] - river[i - 1][1], river[i + 1][0] - river[i - 1][0]);
     assert.ok(Math.abs(Math.cos(flow - seg.th)) < 0.05, `the river crosses ${label} at a slant`);
@@ -90,7 +91,7 @@ test('a train sent by hand over the high line, one round the works and one up th
   const ways = [
     [{ highIn: 'branch' }, ['coalBunker', 'oreBunkers', 'highOut.branch', 'wharfIn.straight']],
     [{ highIn: 'straight', worksIn: 'branch', circuitOut: 'branch' }, ['circuitJoin.branch', 'slagRoad', 'circuitOut.branch', 'worksOut.branch', 'highOut.straight']],
-    [{ highIn: 'straight', slagIn: 'branch' }, ['slagBank', 'slagOut.branch', 'yardIn.straight']],
+    [{ highIn: 'straight', slagIn: 'branch' }, ['slagBank', 'slagBack.branch', 'steelShop', 'circuitJoin.straight']],
   ];
   for (const [set, marks] of ways) {
     const run = await runWorld({ layout, trains, seconds: 4000, points: { crossIn: 'branch', fastLeave: 'straight', ...set } });

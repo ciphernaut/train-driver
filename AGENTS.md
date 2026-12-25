@@ -293,7 +293,7 @@ toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must 
 
 `scene-steelworks` ("Corvane Steelworks", `generators/scene-steelworks.mjs`; design in
 `docs/superpowers/specs/2026-12-25-steelworks-world-design.md`) is a second world: a steelworks
-and the district that feeds it, about 3 km by 2 km of line on 3.6 km by 2.5 km of land.
+and the district that feeds it, about 3 km by 2 km of line (and the slag line beyond it) on 4.2 km by 3.1 km of land.
 It has seven plant packs (`plant-*`, placed by the `PLANT` table in the generator, which fails
 if one stands within 12 m of a track or in the river), eleven stop packs, five wagons of its
 own, and small scenery in the scene's own model (`generators/steelworks-scenery.mjs`: town,
@@ -320,10 +320,10 @@ blocks or its two trains wait for each other for ever: no section ends within 60
 `mills` and `wharf`; on the west side `craneRoad`, the exchange yard (`exchange`, set out as
 Ashby yard) and `powerStage`. `town` and `halt` are loops inside the main line. The river
 comes in from the east, crosses the east side (`eastBridge`) and the south side
-(`southBridge`), and runs west below the works and past the wharf.
+(`southBridge`), and runs west below the works and past the wharf; the slag line's return crosses it twice more.
 
 Services: `ore` (mine, bunkers), `coal` (pit, coke oven bunker, power station), `hot` (cast
-house, melting shop), `slag` (cast house, then out by `circuitOut` after that call, round the outer line to `slagIn` on the west side and up the slag line to the tip `slagBank`, a raised stop on a bank of slag, back at `slagOut` on the yard side and right round to `worksIn`: the `high` list sends it), `steel` (mills, wharf, and a trip to the
+house, melting shop), `slag` (cast house, then out by `circuitOut` after that call, round the outer line to `slagIn` on the west side and up the slag line to the tip `slagBank`, a raised stop on a bank of slag; then back by the slag line's own return: down, over the river (`slagSouth`), east along its far bank, over it again (`slagNorth`), under the high line between the bunkers and into the cast house road at `slagBack`, so it never comes back by the running lines: the `high` list sends it out, and the return is closed by `solve` like the rest), `steel` (mills, wharf, and a trip to the
 exchange yard after every third call), `passenger`, and the crane. `ore`, `coal` and `steel`
 are `outerServices`; `ore` and `coal` take `highIn` every time. The layout names its eight
 trains. It names no `grow` places, so `?world=` leaves it as it is. `tests/steelworks.test.mjs`
@@ -449,7 +449,7 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
 
 - The steelworks (2026-12-25) has its plant, stops, wagons and small scenery (the town and
   the works' clutter seen in one still each; the quay wall and barges not seen at all; the
-  slag tip seen from both sides with a train on it; its ramps sway and stand on an earth bank (`src/bank.js`, seen in one still from a
+  slag tip seen from both sides with a train on it; the slag line's return seen in three stills with no train on it (its two river bridges, the south one tall over a gully between hills, and the join under the high line's arches); its ramps sway and stand on an earth bank (`src/bank.js`, seen in one still from a
   distance: one flat colour, its foot not blended into the land, scenery not kept off it, and
   the ground beside it is still dead level, so there is no fall in the land itself), and
   `stop-slag-bank` is a pack no layout uses now): seen in
