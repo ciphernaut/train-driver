@@ -97,7 +97,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/ui.js`, `src/settings.js` | The camera list, the train list and the settings panel (their frames are in `index.html`); the player's settings, kept in local storage, and the choice of a drive's drone variant (Sounds in the panel) |
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
 | `packs/<id>/` | Asset packs: `manifest.json` + `model.glb` |
-| `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack; `closing.mjs` closes a line that is not square |
+| `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack; `closing.mjs` closes a line that is not square; `thornfield-line.mjs` is the third world's line |
 | `tools/` | Dev tools: screenshots, importing and slimming third-party models (`import-prop.mjs` makes a slimmed GLB into a prop pack's model: scaled, turned, stood on the ground), measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), checks |
 | `tools/route-curves.mjs` | Lists the curves and points a train meets from the start on the main or flat-out route, in the default line or a grown world; pure, used by the tests |
 | `tests/`, `tools/tests/` | Automated tests: `src/voices.js`, `src/grow.js`, `src/drive.js` (Node), `tools/measure_voice.py` (Python) |
@@ -132,7 +132,8 @@ The world is picked on the settings panel (kept in the browser as the setting `w
 reloads without `scene`, `world`, `at`, `s` and `go`). `?scene=<pack>` wins over that and is not
 remembered. A chosen world that will not load is forgotten and Ashby Vale opens; a pack named in
 the address that will not load gives the plain built-in world. A new world is one line in `src/worlds.js`.
-The second world is `scene-steelworks` (see "The steelworks").
+The second world is `scene-steelworks` (see "The steelworks"); the third is `scene-thornfield`
+("Thornfield Main Line": see "Track", the paragraph on lines each way).
 
 The panel also chooses, for the first world only, the engine on the first train, how many trains run
 (up to eight: the engine's own list ends with the imported "Red Marten" on a goods train; nine once
@@ -287,9 +288,15 @@ a third world is being built on it (the user's design, 2026-12-26: a loop of twe
 headings, a line each way with the fast middle line between, works and the crane's home on a line
 across the middle, Thornfield again with the Copper Kestrel waiting in its park to be found and
 driven, wyes and turntables the player works). Its line so far is `generators/thornfield-line.mjs`
-(pure; `tests/thornfield.test.mjs`; `generators/scene-thornfield.mjs` makes the pack
-`scene-thornfield`, "Thornfield Main Line", the railway alone on bare fields, opened with
-`?scene=scene-thornfield` and not yet on the panel's list): the twelve sides (`SIDES`: name, pieces, the
+(pure; `tests/thornfield.test.mjs`). `generators/scene-thornfield.mjs` makes the pack
+`scene-thornfield`, "Thornfield Main Line", third on the panel's list: it hands its line, land
+and name to `generators/scene-ashby-vale.mjs` (`globalThis.SCENE_WORLD`, explained at the top of
+that file), which sets the first world's countryside and all of Thornfield out from the labels
+`thornfield`, `ashby` and `millbrook` on whatever line has them; so the village is the first
+world's own, piece for piece, and the high line's leg stands 400 studs past the `thornfield`
+label as it does there (nothing from `lowOut` on is the solver's). The scatter is to the square
+kilometre (`scale`), four hedges give way where the level way out passes, and Ashby Vale's own
+pack still comes out byte for byte. The line is: the twelve sides (`SIDES`: name, pieces, the
 corner after it), three lines abreast (down innermost and clockwise, middle, up outermost and
 laid the other way, each side written clockwise and turned end for end by `back`), sways of all
 three, eleven turns on to the middle line and eleven off (`X`), Ashby Vale on a loop each way and
@@ -314,10 +321,13 @@ to an outer line (there is none) and come home by `high` entries. Run headless (
 8,000 s, no clash, five trips to the yard; the park engine taken out and left) and in the
 browser by script (3,000 s, two engines off shed and back, no clash; trains derailed on the down
 line, the up line and the line across the middle, the crane out to each in 340 to 620 s and home
-again). Seen on the map and in three stills (the Kestrel on its siding, Ashby Vale's two loops
-with the flyover behind, Thornfield with the high line). Nobody has driven anything there.
-Still to come: wyes, turntables the player works, an up platform at Thornfield (a plain
-stand-in now), and all the land and scenery.
+again). Seen on the map and in seven stills (the Kestrel on its siding, Ashby Vale's two loops
+with the flyover behind, Thornfield from the east with the high line, its market place, a train
+in the country; 2,500 s in the browser with the scenery, no clash). Nobody has driven anything
+there. Still to come: wyes, turntables the player works, an up platform at Thornfield (a plain
+stand-in now), scenery of its own (the yard, Sedgeby Goods, the works and the shed stand in open
+fields; nothing but the first world's village, farm, lake and two woods is placed by hand), hills
+and a river, and the park itself: the siding ends in a meadow 30 m from the lake.
 
 Several trains run at once under block working (`src/signals.js`). Each set of points is a block,
 plain line is cut into sections of about 450 m, and a train must claim a block before entering

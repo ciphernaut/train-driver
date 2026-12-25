@@ -119,13 +119,13 @@ export const closing = solve(gap([downRun(true)], 'start'), [{ deg: HEADING.thor
 // `lowOut` it divides: on the level round the west of Thornfield to the down line (`lowJoin`),
 // or straight on up the high line: 320 m of bank, through Thornfield's village on arches as in
 // the first world (the same track the other way round: the leg stands 400 studs past the
-// `thornfield` label, give or take what the solver adds), left over all three lines, down a bank
+// `thornfield` label, where the village leaves room for it, so nothing from the fork on is the solver's), left over all three lines, down a bank
 // 96 m outside them and into the up line. So a train from either line can reach the works and
 // leave for either, which is how the crane gets to a wreck anywhere and home again.
 // On its left going south: the yard (its reception road a loop off the line, set out as Ashby
 // yard is in the first world), Sedgeby's dock, the works on the dogleg and the engine shed's roads.
-const T = { a: 100 * U16, jog: 13 * U16, b: 31 * U16, bank: 0, j2: 0 };
-const trunkRun = () => ({ from: 'chordIn.branch', pieces: `RS144L R144R*7 ${straight(T.a)} SW144R@straight:flyJoin S16*6 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*20 S16:sedgeby S16*30 R144R*2 ${straight(T.j2)} R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut ${straight(T.jog)} R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut ${straight(T.b)} SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 ${straight(T.bank)} R144L*8 R144R*8 RS144R@b` });
+const T = { a: 100 * U16, jog: 13 * U16, b: 31 * U16, j3: 0, j2: 0 };
+const trunkRun = () => ({ from: 'chordIn.branch', pieces: `RS144L R144R*7 ${straight(T.a)} SW144R@straight:flyJoin S16*6 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*20 S16:sedgeby S16*30 R144R ${straight(T.j3)} R144R ${straight(T.j2)} R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut ${straight(T.jog)} R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut ${straight(T.b)} SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*8 RS144R@b` });
 const F = { level: 8 * U16, south: 16 * U16, tail: 0, d: 0 };
 const flyRun = () => ({ from: 'flyIn.branch', pieces: `RS144L R144R*8 R144L*4 ${straight(F.d)} R144L*4 S16*70^26 ${straight(F.level)} R144L*8 S16*24 S16*70^0 ${straight(F.south)} R144L ${straight(F.tail)} RS144L@b` });
 const L = { s: 0, a: 70 * U16, b: 30 * U16, c: 0 };
@@ -136,7 +136,7 @@ const settle = (obj, list, g) => { const fix = solve(g, vars(obj, list)); list.f
 const H = HEADING.thorn;
 const OPEN = ['flyJoin.branch', 'worksIn.branch', 'worksOut.branch', 'lowOut.branch', 'yardIn.branch', 'yardOut.branch', 'shedIn.branch', 'shedOut.branch'];
 export const closed = {
-  trunk: settle(T, [['b', H + 90], ['jog', H + 45], ['bank', H + 180, true], ['j2', H + 67.5, true]], gap([...loops(), trunkRun()], 'highJoin.branch', OPEN)),
+  trunk: settle(T, [['b', H + 90], ['jog', H + 45], ['j3', H + 78.75, true], ['j2', H + 67.5, true]], gap([...loops(), trunkRun()], 'highJoin.branch', OPEN)),
   fly: settle(F, [['south', -90], ['level', 180], ['tail', H + 90, true], ['d', 135, true]], gap([...loops(), trunkRun(), flyRun()], 'flyJoin.branch')),
   where: process.env.LINE_DRAFT ? (() => { const n = compileStuds([...loops(), trunkRun()]); const p = k => { const g = n.segments.find(x => x.sw?.id === k); return [Math.round(g.x), Math.round(g.y), Math.round(g.th * 180 / Math.PI * 100) / 100]; }; return { lowOut: p('lowOut'), lowJoin: p('lowJoin'), flyJoin: p('flyJoin'), worksIn: p('worksIn'), T, F }; })() : null,
   low: process.env.LINE_DRAFT === 'low' ? null : settle(L, [['a', H + 78.75], ['b', H + 45], ['c', H, true], ['s', H + 90, true]], gap([...loops(), trunkRun(), lowRun()], 'lowJoin.branch')),

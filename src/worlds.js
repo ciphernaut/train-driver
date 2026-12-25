@@ -3,6 +3,7 @@
 export const WORLDS = [
   { id: 'scene-ashby-vale', name: 'Ashby Vale' },
   { id: 'scene-steelworks', name: 'Corvane Steelworks' },
+  { id: 'scene-thornfield', name: 'Thornfield Main Line' },
 ];
 
 /**
