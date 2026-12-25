@@ -479,13 +479,13 @@ export function dronePlan(engine, variant, { big = 0, kind = 0, sampleRate = 441
 }
 
 /**
- * Where the drone stands: one `{ hz, gain, rms }` a layer, in order. The levels read the whole
- * machine — every state of the drive's row in src/drive.js there is one of, clamped 0..1, a
- * state the machine does not have being 0 — with `thrust` as ever, reckoned from the revs. A
- * machine that is missing (a wreck, or a render's lead-in) keeps its computed frequencies but
- * every gain and RMS is 0; an all-zero object keeps the floors a drive gives itself (the
- * turbine hums and breathes at a stand). A tone's `gain` is the amplitude of its first harmonic
- * (the rest are `harmonics` times it); noise's is the gain before its band.
+ * Where the drone stands: one `{ hz, gain, rms }` a layer, in order. The levels read `revs`,
+ * `steam` and `draught` written out below, each clamped 0..1, a state the machine does not have
+ * being 0 (a drive with another state must add it here), with `thrust` as ever, reckoned from
+ * the revs. A machine that is missing (a wreck, or a render's lead-in) keeps its computed
+ * frequencies but every gain and RMS is 0; an all-zero object keeps the floors a drive gives
+ * itself (the turbine hums and breathes at a stand). A tone's `gain` is the amplitude of its
+ * first harmonic (the rest are `harmonics` times it); noise's is the gain before its band.
  */
 export function droneNow(plan, machine) {
   if (!plan || typeof plan.drive !== 'string' || !Object.hasOwn(DRONES, plan.drive)) return [];
@@ -496,7 +496,7 @@ export function droneNow(plan, machine) {
     m[state] = Number.isFinite(v) ? clamp(v, 0, 1) : 0;
   }
   m.thrust = clamp((m.revs - MACHINE.idle) / (1 - MACHINE.idle), 0, 1);
-  const levels = d.levels(m, plan.level, plan.layers.map(l => l.share), d.variants[plan.variant]);
+  const levels = d.levels(m, plan.level, plan.layers.map(l => l.share));
   const silent = !machine;
   return plan.layers.map((layer, i) => {
     const rms = silent ? 0 : levels[i].rms;

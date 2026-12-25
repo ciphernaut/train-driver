@@ -305,7 +305,7 @@ export class Train {
     this._measure();
     this._a = {}; this._b = {};
     this._m = new THREE.Matrix4(); this._x = new THREE.Vector3(); this._z = new THREE.Vector3(); this._y = new THREE.Vector3();
-    this._p = new THREE.Vector3(); this._q = new THREE.Vector3();
+    this._p = new THREE.Vector3(); this._q = new THREE.Vector3(); this._r = new THREE.Vector3();
     this.claims = new Set();   // blocks set for this train that it has yet to enter
     this.owned = new Set();    // every block this train holds, entered or not
     this.waiting = false;      // standing at a signal
@@ -1063,7 +1063,7 @@ export class Train {
     if (e.type === 'gush') {
       if (this.drains > 0 && !this.derailed) {
         const a = u.model.localToWorld(this._q.set(e.at.x - 0.5, e.at.y, e.at.z));
-        const side = u.model.localToWorld(new THREE.Vector3(e.at.x + 0.5, e.at.y, e.at.z)).sub(a).normalize();
+        const side = u.model.localToWorld(this._r.set(e.at.x + 0.5, e.at.y, e.at.z)).sub(a).normalize();
         e.idle += dt * 14;
         while (e.idle >= 1) {
           e.idle -= 1;

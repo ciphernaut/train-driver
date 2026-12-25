@@ -179,8 +179,10 @@ listed in the `moving` array of the `train` block:
     the engine's own top speed (not overdrive's), 0 at a stand, 1 at top speed and above,
     smoothed by 0.3 s and running down after a derailment.
   - `"draught"`: fans and blowers; follows the regulator two seconds behind, 0.15 at a stand.
-  - `"steam"`: steam at a turbine's blades; the regulator three seconds behind, 0 when it has
-    been shut for long, and dropped at once when the reverser moves or the train changes hands.
+  - `"steam"`: steam at a turbine's blades; the regulator three seconds behind, starting at 0
+    on a new engine. When the reverser moves or the train changes hands, the engine lowers it
+    to the regulator: `steam` becomes the lesser of itself and the regulator (0 with the
+    regulator shut), never raised.
   - `"throttle"`: the regulator itself.
 - A moving node is a direct child of the scene root with no rotation and unit scale, its origin
   on its axis. It may be listed in a truck: it swings with the truck and keeps its own motion.

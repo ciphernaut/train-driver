@@ -443,7 +443,7 @@ export class Sound {
       // when it is muted or above the cutoff, so no false knock sounds on the way back, and the
       // first sample after a refit is silent: only a change from a known half-turn may sound.
       const rod = u.rods?.[0];
-      if (rod && v.drone && typeof v.drone.plan.clank === 'number') {
+      if (rod && v.drone) {
         const half = Math.floor(rod.wheel.angle / Math.PI);
         if (v.clank !== undefined && half !== v.clank && !solo && !wreck) {
           const knock = rodClank(speed);

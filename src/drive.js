@@ -103,7 +103,7 @@ function turbinePull(engine, s) {
 // word (what the card shows, and the row's place in DRIVES), its law (how hard the engine pulls)
 // and the states of its machine — every state of the drive, with the seconds it lags and the
 // target it follows. A drive that is not an own key of the table (or not a string, or no drive at
-// all) is the row `'`, which every engine without a drive of its own runs: the piston law.
+// all) is the row `''`, which every engine without a drive of its own runs: the piston law.
 const DRAUGHT = { state: 'draught', seconds: MACHINE.draughtS, target: s => Math.max(MACHINE.stand, s.throttle) };
 const TABLE = {
   '':    { machine: [{ state: 'revs', seconds: MACHINE.revsS, target: () => 0 }, DRAUGHT] },
@@ -145,12 +145,13 @@ export function brakeHolds(engine, s) {
 
 /**
  * Follow the machine state towards what the regulator (or a derailment) asks, by one frame of
- * dt seconds. machine null starts a new one at its targets. s = { throttle, derailed, speed }.
+ * dt seconds. machine null starts a new one: every state at its target, except a state marked
+ * `stored`, which starts at 0 (no stored pull at the start). s = { throttle, derailed, speed }.
  */
 export function stepMachine(machine, engine, s, dt) {
   const row = TABLE[hasDrive(engine) ? engine.drive : ''];
   const t = { ...s, throttle: clamp(s.throttle || 0, 0, 1) };
-  if (!machine) return Object.fromEntries(row.machine.map(m => [m.state, s.derailed ? 0 : m.target(t, engine)]));
+  if (!machine) return Object.fromEntries(row.machine.map(m => [m.state, m.stored || s.derailed ? 0 : m.target(t, engine)]));
   for (const m of row.machine) {
     const k = 1 - Math.exp(-dt / m.seconds);
     const target = s.derailed ? 0 : m.target(t, engine);

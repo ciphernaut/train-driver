@@ -460,7 +460,8 @@ shows them. If `src/voices.js` and `voices/README.md` disagree, fix both in the 
 
 An engine with a drive also has a continuous voice (`drone` in `src/voices.js`: one per drive,
 each with named variants the player picks between) layered under its pitched one: tones and noise
-that follow the machine's `revs` and `draught` rather than the wheels, with the Doppler shift.
+that follow the machine's `revs` and `draught` (and the turbine's `steam`) rather than the
+wheels, with the Doppler shift.
 The turbine's is five layers (gear whine and blade tone by road speed, fan roar and hum by the
 draught, a rush by the steam), its rods knocking dully below 32 km/h, in the mix only; `whine`
 is the default only until the user chooses. The panel's Sounds list chooses a variant (its own

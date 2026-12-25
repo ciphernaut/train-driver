@@ -619,6 +619,24 @@ test('revs are road speed over top speed', () => {
 });
 
 test('a new turbine machine stands at rest', () => assert.deepEqual(restMachine(spindle), { revs: 0, steam: 0, draught: 0.15 }));
+test('a new turbine starts with no steam even with the regulator open, and builds it over three seconds', () => {
+  const open = { throttle: 1, derailed: false, speed: 0 };
+  const first = stepMachine(null, spindle, open, 0);
+  assert.equal(first.steam, 0);
+  assert.equal(first.revs, 0);
+  assert.equal(first.draught, 1);
+  // A new machine is not stepped on the frame it is made: dt does not advance steam there either.
+  const one = stepMachine(null, spindle, open, 1 / 60);
+  assert.equal(one.steam, 0);
+  assert.ok(one.steam <= 1 - Math.exp(-(1 / 60) / 3));
+  let m = first;
+  for (let i = 0; i < 180; i++) m = stepMachine(m, spindle, open, 1 / 60);
+  near(m.steam, 0.632, 0.01);
+});
+test('a new machine for the trolley or an engine with no drive still starts at its targets', () => {
+  assert.deepEqual(stepMachine(null, gadfly, { throttle: 1, derailed: false, speed: 0 }, 1 / 60), { revs: 1, draught: 1 });
+  assert.deepEqual(stepMachine(null, pacific, { throttle: 1, derailed: false, speed: 0 }, 1 / 60), { revs: 0, draught: 1 });
+});
 
 test('derailed, a turbine\'s revs run down by the gear lag, and its steam and draught too', () => {
   // Bring it up to road speed with the regulator open: revs, steam and draught all well above 0.

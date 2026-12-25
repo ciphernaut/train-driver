@@ -456,6 +456,19 @@ test('the first frame drops nothing: a machine stored before it is kept as it wa
   near(t.machine.draught, 0.2, 1e-12);
 });
 
+test('a new Spindle with the regulator already open starts with no steam and builds it over three seconds', () => {
+  const track = buildTrack(DEFAULT_LAYOUT);
+  const t = new Train(track, [buildPackVehicle(
+    { id: 'test', kind: 'train', train: { lengthM: 24 } }, model()), ...[0, 0, 0, 0].map(coach)], []);
+  t.engine = engineFor('train-loco-turbine');
+  t.place(locate(track, 'start'));
+  t.s = 60; t.auto = false; t.throttle = 1; t.brake = 0;
+  t.update(1 / 60);                                              // its very first frame
+  assert.ok(t.machine.steam < 0.01, `steam after the first frame: ${t.machine.steam}`);
+  for (let i = 1; i < 60; i++) t.update(1 / 60);                 // one second in all
+  near(t.machine.steam, 0.2835, 0.02);
+});
+
 // --- Task 5: a jackshaft, a wheelset that carries no rail wheels ------------------------------------
 
 // A model with a rail wheel, a jackshaft ahead of it at the same height as the wheel axles, and
