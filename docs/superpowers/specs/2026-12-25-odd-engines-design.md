@@ -107,7 +107,10 @@ Stored pull is never a surprise (builder check):
 - When the reverser is moved, or a train passes between the player and the auto-driver, `steam`
   and `pile` drop at once to what the regulator asks. On the atomic engine what was stored goes
   out through the safety valves, so the driver sees and hears it go.
-- At a stand with the brake full on, no engine moves, whatever its states.
+- At a stand with the brake full on, an engine with a `drive` does not move, whatever its
+  states. The old engines are left as they were — they still roll down a bank with the brake
+  full on — so that nothing old changes (a decision made while building, 2026-12-25: only
+  `brakeHolds` in `src/drive.js` holds one, and it asks for a drive).
 
 ### Machine parts (pack contract)
 

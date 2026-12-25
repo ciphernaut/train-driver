@@ -1,4 +1,6 @@
-#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# ///
 """Compare two rendered sounds (the .wav files tools/voice-render.sh saves) and say how much they differ.
 
   uv run tools/same-sound.py <a.wav> <b.wav> [--json-a <a.json> --json-b <b.json>]

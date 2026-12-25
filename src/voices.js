@@ -9,6 +9,9 @@
 export const LIMITS = { numbers: 60, array: 12 };
 export const PARTS = ['exhaust', 'whistle', 'hiss'];
 
+// The drone follows the machine state (src/drive.js), which owns the idle figure.
+import { MACHINE } from './drive.js';
+
 /** How many numbers a value holds, at any depth. */
 export function countNumbers(value) {
   if (typeof value === 'number') return 1;
@@ -451,7 +454,7 @@ export function droneNow(plan, machine) {
   if (!plan || typeof plan.drive !== 'string' || !Object.hasOwn(DRONES, plan.drive)) return [];
   const revs = machine?.revs;
   const r = Number.isFinite(revs) ? clamp(revs, 0, 1) : 0;
-  const thrust = clamp((r - 0.25) / 0.75, 0, 1);
+  const thrust = clamp((r - MACHINE.idle) / (1 - MACHINE.idle), 0, 1);
   const levels = DRONES[plan.drive].levels(r, thrust, plan.level, plan.layers.map(l => l.share));
   return plan.layers.map((layer, i) => ({
     hz: levels[i].hz, rms: levels[i].rms,

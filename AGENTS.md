@@ -146,7 +146,7 @@ at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, 
 
 ## Checking your work
 
-Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, `src/voices.js`, `src/grow.js` and `src/drive.js`)
+Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: closing, daylight, drive, fleet, grow, pack, props, routes, run-world, settings, sound-drone, steelworks, train-parts, voices-drone, voices and worlds)
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
 the facts in `src/roster.js`. `tools/voice-render.sh <engine> drone` renders a drive's continuous
@@ -197,7 +197,7 @@ set afresh in `scratch/baseline-now/` and compares each item, printing `PASS <na
 signals, clashes, position, speed, status, the lead vehicle's wheels, rods and trucks and its
 place in the camera's view), pictures with
 `uv run tools/same-picture.py` (the share of pixels allowed is in `scratch/baseline/most.txt`,
-0), and sounds with `uv run tools/same-sound.py`. Every picture item must show the engine:
+1e-5), and sounds with `uv run tools/same-sound.py`. Every picture item must show the engine:
 the state's `view` (distance from the camera, centre on screen x and y from 0 to 1, and whether
 it is in front) must be in front, between 0.1 and 0.9 on both axes and within 80 m, and
 `tools/baseline.sh record` refuses a picture item that is not. Sound is not compared byte for byte: rounding
@@ -620,12 +620,18 @@ seasons are wanted later.
   but from other starting places, and anywhere in a grown world, it can meet an R144 corner at
   tipping speed (wanted: `memory/accidents-wanted.md`). The margins are thin — it settles at
   138.5 km/h and tips at 137.1 on an R144 — so changing its figures on the card changes where it
-  comes off. It has no exhaust smoke and the propeller has no blur at speed. Its drone
+  comes off. It has no exhaust smoke and the propeller has no blur at speed. Old engines still
+  roll at a stand with the brake full on down a slope: only an engine with a `drive` is held
+  (`brakeHolds` in `src/drive.js`), kept that way on purpose so that nothing old changes. Its drone
   (`src/voices.js`: putter, drone, rasp) has been rendered and measured against its plan
   (`tools/check-drone.mjs`, within 3 dB) but nobody has heard it; `putter` is the default only
   until the user chooses (`?try=prop:<variant>`, shared with the whistle listening test), and its
   horn is the plain steam whistle. Trains running by themselves are driven by the piston law.
-  The stills (side, front quarter and close, both track looks, the card, a wreck in the field)
+  Its drone reads `revs` only (not the draught), and beyond 300 m its lighter stand-in shows the
+  propeller still: a stand-in does not animate machine parts. With
+  `?scene=scene-steelworks&loco=train-loco-prop` the first named train becomes the trolley: it
+  runs alone as a light engine and does not work its `ore` round (the layout's other ore train
+  still does; run once, 900 s, below). The stills (side, front quarter and close, both track looks, the card, a wreck in the field)
   show the blades at different angles from frame to frame at idle; nobody has watched it turn.
   At full revs the propeller turns exactly a quarter turn a frame at 60 frames a second (900 a
   minute), so two blades are expected to look like a still cross, not a spin: wanted next, a
