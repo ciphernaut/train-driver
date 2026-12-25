@@ -20,6 +20,6 @@ run() { # <name> <query> <script>
   fi
 }
 run yard 'loco=train-loco-prop&trains=1&crane=off' tools/alone/yard-couples.js
-run consist-wagon 'loco=train-loco-pacific&consist=train-loco-prop,train-wagon-van&trains=1&crane=off' tools/alone/yard-consist.js
-run consist-engine 'loco=train-loco-prop&consist=train-wagon-van&trains=1&crane=off' tools/alone/yard-consist.js
+run consist-wagon 'loco=train-loco-pacific&consist=train-wagon-van,train-loco-prop,train-wagon-flat-timber&trains=1&crane=off' tools/alone/yard-consist.js
+run consist-engine 'loco=train-loco-prop&consist=train-wagon-van,train-wagon-flat-timber&trains=1&crane=off' tools/alone/yard-consist.js
 node tools/alone/check.mjs scratch/alone/yard.json scratch/alone/consist-wagon.json scratch/alone/consist-engine.json

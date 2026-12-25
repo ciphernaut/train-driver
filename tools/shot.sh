@@ -17,5 +17,6 @@ pid=$!
 for _ in $(seq "${WAIT:-120}"); do [ -f "scratch/shots/$name.done" ] && break; sleep 0.5; done
 [ -f "scratch/shots/$name.done" ] && { node tools/page-shot.mjs "scratch/shots/$name.log" "scratch/shots/$name.page.png" || echo "no page picture"; }
 kill "$pid" 2>/dev/null || true
+wait "$pid" 2>/dev/null || true   # the next shot reuses the same profile folder
 grep CONSOLE "scratch/shots/$name.log" | grep -v ReadPixels | cut -c1-300 | head -5 || true
 cat "scratch/shots/$name.done" 2>/dev/null && echo || echo "NO FRAME SAVED"

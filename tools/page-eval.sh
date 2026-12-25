@@ -22,5 +22,6 @@ trap 'kill "$pid" 2>/dev/null || true' INT TERM
 status=0
 node tools/page-eval.mjs "$log" "$script" || status=$?
 kill "$pid" 2>/dev/null || true
+wait "$pid" 2>/dev/null || true   # it reuses the same profile folder next time
 trap - INT TERM
 exit $status
