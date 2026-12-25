@@ -94,7 +94,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
 | `packs/<id>/` | Asset packs: `manifest.json` + `model.glb` |
 | `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack; `closing.mjs` closes a line that is not square |
-| `tools/` | Dev tools: screenshots, importing and slimming third-party models, measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), checks |
+| `tools/` | Dev tools: screenshots, importing and slimming third-party models (`import-prop.mjs` makes a slimmed GLB into a prop pack's model: scaled, turned, stood on the ground), measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), checks |
 | `tools/route-curves.mjs` | Lists the curves and points a train meets from the start on the main or flat-out route, in the default line or a grown world; pure, used by the tests |
 | `tests/`, `tools/tests/` | Automated tests: `src/voices.js`, `src/grow.js`, `src/drive.js` (Node), `tools/measure_voice.py` (Python) |
 | `assets/` | Shared third-party assets, `CREDITS.md`, and `SOURCING.md` (how to find and bring in a third-party asset) |
@@ -328,7 +328,9 @@ toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must 
 `docs/superpowers/specs/2026-12-25-steelworks-world-design.md`) is a second world: a steelworks
 and the district that feeds it, about 3 km by 2 km of line (and the slag line beyond it) on 4.2 km by 3.1 km of land.
 It has seven plant packs (`plant-*`, placed by the `PLANT` table in the generator, which fails
-if one stands within 12 m of a track or in the river), eleven stop packs, five wagons of its
+if one stands within 12 m of a track or in the river) and, in the same table, three third-party
+prop packs (`sideways`: a lattice crane on the quay, a gantry crane by the wharf, and five pylons
+of a second power line going west from the substation; `assets/CREDITS.md`), eleven stop packs, five wagons of its
 own, and small scenery in the scene's own model (`generators/steelworks-scenery.mjs`: town,
 quay, works clutter, pylons, country; 30 props, about 1,000 copies). Still to come: then more shunters, fire and dusk, raised track over
 water, and electric locomotives (the user wants those last).

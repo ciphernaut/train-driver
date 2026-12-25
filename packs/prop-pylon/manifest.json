@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "prop-pylon",
+  "kind": "prop",
+  "displayName": "Electricity pylon (after \"Pylon\")",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 17.38,
+    "widthM": 8.63,
+    "heightM": 34,
+    "scaleSource": "invented: scaled to stand 34 m, a common height for a 132 kV tower"
+  },
+  "provenance": {
+    "sourceType": "third-party",
+    "licence": "CC-BY-4.0",
+    "author": "rhcreations",
+    "source": "https://sketchfab.com/3d-models/pylon-5bc9e49be13b4803aed3c25e87bb4486",
+    "changes": "textures shrunk to 512 px and written as JPEG (tools/slim-glb.py --tex 512 --base 4000 --per-m 4000), rescaled 1.679 times and stood on the ground (tools/import-prop.mjs --height 34)"
+  }
+}

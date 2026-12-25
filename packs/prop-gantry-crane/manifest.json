@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "prop-gantry-crane",
+  "kind": "prop",
+  "displayName": "Gantry crane (after \"Gantry crane\")",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 25.64,
+    "widthM": 15.14,
+    "heightM": 11.83,
+    "scaleSource": "the model's own: 12 m between columns, as its author says"
+  },
+  "provenance": {
+    "sourceType": "third-party",
+    "licence": "CC-BY-4.0",
+    "author": "Randonavt",
+    "source": "https://sketchfab.com/3d-models/gantry-crane-de8c4164d41742b395f78c20231d18b8",
+    "changes": "textures shrunk to 512 px and written as JPEG (tools/slim-glb.py --tex 512 --base 4000 --per-m 4000), stood on the ground at its own size (tools/import-prop.mjs --height 11.83)"
+  }
+}
