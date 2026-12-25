@@ -458,5 +458,23 @@ export class Sound {
       v.dwell = train.dwell;
       v.speed = speed;
     }
+    // A train that has left the game (going off shed or into the works) is not heard again by a
+    // voice left running: its bus is faded to nothing, its oscillators and noise stopped and
+    // disconnected, and the voice forgotten, so a train that comes back is fitted afresh.
+    for (const [train, v] of [...this.voices]) if (!trains.includes(train)) {
+      v.bus.gain.setTargetAtTime(0, now, 0.05);
+      for (const layer of v.drone?.layers || []) {
+        const nodes = layer.kind === 'tone' ? [layer.osc, layer.gain]
+          : [layer.stream.src, layer.stream.filter, layer.stream.gain];
+        for (const n of nodes) { try { n.stop(); } catch { /* already stopped */ } n.disconnect(); }
+      }
+      for (const s of [v.hiss, v.rumble]) {
+        try { s.src.stop(); } catch { /* already stopped */ }
+        s.src.disconnect(); s.filter.disconnect(); s.gain.disconnect();
+      }
+      if (v.squeal) { try { v.squeal.osc.stop(); } catch { /* already stopped */ } v.squeal.osc.disconnect(); v.squeal.g.disconnect(); }
+      v.bus.disconnect(); v.pan.disconnect();
+      this.voices.delete(train);
+    }
   }
 }

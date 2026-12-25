@@ -19,19 +19,27 @@ const { tyreHum, wheelRumble } = await import('../src/voices.js');
 
 // A stand-in audio context: every node connects to whatever it is given, and every parameter an
 // object with a value (setTargetAtTime records into it, so a test can read the level it was set
-// to), and the oscillators made and stopped are counted.
+// to), and the oscillators made and stopped are counted. Every node also carries the marks of
+// what has been done to it (started, stopped, cut loose from the graph), so a test can tell that
+// a voice torn down (a train leaving the game) took its nodes with it.
 const context = () => {
   const counts = { made: 0, stopped: 0 };
-  const node = () => Object.assign(
-    { connect: x => x, disconnect() {}, start() {}, stop() {} },
-    Object.fromEntries(['gain', 'frequency', 'detune', 'Q', 'pan', 'playbackRate',
+  const node = () => {
+    const n = {
+      started: false, stopped: false, cut: false,
+      connect: x => { n.started ||= true; return x; },
+      disconnect() { n.cut = true; },
+      start() { n.started = true; },
+      stop() { n.stopped = true; },
+    };
+    return Object.assign(n, Object.fromEntries(['gain', 'frequency', 'detune', 'Q', 'pan', 'playbackRate',
       'threshold', 'ratio', 'attack', 'release'].map(k => [k, {
         value: 0,
         setTargetAtTime(v) { this.value = v; },
         setValueAtTime(v) { this.value = v; },
         linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {},
-      }])),
-  );
+      }])));
+  };
   return {
     counts,
     sampleRate: 44100, currentTime: 0, state: 'running', destination: {},
@@ -39,7 +47,7 @@ const context = () => {
     createBiquadFilter: node, createBufferSource: node,
     createAnalyser: () => ({ fftSize: 2048, getFloatTimeDomainData() {}, connect: x => x }),
     createBuffer: (ch, len, rate) => ({ getChannelData: () => new Float32Array(len) }),
-    createOscillator: () => { counts.made++; const o = node(); o.stop = () => { counts.stopped++; }; o.setPeriodicWave = () => {}; return o; },
+    createOscillator: () => { counts.made++; const o = node(); o.stop = () => { counts.stopped++; o.stopped = true; }; o.setPeriodicWave = () => {}; return o; },
     createPeriodicWave: (real, imag, opts) => ({ real, imag, opts }),
   };
 };
@@ -172,4 +180,70 @@ test('a real Train on tyres hums on the hard road and does not knock on the rail
     }
     t.speed = 0;
   }
+});
+
+// A train that leaves the game (an engine going off shed, or into the works) must not be heard
+// again: its voice's nodes are stopped and cut loose, and the voice forgotten (src/sound.js tears
+// it down when a train is missing from the trains list for a frame).
+test('a train that has left the game falls silent, and is not brought back by the sound switch', () => {
+  setSetting('voiceProp', 'putter');
+  const { sound, ctx } = rig();
+  const train = standIn('train-loco-prop');
+  drive(sound, train, 200);
+  assert.equal(ctx.counts.made, 2);
+  const v = sound.voices.get(train);
+  const camera = new THREE.PerspectiveCamera();
+  sound.ctx.currentTime += 1 / 60; sound.update(1 / 60, [], camera);   // it has left the trains list
+  assert.ok(!sound.voices.has(train), 'its voice is forgotten');
+  assert.equal(ctx.counts.stopped, 2, 'both of the drone\'s oscillators stopped');
+  for (const layer of v.drone.layers) {
+    const nodes = layer.kind === 'tone'
+      ? [layer.osc, layer.gain] : [layer.stream.src, layer.stream.filter, layer.stream.gain];
+    for (const n of nodes) {
+      assert.ok(n.cut, 'cut loose from the graph');
+      if (n === (layer.kind === 'tone' ? layer.osc : layer.stream.src)) assert.ok(n.stopped, 'a source that sounds is stopped');
+    }
+  }
+  for (const s of [v.hiss, v.rumble]) assert.ok(s.src.stopped && s.src.cut && s.filter.cut && s.gain.cut, 'the steady noise is stopped too');
+  assert.ok(v.bus.cut && v.pan.cut, 'the whole voice is cut loose from its bus');
+  sound.toggle();                      // the player switches the sound off
+  sound.ctx.currentTime += 1 / 60; sound.update(1 / 60, [], camera);
+  assert.ok(!sound.voices.has(train), 'still gone with the sound off');
+  sound.toggle();                      // ... and on again
+  sound.ctx.currentTime += 1 / 60; sound.update(1 / 60, [], camera);
+  assert.ok(!sound.voices.has(train), 'turning the sound on does not bring a departed train back');
+  assert.equal(ctx.counts.made, 2, 'no new nodes were made for it');
+});
+
+test('a train that comes back is fitted afresh', () => {
+  setSetting('voiceProp', 'putter');
+  const { sound, ctx } = rig();
+  const train = standIn('train-loco-prop');
+  drive(sound, train, 200);
+  const v = sound.voices.get(train);
+  const camera = new THREE.PerspectiveCamera();
+  sound.ctx.currentTime += 1 / 60; sound.update(1 / 60, [], camera);
+  assert.equal(ctx.counts.stopped, 2);
+  drive(sound, train, 10);             // it is back in the trains list
+  assert.ok(sound.voices.has(train), 'a fresh voice is built');
+  const again = sound.voices.get(train);
+  assert.notEqual(again.bus, v.bus, 'a new bus, not the old one woken up');
+  assert.equal(ctx.counts.made, 4);    // new oscillators; the old ones stay stopped
+  assert.equal(ctx.counts.stopped, 2);
+  assert.ok(!again.bus.cut, 'the new voice is wired into the graph');
+});
+
+test('a train still in the game keeps its nodes', () => {
+  setSetting('voiceProp', 'putter');
+  const { sound, ctx } = rig();
+  const train = standIn('train-loco-prop');
+  drive(sound, train, 200);
+  const v = sound.voices.get(train);
+  drive(sound, train, 200);            // still there, still sounding
+  assert.equal(ctx.counts.stopped, 0);
+  for (const layer of v.drone.layers) {
+    for (const n of layer.kind === 'tone' ? [layer.osc, layer.gain] : [layer.stream.src, layer.stream.filter, layer.stream.gain])
+      assert.ok(!n.cut, 'nothing was cut loose');
+  }
+  assert.ok(!v.bus.cut && !v.pan.cut && !v.hiss.src.stopped && !v.rumble.src.stopped);
 });

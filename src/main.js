@@ -434,7 +434,7 @@ const actions = {
   },
 };
 addEventListener('keydown', e => {
-  if (e.target.closest?.('input, textarea')) return;          // typing a name, or working a slider
+  if (e.target.closest?.('input, textarea, select')) return;   // typing a name, working a slider, or choosing from a list
   if (e.repeat && e.code !== 'ArrowUp' && e.code !== 'ArrowDown') return;
   const n = e.code.startsWith('Digit') ? (Number(e.code.slice(5)) + 9) % 10 : -1; // 1..9 then 0
   if (n >= 0 && n < MODES.length) rig.setMode(MODES[n].id);

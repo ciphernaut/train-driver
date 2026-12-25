@@ -81,7 +81,11 @@ export function buildUi(on, get) {
       else { box.value = settings[name]; if (box.nextElementSibling) box.nextElementSibling.textContent = shown[name]?.(settings[name]) ?? settings[name]; }
     }
   };
-  for (const box of inputs) box.addEventListener('input', () => { setSetting(box.dataset.set, box.dataset.drive ? box.value : box.type === 'checkbox' ? box.checked : Number(box.value)); show(); });
+  for (const box of inputs) box.addEventListener('input', () => {
+    setSetting(box.dataset.set, box.dataset.drive ? box.value : box.type === 'checkbox' ? box.checked : Number(box.value));
+    if (box.tagName === 'SELECT') box.blur();     // after a choice, the driving keys are the driving keys again
+    show();
+  });
   $('set-reset')?.addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) if (k !== 'world') setSetting(k, v); show(); });
   show();
 

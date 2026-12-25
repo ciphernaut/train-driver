@@ -23,7 +23,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { Sound } from '/src/sound.js';
-import { loadVoices, droneLines } from '/src/voices.js';
+import { loadVoices, droneLines, droneNow } from '/src/voices.js';
 import { asBuilt } from '/src/roster.js';
 
 const q = new URLSearchParams(location.search);
@@ -41,29 +41,33 @@ try {
   sound.setCatalogue(await loadVoices(`/${(q.get('voices') || 'voices/').replace(/^\/|\/$/g, '')}/`));
   sound.start();
 
-  // A stand-in for a train: just what the sound reads of one. Its wheels are the real class's size,
-  // and its exhausts and tyres are the pack's own, if the pack has a manifest (a pack without one,
-  // or a manifest without them, has none).
+  // A stand-in for a train: just what the sound reads of one. Its wheels are the real class's size.
+  // An engine without a drive (a steam engine, whatever its manifest says) stands as it always
+  // did: one steam exhaust, no machine, no tyres. An engine with a drive stands as its pack says:
+  // its exhausts and tyres from the manifest, and a machine for the drone to follow.
   const manifest = await fetch(`/packs/${id}/manifest.json`).then(r => r.ok ? r.json() : null).catch(() => null);
   const engine = { ...asBuilt(id), id };
   if (q.get('pin')) engine.voice = q.get('pin');
   const radius = (engine.facts?.driverMm ?? 1400) / 2000;
   const wheels = Array.from({ length: engine.facts?.units || 1 }, () => ({ angle: 0, radius }));
-  // The stand-in machine (src/drive.js): both figures 0 for the first half second, then as hard as
-  // the throttle asks. A drone follows it; nothing else reads it.
-  const machine = { revs: 0, draught: 0 };
-  const train = {
-    name: engine.name, engine, machine, speed, throttle, s: 0, brake: 0, dwell: 0, auto: false, derailed: null, overdrive: false, home: null,
-    tyres: !!manifest?.train?.tyres,
-    lead: { position: new THREE.Vector3(), userData: { length: manifest?.train?.lengthM ?? 12, exhausts: manifest?.train?.exhausts ?? [], wheels, rods: wheels.map(wheel => ({ wheel })) } },
+  const lengthM = manifest?.train?.lengthM;
+  const train = typeof engine.drive === 'string' ? {
+    name: engine.name, engine, machine: { revs: 0, draught: 0 }, speed, throttle, s: 0, brake: 0,
+    dwell: 0, auto: false, derailed: null, overdrive: false, home: null, tyres: !!manifest?.train?.tyres,
+    lead: { position: new THREE.Vector3(), userData: { length: lengthM ?? 12, exhausts: manifest?.train?.exhausts ?? [], wheels, rods: wheels.map(wheel => ({ wheel })) } },
+  } : {
+    name: engine.name, engine, speed, throttle, s: 0, brake: 0, dwell: 0, auto: false, derailed: null, overdrive: false, home: null,
+    lead: { position: new THREE.Vector3(), userData: { length: lengthM ?? 12, exhausts: [{ type: 'steam' }], wheels, rods: wheels.map(wheel => ({ wheel })) } },
   };
   const camera = new THREE.PerspectiveCamera();
   if (mix) camera.rotation.y = Math.PI / 2;          // look along -X, the way the camera travels
   const frame = k => {
     if (mix) camera.position.set(60 - 20 * (k / FPS), 1, 60);   // starts 60 m to one side and ahead, passes the engine at 20 m/s
     if (k > 0) { train.s += speed / FPS; for (const w of wheels) w.angle += speed / FPS / radius; }
-    machine.revs = k >= 0.5 * FPS ? Math.max(0.25, throttle) : 0;
-    machine.draught = k >= 0.5 * FPS ? Math.max(0.15, throttle) : 0;
+    if (train.machine) {           // the stand-in machine (src/drive.js): both figures 0 for the first half second, then as hard as the throttle asks
+      train.machine.revs = k >= 0.5 * FPS ? Math.max(0.25, throttle) : 0;
+      train.machine.draught = k >= 0.5 * FPS ? Math.max(0.15, throttle) : 0;
+    }
     sound.update(1 / FPS, [train], camera);
     if (part === 'whistle' && k === Math.round(0.3 * FPS)) sound.whistle(train, secs - 1);
   };
@@ -96,8 +100,8 @@ try {
     // A continuous voice: the variant that played, and every line it should show at those revs
     // (tools/check-drone.mjs): null, [] and 0 for an engine with no drive.
     variant: voice.drone?.variant ?? null,
-    revs: machine.revs, draught: machine.draught,
-    lines: droneLines(voice.drone, machine),
+    revs: train.machine?.revs ?? 0, draught: train.machine?.draught ?? 0,
+    lines: droneLines(voice.drone, train.machine),
     rhythm: voice.rhythm,
   };
   document.getElementById('log').textContent = JSON.stringify(summary, null, 2);

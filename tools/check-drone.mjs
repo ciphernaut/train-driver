@@ -1,9 +1,14 @@
 #!/usr/bin/env node
 // Checks that a drone render (tools/voice-render.sh <engine> drone, scratch/voices/<name>.wav) is
-// the voice its plan (the .json beside it) says: at every line of the plan that stands on its own
-// in the spectrum and is planned strong enough to be read over the wash of noise (a weaker line
-// sinks into it), the level measured over the last two seconds must stand next to the strongest
-// planned line as it was planned to, within 3 dB.
+// the voice its plan (the .json beside it) says, in two ways:
+// 1. at every line of the plan that stands on its own in the spectrum and is planned strong
+//    enough to be read over the wash of noise (a weaker line sinks into it), the level measured
+//    over the last two seconds must stand next to the strongest planned line as it was planned
+//    to, within 3 dB;
+// 2. nothing narrow may stand above the plan: the strongest peak at a frequency the plan does
+//    not explain — outside every planned line, and outside the wash's band, which explains
+//    anything inside it — must not be stronger than the strongest planned line. A layer
+//    sounding at the wrong frequency, or a stray oscillator, is caught this way.
 // Usage: node tools/check-drone.mjs <render.json>
 // The page scales every render to a peak of 0.9, which moves every line alike: levels are compared
 // only against one another. The loudness of the whole render is the `peak` the page recorded
@@ -15,7 +20,7 @@ const path = process.argv[2];
 if (!path) { console.error('usage: node tools/check-drone.mjs <render.json>'); process.exit(2); }
 const plan = JSON.parse(readFileSync(path, 'utf8'));
 if (plan.error) { console.error(String(plan.error)); process.exit(1); }
-const { lines, peak } = plan;
+const { lines, bands = [], peak } = plan;
 if (!Array.isArray(lines) || !lines.length) { console.error('no lines in the plan'); process.exit(1); }
 
 // The .wav beside the plan: 16-bit PCM, written by tools/voice-test.html.
@@ -63,4 +68,46 @@ for (const l of heard) {
   console.log(`  ${l.hz.toFixed(1).padStart(8)} Hz: planned ${planned.toFixed(1).padStart(6)} dB, measured ${Number.isFinite(measured) ? measured.toFixed(1).padStart(6) : '   -inf'} dB below the strongest (${off >= 0 ? '+' : ''}${Number.isFinite(off) ? off.toFixed(1) : 'off'} dB)`);
 }
 if (worst > 3) { console.error(`FAIL: a line stands ${worst.toFixed(1)} dB from its plan`); process.exit(1); }
-console.log(`PASS: every readable line within ${worst.toFixed(1)} dB of its plan`);
+
+// The strongest peak where no planned line is, and no wash of noise runs: found in an FFT of the
+// same two seconds (zero-padded to a power of two, so a peak between Goertzel's pitches is not
+// missed for standing in a gap of the scan).
+const FN = 2 ** Math.ceil(Math.log2(N)), binHz = rate / FN, half = FN >> 1;
+const re = new Float64Array(FN), im = new Float64Array(FN);
+for (let n = 0; n < N; n++) re[n] = x[n] * window[n];
+for (let i = 1, j = 0; i < FN; i++) {          // bit reversal
+  let bit = half;
+  for (; j & bit; bit >>= 1) j ^= bit;
+  j |= bit;
+  if (i < j) { const r = re[i]; re[i] = re[j]; re[j] = r; const m = im[i]; im[i] = im[j]; im[j] = m; }
+}
+for (let len = 2; len <= FN; len <<= 1) {
+  const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), halfLen = len >> 1;
+  for (let i = 0; i < FN; i += len) {
+    let cr = 1, ci = 0;
+    for (let j = 0; j < halfLen; j++) {
+      const ar = re[i + j], ai = im[i + j], br = re[i + j + halfLen], bi = im[i + j + halfLen];
+      re[i + j] = ar + br * cr - bi * ci; im[i + j] = ai + br * ci + bi * cr;
+      re[i + j + halfLen] = ar - br * cr + bi * ci; im[i + j + halfLen] = ai - br * ci - bi * cr;
+      const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+    }
+  }
+}
+const lowHz = Math.max(1, Math.min(...lines.map(l => l.hz)) / 2);   // below: window leakage, not a peak
+const explained = hz => lines.some(l => Math.abs(l.hz - hz) < 4)    // a planned line (near enough to share energy)
+  || bands.some(b => Math.abs(hz - b.hz) <= b.hz / b.q);            // the wash's band: noise explains it
+let stray = 0, strayHz = 0;
+for (let k = 2; k < half; k++) {
+  const hz = k * binHz;
+  if (hz <= lowHz || explained(hz)) continue;
+  const a = re[k] * re[k] + im[k] * im[k];
+  if (a > stray) { stray = a; strayHz = hz; }
+}
+stray = Math.sqrt(stray) / (N / 4);             // the same reckoning of amplitude as Goertzel's
+const strongestMeasured = amplitude(strongest.hz);
+console.log(`  strongest peak off the plan: ${Number.isFinite(stray) && stray > 0 ? `${strayHz.toFixed(1)} Hz at ${(20 * Math.log10(stray / strongestMeasured)).toFixed(1)} dB below the strongest planned line` : 'none'}`);
+if (stray > strongestMeasured) {
+  console.error(`FAIL: a peak at ${strayHz.toFixed(1)} Hz, planned nowhere, stands ${(-20 * Math.log10(strongestMeasured / stray)).toFixed(1)} dB above the strongest planned line`);
+  process.exit(1);
+}
+console.log(`PASS: every readable line within ${worst.toFixed(1)} dB of its plan, and nothing off the plan above them`);

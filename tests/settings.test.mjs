@@ -61,6 +61,14 @@ test('?try= that is malformed is ignored', async () => {
   }
 });
 
+test('?try= naming a drive in another case names nothing: no key is made, nothing is overridden', async () => {
+  for (const wrong of ['?try=Prop:rasp', '?try=PROP:rasp', '?try=pRop:drone']) {
+    const { settings, writes } = visit(wrong, {});
+    assert.equal((await settings).voiceChoice('prop'), 'putter', wrong);
+    assert.equal(writes.length, 0, wrong);
+  }
+});
+
 test('?try= holds both kinds of entry: a whistle id is ignored, a drive variant is kept', async () => {
   const { settings, writes } = visit('?try=belle-p8,prop:rasp', {});
   assert.equal((await settings).voiceChoice('prop'), 'rasp');

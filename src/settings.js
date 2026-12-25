@@ -33,6 +33,7 @@ try {
     const at = one.indexOf(':');
     if (at <= 0 || at === one.length - 1) continue;      // no drive given, or no variant
     const drive = one.slice(0, at);
+    if (!Object.hasOwn(DRONES, drive)) continue;      // only a drive there is, spelled as it is: `Prop` and `PROP` name nothing
     TRY['voice' + drive[0].toUpperCase() + drive.slice(1)] = one.slice(at + 1);
   }
 } catch { /* nonsense in the URL */ }
