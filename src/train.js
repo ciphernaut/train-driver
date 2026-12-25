@@ -630,9 +630,11 @@ export class Train {
     return topSpeed(this.engine, this.overdrive && !this.auto);
   }
 
-  /** May anything be coupled to this train? Only a lead vehicle whose pack says it runs alone says no. */
+  /** May anything be coupled to this train? A vehicle whose pack says it runs alone is never
+   *  part of a train (a consist that asks for it is told so), so a train that has one anyway
+   *  means nothing may be coupled to it. */
   get couples() {
-    return this.vehicles[0]?.userData.meta?.train?.couples !== false;
+    return this.vehicles.every(v => v.userData.meta?.train?.couples !== false);
   }
 
   /**

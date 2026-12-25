@@ -214,9 +214,15 @@ async function makeTrain({ locos, rake, service, at, along, label = 'start', nam
     service = leadTrain.service || 'light';
   }
   const goods = service !== 'passenger';
+  // A consist vehicle whose pack says it does not couple runs alone: it cannot be part of a
+  // train, so it is left out (with one warning, below) rather than coupled in behind the lead.
+  const alone = [];
   for (const [i, id] of (rake || []).entries()) {
-    vehicles.push(await vehicle([id, ...(goods ? ['train-coach-teak'] : [])], () => placeholderCoach(i === 2 ? 0x24507a : 0x7a2230)));
+    const v = await vehicle([id, ...(goods ? ['train-coach-teak'] : [])], () => placeholderCoach(i === 2 ? 0x24507a : 0x7a2230));
+    if (v.userData.meta?.train?.couples === false) alone.push(id);
+    else vehicles.push(v);
   }
+  if (alone.length) console.warn(`${alone.join(', ')} run${alone.length > 1 ? '' : 's'} alone; left out of the consist`);
   const t = new Train(track, vehicles, stops);
   t.service = service;
   t.accidents = params.get('accidents') !== 'off';
