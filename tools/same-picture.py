@@ -11,6 +11,7 @@ exits 1 if that share is above --most (default 0: any such pixel fails). Small d
 come from the encoder alone; tools/baseline.sh keeps how much is allowed in most.txt.
 """
 import argparse
+import math
 import sys
 
 import numpy as np
@@ -21,6 +22,8 @@ parser.add_argument('a')
 parser.add_argument('b')
 parser.add_argument('--most', type=float, default=0, help='the share of differing pixels allowed')
 args = parser.parse_args()
+if not math.isfinite(args.most):
+    parser.error('--most must be a finite number')
 
 a = np.asarray(Image.open(args.a).convert('RGB'), dtype=np.int16)
 b = np.asarray(Image.open(args.b).convert('RGB'), dtype=np.int16)

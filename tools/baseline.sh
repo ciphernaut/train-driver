@@ -9,7 +9,8 @@
 # kept in scratch/baseline/most.txt, and only pictures are compared against it. Sounds are not
 # compared byte for byte either: rounding in Chrome's offline render moves a few samples by one
 # step, so tools/same-sound.py allows that (same length and format, no sample off by more than 1
-# step, at most 0.5% of samples differing at all).
+# step, at most 0.5% of samples differing at all). Because the WAV is peak-normalised, their
+# saved pre-normalisation peaks are compared too (within 0.1%).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -80,7 +81,8 @@ case ${1:-} in
     for r in "${renders[@]}"; do
       IFS='|' read -r name engine part speed throttle <<< "$r"
       : > scratch/sound.diff
-      if uv run tools/same-sound.py "scratch/baseline/$name.wav" "scratch/baseline-now/$name.wav" > scratch/sound.diff 2>&1; then
+      if uv run tools/same-sound.py "scratch/baseline/$name.wav" "scratch/baseline-now/$name.wav" \
+           --json-a "scratch/baseline/$name.json" --json-b "scratch/baseline-now/$name.json" > scratch/sound.diff 2>&1; then
         echo "PASS $name"
       else
         echo "FAIL $name"

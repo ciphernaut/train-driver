@@ -13,9 +13,10 @@
 <script>
   // ?seed=<integer>: replace Math.random with a seeded generator before the page imports anything,
   // so a render can be taken again byte for byte (tools/baseline.sh, tools/voice-render.sh SEED=).
-  // With no seed, nothing changes.
-  let lcg = Number(new URLSearchParams(location.search).get('seed'));
-  if (lcg) Math.random = function () { lcg = (lcg * 1664525 + 1013904223) >>> 0; return lcg / 4294967296; };
+  // With no seed (or an empty one), nothing changes.
+  const seed = new URLSearchParams(location.search).get('seed');
+  let lcg = seed === null || seed === '' ? NaN : Number(seed);
+  if (Number.isFinite(lcg)) Math.random = function () { lcg = (lcg * 1664525 + 1013904223) >>> 0; return lcg / 4294967296; };
 </script>
 <script type="module">
 import * as THREE from 'three';
