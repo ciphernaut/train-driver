@@ -281,7 +281,8 @@ let crane = null;
 if (params.get('crane') !== 'off' && params.get('accidents') !== 'off' && track.layout.stops.some(st => st.serves?.includes('breakdown'))) {
   const home = track.layout.stops.find(st => st.serves.includes('breakdown'));
   crane = await makeTrain({ locos: ['train-crane-steam'], lead: placeholderCrane, rake: ['train-wagon-van'], service: 'breakdown', label: home.at, name: 'Breakdown crane' });
-  Object.assign(crane, { home: true, outer: true, accidents: false });
+  // (It keeps to the outer line unless the layout says not: where there are lines each way it goes home as any train would.)
+  Object.assign(crane, { home: true, outer: track.layout.crane?.outer ?? true, accidents: false });
   trains.push(crane);
 }
 // Spare engines on shed: two that are not out on the line, if they fit the turntable.
@@ -610,12 +611,14 @@ function gap() {
   }
 }
 if (Number(params.get('warp'))) await stage(0.96, `Running the clocks on ${params.get('warp')} s`);
-for (let t = Number(params.get('warp') || 0); t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); breakdown(0.05); yard?.update(0.05); shunt?.meet(0.05, trains); shunt?.update(0.05); gap(); }
+// (Also `game.run(seconds)`, for a script in the page: tools/page-eval.sh.)
+const runOn = seconds => { for (let t = seconds; t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); breakdown(0.05); yard?.update(0.05); shunt?.meet(0.05, trains); shunt?.update(0.05); gap(); } };
+runOn(Number(params.get('warp') || 0));
 if (yard) for (const e of yard.engines) e.train.smoke = smoke;
 if (shunt?.engine) shunt.engine.smoke = smoke;
 for (const t of trains) t.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
 train = followed;
-window.game = { camera, sound, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt };
+window.game = { camera, sound, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt, run: runOn, get clashes() { return clashes; } };
 
 // Dev: ?hide=scenery,track,terrain,trains,stops,signals,yard leaves those out of the picture, to see what each costs.
 for (const name of (params.get('hide') || '').split(',').filter(Boolean)) {

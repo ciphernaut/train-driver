@@ -181,7 +181,8 @@ another, where no signal protects it and trains pass through each other; the ste
 first outer line did). Run it after
 changing `src/pieces.js` or a layout, together with `node tools/check-signals.mjs`, which fails
 if a signal post or gantry leg stands within 2.3 m of any track. `tools/page-eval.sh '<query>'
-<script.js>` runs a script inside the loaded game and prints what it returns: use it to check
+<script.js>` runs a script inside the loaded game and prints what it returns (`game.run(seconds)`
+there runs the trains, crane, shed and yard on, as `?warp=` does; `game.clashes`): use it to check
 anything the state of a still cannot say. `tools/check-alone.sh` checks that a vehicle whose
 pack says it does not couple is left alone: not booked by the yard, nothing in tow, a hard hit
 on a cut still an accident, and `?consist=` leaving it out (or leaving the wagons out behind
@@ -286,14 +287,28 @@ a third world is being built on it (the user's design, 2026-12-26: a loop of twe
 headings, a line each way with the fast middle line between, works and the crane's home on a line
 across the middle, Thornfield again with the Copper Kestrel waiting in its park to be found and
 driven, wyes and turntables the player works). Its line so far is `generators/thornfield-line.mjs`
-(pure, no pack yet; `tests/thornfield.test.mjs`): the twelve sides (`SIDES`: name, pieces, the
+(pure; `tests/thornfield.test.mjs`; `generators/scene-thornfield.mjs` makes the pack
+`scene-thornfield`, "Thornfield Main Line", the railway alone on bare fields, opened with
+`?scene=scene-thornfield` and not yet on the panel's list): the twelve sides (`SIDES`: name, pieces, the
 corner after it), three lines abreast (down innermost and clockwise, middle, up outermost and
 laid the other way, each side written clockwise and turned end for end by `back`), sways of all
 three, eleven turns on to the middle line and eleven off (`X`), Ashby Vale on a loop each way and
-Thornfield, where the up line steps a spacing further out past the train shed (`EASE600`). Still
-to come there: the line across the middle with the works, the crane and a flyover each end, the
-high line through Thornfield's village, yard, shed, depots, wyes, turntables, the park, and all
-the scenery.
+Thornfield, where the up line steps a spacing further out past the train shed (`EASE600`). A line across
+the middle, laid and worked north to south (`trunkRun`): in from the down line on the level
+(`chordIn`) and from the up line over a flyover (`flyIn`, `flyRun`, joining at `flyJoin`),
+past Sedgeby Goods and Sedgeby Works (the crane's home, a loop on the left), a dogleg, and at
+`lowOut` either out on the level to the down line west of Thornfield (`lowRun`, `lowJoin`) or
+up the high line, through Thornfield's village as in the first world but the other way round,
+over all three lines and down into the up line (`highJoin`). Millbrook Goods is on a road of
+its own 83 m outside the up line. Goods trains go round by the line across the middle, the high
+line, the up line and the flyover. Each of the three is closed by `solve` (`closed`;
+`LINE_DRAFT=low` prints where the fork and joins are when one will not close). Run headless
+(six trains, 8,000 s, no clash) and in the browser by script: three trains derailed in turn (on
+the down line, the up line and the line across the middle), the crane out to each in 340 to 620 s
+and home again, no clash (its `outer` is off here: `crane: { outer: false }` in the layout).
+Seen only on the map. Still to come: Ashby yard, the shed, wyes, turntables the player works,
+Thornfield's park and the Copper Kestrel, an up platform at Thornfield (a plain stand-in now),
+and all the land and scenery.
 
 Several trains run at once under block working (`src/signals.js`). Each set of points is a block,
 plain line is cut into sections of about 450 m, and a train must claim a block before entering

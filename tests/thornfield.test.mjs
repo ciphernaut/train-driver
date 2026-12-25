@@ -33,6 +33,10 @@ test('trains run both ways for 5,000 s, call at both stations and keep off the m
   assert.equal(run.clashes, 0, run.clashed);
   assert.deepEqual(run.derailed, []);
   assert.ok(run.calls['Ashby Vale'].passenger >= 20 && run.calls.Thornfield.passenger >= 20, JSON.stringify(run.calls));
+  // Goods go round by the line across the middle, the high line, the up line and the flyover.
+  assert.ok(run.calls['Sedgeby Goods'].freight >= 10 && run.calls['Millbrook Goods'].freight >= 10, JSON.stringify(run.calls));
+  for (const way of ['flyIn.branch', 'flyJoin.branch', 'lowOut.straight', 'highJoin.branch', 'millIn.branch']) assert.ok(run.visited.Goods.includes(way), way);
+  for (const [name, way] of Object.entries(run.visited)) if (name !== 'Goods') assert.ok(!way.some(x => /^(chordIn|flyIn|millIn)\.branch$/.test(x)), String(way));
   const turnouts = new Set([...layout.fast, ...layout.rejoin, ...layout.trail]);
   for (const way of Object.values(run.visited)) assert.ok(!way.some(x => x.endsWith('.branch') && turnouts.has(x.split('.')[0])), String(way));
 });

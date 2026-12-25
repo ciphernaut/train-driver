@@ -1,0 +1,332 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "scene-thornfield",
+  "kind": "scene",
+  "displayName": "Thornfield Main Line",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "scene": {
+    "layout": {
+      "runs": [
+        {
+          "pieces": "S16:start S16*7 SW144L:aOut S16*5 SW144R:chordIn S16*41 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*15 SW144R@straight:bJoin S16*50 R144R*3 S16*22 R1632L*2 S16*12 R1600R*2 S16*9 R1600R*2 S16*12 R1632L*2 S16*16 R144R*2 S16*10 SW144L:cOut S16*100 SW144R@straight:dJoin S16*14 R144R*4 S16*16 R1600R*2 S16*8 R1632L*2 S16*6 R1632L*2 S16*8 R1600R*2 S16*42 S4 R144R*2 S16*70 SW144L:eOut S16*67 R144R*3 S16*12 R1632L*2 S16*6 R1600R*2 S16*4 R1600R*2 S16*6 R1632L*2 S16*23 R144R*1 S16*17 SW144R@straight:fJoin S16*65 S16:thornfield S16*78 SW144L@straight:lowJoin S16*13 SW144L:gOut S16*13 S1 R144R*4 S16*83 SW144R@straight:hJoin S16*25 R144R*3 S16*100 SW144L:iOut S16*47 R144R*2 S16*14 R1600R*2 S16*9 R1632L*2 S16*7 R1632L*2 S16*9 R1600R*2 S16*22 R144R*3 S16*93 SW144R@straight:jJoin S16*34 S8 S1 R144R*2 S16*30 R1632L*2 S16*14 R1600R*2 S16*10 R1600R*2 S16*14 R1632L*2 S16*13 R144R*3"
+        },
+        {
+          "at": [
+            0,
+            16,
+            0
+          ],
+          "pieces": "S16*11 SW144L@straight:aJoin S16*11 SW144R@straight:mOut S16*98 SW144L:nJoin S16*5 SW144R:bOut S16*53 R160R*3 S16*22 R1616L*2 S16*12 R1616R*2 S16*9 R1616R*2 S16*12 R1616L*2 S16*16 R160R*2 S16*13 SW144L@straight:cJoin S16*3 SW144R@straight:oOut S16*88 SW144R:dOut S16*17 R160R*4 S16*16 R1616R*2 S16*8 R1616L*2 S16*6 R1616L*2 S16*8 R1616R*2 S16*42 S4 R160R*2 S16*14 SW144L:pJoin S16*56 SW144L@straight:eJoin S16*47 SW144R@straight:qOut S16*14 R160R*3 S16*12 R1616L*2 S16*6 R1616R*2 S16*4 R1616R*2 S16*6 R1616L*2 S16*23 R160R*1 S16*14 SW144R:fOut S16*155 SW144L:rJoin S16*8 SW144L@straight:gJoin S16*10 S1 R160R*4 S16*43 SW144R@straight:sOut S16*34 SW144R:hOut S16*28 R160R*3 S16*20 SW144L:tJoin S16*80 SW144L@straight:iJoin S16*44 R160R*2 S16*14 R1616R*2 S16*9 R1616L*2 S16*7 R1616L*2 S16*9 R1616R*2 S16*22 R160R*3 S16*33 SW144R@straight:uOut S16*54 SW144R:jOut S16*37 S8 S1 R160R*2 S16*6 SW144L:vJoin S16*21 R1616L*2 S16*14 R1616R*2 S16*10 R1616R*2 S16*14 R1616L*2 S16*13 R160R*3"
+        },
+        {
+          "at": [
+            0,
+            32,
+            180
+          ],
+          "pieces": "R176L*3 S16*13 R1600R*2 S16*14 R1632L*2 S16*10 R1632L*2 S16*14 R1600R*2 S16*18 SW144L:vOut S16*9 R176L*2 S1 S8 S16*97 SW144R@straight:uJoin S16*30 R176L*3 S16*22 R1632L*2 S16*9 R1600R*2 S16*7 R1600R*2 S16*9 R1632L*2 S16*14 R176L*2 S16*124 SW144L:tOut S16*23 R176L*3 S16*68 SW144R@straight:sJoin S16*40 R176L*4 S1 S16*18 SW144L:rOut S16*56 EASE600R S16*20 S16:thornfieldUp S16*19 EASE600L S16*43 SW144L@straight:highJoin S16*5 R176L*1 S16*23 R1600R*2 S16*6 R1632L*2 S16*4 R1632L*2 S16*6 R1600R*2 S16*12 R176L*3 S16*17 SW144R@straight:qJoin S16*100 SW144L:pOut S16*17 R176L*2 S4 S16*42 R1632L*2 S16*8 R1600R*2 S16*6 R1600R*2 S16*8 R1632L*2 S16*16 R176L*4 S16*11 SW144R:millIn S16*83 SW144L@straight:millOut S16*11 SW144R@straight:oJoin S16*16 R176L*2 S16*16 R1600R*2 S16*12 R1632L*2 S16*9 R1632L*2 S16*12 R1600R*2 S16*22 R176L*3 S16*25 SW144R:flyIn S16*30 SW144L:nOut S16*7 SW144R:ashbyUpIn S16*56 SW144L@straight:ashbyUpOut S16*35 SW144R@straight:mJoin S16*22"
+        },
+        {
+          "from": "ashbyIn.branch",
+          "pieces": "RS144L S16*24 S16:ashby S16*25 RS144R@b"
+        },
+        {
+          "from": "ashbyUpIn.branch",
+          "pieces": "RS144L S16*24 S16:ashbyUp S16*25 RS144R@b"
+        },
+        {
+          "from": "chordIn.branch",
+          "pieces": "RS144L R144R*7 S16*100 SW144R@straight:flyJoin S16*30 S16:sedgeby S16*40 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*10 R144R*2 S8 S2 R144R*2 S16*79 S1 R144L*4 S16*33 S2 SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 S16*1 S8 S2 R144L*8 R144R*8 RS144R@b"
+        },
+        {
+          "from": "flyIn.branch",
+          "pieces": "RS144L R144R*8 R144L*4 S8 S2 S1 R144L*4 S16*70^26 S16*11 S2 S1 R144L*8 S16*24 S16*70^0 S16*18 S8 S4 R144L S16*1 S2 S1 RS144L@b"
+        },
+        {
+          "from": "lowOut.branch",
+          "pieces": "RS144L S4 S2 S1 R144R S16*79 S8 S2 R144R*3 S16*33 S2 S1 R144R*4 S4 S2 RS144R@b"
+        },
+        {
+          "from": "worksIn.branch",
+          "pieces": "RS144R S16*24 S16:works S16*25 RS144L@b"
+        },
+        {
+          "from": "millIn.branch",
+          "pieces": "RS144L R144R*8 R144L*8 S16*20 S16:millbrook S16*20 R144L*8 R144R*8 RS144R@b"
+        }
+      ],
+      "fast": [
+        "aOut",
+        "nOut",
+        "cOut",
+        "pOut",
+        "eOut",
+        "rOut",
+        "gOut",
+        "tOut",
+        "iOut",
+        "vOut"
+      ],
+      "rejoin": [
+        "mOut",
+        "bOut",
+        "oOut",
+        "dOut",
+        "qOut",
+        "fOut",
+        "sOut",
+        "hOut",
+        "uOut",
+        "jOut"
+      ],
+      "trail": [
+        "aJoin",
+        "mJoin",
+        "nJoin",
+        "bJoin",
+        "cJoin",
+        "oJoin",
+        "dJoin",
+        "pJoin",
+        "eJoin",
+        "qJoin",
+        "fJoin",
+        "rJoin",
+        "gJoin",
+        "sJoin",
+        "hJoin",
+        "tJoin",
+        "iJoin",
+        "uJoin",
+        "jJoin",
+        "vJoin"
+      ],
+      "high": [
+        {
+          "points": [
+            "flyIn"
+          ],
+          "service": "freight",
+          "every": 1
+        },
+        {
+          "points": [
+            "flyIn",
+            "chordIn"
+          ],
+          "service": "breakdown",
+          "every": 1
+        }
+      ],
+      "crane": {
+        "outer": false
+      },
+      "stops": [
+        {
+          "id": "stop-country-station",
+          "name": "Ashby Vale",
+          "type": "station",
+          "serves": [
+            "passenger"
+          ],
+          "at": "ashby"
+        },
+        {
+          "id": "stop-country-station",
+          "name": "Ashby Vale",
+          "type": "station",
+          "serves": [
+            "passenger"
+          ],
+          "at": "ashbyUp"
+        },
+        {
+          "id": "stop-steampunk-station",
+          "name": "Thornfield",
+          "type": "station",
+          "serves": [
+            "passenger"
+          ],
+          "at": "thornfield",
+          "clearM": 190
+        },
+        {
+          "name": "Thornfield",
+          "type": "station",
+          "serves": [
+            "passenger"
+          ],
+          "at": "thornfieldUp",
+          "lengthM": 80
+        },
+        {
+          "id": "stop-goods-depot",
+          "name": "Millbrook Goods",
+          "type": "depot",
+          "serves": [
+            "freight"
+          ],
+          "at": "millbrook"
+        },
+        {
+          "id": "stop-goods-depot",
+          "name": "Sedgeby Goods",
+          "type": "depot",
+          "serves": [
+            "freight"
+          ],
+          "at": "sedgeby"
+        },
+        {
+          "id": "stop-engine-works",
+          "name": "Sedgeby Works",
+          "type": "depot",
+          "serves": [
+            "breakdown"
+          ],
+          "at": "works"
+        }
+      ],
+      "trains": [
+        {
+          "name": "Down passenger",
+          "service": "passenger",
+          "locos": [
+            "train-loco-pacific"
+          ],
+          "rake": [
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak"
+          ],
+          "at": "start",
+          "alongM": 60
+        },
+        {
+          "name": "Up passenger",
+          "service": "passenger",
+          "locos": [
+            "train-loco-pacific"
+          ],
+          "rake": [
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak"
+          ],
+          "at": "ashbyUp"
+        },
+        {
+          "name": "Down passenger",
+          "service": "passenger",
+          "locos": [
+            "train-loco-saddle"
+          ],
+          "rake": [
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak"
+          ],
+          "at": "thornfield"
+        },
+        {
+          "name": "Up passenger",
+          "service": "passenger",
+          "locos": [
+            "train-loco-garratt"
+          ],
+          "rake": [
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak",
+            "train-coach-teak"
+          ],
+          "at": "thornfieldUp"
+        },
+        {
+          "name": "Goods",
+          "service": "freight",
+          "locos": [
+            "train-loco-saddle"
+          ],
+          "rake": [
+            "train-wagon-van",
+            "train-wagon-open",
+            "train-wagon-tank",
+            "train-wagon-flat-timber",
+            "train-wagon-van"
+          ],
+          "at": "sedgeby"
+        },
+        {
+          "name": "Goods",
+          "service": "freight",
+          "locos": [
+            "train-loco-soviet",
+            "train-loco-garratt"
+          ],
+          "rake": [
+            "train-wagon-open",
+            "train-wagon-van",
+            "train-wagon-tank",
+            "train-wagon-open",
+            "train-wagon-van",
+            "train-wagon-tank"
+          ],
+          "at": "millbrook"
+        }
+      ]
+    },
+    "terrain": {
+      "reliefM": 24,
+      "grass": "#78a45b",
+      "fields": [
+        "#cbbb68",
+        "#92b45a",
+        "#9da84e",
+        "#729949",
+        "#d3bb73",
+        "#abb961"
+      ],
+      "fieldSizeM": 118,
+      "sizeM": [
+        3200,
+        3000
+      ]
+    },
+    "scatter": [],
+    "along": [],
+    "place": [
+      {
+        "prop": "milepost",
+        "near": "start",
+        "alongM": 4,
+        "offsetM": 4.2,
+        "turnDeg": 90
+      }
+    ],
+    "packs": [],
+    "props": [
+      {
+        "node": "milepost",
+        "heightM": 1.5
+      }
+    ]
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/scene-thornfield.mjs",
+    "input": "A bigger country railway built on the first world: a loop of twelve sides at odd headings with a line each way and a fast middle line worked either way between them, a line across the middle past the works where the breakdown crane lives, a flyover, a high line on arches through the village of Thornfield, stations at Ashby Vale and Thornfield, goods depots."
+  }
+}
