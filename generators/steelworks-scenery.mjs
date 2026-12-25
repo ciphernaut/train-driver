@@ -12,7 +12,7 @@ function roof(w,d,y,rise,z=0,x=0,c=slate){
 // Relief at the front and rear. The pale middle bar catches light at street level.
 function panel(x,y,z,w,h,c){
   const a=Math.sign(z)*w/2,b=h/2;
-  face([[x-a,y-b,z],[x+a,y-b,z],[x+a,y+b,z],[x-a,y+b,z]],c);
+  face([[x-a,y-b,z],[x+a,y-b,z],[x+a,y+b,z],[x-a,y+b,z]],c,c===glass?2:0);   // windows are the Glass finish: lit at dark
 }
 function sash(x,y,z,w=1.35,h=1.65){
   const s=Math.sign(z);
@@ -60,7 +60,7 @@ function town(){
   for(const s of sides){
     for(let i=-2;i<=2;i++){
       const z=i*3.4;
-      box(s*5.51,5.2,z,.16,4.9,1.54,glass);
+      box(s*5.51,5.2,z,.16,4.9,1.54,glass,2);
       box(s*5.72,3.7,z-1.55,.67,7.6,.63,brick);
       box(s*5.58,5.2,z,.19,5,.13,stone);
     }
@@ -81,7 +81,7 @@ function town(){
     roof(w+.7,13,h,3);
     for(const s of sides){
       stack(s*(w/2-1.45),h+3,0);
-      for(let i=-2;i<=2;i++) box(s*w/2,h*.72,i*2.25,.17,2.25,1.46,glass);
+      for(let i=-2;i<=2;i++) box(s*w/2,h*.72,i*2.25,.17,2.25,1.46,glass,2);
     }
     for(const y of [3.9,h-.22]) box(0,y,0,w+.5,.37,12.48,stone);
     for(let i=-2;i<=2;i++) sash(i*w/5,h-2.18,6.04,1.62,2.15);
@@ -90,7 +90,7 @@ function town(){
       box(-7,1.85,0,.4,3.8,12,green);
       for(const s of sides){
         sash(s*3.9,1.93,6.28,3.7,1.9);
-        box(-7.22,1.98,s*3,.1,1.92,4,glass);
+        box(-7.22,1.98,s*3,.1,1.92,4,glass,2);
       }
       box(0,1.6,6.32,1.8,3.2,.28,oak);
       box(-5,4.88,7,.15,.18,2.4,iron);
@@ -153,7 +153,7 @@ function quay(){
     if(coal) for(const z of [-7,-2,3,7]) post(0,z,3.1,4.66,2.6,soot,.42);
     else for(let i=-2;i<=2;i++) box(i*.87,3.49,0,.7,.8,19,slate,1);
     box(0,4.12,-12.3,4.38,2,3.55,cream);
-    box(0,4.63,-12.3,4.41,.63,3.59,glass);
+    box(0,4.63,-12.3,4.41,.63,3.59,glass,2);
     box(0,5.25,-12.3,4.76,.31,4,green);
     post(1,-12,5.31,6.74,.23,soot);
     post(0,12,3,6.7,.1,oak);
