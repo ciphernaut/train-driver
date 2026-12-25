@@ -19,8 +19,6 @@ export const MACHINE = { idle: 0.25, revsS: 1, stand: 0.15, draughtS: 2 };
 // eased of its thrust from easeFrom to easeTo, nothing over the last fade of top speed, and a
 // reverse creep no faster than creepKmh at creep of full thrust.
 export const PROP = { stall: 0.35, peakAt: 0.4, easeFrom: 0.72, easeTo: 0.8, eased: 0.5, fade: 0.04, creep: 0.15, creepKmh: 8 };
-export const STATES = ['revs', 'draught'];          // what `by` may name, besides 'throttle'
-export const DRIVES = { prop: 'propeller' };        // drive -> the word the card shows
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const rad = deg => deg * Math.PI / 180;
@@ -78,12 +76,23 @@ function propPull(engine, s) {
   return thrust * Math.min(E * rise, P / Math.max(v, 1)) / W * ease * clamp((1 - x) / PROP.fade, 0, 1);
 }
 
-// One law per `drive` named in the roster; a drive not here (or none) keeps the piston law.
-const LAWS = { prop: propPull };
+// The drives: one row of this table for each `drive` a roster entry may name. A row is the drive's
+// word (what the card shows, and the row's place in DRIVES), its law (how hard the engine pulls)
+// and the states of its machine — every state of the drive, with the seconds it lags and the
+// target it follows. A drive that is not an own key of the table (or not a string, or no drive at
+// all) is the row `'`, which every engine without a drive of its own runs: the piston law.
+const DRAUGHT = { state: 'draught', seconds: MACHINE.draughtS, target: s => Math.max(MACHINE.stand, s.throttle) };
+const TABLE = {
+  '':    { machine: [{ state: 'revs', seconds: MACHINE.revsS, target: () => 0 }, DRAUGHT] },
+  prop:  { word: 'propeller', law: propPull,
+           machine: [{ state: 'revs', seconds: MACHINE.revsS, target: s => Math.max(MACHINE.idle, s.throttle) }, DRAUGHT] },
+};
+export const STATES = [...new Set(Object.values(TABLE).flatMap(row => row.machine.map(m => m.state)))];
+export const DRIVES = Object.fromEntries(Object.entries(TABLE).filter(([, row]) => row.word).map(([drive, row]) => [drive, row.word]));
 
-/** Has this engine a drive of its own — a law named in its roster entry — not the piston law? */
-function hasDrive(engine) {
-  return typeof engine?.drive === 'string' && Object.hasOwn(LAWS, engine.drive);
+/** Has this engine a drive of its own — one the table has a law for — not the piston law? */
+export function hasDrive(engine) {
+  return typeof engine?.drive === 'string' && Object.hasOwn(TABLE, engine.drive) && typeof TABLE[engine.drive].law === 'function';
 }
 
 /**
@@ -93,7 +102,7 @@ function hasDrive(engine) {
 export function handPull(engine, s) {
   if (!hasDrive(engine)) return s.throttle * pistonPull(engine, s.v, s.trailT, s.overdrive);
   if (s.v === 0 && s.brake >= 1) return 0;
-  return LAWS[engine.drive](engine, s);
+  return TABLE[engine.drive].law(engine, s);
 }
 
 /**
@@ -107,17 +116,17 @@ export function brakeHolds(engine, s) {
 
 /**
  * Follow the machine state towards what the regulator (or a derailment) asks, by one frame of
- * dt seconds. machine null starts a new one at its targets. s = { throttle, derailed }.
+ * dt seconds. machine null starts a new one at its targets. s = { throttle, derailed, speed }.
  */
 export function stepMachine(machine, engine, s, dt) {
-  const prop = engine?.drive === 'prop';
-  const throttle = clamp(s.throttle || 0, 0, 1);
-  const draughtTarget = s.derailed ? 0 : Math.max(MACHINE.stand, throttle);
-  const revsTarget = prop && !s.derailed ? Math.max(MACHINE.idle, throttle) : 0;
-  if (!machine) return { revs: revsTarget, draught: draughtTarget };
-  const kR = 1 - Math.exp(-dt / MACHINE.revsS), kD = 1 - Math.exp(-dt / MACHINE.draughtS);
-  machine.revs += (revsTarget - machine.revs) * kR;
-  machine.draught += (draughtTarget - machine.draught) * kD;
+  const row = TABLE[hasDrive(engine) ? engine.drive : ''];
+  const t = { ...s, throttle: clamp(s.throttle || 0, 0, 1) };
+  if (!machine) return Object.fromEntries(row.machine.map(m => [m.state, s.derailed ? 0 : m.target(t)]));
+  for (const m of row.machine) {
+    const k = 1 - Math.exp(-dt / m.seconds);
+    const target = s.derailed ? 0 : m.target(t);
+    machine[m.state] += (target - machine[m.state]) * k;
+  }
   return machine;
 }
 
@@ -132,7 +141,7 @@ export function stepMachine(machine, engine, s, dt) {
  */
 export function machineThrottle(engine, s = {}) {
   const throttle = clamp(s.throttle || 0, 0, 1);
-  if (!s.auto || !engine?.drive || s.brake > 0 || s.derailed) return throttle;
+  if (!s.auto || !hasDrive(engine) || s.brake > 0 || s.derailed) return throttle;
   const top = topSpeed(engine, false);
   if (!(top > 0)) return throttle;   // an engine with no top speed (0, missing or NaN) has no share to hold
   return Math.max(throttle, clamp(Math.abs(s.speed || 0) / top, 0, 1));

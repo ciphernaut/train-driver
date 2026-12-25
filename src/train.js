@@ -896,6 +896,7 @@ export class Train {
     this.machine = stepMachine(this.machine, this.engine, {
       throttle: machineThrottle(this.engine, { auto: this.auto, throttle: this.throttle, speed: this.speed, brake: this.brake, derailed: !!this.derailed }),
       derailed: !!this.derailed,
+      speed: this.speed,
     }, dt);
     this._drive(dt);
     // Never run off either end of the line.

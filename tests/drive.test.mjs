@@ -11,6 +11,7 @@ import { compile, DEFAULT_LAYOUT } from '../src/layout.js';
 import { routeCurves } from '../tools/route-curves.mjs';
 
 const pacific = ROSTER['train-loco-pacific'], gadfly = { ...ROSTER['train-loco-prop'], id: 'train-loco-prop' };
+import { hasDrive } from '../src/drive.js';
 const SPEEDS = [0, 0.3, 1, 2.5, 5, 10.2, 15, 22, 30, 36, 36.11, 37, 37.5, 40, 61, 75];
 const LEN = 4.8;                 // the pack's lengthM (packs/train-loco-prop/manifest.json)
 const net = compile(DEFAULT_LAYOUT);
@@ -506,4 +507,42 @@ test('the roster: Gadfly is a prop, tips at 0.6, and its figures are inside RANG
   assert.deepEqual(OVERDRIVE, { power: 2.5, effort: 1.4, top: 1.7 });
   assert.deepEqual(MACHINE, { idle: 0.25, revsS: 1, stand: 0.15, draughtS: 2 });
   assert.deepEqual(PROP, { stall: 0.35, peakAt: 0.4, easeFrom: 0.72, easeTo: 0.8, eased: 0.5, fade: 0.04, creep: 0.15, creepKmh: 8 });
+});
+
+// Today's stepMachine, copied before the change (as it stood at 55a74d3): the table must give
+// the same numbers to the last digit.
+const LEGACY_MACHINE = { idle: 0.25, revsS: 1, stand: 0.15, draughtS: 2 };
+function legacyStep(machine, engine, s, dt) {
+  const prop = engine?.drive === 'prop';
+  const throttle = clamp(s.throttle || 0, 0, 1);
+  const draughtTarget = s.derailed ? 0 : Math.max(LEGACY_MACHINE.stand, throttle);
+  const revsTarget = prop && !s.derailed ? Math.max(LEGACY_MACHINE.idle, throttle) : 0;
+  if (!machine) return { revs: revsTarget, draught: draughtTarget };
+  const kR = 1 - Math.exp(-dt / LEGACY_MACHINE.revsS), kD = 1 - Math.exp(-dt / LEGACY_MACHINE.draughtS);
+  machine.revs += (revsTarget - machine.revs) * kR;
+  machine.draught += (draughtTarget - machine.draught) * kD;
+  return machine;
+}
+test('the table steps every roster engine exactly as the branches did', () => {
+  for (const [id, e] of Object.entries(ROSTER)) for (const dt of [0, 1 / 60, 0.05, 0.1]) {
+    let a = null, b = null;
+    for (let i = 0; i < 400; i++) {
+      const s = { throttle: [0, 0.3, 1, 0.6, -1, 2, NaN, undefined][i >> 5 & 7], derailed: i > 350, speed: i * 0.1 };
+      a = legacyStep(a, e, s, dt); b = stepMachine(b, e, s, dt);
+      assert.deepEqual(b, a, `${id} dt ${dt} frame ${i}`);
+    }
+  }
+});
+test('a machine has exactly the keys of its drive', () => {
+  assert.deepEqual(Object.keys(restMachine(gadfly)).sort(), ['draught', 'revs']);
+  assert.deepEqual(Object.keys(restMachine(pacific)).sort(), ['draught', 'revs']);
+  assert.deepEqual(Object.keys(restMachine({ ...pacific, drive: 'nope' })).sort(), ['draught', 'revs']);
+});
+test('one test of "has a drive"', () => {
+  assert.equal(hasDrive(gadfly), true);
+  for (const e of [null, undefined, {}, pacific, { drive: 'nope' }, { drive: 'constructor' }, { drive: '' }, { drive: ['prop'] }, { drive: 7 }, { drive: true }]) assert.equal(hasDrive(e), false);
+});
+test('on auto, an engine whose drive the table does not have is fed the shown throttle', () => {
+  for (const drive of ['nope', 'constructor', 7, true]) assert.equal(machineThrottle({ ...gadfly, drive }, { auto: true, throttle: 0.1, speed: 30, brake: 0 }), 0.1);
+  assert.ok(machineThrottle(gadfly, { auto: true, throttle: 0.1, speed: 30, brake: 0 }) > 0.7);
 });
