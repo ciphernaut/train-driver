@@ -2550,8 +2550,8 @@
       {
         "prop": "farmstead",
         "near": "oreMine",
-        "alongM": -170,
-        "offsetM": 120,
+        "alongM": 150,
+        "offsetM": 170,
         "turnDeg": -54,
         "scale": 1
       }

@@ -508,7 +508,7 @@ export function rules(net){
   put('spoil_tip','oreMine',-10,78,27);
   put('spoil_tip','coalMine',-6,-80,-32);
   put('farmstead','town',-290,150,43);
-  put('farmstead','oreMine',-170,120,-54);
+  put('farmstead','oreMine',150,170,-54);
 
   const scatter=[];
   function strew(props,count,near,far,scale,on='works',clump=.3){
