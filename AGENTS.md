@@ -159,7 +159,7 @@ an engine with a `drive` keeps its synthesised voice, which never came from the 
 
 ## Checking your work
 
-Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: closing, daylight, drive, fleet, grow, pack, props, routes, run-world, settings, sound-drone, steelworks, train-parts, voices-drone, voices and worlds)
+Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: closing, daylight, drive, fleet, grow, pack, props, routes, run-world, settings, sound-drone, steelworks, thornfield, train-parts, voices-drone, voices and worlds)
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
 the facts in `src/roster.js`. `tools/voice-render.sh <engine> drone` renders a drive's continuous
@@ -279,7 +279,15 @@ to buffers, and waits again facing the way it came in; `tests/fixtures/park-line
 a third world is being built on it (the user's design, 2026-12-26: a loop of twelve sides at odd
 headings, a line each way with the fast middle line between, works and the crane's home on a line
 across the middle, Thornfield again with the Copper Kestrel waiting in its park to be found and
-driven, wyes and turntables the player works).
+driven, wyes and turntables the player works). Its line so far is `generators/thornfield-line.mjs`
+(pure, no pack yet; `tests/thornfield.test.mjs`): the twelve sides (`SIDES`: name, pieces, the
+corner after it), three lines abreast (down innermost and clockwise, middle, up outermost and
+laid the other way, each side written clockwise and turned end for end by `back`), sways of all
+three, eleven turns on to the middle line and eleven off (`X`), Ashby Vale on a loop each way and
+Thornfield, where the up line steps a spacing further out past the train shed (`EASE600`). Still
+to come there: the line across the middle with the works, the crane and a flyover each end, the
+high line through Thornfield's village, yard, shed, depots, wyes, turntables, the park, and all
+the scenery.
 
 Several trains run at once under block working (`src/signals.js`). Each set of points is a block,
 plain line is cut into sections of about 450 m, and a train must claim a block before entering
