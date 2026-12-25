@@ -112,6 +112,8 @@ must allow the port; that needs root.
 Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=700` for longer still; `&kits=off` for no dry country; four trains by default, `&trains=6` at most), `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
 `train-loco-steampunk`, `train-loco-saddle`, and the imported `train-loco-soviet`),
+`/?loco=train-loco-prop&drive=1` (the propeller trolley flat out under the player's hand;
+`/?world=1&loco=train-loco-prop` in a grown world; `?try=prop:rasp` for another drone variant),
 `/?loco=train-loco-saddle&consist=train-wagon-slag,train-wagon-schnabel&service=freight` (works train),
 `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,
 `/?trains=1..4` (one to four trains; default two), `/?steam=off` (no chimney smoke or leaking
@@ -471,10 +473,16 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
   fast, because no recording of one at speed has been measured. The user has heard the exhaust
   on the Ashby Belle from the cab (2026-12-25): good slow, and good at 75 km/h with the gallop
   and the rumble halved. Rail joints are still faint: the user wants more of them at some stage.
-- The propeller trolley's drone (`train-loco-prop`, `src/voices.js`: putter, drone, rasp) has
-  been rendered and measured against its plan (`tools/check-drone.mjs`, within 3 dB) but nobody
-  has heard it; no variant has been chosen yet (`putter` is only the default), and its horn is
-  the plain steam whistle.
+- The propeller trolley (`train-loco-prop`, 4.8 m long, 55,812 triangles): seen in stills only and
+  nothing driven by hand. Flat out from the default start it reaches the fast line and stays on,
+  but from other starting places, and anywhere in a grown world, it can meet an R144 corner at
+  tipping speed (wanted: `memory/accidents-wanted.md`). The margins are thin — it settles at
+  138.5 km/h and tips at 137.1 on an R144 — so changing its figures on the card changes where it
+  comes off. It has no exhaust smoke and the propeller has no blur at speed. Its drone
+  (`src/voices.js`: putter, drone, rasp) has been rendered and measured against its plan
+  (`tools/check-drone.mjs`, within 3 dB) but nobody has heard it; `putter` is the default only
+  until the user chooses (`?try=prop:<variant>`, shared with the whistle listening test), and its
+  horn is the plain steam whistle. Trains running by themselves are driven by the piston law.
 
 - A locomotive and its tender are one pack; tender, bogies, trailing axles and a Garratt's
   engine units swing as "trucks".

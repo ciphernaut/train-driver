@@ -16,6 +16,7 @@ import { buildConsole } from './console.js';
 import { Sound } from './sound.js';
 import { loadVoices, voiceFor, voiceLine } from './voices.js';
 import { engineFor, trailingT } from './roster.js';
+import { voiceChoice } from './settings.js';
 import { buildCard } from './card.js';
 import { buildUi } from './ui.js';
 import { buildMap } from './map.js';
@@ -485,7 +486,8 @@ watchLevers(renderer.domElement, camera, () => levers, sw => {
   for (const t of trains) t.reroute();
 });
 const card = buildCard(engine => { for (const t of trains) if (t.engine === engine) t.name = engine.name; },
-  engine => voicesOn ? voiceLine(voiceFor(engine, voices)) : 'Voice: plain. Measured voices are switched off (?voices=off)');
+  // An engine with a drive speaks with its own synthesised voice, catalogue on or off.
+  engine => engine.drive || voicesOn ? voiceLine(voiceFor(engine, voices, { variant: voiceChoice(engine.drive) })) : 'Voice: plain. Measured voices are switched off (?voices=off)');
 document.body.append(card.node);
 const ui = buildUi({ camera: id => rig.setMode(id), train: i => actions.followTrain(i) },
   { modes: MODES, mode: () => rig.mode, trains: () => trains, train: () => train });
