@@ -55,6 +55,14 @@ for (const r of [144, 160, 176]) for (const [hand, turn] of [['L', 1], ['R', -1]
   add(`R${r}${hand}`, { kind: 'curve', invented: true, paths: [{ to: 'b', prims: [{ r, deg: 11.25, turn }] }] });
 }
 
+// Invented: sweeping curves for a running line that wanders (the user: "just some subtle curves
+// and meanderings"). R1600 is 459 m at game scale, a sector of 2.8125 degrees (a quarter of the
+// corners' 11.25, so headings stay on that grid), an arc 78.54 studs long; R1616 is the same
+// sector one track spacing further out, for the other track of a double line.
+for (const r of [1600, 1616]) for (const [hand, turn] of [['L', 1], ['R', -1]]) {
+  add(`R${r}${hand}`, { kind: 'curve', invented: true, paths: [{ to: 'b', prims: [{ r, deg: 2.8125, turn }] }] });
+}
+
 // The wide points diverge through atan(5/12) = 22.62 degrees, not 22.5, so two matching curves
 // go with them (both third-party pieces, sold with the points):
 //   R104B "siding" curve, 11.37 degrees: with one R104 it turns the diverging route back parallel

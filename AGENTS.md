@@ -303,7 +303,10 @@ headings to each other and to the compass (the user asked for that: `memory/odd-
 the high line cuts across it at a slant and the works stand at a skew. Such a line does not
 close by counting pieces: `generators/closing.mjs` solves whole-stud lengths for a few chosen
 straights (`gap`, `solve`, `straight`; `tests/closing.test.mjs`), and the generator's
-comments say which. "North", "south" and so on below are the sides' names. Everything else hangs off
+comments say which. The running lines also sway (`sway`, `SWAY` in the generator: the invented
+sweeping curves R1600 and R1616 of `src/pieces.js`, 459 m radius, ease the double line 10 to
+15 m aside and back; one on the fast side, two on the east, one on the south) and the river
+wanders between its bridges (`wander`). "North", "south" and so on below are the sides' names. Everything else hangs off
 the outside of the outer line: on the north side the mines branch (`minesIn`: a tunnel, then
 `oreMine` and `coalMine`) and the points for the high line (`highIn`), which climbs beside
 the outer line, crosses both running lines, runs south across the middle on arches, over the

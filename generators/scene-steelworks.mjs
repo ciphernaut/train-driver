@@ -39,6 +39,17 @@ function side(studs, items = [], from = 0) {
   for (const [pos, tok, n] of items) { out.push(straight(pos * U16 - at), tok); at = (pos + n) * U16; }
   return [...out, straight(studs - at)].join(' ');
 }
+// A sway: the double line eases aside on sweeping curves (R1600, with R1616 for the track on
+// the outside of each bend), runs `a` pieces askew, eases back to its heading for `b` pieces
+// beside its old line, and returns the same way. `k` curves of 2.8125 degrees to a bend.
+// [for the main line, for the outer line (on the main line's left), pieces of the side it takes up]
+function sway(hand, k, a, b) {
+  const bend = h => (h === 'R' ? [`R1600R*${k}`, `R1616R*${k}`] : [`R1616L*${k}`, `R1600L*${k}`]), o = hand === 'R' ? 'L' : 'R';
+  const seq = [bend(hand), a, bend(o), b, bend(o), a, bend(hand)];
+  return [0, 1].map(i => seq.map(s => (Array.isArray(s) ? s[i] : `S16*${s}`)).join(' ')).concat(2 * a + b + Math.round(4 * k * 78.54 / 16));
+}
+const SWAY = { fast: [28, sway('L', 2, 20, 15)], east1: [8, sway('R', 2, 18, 14)], east2: [138, sway('L', 2, 10, 8)], south: [6, sway('L', 2, 14, 8)] };
+const swayOn = (name, i) => [SWAY[name][0], SWAY[name][1][i], SWAY[name][1][2]];
 const main = k => `R144R*${TURNS[k]}`, outer = k => `R160R*${TURNS[k]}`;
 const corner = 'R144R*8', cornerL = 'R144L*8';
 // A loop off a line for a stop, 62 pieces long; `hand` is the side it leaves on.
@@ -47,8 +58,7 @@ const stand = (name, hand) => (hand === 'R' ? `RS144L S16*24 S16:${name} S16*25 
 
 // 1. The six sides: the east and yard sides take up the slack, the west and north a few studs.
 {
-  const bare = () => [{ pieces: 'S16:start ' + order.map(k => `${straight(len[k] - (k === 'fast' ? U16 : 0))} ${main(k)}`).join(' ') }];
-  const fix = solve(gap(bare(), 'start'), [{ deg: SIDES.east[0], lo: -3000, hi: 3000 }, { deg: SIDES.yard[0], lo: -3000, hi: 3000 }, { deg: SIDES.west[0], lo: -24, hi: 24 }, { deg: SIDES.north[0], lo: -24, hi: 24 }]);
+  const fix = solve(gap(runs(0, false).slice(0, 1), 'start', ['fastIn.branch', 'fastOut.branch', 'townIn.branch', 'townOut.branch', 'crossIn.branch']), [{ deg: SIDES.east[0], lo: -3000, hi: 3000 }, { deg: SIDES.yard[0], lo: -3000, hi: 3000 }, { deg: SIDES.west[0], lo: -24, hi: 24 }, { deg: SIDES.north[0], lo: -24, hi: 24 }]);
   ['east', 'yard', 'west', 'north'].forEach((k, i) => { len[k] += fix.d[i]; });
 }
 
@@ -83,9 +93,9 @@ function runs(P, works = true) {
   const south = works ? [[P + 12, 'SW144L:worksIn', 3], [P + 40, loop('mills', 'L'), 62], [P + 150, 'SW144R@straight:worksOut', 3], [P + 190, 'SW144R@straight:highOut', 3], [P + 198, loop('wharf', 'L'), 62]] : [];
   return [
     { pieces: [
-      side(len.fast, [[0, 'S16:start', 1], [10, 'SW600L:fastIn', 7], [137, 'SW600R@straight:fastOut', 7]]), main('fast'),
-      side(len.east, [[115, 'S16:eastBridge', 1]]), main('east'),
-      side(len.south, [[100, 'S16:southBridge', 1], ...(works ? [[P + 40, loop('halt', 'R'), 62]] : [])]), main('south'),
+      side(len.fast, [[0, 'S16:start', 1], [10, 'SW600L:fastIn', 7], swayOn('fast', 0), [137, 'SW600R@straight:fastOut', 7]]), main('fast'),
+      side(len.east, [swayOn('east1', 0), [115, 'S16:eastBridge', 1], swayOn('east2', 0)]), main('east'),
+      side(len.south, [swayOn('south', 0), [100, 'S16:southBridge', 1], ...(works ? [[P + 40, loop('halt', 'R'), 62]] : [])]), main('south'),
       side(len.west), main('west'),
       side(len.yard), main('yard'),
       side(len.north, [[30, loop('town', 'R'), 62], [112, 'SW144L:crossIn', 3]]), main('north'),
@@ -95,9 +105,9 @@ function runs(P, works = true) {
     // The outer line, from the crossover on the north side right round.
     { from: 'crossIn.branch', pieces: [
       'SW144L@branch:crossJoin', side(len.north, [[172, 'SW144R@straight:minesOut', 3], [179, 'SW144L:highIn', 3]], 118), outer('north'),
-      side(len.fast, [[17, 'SW600L@straight:fastJoin', 7], [130, 'SW600R:fastLeave', 7]]), outer('fast'),
-      side(len.east), outer('east'),
-      side(len.south, south), outer('south'),
+      side(len.fast, [[17, 'SW600L@straight:fastJoin', 7], swayOn('fast', 1), [130, 'SW600R:fastLeave', 7]]), outer('fast'),
+      side(len.east, [swayOn('east1', 1), swayOn('east2', 1)]), outer('east'),
+      side(len.south, [swayOn('south', 1), ...south]), outer('south'),
       side(len.west, [[20, loop('crane', 'L'), 62]]), outer('west'),
       side(len.yard, [[20, 'SW144L:yardIn S16*67 SW144R@straight:yardOut', 73], [110, loop('power', 'L'), 62]]), outer('yard'),
       side(115 * U16, [[20, 'SW144L:minesIn', 3]]),
@@ -221,7 +231,22 @@ const E = at('eastBridge'), eOut = unit(seg('eastBridge').th + Math.PI / 2);
 const S = at('southBridge'), sOut = unit(seg('southBridge').th + Math.PI / 2), sOn = unit(seg('southBridge').th);
 const meet = (() => { const o = [S[0] - E[0], S[1] - E[1]], det = eOut[0] * sOut[1] - eOut[1] * sOut[0]; return add(E, eOut, (o[0] * sOut[1] - o[1] * sOut[0]) / det); })();
 const turn = (P + 200 - 100) * U;                              // 200 pieces on from where the high line crosses: clear of its last leg
-const river = course([add(E, eOut, 1100), meet, add(S, sOut, (D + 30) * U), add(add(S, sOut, (D + 30) * U), sOn, turn), add(add(S, sOut, 20.5 * U), sOn, turn), add(add(S, sOut, 20.5 * U), sOn, turn + 1500)]);
+// It wanders: each point is moved aside by two slow waves, by up to 55 m out in the country,
+// 20 m beside the works, and not at all at the two bridges (it crosses square on) or along the
+// quay (the wall is straight).
+const smooth = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function wander(pts) {
+  const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), W = at('wharf'), K = at('castHouse');
+  let s = 0;
+  return pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = dist(a, b) || 1, n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+    if (i) s += dist(p, pts[i - 1]);
+    const amp = (20 + 35 * smooth(dist(p, K), 450, 900)) * smooth(Math.min(dist(p, E), dist(p, S)), 110, 330) * smooth(dist(p, W), 330, 520);
+    const off = amp * (0.7 * Math.sin(s / 95) + 0.3 * Math.sin(s / 41 + 1.3));
+    return [Math.round((p[0] + n[0] * off) * 10) / 10, Math.round((p[1] + n[1] * off) * 10) / 10];
+  });
+}
+const river = wander(course([add(E, eOut, 1100), meet, add(S, sOut, (D + 30) * U), add(add(S, sOut, (D + 30) * U), sOn, turn), add(add(S, sOut, 20.5 * U), sOn, turn), add(add(S, sOut, 20.5 * U), sOn, turn + 1500)]));
 const far = (i, lim) => Math.max(...net.segments.map(g => Math.abs(i ? g.y : g.x)), ...river.slice(20, -30).map(p => Math.abs(p[i]))) + lim;
 const sizeM = [0, 1].map(i => Math.ceil(far(i, 260) / 50) * 100);
 const inside = p => Math.abs(p[0]) < sizeM[0] / 2 + 60 && Math.abs(p[1]) < sizeM[1] / 2 + 60;

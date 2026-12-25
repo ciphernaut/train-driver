@@ -13,6 +13,11 @@ With the plant standing (same day) they said again: "remember to break up the st
 and parallelism". The works circuit had been a rectangle of parallel roads with every building
 square to them; it is now a wedge, and plant that no track serves stands askew.
 
+Asked about doglegs in the long straights they answered: "doglegs might be a bit too much
+perhaps? just some subtle curves and meanderings", and of the river and lines: "tracks could
+follow contouring of the land". So: sweeping curves of wide radius (R1600) for running lines
+and a wandering river, not kinks on corner-radius curves.
+
 **Why:** a rectangle of track with everything square to it looks like a diagram, not a railway.
 Square corners were chosen because they make a loop close by counting pieces, which is a
 convenience for the builder and not something the user asked for.
