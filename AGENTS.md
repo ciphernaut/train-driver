@@ -486,6 +486,13 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
   (`tools/check-drone.mjs`, within 3 dB) but nobody has heard it; `putter` is the default only
   until the user chooses (`?try=prop:<variant>`, shared with the whistle listening test), and its
   horn is the plain steam whistle. Trains running by themselves are driven by the piston law.
+  The stills (side, front quarter and close, both track looks, the card, a wreck in the field)
+  show the blades at different angles from frame to frame at idle; nobody has watched it turn.
+  At full revs the propeller turns exactly a quarter turn a frame at 60 frames a second (900 a
+  minute), so two blades are expected to look like a still cross, not a spin: wanted next, a
+  blur at speed. The cab view shows the track ahead and nothing of the trolley, no propeller
+  in front of the seat. `tools/check-alone.sh` checks that it is left alone in the yard and in
+  `?consist=`.
 
 - A locomotive and its tender are one pack; tender, bogies, trailing axles and a Garratt's
   engine units swing as "trucks".
