@@ -2,9 +2,14 @@
 // gives heights with ^, see layout.js) is carried on a brick viaduct: a deck with parapets, a
 // solid wall while the line is low, arches once it is high enough to walk under, and an iron
 // girder span wherever a pier would stand on another track. Nothing here is in a layout: it is
-// all worked out from the heights and from what the line crosses.
+// all worked out from the heights and from what the line crosses. Where a stop stands on raised
+// track the viaduct leaves a gap as long as the stop (its layout entry's `lengthM`, or 80 m):
+// the stop's own model carries the rails there (see RAISED_STOP_M and stops.js).
 import * as THREE from 'three';
 import { segFrame, sweep, TRACK_Y } from './world.js';
+import { locate } from './layout.js';
+
+export const RAISED_STOP_M = 80;   // the gap left for a raised stop whose layout entry gives no lengthM
 
 const RAISED = 0.2;      // track higher than this is on the viaduct
 const HALF = 2.9;        // half the width of the deck, outside the parapets
@@ -59,7 +64,6 @@ export function buildViaduct(net, style = 'real') {
     const own = new Set(chain.map(e => e.seg));
     const entry = s => { let i = 0; while (i < chain.length - 1 && chain[i + 1].s0 <= s) i++; return chain[i]; };
     const frame = (s, out) => { const e = entry(s), d = Math.min(Math.max(s - e.s0, 0), e.seg.len); return segFrame(e.seg, e.dir > 0 ? d : e.seg.len - d, e.dir, out); };
-    for (const e of chain) deckParts.push({ seg: e.seg });
     // The stretch from sa to sb, as parts for sweep().
     const parts = (sa, sb) => chain.flatMap(e => {
       const a = Math.max(sa, e.s0) - e.s0, b = Math.min(sb, e.s0 + e.seg.len) - e.s0;
@@ -77,11 +81,26 @@ export function buildViaduct(net, style = 'real') {
       for (let i = 0; i < below.length; i += 3) if (p.y - below[i + 1] > 3 && (below[i] - p.x) ** 2 + (below[i + 2] - p.z) ** 2 < KEEP * KEEP) return true;
       return false;
     };
+    // Stops on this stretch: [from, to] along it, left open for the stop's own structure.
+    const gaps = [];
+    for (const def of net.layout?.stops || []) {
+      if (!net.labels?.[def.at]) continue;
+      const loc = locate(net, def.at, def.offsetM || 0), e = chain.find(x => x.seg === loc.seg);
+      if (!e) continue;
+      const s = e.s0 + (e.dir > 0 ? loc.d : loc.seg.len - loc.d), half = (def.lengthM || RAISED_STOP_M) / 2;
+      gaps.push([Math.max(0, s - half), Math.min(chain.total, s + half)]);
+    }
+    gaps.sort((a, b) => a[0] - b[0]);
+    const inGap = (a, b) => gaps.some(g => a >= g[0] - 1e-6 && b <= g[1] + 1e-6);
+    let from = 0;
+    for (const g of [...gaps, [chain.total, chain.total]]) { if (g[0] - from > 1e-3) deckParts.push(...parts(from, g[0])); from = Math.max(from, g[1]); }
+
     const n = Math.max(1, Math.round(chain.total / BAY)), bay = chain.total / n;
-    const piers = [];
+    let piers = [];
     for (let i = 0; i <= n; i++) if (!fouls(i * bay)) piers.push(i * bay);
     if (piers[0] !== 0) piers.unshift(0);
     if (piers.at(-1) !== chain.total) piers.push(chain.total);
+    if (gaps.length) piers = [...piers.filter(p => !gaps.some(g => p > g[0] - 2 && p < g[1] + 2)), ...gaps.flat()].sort((a, b) => a - b).filter((p, i, all) => i === 0 || p - all[i - 1] > 1e-6);
 
     // Stations along the line: [distance, underside of the brickwork there]. Two stations at
     // one distance are a step in the underside (the face of a pier).
@@ -91,6 +110,7 @@ export function buildViaduct(net, style = 'real') {
     for (let i = 0; i < piers.length - 1; i++) {
       const a = piers[i], b = piers[i + 1], lo = Math.min(under(a), under(b)) + DECK - TRACK_Y;
       const from = a + (i === 0 ? 0 : PIER), to = b - (i === piers.length - 2 ? 0 : PIER);
+      if (inGap(a, b)) { stations.push([b, ground]); continue; }
       if (lo < ARCH_FROM || to - from < 3) { solid(a, b); continue; }
       solid(a, from);
       if (b - a > bay * 1.5) {
@@ -112,6 +132,10 @@ export function buildViaduct(net, style = 'real') {
     const at = (s, y, side) => frame(s, f).pos.clone().addScaledVector(f.side, side * HALF).setY(y);
     for (let i = 0; i < stations.length - 1; i++) {
       const [s0, y0] = stations[i], [s1, y1] = stations[i + 1];
+      if (s1 - s0 > 1e-6 && inGap(s0, s1)) {            // nothing across a stop: close the wall's two ends
+        for (const s of [s0, s1]) quad(at(s, ground, -1), at(s, ground, 1), at(s, under(s) + 0.02, 1), at(s, under(s) + 0.02, -1));
+        continue;
+      }
       if (s1 - s0 < 1e-6) { if (Math.abs(y1 - y0) > 0.01) quad(at(s0, y0, -1), at(s0, y0, 1), at(s0, y1, 1), at(s0, y1, -1)); continue; }
       const t0 = under(s0) + 0.02, t1 = under(s1) + 0.02;
       for (const side of [-1, 1]) if (t0 - y0 > 0.02 || t1 - y1 > 0.02) quad(at(s0, y0, side), at(s1, y1, side), at(s1, t1, side), at(s0, t0, side));

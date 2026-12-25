@@ -1,6 +1,7 @@
 // A small double line for the route tests: a loop off the outer line with an ore and a coal
 // stop, a line of its own that climbs beside the outer line and comes down again, a station on
-// the main line, and points that lead from the outer line back to the main line.
+// the main line, points that lead from the outer line back to the main line, and an ore stop
+// on the level top of the raised line.
 // Lengths are in S16 pieces; side() fills the gaps between what stands on a straight.
 const N = 380, E = 40, corner = 'R144R*8', outer = 'R160R*8';
 const s = n => (n ? `S16*${n}` : '');
@@ -26,6 +27,7 @@ export const TWO_LINES = {
     { name: 'Station', type: 'station', serves: ['passenger'], at: 'station' },
     { name: 'Pit Ore', type: 'depot', serves: ['ore'], at: 'pitOre' },
     { name: 'Pit Coal', type: 'depot', serves: ['coal'], at: 'pitCoal' },
+    { name: 'Top', type: 'depot', serves: ['ore'], at: 'top', lengthM: 80 },     // on the raised line, 7.5 m up
   ],
   trains: [
     { name: 'Passenger', service: 'passenger', locos: ['train-loco-pacific'], rake: ['train-coach-teak', 'train-coach-teak'], at: 'start', alongM: 40 },

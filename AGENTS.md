@@ -194,7 +194,7 @@ the hill is more than 9 m over the rails the cutting is roofed as a tunnel (`src
 tracks abreast share a bore. No signal stands within 30 m of a tunnel. While the followed
 engine is in a tunnel the views keep following from above the hill (the user's choice), except the cab, and the
 front and wheels views, which stand in the bore ahead of it. The default
-scene has one hill, 26 m high, just beyond Ashby yard: about 235 m of tunnel on both running lines. Points, stops and signals are always on the level.
+scene has one hill, 26 m high, just beyond Ashby yard: about 235 m of tunnel on both running lines. Points and signals are always on the level; a stop may also stand on raised track where it is level (`railHeightM` on the stop; the viaduct leaves a gap `lengthM` long and the stop's own model, or a plain trestle stand-in, carries the rails: `src/viaduct.js`, `src/stops.js`).
 
 Record where a piece's numbers come from in a comment beside it, and mark invented pieces
 `invented: true`. Do not guess a commercial piece's dimensions: look them up.
@@ -216,6 +216,12 @@ The default line has a high line for goods trains (layout key `high`): it leaves
 before Thornfield, climbs a 320 m bank, crosses over both running lines beyond the station, runs
 through the village on arches 7.5 m up and comes down across the middle of the loop to rejoin
 after Ashby Vale. A goods train takes it after every other call at Millbrook; it is one block.
+A layout may have several such lines (`high` as a list, each `{ points, service, every }`) and
+may list services that live on the outer line (`outerServices`: straight on at `rejoin` points,
+the branch at `fast` points). Otherwise a train takes whichever way at a set of points reaches
+the next stop it serves soonest (`_pick`, `_stopBeyond` in `src/train.js`, looking 1200 m
+ahead), which is enough for any loop with a stop on it; `tests/routes.test.mjs` runs a small
+layout (`tests/fixtures/two-lines.mjs`) to check all of this.
 
 A siding ends at buffer stops: the `BUF` piece, whose far end is the only end a layout may
 leave unjoined. Points that lead only to buffers are `dead`: the auto-driver never takes them,

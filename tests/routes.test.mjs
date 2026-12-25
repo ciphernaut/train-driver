@@ -29,6 +29,23 @@ test('each service keeps to its own lines and calls at its own stops', async () 
   assert.ok(!run.visited.Passenger.some(x => ['top', 'pitOre', 'xIn.branch'].includes(x)), `${run.visited.Passenger}`);
 });
 
+test('a stop on raised level track is called at like any other, and one on a gradient is refused', async () => {
+  const run = await runWorld({ layout: TWO_LINES, trains: fleet(TWO_LINES), seconds: 4000 });
+  assert.equal(run.clashes, 0, run.clashed);
+  assert.ok(run.calls.Top?.ore >= 3, JSON.stringify(run.calls));
+  const runs = TWO_LINES.runs.map(r => ({ ...r, pieces: r.pieces.replace('S16*70^26', 'S16*35^13 S16^13.4:slope S16*34^26') }));
+  const sloping = { ...TWO_LINES, runs, stops: [...TWO_LINES.stops, { name: 'Slope', type: 'depot', serves: ['ore'], at: 'slope' }] };
+  await assert.rejects(runWorld({ layout: sloping, trains: fleet(sloping), seconds: 10 }), /"Slope" stands on a gradient/);
+});
+
+test('the viaduct leaves a raised stop to carry its own rails', async () => {
+  const { buildTrack } = await import('../src/world.js');
+  const { buildViaduct } = await import('../src/viaduct.js');
+  const track = buildTrack(TWO_LINES), plain = buildTrack({ ...TWO_LINES, stops: [] });
+  const span = g => { let n = 0; g.traverse(o => { if (o.isMesh) n += o.geometry.getAttribute('position').count; }); return n; };
+  assert.ok(span(buildViaduct(track)) < span(buildViaduct(plain)), 'less is built where the stop stands');
+});
+
 test('a high line listed with no service of its own is taken by nobody', async () => {
   const plain = { ...TWO_LINES, high: [] };
   const run = await runWorld({ layout: plain, trains: fleet(plain), seconds: 2500 });
