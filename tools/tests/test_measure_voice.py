@@ -209,6 +209,15 @@ def test_a_pitch_that_climbs_long_after_the_whistle_is_open():
     assert abs(m["partials"][0]["hz"] / 834 - 1) < 0.005
 
 
+def test_a_stretch_that_ends_while_the_whistle_still_sounds_is_measured():
+    # Silence, then a whistle, and the stretch stops in the middle of it (the driver went on to play
+    # with the valve), wherever in the wave the cut happens to fall.
+    whole = np.concatenate([np.zeros(11025, np.float32), chime(partials=((834, 1.0),), breath=0.05, secs=3.0)])
+    for cut in range(70560, 70560 + 53, 4):                         # across one whole wave of the tone
+        m = measure_whistle(whole[:cut], 44100)
+        assert abs(m["partials"][0]["hz"] / 834 - 1) < 0.005 and abs(m["openS"] - 0.12) < 0.03
+
+
 def test_a_chime_of_notes_a_tone_apart_is_tracked_on_one_note_not_its_neighbour():
     # Six bells as close as a tone: the climb of the strongest must not be read off the bell below it
     # (which lies within a fifth), whichever of six equals the spectrum calls the strongest.
@@ -370,6 +379,24 @@ def test_compare_with_a_calculated_whistle_that_gives_only_its_notes():
 def test_compare_hiss():
     rows = compare("hiss", {"lowHz": 3000, "highHz": 9000}, {"lowHz": 3300, "highHz": 9000})
     assert row(rows, "lowHz")["diff"] == 10.0 and row(rows, "highHz")["diff"] == 0.0
+
+
+def test_cli_above_leaves_out_a_rumble_under_the_whistle(tmp_path):
+    # A diesel idling beside the engine: low noise as loud as the whistle, there before it and after.
+    rng = np.random.default_rng(8)
+    w = chime(partials=((834, 1.0), (1667, 0.2)), open_s=0.1, rise_cents=0, breath=0.1)
+    x = np.concatenate([np.zeros(22050, np.float32), w, np.zeros(22050, np.float32)])
+    rumble = signal.sosfilt(signal.butter(4, 280, btype="low", fs=44100, output="sos"), rng.standard_normal(len(x)))
+    x = x + (0.25 * rumble / np.abs(rumble).max()).astype(np.float32)
+    sf.write(tmp_path / "w.wav", x, 44100)
+    plain = run(tmp_path / "w.wav", "--part", "whistle")
+    assert plain.returncode == 1 and "already" in plain.stderr           # the rumble passes for a whistle already sounding
+    r = run(tmp_path / "w.wav", "--part", "whistle", "--above", "400", "--out", tmp_path / "d.json")
+    assert r.returncode == 0, r.stderr
+    d = json.loads((tmp_path / "d.json").read_text())["whistle"]
+    assert abs(d["partials"][0]["hz"] / 834 - 1) < 0.005 and abs(d["openS"] - 0.1) < 0.03
+    assert "400" in d["measured"]["notes"]                              # and the entry says what was left out
+    assert "400" in r.stdout
 
 
 def test_cli_compare_reports_and_exits_0_whatever_the_differences(tmp_path):

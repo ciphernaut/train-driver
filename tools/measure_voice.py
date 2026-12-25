@@ -5,7 +5,7 @@
 """Measure the voice of a steam engine from a recording: a few numbers, not a copy.
 
   uv run tools/measure_voice.py <audio> --part exhaust|whistle|hiss [--from S] [--to S]
-        [--cylinders N] [--source source.json] [--out draft.json] [--spectrogram out.png]
+        [--cylinders N] [--above HZ] [--source source.json] [--out draft.json] [--spectrogram out.png]
   uv run tools/measure_voice.py <our render.wav> --part P --compare voices/<id>.json [--scale F]
 
 The second form measures the game's own sound (tools/voice-render.sh) and sets its numbers
@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 from scipy import signal
 
-TOOL = "tools/measure_voice.py 3"      # 2: the attack is read from as far back as half the gap between beats, over what sounds between them; 3: a whistle's climb is read on a tone clear of its neighbours (chimes)
+TOOL = "tools/measure_voice.py 4"      # 2: the attack is read from as far back as half the gap between beats, over what sounds between them; 3: a whistle's climb is read on a tone clear of its neighbours (chimes); 4: --above, and a stretch may stop in the middle of a whistle
 ENV_RATE = 1000                   # envelope samples a second
 
 
@@ -238,7 +238,10 @@ def measure_whistle(x, sr):
         raise NoSignal("no steady tone found: the stretch is silent")
     x = x.astype(np.float64)
     k = max(1, int(0.020 * sr))                                    # long enough that tones beating together do not show
-    raw = np.abs(signal.hilbert(x)) ** 2
+    # (Padded with silence: the transform treats a stretch as a loop, and one that stops in the
+    # middle of a whistle would otherwise leak its end into its start.)
+    pad = int(0.25 * sr)
+    raw = np.abs(signal.hilbert(np.pad(x, pad))[pad:-pad]) ** 2
     env = np.sqrt(np.convolve(raw, np.ones(k) / k, mode="same"))
     level = np.percentile(env, 75)
     on = np.flatnonzero(env >= 0.5 * level)
@@ -470,6 +473,7 @@ def main(argv=None):
     ap.add_argument("--from", dest="from_s", type=float, default=0.0, help="start of the stretch to measure, seconds")
     ap.add_argument("--to", dest="to_s", type=float, help="end of the stretch, seconds")
     ap.add_argument("--cylinders", type=int, default=2, help="cylinders of the engine recorded (3 folds the beats six to a turn)")
+    ap.add_argument("--above", type=float, help="leave out everything below this many Hz first (a diesel idling under a whistle, wind)")
     ap.add_argument("--source", help="source.json: where the recording came from")
     ap.add_argument("--out", help="write the draft part here")
     ap.add_argument("--spectrogram", help="save a picture of the stretch here, with what was measured drawn on it")
@@ -483,6 +487,10 @@ def main(argv=None):
             raise NoSignal(f"cannot read {args.audio}: {e}") from None
         to_s = args.to_s if args.to_s is not None else round(len(x) / sr, 3)
         x = x[int(args.from_s * sr):int(to_s * sr)]
+        if args.above:
+            if not 0 < args.above < sr / 2 or len(x) < 64:
+                raise NoSignal(f"--above {args.above:g}: needs a frequency under {sr / 2:g} Hz and a stretch to work on")
+            x = signal.sosfiltfilt(signal.butter(4, args.above, btype="high", fs=sr, output="sos"), x).astype(x.dtype)
         entry_part = None
         if args.compare:
             entry_part = json.loads(Path(args.compare).read_text()).get(args.part or "")
@@ -500,6 +508,8 @@ def main(argv=None):
         print(str(e), file=sys.stderr)
         return 1
     print(report(args.part, m, args.cylinders))
+    if args.above:
+        print(f"(everything below {args.above:g} Hz was left out before measuring)")
     if entry_part:
         print()
         print(compare_table(compare(args.part, entry_part, m, args.scale)))
@@ -508,7 +518,10 @@ def main(argv=None):
     if args.out:
         source = json.loads(Path(args.source).read_text()) if args.source else {"site": "unknown", "id": "unknown"}
         from_s = int(args.from_s) if float(args.from_s).is_integer() else args.from_s
-        Path(args.out).write_text(json.dumps(draft_part(args.part, m, source, from_s, to_s), indent=2) + "\n")
+        draft = draft_part(args.part, m, source, from_s, to_s)
+        if args.above:
+            draft[args.part]["measured"]["notes"] = f"Everything below {args.above:g} Hz was left out before measuring."
+        Path(args.out).write_text(json.dumps(draft, indent=2) + "\n")
     return 0
 
 
