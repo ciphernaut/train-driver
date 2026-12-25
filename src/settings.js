@@ -7,6 +7,11 @@ export const DEFAULTS = {
   puckMove: 1,      // 3D mouse: how hard it pushes
   puckTurn: 1,      // 3D mouse: how hard it turns
   invert: false,    // 3D mouse and gamepad: push forward to look up, not down
+  // Sound levels, each a share of what src/sound.js would make (1 is all of it, 0 none).
+  sndBirds: 1,      // birdsong, heard in and near woods only
+  sndWater: 1,      // water lapping and ducks, by a lake
+  sndWind: 0.4,     // the wind
+  sndHiss: 0.4,     // an engine's steady hiss of steam while it runs (its sigh on stopping is not turned down)
 };
 let saved = {};
 try { saved = JSON.parse(globalThis.localStorage?.getItem(KEY) || '{}') || {}; } catch { /* no storage, or nonsense in it */ }

@@ -48,6 +48,7 @@ export function buildUi(on, get) {
 
   // Sliders and tick boxes: <input data-set="name">, with a <b> after it for the figure.
   const shown = { fly: v => `${v} m/s`, sprint: v => `× ${v}`, puckMove: v => `${Math.round(v * 100)}%`, puckTurn: v => `${Math.round(v * 100)}%` };
+  for (const name of ['sndBirds', 'sndWater', 'sndWind', 'sndHiss']) shown[name] = v => `${Math.round(v * 100)}%`;
   const inputs = [...panel.querySelectorAll('[data-set]')];
   const show = () => {
     for (const box of inputs) {

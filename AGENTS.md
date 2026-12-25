@@ -404,8 +404,11 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
   frame in the chase view in headless Chrome, not measured on a tablet.
 
 - Sound is synthesised and has only been checked by level meter, spectrogram and measurement
-  against the catalogue: no agent can hear it. Tuning by ear is the user's. Ambient sound is wind, birdsong and lake water only; no station,
-  village or crane sounds. Recordings may only be played if CC0 or CC-BY (see Hard rules).
+  against the catalogue: no agent can hear it. Tuning by ear is the user's. Ambient sound is wind, birdsong (in and near woods only), and
+  lake water with ducks (an invented quack nobody has heard); no station, village or crane
+  sounds. The user found birds everywhere and a constant hiss "a bit much" (2026-12-25): the
+  settings panel now has levels for birds, water, wind and an engine's running hiss
+  (`sndBirds`, `sndWater`, `sndWind`, `sndHiss` in `src/settings.js`; wind and hiss default to 40%). Recordings may only be played if CC0 or CC-BY (see Hard rules).
 - The catalogue of voices has one measured entry (GWR 2251 No. 3205: exhaust and whistle, no
   hiss), so every engine with facts borrows it and they differ only by retuning; the crane has
   the plain voice. The Copper Kestrel's whistle is the Milwaukee Road 6-chime, calculated from

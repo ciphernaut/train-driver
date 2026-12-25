@@ -6,6 +6,7 @@
 // its real class (or the nearest one measured, voices/README.md), or else the plain voice.
 // The browser only lets sound start after the player has clicked, tapped or pressed a key.
 import * as THREE from 'three';
+import { settings } from './settings.js';
 import { hash, voiceFor, exhaustBursts, whistlePlan, hissPlan, crossedAt, gallop, wheelRumble } from './voices.js';
 
 const JOINT_M = 18;           // rail length: wheels knock at every joint
@@ -50,17 +51,17 @@ export class Sound {
   /** Tell the sound where the lakes and forests are ({ cx, cz, r } each), for water and birdsong. */
   setCountry({ lakes = [], forests = [] } = {}) { this.lakes = lakes; this.forests = forests; }
 
-  /** The country round the camera: wind, birds (more of them near a wood), water lapping by a lake. */
+  /** The country round the camera: wind, birds in and near a wood (nowhere else), water lapping and ducks by a lake. Levels are the player's (src/settings.js). */
   _ambient(dt, camera) {
     const ctx = this.ctx, now = ctx.currentTime, p = camera.position;
     const a = this.amb ||= {
       wind: this._stream(this.master, 420, 0.4, 'lowpass'), water: this._stream(this.master, 1500, 0.7, 'bandpass'),
-      bird: 1.5, t: 0,
+      bird: 1.5, duck: 4, t: 0,
     };
     a.t += dt;
     // Wind comes and goes, and there is more of it high up.
     const gust = 0.5 + 0.3 * Math.sin(a.t * 0.23) + 0.2 * Math.sin(a.t * 0.71 + 1.3);
-    a.wind.gain.gain.setTargetAtTime((0.02 + 0.03 * Math.min(1, Math.max(0, p.y - 10) / 80)) * gust, now, 0.5);
+    a.wind.gain.gain.setTargetAtTime((0.02 + 0.03 * Math.min(1, Math.max(0, p.y - 10) / 80)) * gust * settings.sndWind, now, 0.5);
     a.wind.filter.frequency.setTargetAtTime(300 + 260 * gust, now, 0.5);
     const near = (list, reach) => {                 // 1 inside a patch, falling to 0 `reach` metres outside it
       let best = 0;
@@ -68,13 +69,40 @@ export class Sound {
       return Math.max(0, best);
     };
     const low = 1 - Math.min(1, Math.max(0, p.y - 25) / 60);      // neither is heard from high in the air
-    a.water.gain.gain.setTargetAtTime(0.05 * near(this.lakes, 60) * low * (0.7 + 0.3 * Math.sin(a.t * 1.9)), now, 0.3);
-    // Birds: a phrase of a few quick notes now and then, each bird with its own pitch and turn of phrase.
-    a.bird -= dt * (1 + 3 * near(this.forests, 80)) * low;
-    if (a.bird > 0) return;
+    const byWater = near(this.lakes, 60) * low, inWoods = near(this.forests, 100) * low;
+    a.water.gain.gain.setTargetAtTime(0.05 * byWater * (0.7 + 0.3 * Math.sin(a.t * 1.9)) * settings.sndWater, now, 0.3);
+    // Ducks on the water: a run of quacks now and then, each a little quieter and lower than the last.
+    // (Invented: a buzzing note falling in pitch through a nasal band. Nobody has heard it yet.)
+    a.duck -= dt * byWater;
+    if (a.duck <= 0) {
+      a.duck = 3 + Math.random() * 9;
+      const level = (0.03 + 0.03 * Math.random()) * byWater * settings.sndWater;
+      if (level > 0.001) {
+        const out = ctx.createGain(), pan = ctx.createStereoPanner(), nose = ctx.createBiquadFilter();
+        out.gain.value = level; pan.pan.value = Math.random() * 1.6 - 0.8;
+        nose.type = 'bandpass'; nose.frequency.value = 1150 + 500 * Math.random(); nose.Q.value = 2.5;
+        nose.connect(out).connect(pan).connect(this.master);
+        const pitch = 360 + 140 * Math.random(), quacks = 2 + Math.floor(Math.random() * 5), every = 0.17 + 0.07 * Math.random();
+        for (let i = 0; i < quacks; i++) {
+          const t = now + i * every, osc = ctx.createOscillator(), g = ctx.createGain(), f = pitch * (1 - 0.03 * i);
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(f * 1.12, t);
+          osc.frequency.exponentialRampToValueAtTime(f * 0.86, t + every * 0.7);
+          g.gain.setValueAtTime(0, t);
+          g.gain.linearRampToValueAtTime(1 - 0.12 * i, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.001, t + every * 0.75);
+          osc.connect(g).connect(nose);
+          osc.start(t); osc.stop(t + every);
+        }
+      }
+    }
+    // Birds, in and near a wood and nowhere else: a phrase of a few quick notes now and then,
+    // each bird with its own pitch and turn of phrase.
+    a.bird -= dt * 1.5 * inWoods;
+    if (a.bird > 0 || !(inWoods * settings.sndBirds > 0.01)) return;
     a.bird = 0.5 + Math.random() * 3.5;
     const out = ctx.createGain(), pan = ctx.createStereoPanner();
-    out.gain.value = 0.02 + 0.035 * Math.random(); pan.pan.value = Math.random() * 1.6 - 0.8;
+    out.gain.value = (0.02 + 0.035 * Math.random()) * Math.min(1, inWoods * 1.5) * settings.sndBirds; pan.pan.value = Math.random() * 1.6 - 0.8;
     out.connect(pan).connect(this.master);
     const base = 2300 + 2600 * Math.random(), notes = 2 + Math.floor(Math.random() * 5), step = 0.07 + 0.09 * Math.random(), bend = Math.random() < 0.5 ? 1.25 : 0.8;
     for (let i = 0; i < notes; i++) {
@@ -287,7 +315,7 @@ export class Sound {
         }
       }
       // Standing in steam: a hiss, and it sighs louder for a moment after stopping.
-      v.hiss.gain.gain.setTargetAtTime(!only('hiss') ? 0 : v.steam && !wreck ? 0.05 + 0.12 * Math.max(0, 1 - speed / 2) : wreck ? 0.2 : 0, now, 0.3);
+      v.hiss.gain.gain.setTargetAtTime(!only('hiss') ? 0 : v.steam && !wreck ? 0.05 * (this.solo ? 1 : settings.sndHiss) + 0.12 * Math.max(0, 1 - speed / 2) : wreck ? 0.2 : 0, now, 0.3);
 
       // Wheels: a rumble that grows with speed, and a knock at every rail joint from each bogie.
       const rumble = wheelRumble(speed, sliding);
