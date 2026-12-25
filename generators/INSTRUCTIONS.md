@@ -386,6 +386,10 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   generator (`import { compile } from '../src/layout.js'`) and failing if `open` or `misses` is
   not empty. The first piece must be labelled `start`; trains begin there. Each stop's `id` is a
   stop pack and `at` a label in the layout; put stations on a straight at least 140 m long.
+  A line need not be square, and one with sides at odd headings looks better: such a loop
+  does not close by counting pieces, so solve its straights to the stud with
+  `generators/closing.mjs` (see `generators/scene-steelworks.mjs`), and run
+  `node tools/check-layout.mjs <id>`, which also fails on tracks laid across each other.
   The whole layout must lie inside the land, 100 m or more from its edge: the land is 2,600 m
   square (so a layout of up to 2,400 m a side) unless `terrain.sizeM` says otherwise.
 - `terrain`: the ground is level beside the track and rolls into hills further away.

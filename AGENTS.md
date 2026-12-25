@@ -90,7 +90,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/ui.js`, `src/settings.js` | The camera list, the train list and the settings panel (their frames are in `index.html`); the player's settings, kept in local storage |
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
 | `packs/<id>/` | Asset packs: `manifest.json` + `model.glb` |
-| `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack |
+| `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack; `closing.mjs` closes a line that is not square |
 | `tools/` | Dev tools: screenshots, importing and slimming third-party models, measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), checks |
 | `tests/`, `tools/tests/` | Automated tests: `src/voices.js` (Node), `tools/measure_voice.py` (Python) |
 | `assets/` | Shared third-party assets, `CREDITS.md`, and `SOURCING.md` (how to find and bring in a third-party asset) |
@@ -291,13 +291,18 @@ toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must 
 
 `scene-steelworks` ("Corvane Steelworks", `generators/scene-steelworks.mjs`; design in
 `docs/superpowers/specs/2026-12-25-steelworks-world-design.md`) is a second world: a steelworks
-and the district that feeds it, about 2.4 km by 1.7 km of line on 3.0 km by 2.6 km of land.
+and the district that feeds it, about 3 km by 2 km of line on 3.6 km by 2.5 km of land.
 **So far it is the railway only**: every stop but the town's station is the engine's plain
 stand-in, the wagons are Ashby's, and the one prop is a boundary post. The plant, stop packs,
 wagons and scenery are the next plan; then more shunters, fire and dusk, raised track over
 water, and electric locomotives (the user wants those last).
 
-The main line and its outer line run clockwise round a rectangle. Everything else hangs off
+The main line and its outer line run clockwise round a six-sided loop whose sides are at odd
+headings to each other and to the compass (the user asked for that: `memory/odd-angles.md`),
+the high line cuts across it at a slant and the works stand at a skew. Such a line does not
+close by counting pieces: `generators/closing.mjs` solves whole-stud lengths for a few chosen
+straights (`gap`, `solve`, `straight`; `tests/closing.test.mjs`), and the generator's
+comments say which. "North", "south" and so on below are the sides' names. Everything else hangs off
 the outside of the outer line: on the north side the mines branch (`minesIn`: a tunnel, then
 `oreMine` and `coalMine`) and the points for the high line (`highIn`), which climbs beside
 the outer line, crosses both running lines, runs south across the middle on arches, over the
@@ -314,7 +319,7 @@ house, melting shop), `slag` (cast house, slag bank), `steel` (mills, wharf, and
 exchange yard after every third call), `passenger`, and the crane. `ore`, `coal` and `steel`
 are `outerServices`; `ore` and `coal` take `highIn` every time. The layout names its eight
 trains. It names no `grow` places, so `?world=` leaves it as it is. `tests/steelworks.test.mjs`
-runs all eight for 8,000 s. The numbers that set it out (`N`, `E`, `P`, `CL`, `G`, `M`, `D`)
+runs all eight for 8,000 s. The numbers that set it out (`SIDES`, `TURNS`, `P`, `CL`, `G`, `M`, `D`)
 are explained at the top of the generator: change them there, never the manifest.
 
 ## A grown world
@@ -441,7 +446,8 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
   browser. Nobody has ridden it. The high line and the works circuit have been run by the
   auto-driver with the points forced, alone: never by hand, and never meeting a signal at danger there. The high line does not yet pass over the furnaces themselves,
   the works' ground is one round patch, the two saddle tanks have the same name, hills stand
-  where a works would have levelled them, and the wharf is 80 m from the water.
+  where a works would have levelled them, and the wharf is 80 m from the water. Ashby Vale and
+  the lines a grown world lays are still square to the compass.
 
 - Choosing a world (2026-12-25): the panel seen in stills, and its buttons clicked by a script in
   headless Chrome (the choice stored, the page reloaded, a world that will not load forgotten). Only

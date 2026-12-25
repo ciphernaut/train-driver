@@ -9,69 +9,122 @@ import { once } from 'node:events';
 import { Worker, isMainThread } from 'node:worker_threads';
 import { node, box, save } from './pack.mjs';
 import { compile, pose, STUD_M } from '../src/layout.js';
+import { straight, gap, solve } from './closing.mjs';
 import { fouling } from '../tools/scene-layout.mjs';
 
 const id = 'scene-steelworks';
 const input = 'A steam-era steelworks and the district that feeds it: an ore mine and a coal mine in the hills at the end of a branch, a high line on arches that brings both across the district and in over the stock bunkers, three blast furnaces, coke ovens, a steel shop, rolling mills, a slag bank, a power station, a river along the works with a quay and wharf crossed by the main line on iron bridges, a town and a workers\' halt, an exchange yard. Supply lines at higher elevations, fly-overs, plenty of railway.';
 
 // --- the line -------------------------------------------------------------------
-// Lengths are in S16 pieces (16 studs, 4.59 m). The main line is a rectangle run clockwise:
-// north side east, east side south, south side west, west side north, with the outer line
-// 16 studs outside it. Everything else hangs off the outer line, on its outside:
-//   north side  the mines branch, and the points for the high line
-//   south side  the works: its circuit, the mills, the foot of the high line, the wharf
-//   west side   the crane's road, the exchange yard, the power station
-// side(total, [[at, pieces, length], ...]) lays a straight with those things at those places.
-const N = 480, E = 240;
-const corner = 'R144R*8', outer = 'R160R*8', cornerL = 'R144L*8';
-const s = n => { assert(n >= 0, 'a straight of ' + n); return n ? `S16*${n}` : ''; };
-function side(total, items = [], from = 0) {
-  let at = from; const out = [];
-  for (const [pos, tok, len] of items) { out.push(s(pos - at), tok); at = pos + len; }
-  return [...out, s(total - at)].join(' ');
+// The main line is a six-sided loop run clockwise, no two sides square to each other or to the
+// compass (the user: "we need those odd angles to break up the symmetry and uniformity"), with
+// the outer line 16 studs outside it. Everything else hangs off the outer line, on its outside.
+// Headings are in degrees, anticlockwise from the first side's:
+//   fast    0      the fast points, a clear run for a driven train
+//   east   -56.25  crossed by the river
+//   south  -157.5  the works: its circuit, the mills, the foot of the high line, the wharf
+//   west    157.5  the crane's road
+//   yard    90     the exchange yard and the power station
+//   north   22.5   the town, the mines branch, and the points for the high line
+// Such a loop does not close by counting pieces: closing.mjs finds whole-stud lengths that do.
+// Places along a side are in S16 pieces (16 studs, 4.59 m) from its start; a side's own length
+// is in studs. side(studs, [[at, pieces, length], ...], from) lays one.
+const U16 = 16;
+const SIDES = { fast: [0, 160], east: [-56.25, 230], south: [-157.5, 480], west: [157.5, 120], yard: [90, 215], north: [22.5, 300] };
+const TURNS = { fast: 5, east: 9, south: 4, west: 6, yard: 6, north: 2 };      // the corner after each side, in 11.25 degree curves
+const order = Object.keys(SIDES);
+const len = Object.fromEntries(order.map(k => [k, SIDES[k][1] * U16]));       // studs; the solver changes these
+function side(studs, items = [], from = 0) {
+  let at = from * U16; const out = [];
+  for (const [pos, tok, n] of items) { out.push(straight(pos * U16 - at), tok); at = (pos + n) * U16; }
+  return [...out, straight(studs - at)].join(' ');
 }
+const main = k => `R144R*${TURNS[k]}`, outer = k => `R160R*${TURNS[k]}`;
+const corner = 'R144R*8', cornerL = 'R144L*8';
 // A loop off a line for a stop, 62 pieces long; `hand` is the side it leaves on.
 const loop = (name, hand) => (hand === 'R' ? `SW144R:${name}In S16*56 SW144L@straight:${name}Out` : `SW144L:${name}In S16*56 SW144R@straight:${name}Out`);
 const stand = (name, hand) => (hand === 'R' ? `RS144L S16*24 S16:${name} S16*25 RS144R@b` : `RS144R S16*24 S16:${name} S16*25 RS144L@b`);
-// Where the high line crosses the south side, counted from its east end: it leaves the north
-// side's outer line at 179, climbs for 70 pieces beside it and turns south.
-const P = N - 266;
-// The works circuit: CL pieces between its two sets of points on the north side, G more out to
-// its east end (under the high line), M on each short side. Its south side is 38 + M pieces
-// from the outer line, and the high line's bunkers 9 beyond that.
+
+// 1. The six sides: the east and yard sides take up the slack, the west and north a few studs.
+{
+  const bare = () => [{ pieces: 'S16:start ' + order.map(k => `${straight(len[k] - (k === 'fast' ? U16 : 0))} ${main(k)}`).join(' ') }];
+  const fix = solve(gap(bare(), 'start'), [{ deg: SIDES.east[0], lo: -3000, hi: 3000 }, { deg: SIDES.yard[0], lo: -3000, hi: 3000 }, { deg: SIDES.west[0], lo: -24, hi: 24 }, { deg: SIDES.north[0], lo: -24, hi: 24 }]);
+  ['east', 'yard', 'west', 'north'].forEach((k, i) => { len[k] += fix.d[i]; });
+}
+
+// The works circuit: CL pieces between its two sets of points on its north side, G more out to
+// its east end (under the high line), M on each short side. Its far side is 38 + M pieces from
+// the outer line, and the high line's bunkers about 9 beyond that.
 const CL = 96, G = 50, M = 10, D = 47 + M;
-const K1 = E + 20 + D - 17, K2 = D - 19;   // the high line's run south across the district, and its last leg north
+// The high line: up the bank beside the north side's outer line, a turn of 78.75 degrees over
+// both running lines, then straight across the district (parallel to the east side) on
+// arches, over the south side and the works circuit, a turn to run level over the two bunkers
+// beside the works, down, and back to the outer line. Four straights are the solver's.
+const high = { diag: 4600, level: 16, skew: 0, back: (D - 19) * U16 };
+const highRun = () => ({ from: 'highIn.branch', pieces: `RS144R S16*70^26 S16*2 R144R*7 S16:highDiag ${straight(high.diag)} R144R*9 S16*14 S16:coalBunker S16*52 S16:oreBunkers S16*12 ${straight(high.level)} S16*70^0 S16*2 R144R*4 ${straight(high.skew)} R144R*4 ${straight(high.back)} ${cornerL} RS144L@b` });
+// The mines branch: off the north side, north up a valley through a tunnel, past both mines on
+// a line parallel to the north side, and back down at a slant.
+const mines = { bend: 48, valley: 16, past: 30 * U16, down: 40 * U16 };
+const minesRun = () => ({ from: 'minesIn.branch', pieces: `RS144R R144L*3 ${straight(mines.bend)} R144L*3 S16*20 S16:valley ${straight(mines.valley)} R144R*6 S16*30 S16:oreMine S16*45 S16:coalMine ${straight(mines.past)} R144R*9 ${straight(mines.down)} R144L*9 RS144L@b` });
+
+// `P`: where the high line crosses the south side, in pieces from that side's start. The works
+// are set out from it. `works` false leaves the south side bare (to find P).
+function runs(P, works = true) {
+  const south = works ? [[P + 12, 'SW144L:worksIn', 3], [P + 40, loop('mills', 'L'), 62], [P + 69 + CL, 'SW144R@straight:worksOut', 3], [P + 190, 'SW144R@straight:highOut', 3], [P + 198, loop('wharf', 'L'), 62]] : [];
+  return [
+    { pieces: [
+      side(len.fast, [[0, 'S16:start', 1], [10, 'SW600L:fastIn', 7], [137, 'SW600R@straight:fastOut', 7]]), main('fast'),
+      side(len.east, [[115, 'S16:eastBridge', 1]]), main('east'),
+      side(len.south, [[100, 'S16:southBridge', 1], ...(works ? [[P + 40, loop('halt', 'R'), 62]] : [])]), main('south'),
+      side(len.west), main('west'),
+      side(len.yard), main('yard'),
+      side(len.north, [[30, loop('town', 'R'), 62], [112, 'SW144L:crossIn', 3]]), main('north'),
+    ].join(' ') },
+    { from: 'townIn.branch', pieces: stand('town', 'R') },
+    ...(works ? [{ from: 'haltIn.branch', pieces: stand('halt', 'R') }] : []),
+    // The outer line, from the crossover on the north side right round.
+    { from: 'crossIn.branch', pieces: [
+      'SW144L@branch:crossJoin', side(len.north, [[172, 'SW144R@straight:minesOut', 3], [179, 'SW144L:highIn', 3]], 118), outer('north'),
+      side(len.fast, [[17, 'SW600L@straight:fastJoin', 7], [130, 'SW600R:fastLeave', 7]]), outer('fast'),
+      side(len.east), outer('east'),
+      side(len.south, south), outer('south'),
+      side(len.west, [[20, loop('crane', 'L'), 62]]), outer('west'),
+      side(len.yard, [[20, 'SW144L:yardIn S16*67 SW144R@straight:yardOut', 73], [110, loop('power', 'L'), 62]]), outer('yard'),
+      side(115 * U16, [[20, 'SW144L:minesIn', 3]]),
+    ].join(' ') },
+  ];
+}
+
+// 2. Where the high line comes down on the south side.
+let P;
+{
+  const net = compile({ runs: [...runs(0, false), highRun()], stops: [] }, { scale: 1, centre: false });
+  const S = net.labels.southBridge.at.seg, H = net.labels.highDiag.at.seg;
+  const u = [Math.cos(S.th), Math.sin(S.th)], n = [-u[1], u[0]], v = [Math.cos(H.th), Math.sin(H.th)];
+  const o = [S.x + n[0] * 16 - H.x, S.y + n[1] * 16 - H.y], det = v[0] * u[1] - v[1] * u[0];      // H + s v = S + 16 n + t u
+  const s = (o[0] * u[1] - o[1] * u[0]) / det, t = (o[0] * v[1] - o[1] * v[0]) / det;
+  P = Math.round(100 + t / U16);
+  high.diag = Math.round(s) + (D - 9) * U16;
+}
+// 3. Close the high line and the mines branch.
+{
+  const fix = solve(gap([...runs(P), highRun()], 'highOut.branch'), [{ deg: -157.5, lo: -high.level, hi: 900 }, { deg: 112.5, lo: -400, hi: 900 }, { deg: -56.25, lo: -64, hi: 64 }, { deg: 157.5, lo: 0, hi: 24 }]);
+  high.level += fix.d[0]; high.back += fix.d[1]; high.diag += fix.d[2]; high.skew += fix.d[3];
+  const fix2 = solve(gap([...runs(P), minesRun()], 'minesOut.branch'), [{ deg: 22.5, lo: -mines.past, hi: 1500 }, { deg: -78.75, lo: -mines.down + 64, hi: 1500 }, { deg: 90, lo: 0, hi: 320 }, { deg: 56.25, lo: -32, hi: 24 }]);
+  mines.past += fix2.d[0]; mines.down += fix2.d[1]; mines.valley += fix2.d[2]; mines.bend += fix2.d[3];
+}
 
 const layout = {
   runs: [
-    { pieces: [
-      side(N, [[0, 'S16:start', 1], [30, loop('town', 'R'), 62], [112, 'SW144L:crossIn', 3], [190, 'SW600L:fastIn', 7], [347, 'SW600R@straight:fastOut', 7]]), corner,
-      side(E, [[120, 'S16:eastBridge', 1]]), corner,
-      side(N, [[100, 'S16:southBridge', 1], [P + 40, loop('halt', 'R'), 62]]), corner,
-      side(E), corner,
-    ].join(' ') },
-    { from: 'townIn.branch', pieces: stand('town', 'R') },
-    { from: 'haltIn.branch', pieces: stand('halt', 'R') },
-    // The outer line, from the crossover on the north side right round.
-    { from: 'crossIn.branch', pieces: [
-      'SW144L@branch:crossJoin', side(N, [[172, 'SW144R@straight:minesOut', 3], [179, 'SW144L:highIn', 3], [197, 'SW600L@straight:fastJoin', 7], [340, 'SW600R:fastLeave', 7]], 118), outer,
-      side(E), outer,
-      side(N, [[P + 12, 'SW144L:worksIn', 3], [P + 40, loop('mills', 'L'), 62], [P + 69 + CL, 'SW144R@straight:worksOut', 3], [P + 182, 'SW144R@straight:highOut', 3], [P + 190, loop('wharf', 'L'), 62]]), outer,
-      side(E, [[20, loop('crane', 'L'), 62], [95, 'SW144L:yardIn S16*67 SW144R@straight:yardOut', 73], [175, loop('power', 'L'), 62]]), outer,
-      side(115, [[20, 'SW144L:minesIn', 3]]),
-    ].join(' ') },
+    ...runs(P),
     { from: 'millsIn.branch', pieces: stand('mills', 'L') },
     { from: 'wharfIn.branch', pieces: stand('wharf', 'L') },
     { from: 'craneIn.branch', pieces: stand('craneRoad', 'L') },
     { from: 'powerIn.branch', pieces: stand('powerStage', 'L') },
-    // The mines branch: north up the valley through a tunnel, east past both mines, south again.
-    { from: 'minesIn.branch', pieces: `RS144R ${cornerL} S16*20 S16:valley S16*19 ${corner} S16*30 S16:oreMine S16*45 S16:coalMine S16*30 ${corner} S16*40 ${cornerL} RS144L@b` },
-    // The high line: up the bank beside the outer line, over both running lines, south across
-    // the district on arches, over the south side and the works circuit, level over the two
-    // bunkers, down, and north again to the outer line.
-    { from: 'highIn.branch', pieces: `RS144R S16*70^26 S16*2 ${corner} S16*${K1} ${corner} S16*14 S16:coalBunker S16*52 S16:oreBunkers S16*12 S16*70^0 S16*2 ${corner} S16*${K2} ${cornerL} RS144L@b` },
-    // Into the works and round its circuit, anticlockwise: north side west, south side east.
-    { from: 'worksIn.branch', pieces: `RS144R ${cornerL} ${corner} RS144R@b SW144L@branch:circuitJoin S16*20 S16:slagBank S16*${CL - 21} SW144R:circuitOut S16*8 ${cornerL} ${s(M)} ${cornerL} S16*58 S16:castHouse S16*${G + CL - 76} S16:steelShop S16*30 ${cornerL} ${s(M)} ${cornerL} ${s(G)}` },
+    minesRun(),
+    highRun(),
+    // Into the works and round its circuit, anticlockwise, square to the south side.
+    { from: 'worksIn.branch', pieces: `RS144R ${cornerL} ${corner} RS144R@b SW144L@branch:circuitJoin S16*20 S16:slagBank S16*${CL - 21} SW144R:circuitOut S16*8 ${cornerL} S16*${M} ${cornerL} S16*58 S16:castHouse S16*${G + CL - 76} S16:steelShop S16*30 ${cornerL} S16*${M} ${cornerL} S16*${G}` },
     { from: 'circuitOut.branch', pieces: `RS144L ${corner} ${cornerL} RS144L@b` },
     // The exchange yard, set out as Ashby yard is: a reception road and a ladder of five sidings.
     { from: 'yardIn.branch', pieces: 'RS144R:yardStem S16*12 SW144L:yardFan S16*20 S16:exchange S16*25 RS144L@b' },
@@ -121,16 +174,16 @@ const net = compile(layout);
 assert.deepEqual([net.open.length, net.misses.length], [0, 0], 'the line does not close');
 assert.deepEqual(fouling(net, pose), [], 'one track is laid across another');
 const U = 16 * STUD_M;                                         // one S16 piece, m
-const at = label => { const g = net.labels[label].at.seg; return [g.x, g.y]; };
-const sizeM = [3000, 2600];
+const seg = label => net.labels[label].at.seg;
+const at = label => [seg(label).x, seg(label).y];
 
 // A river as a run of straight reaches with rounded corners, a point every 30 m or so.
 function course(way, radius = 110, step = 30) {
-  const pts = [], sub = (a, b) => [a[0] - b[0], a[1] - b[1]], len = v => Math.hypot(v[0], v[1]);
-  const walk = (a, b) => { const n = Math.max(1, Math.round(len(sub(b, a)) / step)); for (let i = pts.length ? 1 : 0; i <= n; i++) pts.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); };
+  const pts = [], sub = (a, b) => [a[0] - b[0], a[1] - b[1]], norm = v => Math.hypot(v[0], v[1]);
+  const walk = (a, b) => { const n = Math.max(1, Math.round(norm(sub(b, a)) / step)); for (let i = pts.length ? 1 : 0; i <= n; i++) pts.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); };
   let from = way[0];
   for (let i = 1; i < way.length - 1; i++) {
-    const a = sub(way[i - 1], way[i]), b = sub(way[i + 1], way[i]), la = len(a), lb = len(b);
+    const a = sub(way[i - 1], way[i]), b = sub(way[i + 1], way[i]), la = norm(a), lb = norm(b);
     const half = Math.acos((a[0] * b[0] + a[1] * b[1]) / (la * lb)) / 2, cut = radius / Math.tan(half);
     assert(cut < la / 2 + 1 && cut < lb / 2 + 1, 'a reach too short for its bends');
     const p0 = [way[i][0] + a[0] / la * cut, way[i][1] + a[1] / la * cut], p1 = [way[i][0] + b[0] / lb * cut, way[i][1] + b[1] / lb * cut];
@@ -144,19 +197,24 @@ function course(way, radius = 110, step = 30) {
   walk(from, way.at(-1));
   return pts.map(p => p.map(v => Math.round(v * 10) / 10));
 }
-// The river comes in from the east, crosses the east side square on, turns south through the
-// loop, crosses the south side, turns west below the works (75 m beyond the high line's
-// bunkers), then north and west again to run past the wharf and out to the west.
-const [, yEast] = at('eastBridge'), [xSouth, ySouth] = at('southBridge');
-const xTurn = xSouth - (N - 100 - (N - P - 200)) * U;         // 200 pieces west of where the high line crosses: clear of its last leg
-const river = course([
-  [sizeM[0] / 2 + 60, yEast], [xSouth, yEast], [xSouth, ySouth - (D + 19) * U], [xTurn, ySouth - (D + 19) * U],
-  [xTurn, ySouth - 19.5 * U], [-sizeM[0] / 2 - 60, ySouth - 19.5 * U]]);
+// The river comes in from the east, crosses the east side square on, turns through the loop to
+// cross the south side square on, turns to run below the works (75 m and more beyond the high
+// line's bunkers), then up towards the wharf and away to the west beside the south side.
+const unit = th => [Math.cos(th), Math.sin(th)], add = (p, v, k) => [p[0] + v[0] * k, p[1] + v[1] * k];
+const E = at('eastBridge'), eOut = unit(seg('eastBridge').th + Math.PI / 2);
+const S = at('southBridge'), sOut = unit(seg('southBridge').th + Math.PI / 2), sOn = unit(seg('southBridge').th);
+const meet = (() => { const o = [S[0] - E[0], S[1] - E[1]], det = eOut[0] * sOut[1] - eOut[1] * sOut[0]; return add(E, eOut, (o[0] * sOut[1] - o[1] * sOut[0]) / det); })();
+const turn = (P + 200 - 100) * U;                              // 200 pieces on from where the high line crosses: clear of its last leg
+const river = course([add(E, eOut, 1100), meet, add(S, sOut, (D + 20) * U), add(add(S, sOut, (D + 20) * U), sOn, turn), add(add(S, sOut, 20.5 * U), sOn, turn), add(add(S, sOut, 20.5 * U), sOn, turn + 1500)]);
+const far = (i, lim) => Math.max(...net.segments.map(g => Math.abs(i ? g.y : g.x)), ...river.slice(20, -30).map(p => Math.abs(p[i]))) + lim;
+const sizeM = [0, 1].map(i => Math.ceil(far(i, 260) / 50) * 100);
+const inside = p => Math.abs(p[0]) < sizeM[0] / 2 + 60 && Math.abs(p[1]) < sizeM[1] / 2 + 60;
+const course2 = river.filter(inside);
 // Nothing but the two bridges comes within 75 m of it.
 {
   let crossings = 0;
   for (const g of net.segments) {
-    const near = river.some(p => Math.hypot(p[0] - g.x, p[1] - g.y) < 75);
+    const near = course2.some(p => Math.hypot(p[0] - g.x, p[1] - g.y) < 75);
     if (near) { crossings++; assert(g.piece === 'S16' && !g.h0 && !g.sw, `the river is too close to ${g.piece} at ${g.x | 0}, ${g.y | 0}`); }
   }
   assert(crossings > 20 && crossings < 400, 'the river should cross the line twice: ' + crossings);
@@ -164,10 +222,10 @@ const river = course([
 const [cx, cy] = at('slagBank');
 const terrain = {
   reliefM: 34, grass: '#7b8f5c', fields: ['#8f9a62', '#7f8c58', '#9c9468'], fieldSizeM: 170, sizeM,
-  rivers: [{ points: river, widthM: 30, depthM: 2.4 }],
+  rivers: [{ points: course2, widthM: 30, depthM: 2.4 }],
   towns: [{ near: 'town', alongM: 0, offsetM: 95, radiusM: 95 }],
   // The works' own ground: cinders and ash, from the outer line down to the river.
-  countries: [{ kind: 'works', at: [Math.round(cx - 10 * U), Math.round(cy - 14 * U)], radiusM: 430, ground: ['#4a4744', '#5c564f'] }],
+  countries: [{ kind: 'works', at: add(add([cx, cy], sOn, 10 * U), sOut, 14 * U).map(Math.round), radiusM: 430, ground: ['#4a4744', '#5c564f'] }],
   hills: [{ near: 'valley', alongM: 0, offsetM: 0, radiusM: 95, heightM: 24 }],
 };
 
@@ -186,5 +244,5 @@ if (isMainThread) {
   const [code] = await once(worker, 'exit');
   assert.equal(code, 0);
   files.forEach((f, i) => assert(first[i].equals(readFileSync(f)), f.href));
-  console.log(`track ${net.length | 0} m, ${net.switches.length} sets of points, river ${river.length} points; both files byte-identical on rebuild`);
+  console.log(`track ${net.length | 0} m, ${net.switches.length} sets of points, river ${course2.length} points, land ${sizeM.join(" by ")} m, high line crosses the south side at ${P}; both files byte-identical on rebuild`);
 }

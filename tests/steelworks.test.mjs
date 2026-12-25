@@ -35,6 +35,15 @@ test('the district closes and has every place', () => {
   assert.equal(layout.grow, undefined);
 });
 
+test('the line is not square: its sides run at six headings, none along the compass but the yard side', () => {
+  const net = compile(layout), long = {};
+  for (const g of net.segments) if (g.piece === 'S16' && !g.yard) { const k = Math.round((((g.th * 180 / Math.PI) % 180) + 180) % 180 * 4) / 4; long[k] = (long[k] || 0) + g.len; }
+  const headings = Object.entries(long).filter(([, m]) => m > 300).map(([k]) => Number(k)).sort((a, b) => a - b);
+  assert.ok(headings.length >= 5, headings.join());
+  const square = Object.entries(long).filter(([k]) => Number(k) % 90 === 0).reduce((s, [, m]) => s + m, 0), all = Object.values(long).reduce((s, m) => s + m, 0);
+  assert.ok(square / all < 0.25, `${(square / all * 100).toFixed(0)}% of the straight track runs along the compass`);
+});
+
 test('asked to grow, the district stays as it is', async () => {
   const { grow } = await import('../src/grow.js');
   const warn = console.warn, log = console.log; console.warn = console.log = () => {};
@@ -45,9 +54,17 @@ test('the river crosses plain level straight track twice and keeps 75 m from the
   const net = compile(layout), river = scene.terrain.rivers[0].points;
   const near = net.segments.filter(g => river.some(p => Math.hypot(p[0] - g.x, p[1] - g.y) < 75));
   assert.ok(near.every(g => g.piece === 'S16' && !g.h0 && !g.h1 && !g.sw && !g.yard), 'only plain level straights near the river');
-  // Two crossings: the pieces near it lie along two lines, one running north and south, one east and west.
-  const ns = near.filter(g => Math.abs(Math.cos(g.th)) < 0.1), ew = near.filter(g => Math.abs(Math.sin(g.th)) < 0.1);
-  assert.ok(ns.length >= 20 && ew.length >= 20 && ns.length + ew.length === near.length, `${ns.length} and ${ew.length} of ${near.length}`);
+  // Two crossings: the pieces near it lie along two straights at two headings, a fair number on each.
+  const by = {};
+  for (const g of near) { const k = Math.round(((g.th * 180 / Math.PI) % 180 + 180) % 180); (by[k] ||= []).push(g); }
+  assert.equal(Object.keys(by).length, 2, Object.keys(by).join());
+  for (const group of Object.values(by)) assert.ok(group.length >= 20, `${group.length}`);
+  // And it crosses each square on: the river there runs at right angles to the track.
+  for (const label of ['eastBridge', 'southBridge']) {
+    const seg = net.labels[label].at.seg, i = river.reduce((best, p, j) => (Math.hypot(p[0] - seg.x, p[1] - seg.y) < Math.hypot(river[best][0] - seg.x, river[best][1] - seg.y) ? j : best), 0);
+    const flow = Math.atan2(river[i + 1][1] - river[i - 1][1], river[i + 1][0] - river[i - 1][0]);
+    assert.ok(Math.abs(Math.cos(flow - seg.th)) < 0.05, `the river crosses ${label} at a slant`);
+  }
   for (let i = 1; i < river.length; i++) assert.ok(Math.hypot(river[i][0] - river[i - 1][0], river[i][1] - river[i - 1][1]) < 45, 'river points about 30 m apart');
 });
 

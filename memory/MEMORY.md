@@ -10,3 +10,4 @@
 - [Sound by ear](sound-by-ear.md) — the user chose a halved rumble and a gallop at speed, dislikes sharper "clappy" beats, wants more rail clank; give switchable variants to hear
 - [Asset sourcing](asset-sourcing.md) — read assets/SOURCING.md before fetching anything third-party: licences, sources, steps, when to stop and ask
 - [Public demo on an external host](public-demo-external-host.md) — upload a clean copy to a static host; never tunnel or expose this machine
+- [Odd angles](odd-angles.md) — lay track at odd headings and skews, not square to the compass; break up symmetry
