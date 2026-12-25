@@ -16,15 +16,15 @@
   "prop": {
     "lengthM": 24,
     "widthM": 4.86,
-    "heightM": 7.67,
+    "heightM": 8.05,
     "afloat": true,
-    "scaleSource": "invented: a scan of a museum's model of a working boat of the Elbe, 1912, scaled to 24 m long; drawing 0.5 m"
+    "scaleSource": "invented: a scan of a museum's model of a working boat of the Elbe, 1912, scaled to 24 m long; drawing 0.12 m: it is an open boat with little freeboard, and deeper the water shows inside it"
   },
   "provenance": {
     "sourceType": "third-party",
     "licence": "CC-BY-4.0",
     "author": "matousekfoto",
     "source": "https://sketchfab.com/3d-models/model-pracovni-lodi-1912-barge-model-11fe67a22dd8460f9063569098115ce6",
-    "changes": "thinned from 452 thousand triangles to 32 thousand, textures shrunk to 1024 px and written as JPEG (tools/slim-glb.py --tex 1024 --tex-other 512 --ratio '.*=0.07'), rescaled 1.053 times and set 0.5 m down in the water (tools/import-prop.mjs --length 24 --sink 0.5)"
+    "changes": "thinned from 452 thousand triangles to 32 thousand, textures shrunk to 1024 px and written as JPEG (tools/slim-glb.py --tex 1024 --tex-other 512 --ratio '.*=0.07'), rescaled 1.053 times and set 0.12 m down in the water (tools/import-prop.mjs --length 24 --sink 0.12)"
   }
 }
