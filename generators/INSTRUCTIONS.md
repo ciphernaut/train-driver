@@ -182,6 +182,25 @@ whole without it (a floor under the heap, an inside to the hopper). An exhaust t
 to the load (fumes off hot iron) stays in `exhausts`. `saveWagon` in `wagon-parts.mjs`
 drops fields it does not know: such a wagon calls `save` in `pack.mjs` itself.
 
+### Tipping
+
+```json
+"tip": { "node": "pot", "maxDeg": 100, "rimM": [0.95, 1.25] }
+```
+
+A wagon whose pot tips (a slag pot). `node` is a direct child of the root with its origin on
+the trunnion axis, which runs along Z; it holds everything that turns, the `load` node too
+(then a child of it). The engine turns it about its own Z by up to `maxDeg` degrees, to either
+side: it must clear everything outside it through the whole swing both ways, and look right
+turned over (a closed bottom, an inside). `rimM` is the mouth's radius and its height above the
+node's origin: the pour starts at the low point of the turned rim. Needs schema 1.1.0.
+
+It tips at a stop whose layout entry says `"tips": "left"` or `"right"` (of the way trains run):
+each pot in turn goes over in 5 s, pours for 6 s (the engine draws the stream and its fume)
+and comes back, one starting every 2.5 s, and the train stands until they are all upright.
+The load is hidden once poured and shown again at the train's next call anywhere else.
+`_call` and `_tip` in `src/train.js` must agree with this section.
+
 ### Exhaust
 
 ```json

@@ -240,7 +240,8 @@
           ],
           "at": "slagBank",
           "lengthM": 80,
-          "clearM": 120
+          "clearM": 120,
+          "tips": "left"
         },
         {
           "id": "stop-rolling-mills",

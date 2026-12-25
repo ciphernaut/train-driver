@@ -190,7 +190,7 @@ const layout = {
     { id: 'stop-power-stage', name: 'Corvane Power Station', type: 'depot', serves: ['coal'], at: 'powerStage', clearM: 190 },
     { id: 'stop-cast-house', name: 'Cast House', type: 'depot', serves: ['hot', 'slag'], at: 'castHouse', clearM: 200 },
     { id: 'stop-melting-shop', name: 'Melting Shop', type: 'depot', serves: ['hot'], at: 'steelShop', clearM: 200 },
-    { id: 'stop-slag-tip', name: 'Slag Tip', type: 'depot', serves: ['slag'], at: 'slagBank', lengthM: 80, clearM: 120 },
+    { id: 'stop-slag-tip', name: 'Slag Tip', type: 'depot', serves: ['slag'], at: 'slagBank', lengthM: 80, clearM: 120, tips: 'left' },
     { id: 'stop-rolling-mills', name: 'Rolling Mills', type: 'depot', serves: ['steel'], at: 'mills', clearM: 150 },
     { id: 'stop-wharf', name: 'Corvane Wharf', type: 'depot', serves: ['steel'], at: 'wharf' },
     // No building: the place on the reception road where a steel train stands to exchange wagons.

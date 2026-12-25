@@ -139,6 +139,9 @@ export async function loadPackVehicle(id) {
     if (slew && jib) v.userData.crane = { slew, jib };
   }
   v.userData.exhausts = (t.exhausts || []).map(e => ({ type: e.type || 'steam', at: new THREE.Vector3(...e.positionM), beat: [], idle: 0 }));
+  // A pot that tips at a stop that says so (see "Tipping" in generators/INSTRUCTIONS.md).
+  const pot = t.tip && model.getObjectByName(t.tip.node);
+  if (pot) v.userData.tip = { node: pot, max: THREE.MathUtils.degToRad(t.tip.maxDeg || 90), rim: t.tip.rimM || [0.9, 1.2], load: t.load ? model.getObjectByName(t.load) : null, idle: 0 };
   // One driving wheelset for each engine unit (those a connecting rod turns): each beats for itself.
   const main = v.userData.rods.filter(r => r.type === 'connecting');
   v.userData.drivers = [...new Set(main.map(r => r.wheel))];
@@ -194,6 +197,10 @@ function moveRod(r) {
 
 const CRUISE = 22;        // m/s, about 80 km/h
 const DWELL = 14;         // seconds standing at a stop
+// At a stop that tips (`tips: 'left' | 'right'` on the layout's stop) each pot in turn goes over
+// in TIP_TURN seconds, pours for TIP_POUR and comes back; one starts every TIP_NEXT seconds.
+const TIP_WAIT = 3, TIP_NEXT = 2.5, TIP_TURN = 5, TIP_POUR = 6;
+const POUR = new THREE.MeshBasicMaterial({ color: 0xffa53a, fog: false, toneMapped: false });
 const SERVICE_BRAKE = 0.45;
 const AHEAD = 1500;       // how far ahead of the engine the route is worked out, metres
 const BEHIND = 60;        // and how far behind the last vehicle
@@ -629,6 +636,42 @@ export class Train {
   }
 
   /** How steeply the line climbs under the train, front above back: rise over length. */
+  /** Come to a stand at a stop: how long for, and whether the pots tip there or are filled. */
+  _call(stop) {
+    const pots = this.vehicles.filter(v => v.userData.tip);
+    this.dwell = DWELL; this.tipT = null;
+    if (!pots.length) return;
+    if (stop.tips) {
+      this.tipT = 0; this.tipSide = stop.tips === 'right' ? -1 : 1;
+      this.dwell = TIP_WAIT + (pots.length - 1) * TIP_NEXT + 2 * TIP_TURN + TIP_POUR + 2;
+    } else for (const v of pots) { v.userData.tip.empty = false; if (v.userData.tip.load) v.userData.tip.load.visible = true; }   // filled again
+  }
+
+  /** One pot, the k-th of the train: turned as far as the time says, pouring while it is over. */
+  _tip(u, k, dt) {
+    const tp = u.tip, t = this.tipT == null ? -1 : this.tipT - TIP_WAIT - k * TIP_NEXT, back = TIP_TURN + TIP_POUR;
+    const over = t < 0 ? 0 : t < TIP_TURN ? ease(t / TIP_TURN) : t < back ? 1 : t < back + TIP_TURN ? ease((back + TIP_TURN - t) / TIP_TURN) : 0;
+    const th = over * tp.max, side = this.tipSide || 1;
+    tp.node.rotation.z = -side * th;
+    const pouring = over > 0.6 && t < back - 0.5 && !tp.empty;
+    if (t >= back - 0.5 && this.tipT != null && !tp.empty) { tp.empty = true; if (tp.load) tp.load.visible = false; }
+    if (!pouring) { if (tp.stream) tp.stream.visible = false; return; }
+    // The low point of the turned rim, and where the stream lands just beyond the sleeper ends.
+    const [r, h] = tp.rim, p = tp.node.position;
+    const ax = p.x + side * (r * Math.cos(th) + h * Math.sin(th)), ay = p.y - r * Math.sin(th) + h * Math.cos(th);
+    const bx = side * Math.max(Math.abs(ax) + 0.7, 2.7), by = -0.75;
+    if (!tp.stream) { tp.stream = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.26, 1, 7, 1, true), POUR); u.model.add(tp.stream); }
+    const s = tp.stream, len = Math.hypot(bx - ax, by - ay);
+    s.visible = true;
+    s.position.set((ax + bx) / 2, (ay + by) / 2, p.z);
+    s.rotation.set(0, 0, Math.atan2(bx - ax, ay - by));
+    s.scale.set(0.85 + 0.3 * Math.random(), len, 0.85 + 0.3 * Math.random());
+    if (this.smoke) for (tp.idle += dt * 7; tp.idle > 1; tp.idle -= 1) {
+      const out = u.model.localToWorld(this._p.set(bx + side * Math.random(), by, p.z + (Math.random() - 0.5)));
+      this.smoke.emit(out, { x: (Math.random() - 0.5) * 1.2, y: 2.2 + Math.random() * 1.5, z: (Math.random() - 0.5) * 1.2 }, 0.7, 5, 3.2, 0.32, 0.86);
+    }
+  }
+
   _slope() {
     return (this.frameAt(this.s, this._a).pos.y - this.frameAt(this.s - this.length, this._b).pos.y) / Math.max(this.length, 1);
   }
@@ -693,7 +736,7 @@ export class Train {
       if (d < 0.4 && Math.abs(this.speed) < 0.4) {
         this.speed = 0;
         if (this.errand) this.errand.arrived = true;
-        else { this.dwell = DWELL; this.served = next.stop; this.servedS = this.s; this.callsMade++; this.onCall?.(next.stop); this.reroute(); }   // the high line after every other call
+        else { this._call(next.stop); this.served = next.stop; this.servedS = this.s; this.callsMade++; this.onCall?.(next.stop); this.reroute(); }   // the high line after every other call
         return;
       }
       want = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * Math.max(d, 0)) + 0.25);
@@ -763,6 +806,8 @@ export class Train {
     // Starting after a long stand, the drain cocks are open for the first few lengths.
     if (Math.abs(this.speed) < 0.2) this.stood += dt;
     else { if (this.stood > 12) this.drains = 30; this.stood = 0; this.drains = Math.max(0, this.drains - Math.abs(ds)); }
+    if (this.tipT != null) { this.tipT += dt; if (this.dwell <= 0) this.tipT = null; }
+    let pot = 0;
     for (const v of this.vehicles) {
       // Each vehicle rides on two points like the real thing (its bogie centres, or a steam
       // engine's outer driving axles), so long vehicles cut the inside of curves correctly.
@@ -791,6 +836,7 @@ export class Train {
       if (u.wheels) for (const w of u.wheels) { w.angle += ds / w.radius; w.node.rotation.x = w.angle; }
       if (u.trucks) for (const tr of u.trucks) for (const n of tr.nodes) n.node.position.copy(n.rest);
       if (u.rods) for (const r of u.rods) moveRod(r);
+      if (u.tip) this._tip(u, pot++, dt);
       if (u.trucks?.length || u.exhausts?.length) v.updateMatrixWorld(true);
       if (u.trucks && !this.derailed) for (const tr of u.trucks) this._swing(u.model, tr, sc);
       if (this.smoke && u.exhausts) for (const e of u.exhausts) this._puff(u, e, dt, pull);
