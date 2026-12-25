@@ -314,8 +314,12 @@ crane searches that far, the yard keeps a booking a fifth of it in seconds).
 Every locomotive pack has an entry in `src/roster.js`: an invented name, the real class its
 figures come from, and power, tractive effort, top speed and weight. Say in a comment which
 figures are published and which are estimates, and look published ones up rather than guess.
-The figures drive the train (`_pull` in `src/train.js`: effort at low speed, then power over
-speed, fading at top speed, shared by the weight of the whole train). The player changes them on
+The laws of driving live in `src/drive.js`: `pistonPull` is the law as it always was (effort at
+low speed, then power over speed, fading at top speed, shared by the weight of the whole train)
+and what the auto-driver always drives by, whatever a roster entry says. A `drive` in a roster
+entry names another law for the player's hand (so far `prop`); a drive the engine does not know
+falls back to the piston law. An entry may set `tipsAt` (default 1): the sideways acceleration
+that derails is times it. The player changes the figures on
 the engine card (G); changes are kept in the browser's local storage per pack. Overdrive (O)
 multiplies power by 2.5, effort by 1.4 and top speed by 1.7 while the player is driving, which is
 how a train gets fast enough to derail. Add a roster entry in the same change as a new

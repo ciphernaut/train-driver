@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GAUGE, RAIL_TOP, segFrame } from './world.js';
+import { TOP_SPEED, DERAIL_PUSH, topSpeed, pistonPull, handPull, resistance, stepMachine } from './drive.js';
 
 const COUPLING_GAP = 0.6;
 
@@ -198,13 +199,6 @@ const SERVICE_BRAKE = 0.45;
 const AHEAD = 1500;       // how far ahead of the engine the route is worked out, metres
 const BEHIND = 60;        // and how far behind the last vehicle
 const CURVE_PUSH = 2.0;   // sideways acceleration the auto-driver allows on a curve, m/s^2
-// Sideways acceleration that throws a train off the rails, m/s^2. Far beyond what a real train
-// would stand: the user asked (2026-12-24) for derailing speeds about three times the first
-// setting of 6.5, and speed counts squared. It gives 177 km/h on an R144 corner.
-const DERAIL_PUSH = 58.5;
-const TOP_SPEED = 75;     // m/s, the most any driven engine may reach, whatever its figures say
-// Overdrive: the player's cheeky extra, far beyond what the engine was built for.
-const OVERDRIVE = { power: 2.5, effort: 1.4, top: 1.7 };
 const ease = x => x * x * (3 - 2 * x);
 const hash = i => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
 const ABEAM = 7.5;        // two tracks side by side are closer than this, m
@@ -226,6 +220,7 @@ export class Train {
     this.throttle = 0;   // manual: 0..1
     this.brake = 0;      // manual: 0..1
     this.dir = 1;        // manual: reverser, +1 / -1
+    this.machine = null; // the engine's machine state { revs, draught } (src/drive.js), after the first update
     this.dwell = 0;
     this.served = null;  // the stop we last called at, ignored until we have left it
     this.servedS = 0;    // where on our route we called at it
@@ -596,9 +591,10 @@ export class Train {
   /** Is the train going too fast for a curve it is standing on? Returns the way it will fall (+1 right, -1 left) or 0. */
   _tooFast() {
     const v2 = this.speed * this.speed;
+    const tips = this.engine?.tipsAt > 0 ? this.engine.tipsAt : 1;
     for (let i = this._at(this.s - this.length); i < this.path.length && this.path[i].s0 <= this.s; i++) {
       const e = this.path[i], seg = e.seg;
-      if (!seg.k || v2 * Math.abs(seg.k) < DERAIL_PUSH) continue;
+      if (!seg.k || v2 * Math.abs(seg.k) < DERAIL_PUSH * tips) continue;
       const a = segFrame(seg, e.dir > 0 ? 0 : seg.len, e.dir, this._a), b = segFrame(seg, e.dir > 0 ? seg.len : 0, e.dir, this._b);
       this._z.crossVectors(a.tan, THREE.Object3D.DEFAULT_UP);           // the right-hand side going in
       return b.tan.dot(this._z) > 0 ? -1 : 1;                           // turning right throws it left
@@ -608,21 +604,15 @@ export class Train {
 
   /** The engine's highest speed in service, m/s (further in overdrive). */
   get top() {
-    const top = this.engine ? this.engine.topKmh / 3.6 : 36;
-    return Math.min(TOP_SPEED, this.overdrive && !this.auto ? top * OVERDRIVE.top : top);
+    return topSpeed(this.engine, this.overdrive && !this.auto);
   }
 
   /**
-   * The acceleration the engine can give at speed v, m/s^2: its tractive effort at low speed,
-   * then whatever its power allows (force = power / speed), fading out at its top speed.
-   * Shared by the weight of the whole train.
+   * The acceleration the engine can give at speed v, m/s^2: the piston law (src/drive.js), which
+   * is what the auto-driver always drives by, whatever a roster entry's `drive` says.
    */
   _pull(v) {
-    const e = this.engine, od = this.overdrive && !this.auto;
-    if (!e) return 0.45;
-    const force = Math.min(e.effortKN * (od ? OVERDRIVE.effort : 1), e.powerKW * (od ? OVERDRIVE.power : 1) / Math.max(v, 1));   // kN
-    const top = this.top;
-    return force / (e.weightT + this.trailT) * THREE.MathUtils.clamp((top * 1.04 - v) / (top * 0.04), 0, 1);
+    return pistonPull(this.engine, v, this.trailT, this.overdrive && !this.auto);
   }
 
   /** How steeply the line climbs under the train, front above back: rise over length. */
@@ -642,14 +632,14 @@ export class Train {
       return;
     }
     if (!this.auto) {
-      const pull = this.throttle * this._pull(Math.abs(this.speed));
+      const pull = handPull(this.engine, { v: Math.abs(this.speed), throttle: this.throttle, brake: this.brake, dir: this.dir, trailT: this.trailT, overdrive: this.overdrive, machine: this.machine });
       if (this.speed !== 0 || pull > fall) {
         const was = this.speed;
         this.speed += this.dir * pull * dt - Math.sign(this.speed || this.dir) * fall * dt;
         if (was * this.speed < 0) this.speed = 0;      // a gradient stops a train; it does not send it back down
       }
       // Rolling and air resistance: small, as on a real railway, so a train coasts a long way.
-      const drag = (0.012 + this.brake * 1.1 + 0.00004 * this.speed * this.speed) * dt;
+      const drag = resistance(this.speed, this.brake) * dt;
       this.speed -= Math.sign(this.speed) * Math.min(Math.abs(this.speed), drag);
       this.speed = THREE.MathUtils.clamp(this.speed, -15, TOP_SPEED);
       // Train protection: the brakes come on rather than let the driver pass a red signal.
@@ -719,6 +709,8 @@ export class Train {
     const express = !this.auto && !this.derailed && this.throttle >= (this.express ? 0.5 : 0.95);
     if (express !== this.express) { this.express = express; this.reroute(); this._extend(); }
     if (this.waiting && !was) this.holds = (this.holds || 0) + 1;
+    // The engine's machine state follows the regulator (or a derailment) towards what it asks.
+    this.machine = stepMachine(this.machine, this.engine, { throttle: this.throttle, derailed: !!this.derailed }, dt);
     this._drive(dt);
     // Never run off either end of the line.
     const first = this.path[0], last = this.path.at(-1);
