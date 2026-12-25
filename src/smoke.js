@@ -20,7 +20,7 @@ export class Smoke {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
     geo.setAttribute('look', new THREE.BufferAttribute(this.look, 3));
-    this.uniforms = { halfHeight: { value: 360 } };
+    this.uniforms = { halfHeight: { value: 360 }, light: { value: 1 } };   // light: how bright the day is (src/main.js)
     this.object = new THREE.Points(geo, new THREE.ShaderMaterial({
       uniforms: this.uniforms,
       transparent: true, depthWrite: false,
@@ -36,12 +36,13 @@ export class Smoke {
         }`,
       fragmentShader: `
         varying vec2 vLook;
+        uniform float light;
         void main() {
           float d = length(gl_PointCoord - 0.5) * 2.0;
           float a = smoothstep(1.0, 0.15, d) * vLook.x;
           if (a < 0.004) discard;
           // a little darker underneath, so a plume reads as lit from above
-          gl_FragColor = vec4(vec3(vLook.y) * (0.86 + 0.14 * (1.0 - gl_PointCoord.y)), a);
+          gl_FragColor = vec4(vec3(vLook.y) * light * (0.86 + 0.14 * (1.0 - gl_PointCoord.y)), a);
         }`,
     }));
     this.object.frustumCulled = false;

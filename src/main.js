@@ -13,6 +13,8 @@ import { buildStop } from './stops.js';
 import { CameraRig, MODES } from './cameras.js';
 import * as input from './input.js';
 import { Smoke } from './smoke.js';
+import { Sky } from './sky.js';
+import { daylight, advance, clock } from './daylight.js';
 import { buildConsole } from './console.js';
 import { Sound } from './sound.js';
 import { loadVoices, voiceFor, voiceLine } from './voices.js';
@@ -96,23 +98,18 @@ new HDRLoader().setDataType(THREE.FloatType).load('./assets/sky/kloofendal_48d_p
   const px = tex.image.data;
   for (let i = 0; i < px.length; i++) if (px[i] > 60) px[i] = 60;
   tex.mapping = THREE.EquirectangularReflectionMapping;
-  scene.background = tex;
-  scene.environment = tex;
-  scene.environmentIntensity = 0.6;
-  scene.fog.color.set(0xc3d3e0); // haze colour near this sky's horizon
+  sky.setPhoto(tex);        // src/sky.js draws it, and the haze takes the colour of the hour
   skyReady = true;
 });
 
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.3, 4000);
 
-scene.add(new THREE.HemisphereLight(0xdcebff, 0x7d8a5c, 0.9));
-const sun = new THREE.DirectionalLight(0xfff1d6, 2.6);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 1, far: 500 });
-sun.shadow.bias = -0.0004;
-scene.add(sun, sun.target);
-const SUN_DIR = new THREE.Vector3(0.55, 0.62, 0.35).normalize();
+// The time of day (src/daylight.js, drawn by src/sky.js). It starts at the hour on the settings
+// panel and a day takes the minutes set there; ?time=<hour> starts at that hour with the clock
+// stopped (for stills), unless ?day=<minutes> starts it again.
+const sky = new Sky(scene);
+let hour = params.has('time') ? Number(params.get('time')) || 0 : settings.hour, hourSet = settings.hour, glowT = 0;
+const dayMin = () => (params.has('day') ? Number(params.get('day')) || 0 : params.has('time') ? 0 : settings.dayMin);
 
 // The loading screen: each stage of setting the world up is named as it starts (with how far
 // along the whole is, 0 to 1) and, when it is done, gets how long it took and a fact about it.
@@ -625,8 +622,13 @@ renderer.setAnimationLoop(() => {
   smoke.update(dt, renderer);
   terrain.userData.tick?.(dt);   // ripples on the water
   scenery?.userData.tick?.(dt, smoke);   // flywheels turning and chimneys smoking
-  sun.target.position.copy(train.lead.position);   // keep the shadow box centred on the train
-  sun.position.copy(train.lead.position).addScaledVector(SUN_DIR, 200);
+  if (settings.hour !== hourSet) hour = hourSet = settings.hour;   // the player moved the clock on the panel
+  hour = advance(hour, dt, dayMin());
+  if ((glowT -= dt) <= 0) { glowT = 5; sky.collect(scene); }       // lamps and fires in models that have come since
+  const look = daylight(hour);
+  sky.update(look, train.lead.position, camera, dt);   // the shadow box stays centred on the train
+  renderer.toneMappingExposure = 1 + 0.5 * look.dark;   // eyes used to the dark
+  smoke.uniforms.light.value = 0.3 + 0.7 * Math.min(1, look.hemiPower / 0.9 * (0.35 + 0.65 * look.sky));
   trackMesh.userData.cull?.(camera);      // and the line itself, patch by patch
   scenery?.userData.cull?.(camera);       // scenery out of sight or too far off to make out is not drawn
   // A vehicle far off is drawn from its lighter stand-in (?lod=off: never).
@@ -642,7 +644,7 @@ renderer.setAnimationLoop(() => {
   if (frames % 6 === 0) hud();
   if (skyReady && ++frames === Number(params.get('frames') || 20) && params.get('shot')) {
     gap();
-    const state = { world: (scenePack || wild)?.grown, lapM: Math.round(track.lapM), yard: shunt?.engine && { pilot: shunt.engine.status, tow: shunt.towed(train).map(c => c.vehicles.length), booked: shunt.booked?.name || null, roads: shunt.net.sidings.map(i => shunt.net.roads[i].cut?.vehicles.length || 0) }, render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawMs: +cost.toFixed(2) }, closestM: Math.round(closest), clashes, clashed, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), duty: t.duty, status: t.status, express: t.express, derailed: !!t.derailed, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode };
+    const state = { world: (scenePack || wild)?.grown, lapM: Math.round(track.lapM), yard: shunt?.engine && { pilot: shunt.engine.status, tow: shunt.towed(train).map(c => c.vehicles.length), booked: shunt.booked?.name || null, roads: shunt.net.sidings.map(i => shunt.net.roads[i].cut?.vehicles.length || 0) }, render: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, drawMs: +cost.toFixed(2) }, closestM: Math.round(closest), clashes, clashed, trains: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), duty: t.duty, status: t.status, express: t.express, derailed: !!t.derailed, holds: t.holds || 0, blocks: [...t.owned].map(b => b.id) })), signals: track.signals.map(x => x.aspect[0]).join(''), scenery: scenery?.userData, points: Object.fromEntries(track.switches.map(x => [x.id, x.state])), spinning: train.vehicles.map(v => v.userData.wheels?.length || 0), wheelAngle: train.vehicles[1]?.userData.wheels?.[0]?.node.rotation.x, s: train.s, speed: train.speed, status: train.status, service: train.service, cam: rig.mode, clock: clock(hour), dark: +look.dark.toFixed(2) };
     renderer.domElement.toBlob(async png => {   // same tick as the render, so the buffer is still valid
       await fetch(`/scratch/shots/${params.get('shot')}.png`, { method: 'PUT', body: png });
       await fetch(`/scratch/shots/${params.get('shot')}.done`, { method: 'PUT', body: JSON.stringify(state) });

@@ -77,6 +77,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind), and the in-game card that changes them |
 | `src/smoke.js` | Exhaust puffs |
+| `src/daylight.js`, `src/sky.js` | The time of day: the sun's path, the light and colours for each hour and the clock (pure); and the drawing of it: sky dome, sun or moon, haze, lamps, lit windows and fire at dark |
 | `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, brakes, whistle, crash; volume by distance and Doppler shift from the camera |
 | `src/voices.js` | Voices: checks and loads the catalogue, matches each engine to the nearest measured voice, and plans what `sound.js` plays for exhaust, whistle and hiss. Pure: no three.js, no DOM |
 | `voices/` | The catalogue of measured voices of real engines (CC0): one JSON entry per class or engine, `index.json`, and `README.md`, which is the format |
@@ -126,7 +127,7 @@ Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=7
 `train-loco-steampunk`, `train-loco-saddle`, and the imported `train-loco-soviet`),
 `/?loco=train-loco-saddle&consist=train-wagon-slag,train-wagon-schnabel&service=freight` (works train),
 `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,
-`/?trains=1..4` (one to four trains; default two), `/?steam=off` (no chimney smoke or leaking
+`/?trains=1..4` (one to four trains; default two), `/?time=20.6` (the hour of the day, clock stopped: dusk; `&day=48` starts it again, minutes to a day), `/?steam=off` (no chimney smoke or leaking
 steam from the scenery; V),
 `/?at=thornfield,58,78,6,-90,-4` (the market place and its hot-air engine), `/?view=console` (the driver's desk, C),
 `/?view=scenery` (nothing on screen but the view, H), `/?s=1680&drive=1` (start under the
@@ -445,7 +446,31 @@ writes them as JPEG, and can narrow running gear drawn to a wider gauge than our
 options used in the manifest's `provenance.changes`, so the pack can be made again from the
 download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thousand and 19 MB).
 
+## Daylight
+
+The world has a clock (`src/daylight.js`, pure, `tests/daylight.test.mjs`): sun up 05:30 to
+20:30, a day in 48 minutes by default with the dark hours three times as fast (settings panel:
+the hour the world opens at, and how long a day lasts, 0 for a stopped clock). Everything is a
+function of the sun's height: one table of colours and strengths (`KEYS`), invented and chosen
+from stills. `src/sky.js` draws it: a dome round the camera shows the day photograph fading
+into a painted dusk and a starry night (`scene.background` is no longer used once the photo
+has loaded), the one shadow lamp is the sun or, at night, the moon, and exposure rises by half
+in the dark. As it gets dark, materials that glow are turned up by name (`TURN_UP`: the pack
+writer's `Lamp glass` and `Molten`), plain `Glass` is lit from inside (every window of every
+generated building and coach alike), each mesh of `Molten` gets a soft glow that rides with it,
+and three point lamps stand at the fires that count for most from the camera. A material with
+no name is left alone (signal and point lamps set their own). Weather and seasons are wanted
+later; so are engine headlamps.
+
 ## Known gaps
+
+- Daylight (2026-12-25): seen in stills only at 13:00, 16:30, 19:30, 20:18, 20:36, 21:12,
+  21:24 and 01:00 (the furnace bank, the cast house, Corvane Town, Ashby Vale). Nobody has
+  watched the light change, the fires flicker or the lamps move from fire to fire. Engines
+  carry no lamps, the scene's own small buildings (town, farms) and imported models keep dark
+  windows, every lit window is lit alike and all night, smoke is not lit by fire, the sky
+  photograph's clouds do not move and its own sun stays where it was photographed, there is
+  no moon in the sky, and the cost of the three fire lamps has not been measured on a tablet.
 
 - The steelworks (2026-12-25) has its plant, stops, wagons and small scenery (the town and
   the works' clutter seen in one still each; the quay wall and barges not seen at all; the

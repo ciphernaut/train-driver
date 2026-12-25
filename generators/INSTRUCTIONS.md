@@ -28,6 +28,10 @@ logos or look taken from any existing game.
 - Finishes: generators that use `generators/pack.mjs` pick a finish by index: 0 Paint and masonry,
   1 Iron, 2 Glass, 3 Bright metal, 4 Lamp glass (faint glow), 5 Molten (strong orange glow, for
   molten slag or fire). Colour comes from vertex colours.
+  The engine goes by these names as it gets dark (`src/sky.js`): Lamp glass and Molten are turned
+  up, plain Glass is lit from inside (so use Glass for windows, not for things that should stay
+  dark), and every mesh of Molten gets a glow round it and may get a lamp that lights what
+  stands near: keep Molten for fire, hot metal and slag.
 
 ## kind: "train" (one vehicle per pack)
 
