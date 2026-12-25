@@ -1,6 +1,7 @@
 // The engine card: a panel naming the engine being followed, the real class its figures come
 // from, whose voice it has, and sliders to change the figures. Plain DOM, styled in index.html.
 import { FIELDS, RANGE, asBuilt, keep } from './roster.js';
+import { DRIVES } from './drive.js';
 
 const LABEL = { powerKW: ['Power', 'kW'], effortKN: ['Pulling force', 'kN'], topKmh: ['Top speed', 'km/h'], weightT: ['Weight', 't'] };
 const el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
@@ -22,7 +23,8 @@ export function buildCard(onChange, voiceLineFor = () => '') {
   const paint = () => {
     const built = asBuilt(engine.id);
     q('.name').value = engine.name;
-    q('.kin').textContent = `${engine.wheels ? engine.wheels + ' · ' : ''}Figures from: ${engine.kin}`;
+    q('.kin').textContent = `${engine.wheels ? engine.wheels + ' · ' : ''}Figures from: ${engine.kin}`
+      + (engine.drive && Object.hasOwn(DRIVES, engine.drive) ? ` · Drive: ${DRIVES[engine.drive]}` : '');
     q('.voice').textContent = voiceLineFor(engine);
     for (const f of FIELDS) {
       const row = q(`[data-f=${f}]`);

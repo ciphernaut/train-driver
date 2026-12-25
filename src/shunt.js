@@ -234,7 +234,7 @@ export function buildShunt(net) {
         const close = THREE.MathUtils.clamp(apart - GAP, -0.5, 0.5) * Math.sign(P.speed);
         for (const g of group) { g.s += close; g.speed = 0; g.update(0); }
         P.speed = 0; P.throttle = 0;
-        const cut = cuts.includes(hit) && job?.cut !== hit && !hit.derailed;
+        const cut = cuts.includes(hit) && job?.cut !== hit && !hit.derailed && P.couples;
         if (cut) {                                 // buffered up to a cut of wagons: it couples
           net.roads[hit.road].cut = null; hit.road = null;
           cuts.splice(cuts.indexOf(hit), 1);
@@ -271,7 +271,7 @@ export function buildShunt(net) {
 
   /** A goods train asks to come for an exchange: true if the yard will take it (one at a time). */
   function book(train) {
-    if (booked || !engine || R < 0 || !cuts.length || guest || towed(train).length) return false;
+    if (booked || !engine || R < 0 || !cuts.length || guest || towed(train).length || !train.couples) return false;
     booked = train; bookedAt = clock;
     return true;
   }

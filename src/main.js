@@ -205,9 +205,16 @@ const WAGONS = ['train-wagon-van', 'train-wagon-open', 'train-wagon-tank', 'trai
 const WORKS = ['train-wagon-slag', 'train-wagon-slag', 'train-wagon-schnabel', 'train-wagon-slag', 'train-wagon-slag'];
 const COACHES = n => Array(n).fill(params.get('coach') || 'train-coach-teak');
 async function makeTrain({ locos, rake, service, at, along, label = 'start', name, lead = placeholderLoco }) {
-  const goods = service !== 'passenger';
   const vehicles = [await vehicle(locos, lead)];
-  for (const [i, id] of rake.entries()) {
+  // A vehicle whose pack says it does not couple runs alone, whatever the URL asks to be put
+  // behind it; its service is its own (or 'light', which calls nowhere).
+  const leadTrain = vehicles[0].userData.meta?.train;
+  if (leadTrain?.couples === false) {
+    rake = [];
+    service = leadTrain.service || 'light';
+  }
+  const goods = service !== 'passenger';
+  for (const [i, id] of (rake || []).entries()) {
     vehicles.push(await vehicle([id, ...(goods ? ['train-coach-teak'] : [])], () => placeholderCoach(i === 2 ? 0x24507a : 0x7a2230)));
   }
   const t = new Train(track, vehicles, stops);

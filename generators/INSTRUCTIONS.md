@@ -50,7 +50,7 @@ logos or look taken from any existing game.
   "files": { "model": "model.glb" },
   "train": {
     "role": "locomotive | coach | wagon",
-    "service": "passenger | freight | breakdown",
+    "service": "passenger | freight | breakdown | light",
     "gaugeM": 1.435, "lengthM": 0, "widthM": 0, "heightM": 0, "railheadYM": 0,
     "bogieCentresZM": [-0.0, 0.0],
     "restsOnZM": [0.0, -0.0],
@@ -63,6 +63,9 @@ logos or look taken from any existing game.
 ```
 
 `lengthM` is over buffers/couplers and must match the geometry within 1 cm.
+
+`"couples": false` (the vehicle always runs alone: nothing is put behind it and a yard will not
+couple wagons to it; give it `"service": "light"`, which calls nowhere).
 
 ### Wheels and rods (how the engine animates them)
 

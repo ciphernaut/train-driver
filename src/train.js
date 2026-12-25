@@ -623,6 +623,11 @@ export class Train {
     return topSpeed(this.engine, this.overdrive && !this.auto);
   }
 
+  /** May anything be coupled to this train? Only a lead vehicle whose pack says it runs alone says no. */
+  get couples() {
+    return this.vehicles[0]?.userData.meta?.train?.couples !== false;
+  }
+
   /**
    * The acceleration the engine can give at speed v, m/s^2: the piston law (src/drive.js), which
    * is what the auto-driver always drives by, whatever a roster entry's `drive` says.

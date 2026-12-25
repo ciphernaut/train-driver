@@ -136,7 +136,9 @@ the facts in `src/roster.js`.
 `node tools/check-layout.mjs` compiles the
 default layout and fails if any track end is left open or nearly meets another. Run it after
 changing `src/pieces.js` or a layout, together with `node tools/check-signals.mjs`, which fails
-if a signal post or gantry leg stands within 2.3 m of any track. Otherwise verify visually:
+if a signal post or gantry leg stands within 2.3 m of any track. `tools/page-eval.sh '<query>'
+<script.js>` runs a script inside the loaded game and prints what it returns: use it to check
+anything the state of a still cannot say. Otherwise verify visually:
 
 ```
 tools/shot.sh <name> 'cam=side&warp=30'     # needs the dev server on :8123
@@ -323,7 +325,11 @@ that derails is times it. The player changes the figures on
 the engine card (G); changes are kept in the browser's local storage per pack. Overdrive (O)
 multiplies power by 2.5, effort by 1.4 and top speed by 1.7 while the player is driving, which is
 how a train gets fast enough to derail. Add a roster entry in the same change as a new
-locomotive pack; without one it runs on middling defaults and is called "Engine".
+locomotive pack; without one it runs on middling defaults and is called "Engine". The engine
+card (G) names the engine's drive beside its figures, and its sliders' ranges reach down to a
+trolley's (1 t, 20 kW, 1 kN). A train pack may say it does not couple (`couples: false`): it
+runs alone, whatever the URL asks to be put behind it, and the yard will neither couple wagons
+to it nor book it a visit.
 
 An engine's voice comes from the catalogue in `voices/`: measurements of real engines, each
 part (exhaust, whistle, hiss) saying which recording it was measured from. A roster entry's
@@ -353,7 +359,9 @@ Kinds so far: `kit` (the scenery of one kind of country for a grown world: props
 `packs` list; not generated), `scene` (a whole world: layout, stops, terrain and scenery props with placement
 rules; default `scene-ashby-vale`, `?scene=none` for the plain built-in world), `train` (one vehicle, optional spinning wheelsets, steam rods, trucks that swing on
 curves, exhaust outlets, and machine parts: nodes that spin, rock or slide with the engine's machine state rather than with the wheels) and `stop`
-(station or depot). Trains call only at stops that serve their `service`.
+(station or depot). Trains call only at stops that serve their `service`. A train pack may say
+`"couples": false`: the vehicle always runs alone, nothing is put behind it and a yard will not
+couple wagons to it (give it `"service": "light"`, which calls nowhere).
 
 If the engine and the instructions disagree, fix both in the same change. `moveRod` in
 `src/train.js` and the "Wheels and rods" section must always agree exactly.
