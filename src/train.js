@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GAUGE, RAIL_TOP, segFrame } from './world.js';
-import { TOP_SPEED, DERAIL_PUSH, topSpeed, pistonPull, handPull, resistance, stepMachine, partPose, checkMoving } from './drive.js';
+import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, partPose, checkMoving, derailPush, brakeHolds, restMachine } from './drive.js';
 
 const COUPLING_GAP = 0.6;
 
@@ -594,7 +594,7 @@ export class Train {
     if (!w.lift) { this.status = 'derailed: waiting for the breakdown crane'; return; }
     this.status = 'being set back on the rails';
     w.back -= dt / 7;
-    if (w.back <= 0) { this.derailed = null; this.auto = !w.selfRight; this.dir = 1; this.brake = w.selfRight ? 1 : 0; }   // (in a yard it is left to whoever was driving)
+    if (w.back <= 0) { this.derailed = null; this.auto = !w.selfRight; this.dir = 1; this.brake = w.selfRight ? 1 : 0; this.machine = restMachine(this.engine); }   // (in a yard it is left to whoever was driving)
   }
 
   /** Throw the train off the rails where it is, to fall to the right (+1) or left (-1). */
@@ -606,11 +606,10 @@ export class Train {
 
   /** Is the train going too fast for a curve it is standing on? Returns the way it will fall (+1 right, -1 left) or 0. */
   _tooFast() {
-    const v2 = this.speed * this.speed;
-    const tips = this.engine?.tipsAt > 0 ? this.engine.tipsAt : 1;
+    const v2 = this.speed * this.speed, push = derailPush(this.engine);
     for (let i = this._at(this.s - this.length); i < this.path.length && this.path[i].s0 <= this.s; i++) {
       const e = this.path[i], seg = e.seg;
-      if (!seg.k || v2 * Math.abs(seg.k) < DERAIL_PUSH * tips) continue;
+      if (!seg.k || v2 * Math.abs(seg.k) < push) continue;
       const a = segFrame(seg, e.dir > 0 ? 0 : seg.len, e.dir, this._a), b = segFrame(seg, e.dir > 0 ? seg.len : 0, e.dir, this._b);
       this._z.crossVectors(a.tan, THREE.Object3D.DEFAULT_UP);           // the right-hand side going in
       return b.tan.dot(this._z) > 0 ? -1 : 1;                           // turning right throws it left
@@ -653,8 +652,11 @@ export class Train {
       return;
     }
     if (!this.auto) {
-      const pull = handPull(this.engine, { v: Math.abs(this.speed), throttle: this.throttle, brake: this.brake, dir: this.dir, trailT: this.trailT, overdrive: this.overdrive, machine: this.machine });
-      if (this.speed !== 0 || pull > fall) {
+      const s = { v: Math.abs(this.speed), throttle: this.throttle, brake: this.brake, dir: this.dir, trailT: this.trailT, overdrive: this.overdrive, machine: this.machine };
+      const pull = handPull(this.engine, s);
+      // An engine with a drive of its own is held at a stand by its brake full on: no bank can
+      // start it moving. An engine without one rolls down a bank, as it always did.
+      if (!brakeHolds(this.engine, s) && (this.speed !== 0 || pull > fall)) {
         const was = this.speed;
         this.speed += this.dir * pull * dt - Math.sign(this.speed || this.dir) * fall * dt;
         if (was * this.speed < 0) this.speed = 0;      // a gradient stops a train; it does not send it back down

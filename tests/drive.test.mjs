@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   OVERDRIVE, TOP_SPEED, DERAIL_PUSH, MACHINE, PROP, STATES, DRIVES,
-  topSpeed, pistonPull, resistance, tipSpeed, handPull, stepMachine, partPose, checkMoving,
+  topSpeed, pistonPull, resistance, tipSpeed, derailPush, handPull, brakeHolds, stepMachine, restMachine, partPose, checkMoving,
 } from '../src/drive.js';
 import { ROSTER, RANGE } from '../src/roster.js';
 import { compile, DEFAULT_LAYOUT } from '../src/layout.js';
@@ -80,10 +80,42 @@ test('an engine with no drive, or an unknown one, is driven by the regulator tim
     assert.equal(handPull(e, { v, throttle: 0.6, brake: 1, dir: 1, trailT: 160, overdrive: false, machine: null }), 0.6 * legacyPull(e, v, 160, false));
 });
 test('resistance is today\'s expression', () => assert.equal(resistance(-30, 0.5), 0.012 + 0.5 * 1.1 + 0.00004 * 30 * 30));
+test('an engine with a drive of its own is held at a stand by its brake full on', () => {
+  assert.equal(brakeHolds(gadfly, { v: 0, brake: 1 }), true);
+  assert.equal(brakeHolds(gadfly, { v: 0.01, brake: 1 }), false);   // rolling, however slowly
+  assert.equal(brakeHolds(gadfly, { v: 0, brake: 0.999 }), false);  // brake not full on
+  assert.equal(brakeHolds(pacific, { v: 0, brake: 1 }), false);     // no drive of its own
+  assert.equal(brakeHolds(null, { v: 0, brake: 1 }), false);
+  // The manual branch of _drive (src/train.js), as it stands: gravity against the way it is
+  // going. A trolley on a 12.6% descent once rolled away with its brake full on.
+  const fall = -9.81 * 0.126;                    // m/s^2, a descent in the direction of travel
+  const roll = (engine, brake) => {
+    let v = 0;
+    for (let i = 0; i < 600; i++) {              // ten seconds
+      const s = { v: Math.abs(v), throttle: 0, brake, dir: 1, trailT: 0, overdrive: false, machine: { revs: 1, draught: 1 } };
+      const pull = handPull(engine, s);
+      if (!brakeHolds(engine, s) && (v !== 0 || pull > fall)) v += pull / 60 - fall / 60;
+    }
+    return v;
+  };
+  assert.equal(roll(gadfly, 1), 0, 'the trolley does not roll away');
+  assert.ok(roll(pacific, 1) > 1, 'a steam engine rolls down a bank, as it always did');
+  assert.ok(roll(gadfly, 0) > 1, 'the trolley rolls down without its brake on');
+});
 test('tipping speed', () => {
   near(tipSpeed(gadfly, 144 * 0.287) * 3.6, 137.11, 0.01);
   near(tipSpeed(gadfly, 160 * 0.287) * 3.6, 144.53, 0.01);
   near(tipSpeed(pacific, 144 * 0.287) * 3.6, 177.0, 0.1);
+});
+test('tipsAt is read only as a finite number above zero; anything else is the usual limit', () => {
+  for (const bad of ['0.6', Infinity, NaN, 0, -1, null]) {
+    assert.equal(derailPush({ tipsAt: bad }), DERAIL_PUSH, `derailPush with tipsAt ${String(bad)}`);
+    // A string "0.6" once passed a > 0 test, coerced, and derailed a train at 144 km/h on an R144.
+    assert.ok(tipSpeed({ ...gadfly, tipsAt: bad }, 144 * 0.287) * 3.6 > 170, `tipSpeed with tipsAt ${String(bad)}`);
+  }
+  assert.equal(derailPush(gadfly), DERAIL_PUSH * 0.6);
+  near(tipSpeed(gadfly, 144 * 0.287), Math.sqrt(derailPush(gadfly) * 144 * 0.287), 1e-12);
+  for (const e of [pacific, null]) assert.equal(derailPush(e), DERAIL_PUSH);
 });
 
 test('the trolley: 20 km/h in about 10 s, 100 km/h in about 35 s', () => {
@@ -227,6 +259,12 @@ test('the same at the warp\'s step of 0.05 s', () => {
 });
 
 test('a new machine starts at its targets', () => assert.deepEqual(stepMachine(null, gadfly, { throttle: 0, derailed: false }, 0), { revs: 0.25, draught: 0.15 }));
+test('the machine an engine has at rest is the state a new train is given', () => {
+  assert.deepEqual(restMachine(gadfly), { revs: 0.25, draught: 0.15 });
+  assert.deepEqual(restMachine(pacific), { revs: 0, draught: 0.15 });
+  for (const e of [gadfly, pacific])
+    assert.deepEqual(restMachine(e), stepMachine(null, e, { throttle: 0, derailed: false }, 0));
+});
 test('revs follow the regulator a second behind', () => {
   let m = stepMachine(null, gadfly, { throttle: 0, derailed: false }, 0);
   for (let i = 0; i < 60; i++) m = stepMachine(m, gadfly, { throttle: 1, derailed: false }, 1 / 60);

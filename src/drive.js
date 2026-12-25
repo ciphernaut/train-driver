@@ -51,9 +51,17 @@ export function resistance(speed, brake) {
   return 0.012 + brake * 1.1 + 0.00004 * speed * speed;
 }
 
+/** The sideways push, m/s², that throws this engine off the rails: the roster's `tipsAt` times
+ *  DERAIL_PUSH, or the usual limit. Only a finite number above zero counts: a string or
+ *  Infinity once slipped through a `> 0` test and quietly lowered the limit. */
+export function derailPush(engine) {
+  const t = engine?.tipsAt;
+  return DERAIL_PUSH * (typeof t === 'number' && Number.isFinite(t) && t > 0 ? t : 1);
+}
+
 /** The speed, m/s, at which sideways push on a curve of this radius reaches the limit. */
 export function tipSpeed(engine, radiusM) {
-  return Math.sqrt(DERAIL_PUSH * (engine?.tipsAt > 0 ? engine.tipsAt : 1) * radiusM);
+  return Math.sqrt(derailPush(engine) * radiusM);
 }
 
 function propPull(engine, s) {
@@ -73,16 +81,28 @@ function propPull(engine, s) {
 // One law per `drive` named in the roster; a drive not here (or none) keeps the piston law.
 const LAWS = { prop: propPull };
 
+/** Has this engine a drive of its own — a law named in its roster entry — not the piston law? */
+function hasDrive(engine) {
+  return typeof engine?.drive === 'string' && Object.hasOwn(LAWS, engine.drive);
+}
+
 /**
  * The acceleration under the player's hand, m/s^2, already times the regulator.
  * s = { v, throttle, brake, dir, trailT, overdrive, machine }; v is |speed|.
  */
 export function handPull(engine, s) {
-  const drive = engine?.drive;
-  const law = typeof drive === 'string' && Object.hasOwn(LAWS, drive) ? LAWS[drive] : null;
-  if (!law) return s.throttle * pistonPull(engine, s.v, s.trailT, s.overdrive);
+  if (!hasDrive(engine)) return s.throttle * pistonPull(engine, s.v, s.trailT, s.overdrive);
   if (s.v === 0 && s.brake >= 1) return 0;
-  return law(engine, s);
+  return LAWS[engine.drive](engine, s);
+}
+
+/**
+ * An engine with a drive of its own is held at a stand by its brake full on: no gradient can
+ * start it moving. An engine without one rolls down a bank, brake or no brake, as it always
+ * did. s = { v, brake }; v is the speed's magnitude.
+ */
+export function brakeHolds(engine, s) {
+  return s.v === 0 && s.brake >= 1 && hasDrive(engine);
 }
 
 /**
@@ -99,6 +119,15 @@ export function stepMachine(machine, engine, s, dt) {
   machine.revs += (revsTarget - machine.revs) * kR;
   machine.draught += (draughtTarget - machine.draught) * kD;
   return machine;
+}
+
+/**
+ * The machine state an engine has at rest — the starting state a new train is given on its
+ * first frame. An engine put back on the rails after a wreck is given it back, rather than
+ * the decayed state it lay derailed with.
+ */
+export function restMachine(engine) {
+  return stepMachine(null, engine, { throttle: 0, derailed: false });
 }
 
 /**
