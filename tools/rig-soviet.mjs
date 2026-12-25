@@ -153,10 +153,72 @@ const wheels = ['Cylinder.007', 'wheel1', 'wheel2', 'wheel2.001', 'wheel2.002',
   }
   return { add, centre, zM, node };
 });
+// The 'lower cup' has a continuous chassis beam and a separate casting
+// combining the four-axle frame with the buffer housing. Split the latter at
+// the existing transverse seam. Keep the rear box and buffers on the body.
+const trailing = part('trailing');
+for (const piece of take('lower cup')) {
+  const { ids, geometry, c, size } = piece, p = geometry.attributes.position;
+  if (size.z > 11 && size.y > .7) {
+    // Lift the underside of the longitudinal beam over the swinging truck.
+    for (const i of new Set(ids)) {
+      if (p.getZ(i) < -2 && p.getY(i) < .75) p.setY(i, p.getY(i) < .6 ? .91 : .96);
+    }
+  }
+  if (c.z > -4 || size.z < 4) {
+    body(piece);
+    continue;
+  }
+  const fixed = [], frame = [], cap = [];
+  for (let i = 0; i < ids.length; i += 3) {
+    const face = ids.slice(i, i + 3), z = face.map(k => p.getZ(k));
+    if (Math.max(...z) < -5.74) fixed.push(...face);
+    else {
+      assert(Math.min(...z) > -5.742);
+      frame.push(...face);
+      if (Math.min(...z) > -2.01) cap.push(...face);
+    }
+  }
+  body({ ...piece, ids: fixed });
+  // Match the two end profiles before capping the casting. The back end
+  // of the original flares up into the buffer housing.
+  const front = [...new Set(cap)];
+  const copy = geometry.clone(), q = copy.attributes.position;
+  for (const i of new Set(frame)) {
+    if (p.getZ(i) > -5.74) continue;
+    const distance = j => Math.hypot(p.getX(j) - p.getX(i), p.getY(j) - p.getY(i));
+    const match = front.reduce((a, b) => distance(a) < distance(b) ? a : b);
+    q.setXYZ(i, p.getX(match), p.getY(match), -5.741);
+  }
+  // The 72% gauge adjustment had left this casting at its original width.
+  // Fit it between the tyres, below the chassis and clear of the rear box.
+  const fit = shift(0, .18, -2.15).multiply(scale(.60, .45, .87))
+    .multiply(shift(.00146, -.182, 2.002));
+  trailing({ ...piece, ids: frame, geometry: copy }, fit);
+  // Close the exposed end with a reversed copy of the front face.
+  trailing({ ...piece, ids: cap }, fit.clone().multiply(shift(-.00292, 0, -7.743)).multiply(new T.Matrix4().makeRotationY(Math.PI)));
+}
+// The rear brake hanger stands in the swing of the first trailing wheel.
+// Set it just inboard of the driver flange and shorten the pull rod with it.
+for (const { geometry } of pieces['front iron2']) {
+  const p = geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    if (p.getZ(i) < -1.74 && p.getY(i) < .85) {
+      p.setX(i, .91 * p.getX(i));
+      p.setZ(i, p.getZ(i) + .10);
+    }
+  }
+}
 const main = wheels[3];
 for (const piece of take('Cylinder.136')) {
   const w = wheels.find(w => Math.abs(w.zM - piece.c.z) < .01);
   w.add(piece, shift(.00145, -piece.c.y, -piece.c.z));
+  // Reuse a half axle as the centre bearing up into the chassis.
+  if (w === wheels[5] && piece.c.x > 0) {
+    trailing(piece, shift(0, .64, (wheels[5].zM + wheels[8].zM) / 2)
+      .multiply(new T.Matrix4().makeRotationZ(Math.PI / 2))
+      .multiply(scale(.73, 2, 2)).multiply(shift(-piece.c.x, -piece.c.y, -piece.c.z)));
+  }
 }
 const slides = [], links = [];
 for (const piece of take('sIde guns')) {
@@ -195,13 +257,12 @@ const axle = V(0, driverY, main.zM);
 for (const side of [1, -1]) {
   const suffix = side > 0 ? 'L' : 'R', quarter = side > 0 ? 0 : Math.PI / 2;
   const here = piece => side * piece.c.x > 0;
-  const crank = (y, z) => {
-    const dy = y - main.centre.y, dz = z - main.zM;
-    const phaseRad = Math.atan2(-dy, dz) + quarter, crankRadiusM = Math.hypot(dy, dz);
+  const crank = (crankRadiusM, phaseRad) => {
     const offset = V(0, -crankRadiusM * Math.sin(phaseRad), crankRadiusM * Math.cos(phaseRad));
     return { offset, pin: axle.clone().add(offset), fields: { wheelset: main.node, crankRadiusM, phaseRad } };
   };
-  const { offset, pin, fields } = crank(.393, .475);
+  const dy = .393 - main.centre.y, dz = .475 - main.zM;
+  const { offset, pin, fields } = crank(Math.hypot(dy, dz), Math.atan2(-dy, dz) + quarter);
   const driven = { axleYM: driverY, axleZM: main.zM };
   const coupling = 'rod_coupling_' + suffix, couple = part(coupling, pin);
   rods.push({ type: 'coupling', node: coupling, ...fields });
@@ -261,11 +322,15 @@ for (const side of [1, -1]) {
     }
   }
 
-  const eccentric = crank(.51177, .57931);
+  // Keep the imported throw but phase the return pin a quarter turn behind
+  // the main pin. The source arm is only about 23.5 degrees behind.
+  const eccentric = crank(Math.hypot(.51177 - main.centre.y, .57931 - main.zM),
+    fields.phaseRad - Math.PI / 2);
   const pivot = V(side * 1.122, 1.466, 2.784);
   const foot0 = V(0, 1.149, 2.887), reach = Math.hypot(foot0.y - pivot.y, foot0.z - pivot.z);
-  const lengthM = Math.hypot(foot0.y - (driverY + .51177 - main.centre.y), foot0.z - .57931);
-  const D = Math.hypot(axle.y - pivot.y, axle.z - pivot.z);
+  // Centre the link's usable reach on the axle-to-pivot distance so both
+  // dead centres have the same margin to the circle-intersection limits.
+  const D = Math.hypot(axle.y - pivot.y, axle.z - pivot.z), lengthM = D;
   assert(Math.abs(lengthM - reach) < D - eccentric.fields.crankRadiusM &&
          lengthM + reach > D + eccentric.fields.crankRadiusM);
   // Lower of the two circle intersections (the link hangs from its top).
@@ -292,9 +357,15 @@ for (const side of [1, -1]) {
     } else if (c.z > 2) add(piece, shift(-c.x, -c.y, -.04 - c.z));
     else {
       // Bridge the outer end of the common crank pin to the eccentric eye.
-      const arm = size.y > .12;
-      main.add(piece, turn(quarter).multiply(shift(side * (arm ? 1.044 : 1.073), 0, 0))
-        .multiply(scale(arm ? 2.5 : 1, 1, 1)).multiply(shift(-c.x, -main.centre.y, -main.zM)));
+      if (size.y > .12) {
+        const a = V(c.x, .39939, .47848), b = V(c.x, .50616, .55555);
+        main.add(piece, shift(side * 1.044, offset.y, offset.z)
+          .multiply(turn(angle(offset, eccentric.offset))).multiply(scale(2.5, 1, 1))
+          .multiply(bar(a, b, offset.distanceTo(eccentric.offset))));
+      } else {
+        main.add(piece, shift(side * 1.073, eccentric.offset.y, eccentric.offset.z)
+          .multiply(shift(-c.x, -c.y, -c.z)));
+      }
     }
   }
 }
@@ -303,7 +374,7 @@ train.animation = 'rods';
 train.restsOnZM = [wheels[1].zM, wheels[4].zM];
 train.trucks = [
   { name: 'pony', restsOnZM: [wheels[0].zM, wheels[0].zM], nodes: ['pony', wheels[0].node] },
-  { name: 'trailing truck', restsOnZM: [wheels[5].zM, wheels[8].zM], nodes: wheels.slice(5).map(w => w.node) },
+  { name: 'trailing truck', restsOnZM: [wheels[5].zM, wheels[8].zM], nodes: ['trailing', ...wheels.slice(5).map(w => w.node)] },
 ];
 Object.assign(train, { wheelsets, rods });
 
