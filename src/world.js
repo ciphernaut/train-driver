@@ -13,6 +13,10 @@ const WATER_DROP = 0.35;      // a lake's surface lies this far below the level 
 // cutting, and in a tunnel where the hill stands more than COVER above the rails.
 export const CUT_FLOOR = 5.5; // a cutting is level this far either side of a track, m
 export const CUT_SLOPE = 1.2; // and its sides then climb 1 m in this many
+// A scene's rivers (terrain.rivers) run in a channel of their own making, and the line crosses on a bridge (src/bridge.js).
+const RIVER_REACH = 140;      // m: a river changes no ground further from its middle than this
+const RIVER_BANK = 2.4;       // its banks climb 1 m in this many
+const RIVER_UNDER = 3.6;      // where a track crosses, the water is at least this far below the ground the track stands on
 export const COVER = 9;       // m of hill over the track before the cutting is roofed over as a tunnel
 
 function hills(x, z) {
@@ -412,7 +416,7 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
           const x = (x0 + x1) / 2, z = (z0 + z1) / 2;
           if (Math.abs(x) > reachX || Math.abs(z) > reachZ) continue;
           at(x, z, g);
-          if (g.dist < 14 || g.dist > maxFromTrack || g.open < 0.6 || g.wet || g.wood || g.town < 1.1) continue;   // clear of the line, stops, water, forest and town
+          if (g.dist < 14 || g.dist > maxFromTrack || g.open < 0.6 || g.wet || g.wood || g.town < 1.1 || g.dry < 1.06) continue;   // clear of the line, stops, water, forest, town and other country
           visit(x, z, Math.atan2(x1 - x0, z1 - z0), n++);
         }
       }
@@ -444,6 +448,8 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
     catch (e) { console.warn(`terrain: cannot place a ${kind}: ${e.message}`); return []; }
   });
   const lakes = safe(terrain.lakes, 'lake'), forests = safe(terrain.forests, 'forest');
+  // Another kind of country (a grown world's, from a kit): a patch where the scene's grass, fields and trees give way to its own ground.
+  const countries = (terrain.countries || []).flatMap((def, n) => { try { return [patch(def, n + 160)]; } catch (e) { console.warn(`terrain: cannot place ${def.kind} country: ${e.message}`); return []; } });
   const towns = (terrain.towns || []).flatMap((def, n) => { try { return [patch(def, n + 80)]; } catch (e) { console.warn(`terrain: cannot place a town: ${e.message}`); return []; } });
   // A lake lies in a hollow: its level is just under the lowest ground round about, and the
   // land within reach is drawn down to meet it.
@@ -456,9 +462,89 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
     lake.level = low - 0.6;
     lake.depth = lake.depthM ?? 3;
   }
+  // Rivers. Each is a line of points (smoothed, one about every 5 m) with a level at each.
+  // Where one starts or ends in a lake the lake takes the river's level.
+  const rcells = new Map();
+  const rivers = (terrain.rivers || []).flatMap((def, n) => {
+    try {
+      const raw = (def.points || []).map(([x, y]) => [x, -y]);
+      if (raw.length < 2) throw new Error('it needs two points or more');
+      const cr = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+      let P = [];
+      for (let i = 0; i < raw.length - 1; i++) {
+        const p0 = raw[Math.max(0, i - 1)], p1 = raw[i], p2 = raw[i + 1], p3 = raw[Math.min(raw.length - 1, i + 2)];
+        const steps = Math.max(1, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 5));
+        for (let k = 0; k < steps; k++) P.push(cr(p0[0], p1[0], p2[0], p3[0], k / steps), cr(p0[1], p1[1], p2[1], p3[1], k / steps));
+      }
+      P.push(...raw.at(-1));
+      const count = P.length / 2, hw = (def.widthM ?? 24) / 2, depth = def.depthM ?? 2.2;
+      const nat = new Float32Array(count), low = new Float32Array(count).fill(Infinity);
+      for (let i = 0; i < count; i++) {
+        const a = Math.max(0, i - 1), b = Math.min(count - 1, i + 1), x = P[i * 2], z = P[i * 2 + 1];
+        const tx = P[b * 2] - P[a * 2], tz = P[b * 2 + 1] - P[a * 2 + 1], tl = Math.hypot(tx, tz) || 1;
+        let lo = Infinity, near = Infinity;
+        for (const side of [-1, 0, 1]) { base(x - tz / tl * hw * side, z + tx / tl * hw * side, f); lo = Math.min(lo, f.y); near = Math.min(near, f.dist); }
+        lo -= 0.8;
+        if (near < 40) low[i] = TRACK_Y - RIVER_UNDER;
+        for (const l of lakes) if (l.w(x, z) < 1) lo = l.level;
+        nat[i] = lo;
+      }
+      // The water keeps to the general level of the land it runs through (the mean over 300 m
+      // either way), cutting through what stands higher and banked up over what lies lower; it
+      // is low enough to be bridged wherever a track is near; and it nowhere slopes more than 1 in 66.
+      const L = new Float32Array(count), ds = i => Math.hypot(P[i * 2] - P[i * 2 - 2], P[i * 2 + 1] - P[i * 2 - 1]);
+      let sum = 0, have = 0;
+      for (let i = -60; i < count; i++) {
+        if (i + 60 < count) { sum += nat[i + 60]; have++; }
+        if (i - 61 >= 0) { sum -= nat[i - 61]; have--; }
+        if (i >= 0) L[i] = Math.min(sum / have, low[i]);
+      }
+      for (let i = 1; i < count; i++) L[i] = Math.min(L[i], L[i - 1] + 0.015 * ds(i));
+      for (let i = count - 2; i >= 0; i--) L[i] = Math.min(L[i], L[i + 1] + 0.015 * ds(i + 1));
+      for (const l of lakes) for (const i of [0, count - 1]) if (l.w(P[i * 2], P[i * 2 + 1]) < 1) l.level = L[i];
+      // Which points are within reach of each bucket of ground.
+      const span = Math.ceil(RIVER_REACH / CELL);
+      for (let i = 0; i < count; i++) {
+        const ci = Math.floor(P[i * 2] / CELL), cj = Math.floor(P[i * 2 + 1] / CELL);
+        for (let a = ci - span; a <= ci + span; a++) for (let b = cj - span; b <= cj + span; b++) {
+          const k = cellOf(a, b);
+          if (!rcells.has(k)) rcells.set(k, []);
+          rcells.get(k).push(n, i);
+        }
+      }
+      return [{ P, L, count, hw, depth, n }];
+    } catch (e) { console.warn(`terrain: cannot place a river: ${e.message}`); return []; }
+  });
+  const byN = new Map(rivers.map(rv => [rv.n, rv]));
+  /** The nearest river within reach: out.stream is how far its middle is, in half-widths (Infinity if none), and out.flow describes it. */
+  function riverAt(x, z, out) {
+    out.stream = Infinity;
+    const list = rcells.get(cellOf(Math.floor(x / CELL), Math.floor(z / CELL)));
+    if (!list) return out;
+    let best = RIVER_REACH * RIVER_REACH, at = -1, of = null;
+    for (let k = 0; k < list.length; k += 2) {
+      const rv = byN.get(list[k]), i = list[k + 1], d = (rv.P[i * 2] - x) ** 2 + (rv.P[i * 2 + 1] - z) ** 2;
+      if (d < best) { best = d; at = i; of = rv; }
+    }
+    if (!of) return out;
+    // Nearer than the nearest point: somewhere on the two stretches that meet at it.
+    let r2 = best, level = of.L[at];
+    for (const j of [at - 1, at]) {
+      if (j < 0 || j >= of.count - 1) continue;
+      const ax = of.P[j * 2], az = of.P[j * 2 + 1], bx = of.P[j * 2 + 2] - ax, bz = of.P[j * 2 + 3] - az;
+      const t = Math.min(1, Math.max(0, ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1)));
+      const d = (ax + bx * t - x) ** 2 + (az + bz * t - z) ** 2;
+      if (d <= r2) { r2 = d; level = of.L[j] + (of.L[j + 1] - of.L[j]) * t; }
+    }
+    const flow = out.flow || (out.flow = {});
+    flow.r = Math.sqrt(r2); flow.level = level; flow.hw = of.hw; flow.depth = of.depth;
+    out.stream = flow.r / of.hw;
+    return out;
+  }
   /** What covers the ground here, apart from fields: nearness to water and to forest (under 1 is inside). */
   function cover(x, z, out = {}) {
-    out.lake = Infinity; out.forest = Infinity; out.town = Infinity; out.at = null;
+    out.lake = Infinity; out.forest = Infinity; out.town = Infinity; out.at = null; out.dry = Infinity; out.land = null;
+    for (const c of countries) { const w = c.w(x, z); if (w < out.dry) { out.dry = w; out.land = c; } }
     for (const tn of towns) out.town = Math.min(out.town, tn.w(x, z));
     for (const l of lakes) { const w = l.w(x, z); if (w < out.lake) { out.lake = w; out.at = l; } }
     for (const fo of forests) out.forest = Math.min(out.forest, fo.w(x, z));
@@ -476,11 +562,21 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
       out.y = THREE.MathUtils.lerp(out.y, l.level, k) - l.depth * (1 - THREE.MathUtils.smoothstep(out.lake, 0.5, 1.05)) * keep;
       if (out.lake < 1) out.water = l.level - WATER_DROP;
     }
-    out.shore = out.lake > 0.96 && out.lake < 1.16;
-    out.wet = out.lake < 1.16;
+    // A river digs its channel wherever it runs, under the track too: the line crosses on a bridge.
+    out.gully = false;
+    if (rivers.length && riverAt(x, z, out).stream < Infinity) {
+      const { r, level, hw, depth } = out.flow;
+      const chan = level - depth * (1 - THREE.MathUtils.smoothstep(r, hw * 0.45, hw)) + Math.max(0, r - hw) / RIVER_BANK;
+      if (out.y > chan) { out.gully = out.y - chan > 0.5; out.y = chan; }
+      else out.y = Math.max(out.y, Math.min(chan, level + 0.5 - Math.max(0, r - hw - 5) / 3));   // carried on a bank over lower ground
+      if (r < hw + 1 && out.water == null) out.water = level - WATER_DROP;
+    } else out.stream = Infinity;
+    out.shore = (out.lake > 0.96 && out.lake < 1.16) || (out.stream > 1 && out.stream < 1.3);
+    out.wet = out.lake < 1.16 || out.stream < 1.3;
     out.wood = out.forest < 1;
     out.built = out.town < 1;                  // streets and yards: no fields, hedges or stray trees
-    if (out.wet || out.wood || out.town < 1.1 || out.hill > 0.5) out.field = -1;
+    out.arid = out.dry < 1;                    // another country: none of the scene's own scatter, only its kit's
+    if (out.wet || out.wood || out.town < 1.1 || out.hill > 0.5 || out.dry < 1.06) out.field = -1;
     return out;
   }
 
@@ -527,7 +623,17 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
   // Where tunnels are, for keeping signals out of them: a point every few samples.
   const tunnels = [];
   for (let i = 0; i < covered.length; i += 4) if (covered[i]) tunnels.push({ x: samples[i * 2], z: samples[i * 2 + 1] });
-  return { at, fieldAt, toGrid, edges, fields, grass, cover, lakes, forests, towns, bump, tunnels, hills: mounds };
+  // And where the line is on a bridge over a river, for the same.
+  const bridges = [];
+  if (rivers.length) for (let i = 0; i < samples.length; i += 2) if (riverAt(samples[i], samples[i + 1], f).stream < 1.8) bridges.push({ x: samples[i], z: samples[i + 1] });
+  return { at, fieldAt, toGrid, edges, fields, grass, cover, lakes, forests, towns, bump, tunnels, bridges, rivers, countries, hills: mounds };
+}
+
+const _sand = new THREE.Color();
+/** The colour of another country's bare ground at a place: its two colours in broad drifts, speckled (speck 0..1). */
+export function bareGround(land, x, z, speck, out) {
+  const drift = 0.5 + 0.5 * Math.sin(x * 0.013 + 2 * Math.sin(z * 0.007)) * Math.cos(z * 0.011 + 1.5 * Math.sin(x * 0.009));
+  return out.set(land.ground[0]).lerp(_sand.set(land.ground[1] || land.ground[0]), 0.7 * drift + 0.3 * speck);
 }
 
 /** A small tileable picture of ripples, as a normal map. */
@@ -561,6 +667,23 @@ function buildWater(ground, owner) {
       index.push(first, first + 1 + (i + 1) % ring, first + 1 + i);
     }
   }
+  // A river is a ribbon a little wider than its channel, falling with it. Where it runs into a
+  // lake it stops just inside the shore, a finger's width under the lake's own surface.
+  for (const rv of ground.rivers) {
+    const half = rv.hw + 4;
+    let last = -1;
+    for (let i = 0; i < rv.count; i++) {
+      const x = rv.P[i * 2], z = rv.P[i * 2 + 1];
+      if (ground.lakes.some(l => l.w(x, z) < 0.9)) { last = -1; continue; }
+      const a = Math.max(0, i - 1), b = Math.min(rv.count - 1, i + 1);
+      const tx = rv.P[b * 2] - rv.P[a * 2], tz = rv.P[b * 2 + 1] - rv.P[a * 2 + 1], tl = Math.hypot(tx, tz) || 1, y = rv.L[i] - WATER_DROP - 0.03;
+      const at = pos.length / 3;
+      pos.push(x - tz / tl * half, y, z + tx / tl * half, x + tz / tl * half, y, z - tx / tl * half);
+      uv.push((x - tz / tl * half) / 22, (z + tx / tl * half) / 22, (x + tz / tl * half) / 22, (z - tx / tl * half) / 22);
+      if (last >= 0) index.push(last, at, last + 1, last + 1, at, at + 1);
+      last = at;
+    }
+  }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -584,16 +707,17 @@ export function buildTerrain(ground, { size = 2600, trees = true } = {}) {
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   const col = new THREE.Color(), g = {};
-  const dist = new Float32Array(pos.count), clear = new Float32Array(pos.count), patchy = new Float32Array(pos.count);   // patchy: how near the nearest water, wood or town is (under 1 is inside it)
+  const dist = new Float32Array(pos.count), clear = new Float32Array(pos.count), patchy = new Float32Array(pos.count), stream = new Float32Array(pos.count);   // patchy: how near the nearest water, wood or town is (under 1 is inside it)
   const base = ground.grass || { h: 0.27, s: 0.42, l: 0.33 };
   // Fields, shores and forest floor are painted in a texture; the vertices only shade it.
-  const painted = ground.fields.length > 0 || ground.lakes.length > 0 || ground.forests.length > 0 || ground.towns.length > 0 || ground.hills.length > 0;
+  const painted = ground.fields.length > 0 || ground.lakes.length > 0 || ground.rivers.length > 0 || ground.countries.length > 0 || ground.forests.length > 0 || ground.towns.length > 0 || ground.hills.length > 0;
   const setts = new THREE.Color(0x8a8378);
+  const sand = new THREE.Color();
   const cv = {}, floor = new THREE.Color(0x3d5230), mud = new THREE.Color(0x8d8a5e), bed = new THREE.Color(0x4b5640), earth = new THREE.Color(0x7d705c);
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     const { y } = ground.at(x, z, g);
-    dist[i] = g.dist; clear[i] = g.open; patchy[i] = Math.min(g.lake, g.forest, g.town, 9);
+    dist[i] = g.dist; clear[i] = g.open; patchy[i] = Math.min(g.lake, g.forest, g.town, g.dry, 9); stream[i] = Math.min(g.stream, 9);
     pos.setY(i, y);
     const shade = 0.07 * Math.sin(y * 0.11) + 0.05 * Math.sin(x * 0.05) * Math.cos(z * 0.06);
     if (painted) col.setScalar(0.86 + shade * 1.6);
@@ -616,14 +740,18 @@ export function buildTerrain(ground, { size = 2600, trees = true } = {}) {
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
       const x = ((i + 0.5) / NX - 0.5) * wide, z = (0.5 - (j + 0.5) / NZ) * deep;
       const rise = ground.hills.length ? ground.bump(x, z) * grid(clear, x, z) : 0;
-      const field = rise < 0.5 && grid(dist, x, z) > 14 && grid(clear, x, z) > 0.5 && ground.cover(x, z, cv).town > 1.1 ? ground.fieldAt(x, z) : -1;
+      const field = rise < 0.5 && grid(dist, x, z) > 14 && grid(clear, x, z) > 0.5 && ground.cover(x, z, cv).town > 1.1 && cv.dry > 1.06 ? ground.fieldAt(x, z) : -1;
       if (field >= 0) {
         // Each parcel is worked in rows, in its own direction.
         const [u, v] = ground.toGrid(x, z);
         col.copy(ground.fields[field]).offsetHSL(0, 0, 0.018 * Math.sin((field % 2 ? u : v) * 1.4));
       } else col.setHSL(base.h + 0.03 * Math.sin(x * 0.02 + z * 0.013), base.s, base.l + 0.04);
-      if (grid(patchy, x, z) < 2.2) ground.cover(x, z, cv); else cv.lake = cv.forest = cv.town = Infinity;     // only where one is near
+      if (grid(patchy, x, z) < 2.2) ground.cover(x, z, cv); else cv.lake = cv.forest = cv.town = cv.dry = Infinity;     // only where one is near
       const speck = 0.5 + 0.5 * Math.sin(x * 1.7 + 3 * Math.sin(z * 0.9)) * Math.sin(z * 1.9 + 2 * Math.sin(x * 0.7));
+      // Another country's bare ground: its two colours in broad drifts, speckled, fading into the grass at its edge.
+      if (cv.dry < 1.14 && cv.land.ground) {
+        col.lerp(bareGround(cv.land, x, z, speck, sand), 1 - THREE.MathUtils.smoothstep(cv.dry + 0.05 * (speck - 0.5), 0.94, 1.14));
+      }
       // Leaf litter under the trees, fading out a little way past the last of them.
       if (cv.forest < 1.12) col.lerp(floor, (1 - THREE.MathUtils.smoothstep(cv.forest, 0.9, 1.12)) * (0.75 + 0.25 * speck));
       // A town stands on setts and trodden earth, not grass.
@@ -637,6 +765,8 @@ export function buildTerrain(ground, { size = 2600, trees = true } = {}) {
       if (rise > 6 && grid(dist, x, z) < CUT_FLOOR + CUT_SLOPE * rise + 4 && ground.at(x, z, cv.at || (cv.at = {})).under) col.setRGB(0.1, 0.095, 0.09);
       // A muddy strand round the water, and the bed showing through the shallows.
       if (cv.lake < 1.2) col.lerp(cv.lake < 1 ? bed : mud, cv.lake < 1 ? 1 : (1 - THREE.MathUtils.smoothstep(cv.lake, 1.04, 1.2)) * 0.85);
+      // The same along a river.
+      if (ground.rivers.length) { const rv = grid(stream, x, z); if (rv < 1.4) col.lerp(rv < 1 ? bed : mud, rv < 1 ? 1 : (1 - THREE.MathUtils.smoothstep(rv, 1.08, 1.4)) * 0.85); }
       col.convertLinearToSRGB();
       px.set([col.r * 255, col.g * 255, col.b * 255, 255], (j * NX + i) * 4);
     }
@@ -653,7 +783,7 @@ export function buildTerrain(ground, { size = 2600, trees = true } = {}) {
   mesh.receiveShadow = true;
   const group = new THREE.Group();
   group.add(mesh);
-  if (ground.lakes.length) group.add(buildWater(ground, group));
+  if (ground.lakes.length || ground.rivers.length) group.add(buildWater(ground, group));
   if (!trees) return group;
 
   // Stand-in trees for when no scene pack supplies scenery: cheap instanced cones, clear of the line.
@@ -666,7 +796,7 @@ export function buildTerrain(ground, { size = 2600, trees = true } = {}) {
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   for (let tries = 0; placed < want && tries < want * 8; tries++) {
     const i = Math.floor(rnd() * pos.count);
-    if (dist[i] < 16 || clear[i] < 0.6) continue;
+    if (dist[i] < 16 || clear[i] < 0.6 || stream[i] < 1.6) continue;
     const x = pos.getX(i), z = pos.getZ(i);
     if (Math.sin(x * 0.008 + 1) * Math.cos(z * 0.009) + rnd() * 0.9 < 0.55) continue;   // clump
     const k = 0.7 + rnd() * 0.9;

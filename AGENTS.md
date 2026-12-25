@@ -67,8 +67,9 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/layout.js` | The layout format, the default line, and the compiler from pieces to the track network |
 | `src/world.js` | Draws the track network; terrain |
 | `src/viaduct.js` | The brick viaduct under raised track |
-| `src/grow.js` | A bigger world grown from a seed: cuts the layout at its `grow` places and lays in more line, with halts, hills, woods and lakes. Pure: no three.js, no DOM |
+| `src/grow.js` | A bigger world grown from a seed: cuts the layout at its `grow` places and lays in more line, with halts, goods depots, hills, rivers, woods, lakes and a patch of dry country. Pure: no three.js, no DOM |
 | `src/tunnel.js` | Tunnels through a scene's hills: lining, portals and the hillside carried over the cutting |
+| `src/bridge.js` | Iron truss bridges where level track crosses a scene's river: deck, trusses, abutments, piers |
 | `src/shunt.js` | The shunting yard: the pilot sorting cuts of wagons over a ladder of sidings, exchanging wagons with goods trains on the reception road, and what happens when a driven train comes in |
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse; engines going off shed for a lap of the line and coming back |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
@@ -104,7 +105,7 @@ When serving the network, other machines are read-only and get 403 for dot-files
 `tools/` and `generators/`. Keep it that way if you change `serve.mjs`. The host firewall (`ufw`)
 must allow the port; that needs root.
 
-Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=700` for longer still; four trains by default, `&trains=6` at most), `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
+Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=700` for longer still; `&kits=off` for no dry country; four trains by default, `&trains=6` at most), `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
 `train-loco-steampunk`, `train-loco-saddle`, and the imported `train-loco-soviet`),
 `/?loco=train-loco-saddle&consist=train-wagon-slag,train-wagon-schnabel&service=freight` (works train),
@@ -265,6 +266,19 @@ new line, placed by `at: [x, y]`; the scene's scatter counts grow with the land.
 longer always 2600 m square: `sizeM` goes to `buildTerrain` and `buildScenery`. The same seed
 always gives the same world; `tests/grow.test.mjs` checks that, and that the line closes.
 
+Also grown: a goods depot on the outer line of a straight of 84 pieces or more (crossovers
+as at Millbrook; its `Leave` points join `rejoin`; the layout's depot pack, an invented
+name); rivers (`terrain.rivers`, points on the plan), each crossing the middle of a plain
+straight square on and wandering both ways to the edge of the land, or to a lake where it is
+hemmed in, 75 m clear of all other track; and, when a kit is given (`kits`, loaded by
+`src/main.js` from `packs/kit-*`; `?kits=off`), one patch of dry country about 600 m in
+radius astride the new line (`terrain.countries`): sand for grass and fields, the kit's
+scatter (`on: 'dry'`) in place of the scene's, and the kit's hamlet at a halt inside it.
+
+The ground digs a river's channel under the track too (`makeGround`: `gully`, `stream`),
+and `src/bridge.js` carries each track across on an iron truss with stone abutments and a
+pier for every 40 m; tracks abreast stand side by side. No signal within 30 m of a bridge.
+
 For a long line: the track is drawn in 400 m patches (rails and ballast out to the haze,
 sleepers to 520 m: `buildTrackMesh`), the nearest-track search and the joining of track ends
 use buckets, `track.lapM` is once round the main line (trains start evenly round it, the
@@ -306,7 +320,7 @@ shows them. If `src/voices.js` and `voices/README.md` disagree, fix both in the 
 
 `generators/INSTRUCTIONS.md` is the contract between generator and engine. Summary: metres,
 +Y up, +Z forward along the track, rail-top at Y = 0, scale baked in, the engine draws the track.
-Kinds so far: `prop` (one third-party model with its own animation, stood about by a scene's
+Kinds so far: `kit` (the scenery of one kind of country for a grown world: props, scatter by the square kilometre and a hamlet; `kit-drylands`), `prop` (one third-party model with its own animation, stood about by a scene's
 `packs` list; not generated), `scene` (a whole world: layout, stops, terrain and scenery props with placement
 rules; default `scene-ashby-vale`, `?scene=none` for the plain built-in world), `train` (one vehicle, optional spinning wheelsets, steam rods, trucks that swing on
 curves, and exhaust outlets) and `stop`
@@ -350,6 +364,13 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
 
 ## Known gaps
 
+- Rivers, depots and dry country in a grown world: seen in stills only (bridge from the side
+  and along the track, river, dry halt, depot; worlds 1 and 3), and world 3 run headless and
+  in the browser (six trains, 6,000 s, no clashes, 13 calls at the new depot). No still of a
+  train on a bridge (the bridge itself seen in both track looks). A river follows the
+  land up and down (the built-in hills have no valleys); its banks are as coarse as the 10 m
+  ground grid; dry ground is flat colour; the brick station and depot stand in the desert too;
+  not every seed gets a depot (it needs a straight of 84 pieces) or a river.
 - A grown world (`?world=`): seeds 1, 2 and 3 run headless (four and six trains, up to 8,000
   simulated seconds, no two trains on one piece of track, trains calling at the halts, yard
   trips and the crane's errand working) and seen in six stills. Nobody has ridden round one.

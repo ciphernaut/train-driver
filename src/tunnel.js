@@ -4,7 +4,7 @@
 // and a portal wall at each mouth. Nothing here is in a layout: it all follows from the hills.
 // Tracks side by side (the main and outer lines) share one bore.
 import * as THREE from 'three';
-import { segFrame, sweep, TRACK_Y, CUT_FLOOR, CUT_SLOPE, COVER } from './world.js';
+import { segFrame, sweep, bareGround, TRACK_Y, CUT_FLOOR, CUT_SLOPE, COVER } from './world.js';
 
 const HALF = 3.2;          // half the width of a single bore at rail level, m
 const SPRING = 4.6;        // the walls stand this high before the arch springs
@@ -117,13 +117,16 @@ export function buildTunnels(track, ground, style = 'real') {
     const a = ground.at(x0 + i * STEP, z0 + j * STEP, {});
     info[j * (nx + 1) + i] = { lid: a.lid, y: a.top + 0.12 };
   }
+  const cv = {}, bare = new THREE.Color();
   const pos = [], col = [], c = new THREE.Color(), grass = ground.grass || { h: 0.27, s: 0.42, l: 0.33 };
   const vert = (i, j) => {
     const x = x0 + i * STEP, z = z0 + j * STEP, y = info[j * (nx + 1) + i].y;
     pos.push(x, y, z);
     // The colour the terrain gives plain grass here (world.js, buildTerrain), so the join does not show.
     const shade = 0.07 * Math.sin((y - 0.12) * 0.11) + 0.05 * Math.sin(x * 0.05) * Math.cos(z * 0.06);
-    c.setHSL(grass.h + 0.03 * Math.sin(x * 0.02 + z * 0.013), grass.s, grass.l + 0.04).multiplyScalar(0.86 + shade * 1.6);
+    c.setHSL(grass.h + 0.03 * Math.sin(x * 0.02 + z * 0.013), grass.s, grass.l + 0.04);
+    if (ground.countries.length && ground.cover(x, z, cv).dry < 1.14 && cv.land.ground) c.lerp(bareGround(cv.land, x, z, 0.5, bare), 1 - THREE.MathUtils.smoothstep(cv.dry, 0.94, 1.14));   // in another country, its ground
+    c.multiplyScalar(0.86 + shade * 1.6);
     col.push(c.r, c.g, c.b);
   };
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {

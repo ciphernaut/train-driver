@@ -167,9 +167,13 @@ Asked for by the user on 2026-12-24, not started (their wording, then an agent's
       `src/grow.js`: the line three to four times as long, with halts and hamlets, hills with
       tunnels and cuttings, woods and lakes; still one closed loop, built at load.)
   - [ ] Step 2, truly endless: line laid ahead of the train and taken up behind
-  - [ ] Rivers and bridges over them, roads, deserts and other kinds of country (prop sets
-        from Astra), bigger villages, stations of more than one kind, goods traffic for the
-        new country (the outer line is nearly empty out there)
+  - [x] (2026-12-25) Rivers with iron truss bridges (`src/bridge.js`), goods depots on the
+        outer line of the new country, and a patch of dry country from Astra's first kit
+        (`kit-drylands`: cactus, rock, sagebrush, buttes, adobe hamlets)
+  - [ ] Roads, more kinds of country (a kit each), bigger villages, stations and depots of
+        more than one kind (the brick station and depot stand in the dry country too), a sand
+        texture for dry ground, river banks finer than the 10 m ground grid, a river that
+        truly runs downhill (the built-in hills have no valleys, so it follows the land up and down)
   - [ ] The new line only turns through square corners; gentler sweeps need pieces that keep
         the grid (or pairs of them)
 - [ ] "a generative world like minecraft to make a never ending journey. follow rivers, go

@@ -1,0 +1,326 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "kit-drylands",
+  "kind": "kit",
+  "displayName": "Drylands",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/kit-drylands.mjs",
+    "input": "Dry country a steam railway crosses between green valleys: sand and stony ground, cactus, sagebrush, bare rock, a few buttes, and little adobe settlements round a halt, with a mission chapel, a water tower and a windpump. Steam-age, nobody’s particular country, original shapes."
+  },
+  "kit": {
+    "country": "dry",
+    "ground": [
+      "#d6b37f",
+      "#ba8d62"
+    ],
+    "scatter": [
+      {
+        "props": [
+          "cactus_flute",
+          "cactus_fork"
+        ],
+        "perKm2": 150,
+        "fromTrackM": [
+          18,
+          800
+        ],
+        "clump": 0.53,
+        "scale": [
+          0.75,
+          1.18
+        ]
+      },
+      {
+        "props": [
+          "cactus_barrels",
+          "cactus_pads"
+        ],
+        "perKm2": 220,
+        "fromTrackM": [
+          16,
+          560
+        ],
+        "clump": 0.72,
+        "scale": [
+          0.85,
+          1.26
+        ]
+      },
+      {
+        "props": [
+          "dry_slab",
+          "dry_boulders",
+          "dry_outcrop"
+        ],
+        "perKm2": 520,
+        "fromTrackM": [
+          19,
+          950
+        ],
+        "clump": 0.66,
+        "scale": [
+          0.65,
+          1.42
+        ]
+      },
+      {
+        "props": [
+          "sage_silver",
+          "sage_ochre",
+          "sage_low"
+        ],
+        "perKm2": 1300,
+        "fromTrackM": [
+          16,
+          800
+        ],
+        "clump": 0.76,
+        "scale": [
+          0.78,
+          1.42
+        ]
+      },
+      {
+        "props": [
+          "dry_snag",
+          "dry_thorn"
+        ],
+        "perKm2": 29,
+        "fromTrackM": [
+          23,
+          670
+        ],
+        "clump": 0.32,
+        "scale": [
+          0.81,
+          1.17
+        ]
+      },
+      {
+        "props": [
+          "desert_rosette",
+          "desert_spear"
+        ],
+        "perKm2": 220,
+        "fromTrackM": [
+          16,
+          470
+        ],
+        "clump": 0.63,
+        "scale": [
+          0.77,
+          1.27
+        ]
+      },
+      {
+        "props": [
+          "straw_tuft",
+          "straw_seed"
+        ],
+        "perKm2": 900,
+        "fromTrackM": [
+          15,
+          360
+        ],
+        "clump": 0.82,
+        "scale": [
+          0.87,
+          1.3
+        ]
+      },
+      {
+        "props": [
+          "sun_log",
+          "sun_branch"
+        ],
+        "perKm2": 27,
+        "fromTrackM": [
+          19,
+          500
+        ],
+        "clump": 0.37,
+        "scale": [
+          0.84,
+          1.19
+        ]
+      },
+      {
+        "props": [
+          "butte_steps",
+          "butte_spire",
+          "butte_twins"
+        ],
+        "perKm2": 4,
+        "fromTrackM": [
+          185,
+          1150
+        ],
+        "clump": 0.18,
+        "scale": [
+          0.92,
+          1.04
+        ]
+      }
+    ],
+    "hamlet": {
+      "houses": [
+        "adobe_porch",
+        "adobe_steps",
+        "adobe_court"
+      ],
+      "landmark": [
+        "mission_bell"
+      ],
+      "yard": [
+        "dry_water_tower",
+        "dry_windpump"
+      ],
+      "small": [
+        "dry_well",
+        "dry_cart",
+        "corral_rails"
+      ]
+    },
+    "props": [
+      {
+        "node": "cactus_flute",
+        "heightM": 6.92909
+      },
+      {
+        "node": "cactus_fork",
+        "heightM": 6.08
+      },
+      {
+        "node": "cactus_barrels",
+        "heightM": 1.68827
+      },
+      {
+        "node": "cactus_pads",
+        "heightM": 2.59455
+      },
+      {
+        "node": "dry_slab",
+        "heightM": 1.38896
+      },
+      {
+        "node": "dry_boulders",
+        "heightM": 2.52635
+      },
+      {
+        "node": "dry_outcrop",
+        "heightM": 3.21426
+      },
+      {
+        "node": "butte_steps",
+        "heightM": 22.69183
+      },
+      {
+        "node": "butte_spire",
+        "heightM": 28.63596
+      },
+      {
+        "node": "butte_twins",
+        "heightM": 18.83707
+      },
+      {
+        "node": "sage_silver",
+        "heightM": 1.74384
+      },
+      {
+        "node": "sage_ochre",
+        "heightM": 1.52781
+      },
+      {
+        "node": "sage_low",
+        "heightM": 1.14971
+      },
+      {
+        "node": "dry_snag",
+        "heightM": 6.18878
+      },
+      {
+        "node": "dry_thorn",
+        "heightM": 4.16557
+      },
+      {
+        "node": "desert_rosette",
+        "heightM": 1.66204
+      },
+      {
+        "node": "desert_spear",
+        "heightM": 3.08962
+      },
+      {
+        "node": "straw_tuft",
+        "heightM": 1.02702
+      },
+      {
+        "node": "straw_seed",
+        "heightM": 1.49454
+      },
+      {
+        "node": "sun_log",
+        "heightM": 1.10608
+      },
+      {
+        "node": "sun_branch",
+        "heightM": 0.82085
+      },
+      {
+        "node": "adobe_porch",
+        "heightM": 5.216
+      },
+      {
+        "node": "adobe_steps",
+        "heightM": 8.516
+      },
+      {
+        "node": "adobe_court",
+        "heightM": 6.022
+      },
+      {
+        "node": "mission_bell",
+        "heightM": 12.046
+      },
+      {
+        "node": "dry_water_tower",
+        "heightM": 13.07
+      },
+      {
+        "node": "dry_windpump",
+        "heightM": 12.375,
+        "moving": [
+          {
+            "node": "dry_windpump_wheel",
+            "kind": "spin",
+            "axis": "z",
+            "perMin": 32
+          }
+        ]
+      },
+      {
+        "node": "dry_well",
+        "heightM": 3.88967
+      },
+      {
+        "node": "dry_cart",
+        "heightM": 1.721
+      },
+      {
+        "node": "corral_rails",
+        "heightM": 1.87825
+      }
+    ]
+  }
+}

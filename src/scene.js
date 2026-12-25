@@ -81,6 +81,20 @@ function lighter(geo, cells = 4) {
   return out;
 }
 
+/** Load a kit (the scenery of one kind of country, for a grown world): { id, kit, props3d }, or null with a warning. */
+export async function loadKit(id) {
+  try {
+    const meta = await (await fetch(`./packs/${id}/manifest.json`)).json();
+    if (meta.kind !== 'kit') throw new Error('not a kit');
+    if (String(meta.schemaVersion || '1').split('.')[0] !== '1') throw new Error(`unsupported schema ${meta.schemaVersion}`);
+    const gltf = await new GLTFLoader().loadAsync(`./packs/${id}/${meta.files.model}`);
+    return { id, kit: meta.kit, props3d: gltf.scene };
+  } catch (e) {
+    console.warn(`kit ${id}: ${e.message}; that country is left out`);
+    return null;
+  }
+}
+
 /** Put the scene's props on the ground by its scatter, along and place rules. Returns one Group. */
 export function buildScenery(scene, track, ground, size = 2600) {
   const [wide, deep] = Array.isArray(size) ? size : [size, size];     // the land: square, or [east-west, north-south]
@@ -102,7 +116,8 @@ export function buildScenery(scene, track, ground, size = 2600) {
     const [near, far] = rule.fromTrackM || [16, Infinity], [s0, s1] = rule.scale || [1, 1];
     const clump = rule.clump ?? 0, on = rule.on || 'any';
     // Forest, shore and water rules draw their spots from the scene's forests and lakes only.
-    const patches = on === 'forest' ? ground.forests : on === 'shore' || on === 'water' ? ground.lakes : null;
+    // And a rule `on` another kind of country (a kit's, in a grown world) from the patches of that country.
+    const patches = on === 'forest' ? ground.forests : on === 'shore' || on === 'water' ? ground.lakes : on === 'dry' ? ground.countries.filter(c => c.kind === on) : null;
     if (patches && !patches.length) return;
     const weight = patches?.reduce((sum, a) => sum + a.r * a.r, 0);
     let placed = 0;
@@ -115,17 +130,19 @@ export function buildScenery(scene, track, ground, size = 2600) {
       } else { x = (rnd() - 0.5) * (wide - 60); z = (rnd() - 0.5) * (deep - 60); }
       ground.at(x, z, g);
       if (g.dist < near || g.dist > far || g.open < 0.6) continue;
-      if (patches) {
+      if (on === 'dry') { if (!g.arid || g.land.kind !== on) continue; }
+      else if (patches) {
         if (on === 'forest' ? !g.wood || g.wet : on === 'shore' ? !g.shore : !(g.lake < 0.78)) continue;
         const afloat = on === 'water';
         put(rule.props[Math.floor(rnd() * rule.props.length)], x, z, rnd() * Math.PI * 2, s0 + rnd() * (s1 - s0), afloat ? 0 : 0.25, afloat);
         placed++;
         continue;
       }
-      if (g.wet || g.wood || g.built) continue;
+      if (g.wet || g.wood || g.built || (g.arid && on !== 'dry')) continue;
       if ((on === 'grass' && g.field >= 0) || (on === 'fields' && g.field < 0)) continue;
       // Woods: a slow pattern, different for each rule, that the clump setting sharpens.
-      const wood = 0.5 + 0.5 * Math.sin(x * 0.0083 + n * 1.7) * Math.cos(z * 0.0091 - n * 2.3);
+      const fine = on === 'dry' ? 3.7 : 1;       // smaller clumps in a country that is itself only a patch
+      const wood = 0.5 + 0.5 * Math.sin(x * 0.0083 * fine + n * 1.7) * Math.cos(z * 0.0091 * fine - n * 2.3);
       if (rnd() > THREE.MathUtils.lerp(1, THREE.MathUtils.smoothstep(wood, 0.5, 0.8), clump)) continue;
       put(rule.props[Math.floor(rnd() * rule.props.length)], x, z, rnd() * Math.PI * 2, s0 + rnd() * (s1 - s0), 0.25);
       placed++;
@@ -142,7 +159,7 @@ export function buildScenery(scene, track, ground, size = 2600) {
         for (const side of sides) {
           const x = f.pos.x + f.side.x * side * rule.offsetM, z = f.pos.z + f.side.z * side * rule.offsetM;
           ground.at(x, z, g);
-          if (g.dist < rule.offsetM - 0.6 || g.open < 0.5 || g.tunnel || g.hill > 1.5) continue;   // another track in the way, a stop, a tunnel or a cutting
+          if (g.dist < rule.offsetM - 0.6 || g.open < 0.5 || g.tunnel || g.hill > 1.5 || g.stream < 2) continue;   // another track in the way, a stop, a tunnel, a cutting or a bridge
           put(rule.prop, x, z, Math.atan2(f.tan.x, f.tan.z));
         }
       }

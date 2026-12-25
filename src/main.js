@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { segFrame, buildTrack, buildTrackMesh, buildTerrain, makeGround, updatePoints, TRACK_STYLES } from './world.js';
-import { loadScene, buildScenery } from './scene.js';
+import { loadScene, loadKit, buildScenery } from './scene.js';
 import { grow } from './grow.js';
 import { DEFAULT_LAYOUT } from './layout.js';
 import { buildTunnels } from './tunnel.js';
+import { buildBridges } from './bridge.js';
 import { locate } from './layout.js';
 import { Train, placeholderLoco, placeholderCoach, placeholderCrane, loadPackVehicle } from './train.js';
 import { buildStop } from './stops.js';
@@ -29,8 +30,10 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //   ?coach=<pack id>&n=4      coach pack and how many (default train-coach-teak)
 //   ?consist=<id>,<id>,...    exact list of vehicles behind the locomotive
 //   ?world=<seed>            a bigger world grown from the seed (any text): the line is cut at the layout's
-//                             `grow` places and country let in, with hills, woods, lakes and halts (src/grow.js);
-//                             ?long=<pieces> how much longer each side is before it wanders (default 420)
+//                             `grow` places and country let in, with hills, woods, lakes, rivers with bridges,
+//                             halts, goods depots and a patch of dry country (src/grow.js);
+//                             ?long=<pieces> how much longer each side is before it wanders (default 420);
+//                             ?kits=off leaves out other kinds of country (packs/kit-*)
 //   ?trains=1..6              how many trains run (default 2, or 4 in a grown world); N switches which one you follow and drive
 //   ?service=passenger|freight  freight runs a goods train that calls at depots, not stations
 //   ?s=<metres>               how far along the line from its start the train begins
@@ -101,10 +104,13 @@ const SUN_DIR = new THREE.Vector3(0.55, 0.62, 0.35).normalize();
 let scenePack = params.get('scene') === 'none' ? null : await loadScene(params.get('scene') || 'scene-ashby-vale');
 // A bigger world grown from a seed (src/grow.js): more line, and country for it to run through.
 let wild = null;
+const KITS = ['kit-drylands'];
 if (params.get('world')) {
   try {
-    const grown = grow(scenePack || { layout: DEFAULT_LAYOUT }, { seed: params.get('world'), pieces: Number(params.get('long') || 420) });
-    if (scenePack) scenePack = grown; else wild = grown;
+    // Kits: the scenery of other kinds of country the new land may have (?kits=off for none).
+    const kits = scenePack && params.get('kits') !== 'off' ? (await Promise.all(KITS.map(loadKit))).filter(Boolean) : [];
+    const grown = grow(scenePack || { layout: DEFAULT_LAYOUT }, { seed: params.get('world'), pieces: Number(params.get('long') || 420), kits: kits.map(k => k.kit) });
+    if (scenePack) { scenePack = grown; for (const k of kits) scenePack.props3d.add(k.props3d); } else wild = grown;
   } catch (e) { console.warn(`world ${params.get('world')}: ${e.message}; keeping the line as it is`); }
 }
 const land = (scenePack || wild)?.sizeM || 2600;
@@ -121,7 +127,8 @@ let levers = buildLevers(track, trackStyle);
 scene.add(levers);
 const terrain = buildTerrain(ground, { trees: !scenePack, size: land });
 let tunnels = buildTunnels(track, ground, trackStyle);       // where a scene's hill stands over the line
-scene.add(trackMesh, terrain, tunnels);
+let bridges = buildBridges(track, ground, trackStyle);       // where the line crosses a scene's river
+scene.add(trackMesh, terrain, tunnels, bridges);
 // An engine off shed is one more train on the line until it is back on the turntable.
 const yard = yardDef ? buildYard(track, yardDef, trackStyle, {
   leave: t => { if (!trains.includes(t)) trains.push(t); },
@@ -192,7 +199,7 @@ for (const pair of (params.get('points') || '').split(',').filter(Boolean)) {
 // The first train is the one the URL describes. Others follow round the line, spaced out,
 // alternating goods and passenger so they have different stops to call at.
 buildBlocks(track, locate(track, 'start'), [...stops.map(st => ({ pos: st.pos, radius: st.lengthM / 2 + 20 })),
-  ...ground.tunnels.map(p => ({ pos: p, radius: 30 }))]);       // no signal in a tunnel, or just outside its mouth
+  ...[...ground.tunnels, ...ground.bridges].map(p => ({ pos: p, radius: 30 }))]);       // no signal in a tunnel or just outside its mouth, nor on a bridge
 const others = [
   { locos: ['train-loco-saddle', 'train-loco-garratt'], rake: WORKS, service: 'freight', name: 'Works train' },
   { locos: ['train-loco-garratt', 'train-loco-pacific'], rake: WAGONS, service: 'freight' },
@@ -343,6 +350,8 @@ const actions = {
     scene.add(levers = buildLevers(track, trackStyle));
     scene.remove(tunnels);
     scene.add(tunnels = buildTunnels(track, ground, trackStyle));
+    scene.remove(bridges);
+    scene.add(bridges = buildBridges(track, ground, trackStyle));
     yard?.setStyle(trackStyle);
   },
   // Cycle the next points ahead: chosen by the train, straight on, diverging.
@@ -505,7 +514,7 @@ window.game = { camera, sound, get train() { return train; }, trains, rig, stops
 
 // Dev: ?hide=scenery,track,terrain,trains,stops,signals,yard leaves those out of the picture, to see what each costs.
 for (const name of (params.get('hide') || '').split(',').filter(Boolean)) {
-  const what = { scenery: [scenery], track: [trackMesh, levers, tunnels], terrain: [terrain], trains: [...trains.map(t => t.group), shunt?.group], stops: stops.map(st => st.object), signals: [signals], yard: [yard?.group] }[name] || [];
+  const what = { scenery: [scenery], track: [trackMesh, levers, tunnels, bridges], terrain: [terrain], trains: [...trains.map(t => t.group), shunt?.group], stops: stops.map(st => st.object), signals: [signals], yard: [yard?.group] }[name] || [];
   for (const o of what) if (o) o.visible = false;
 }
 $('loading').remove();

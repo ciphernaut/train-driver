@@ -390,6 +390,23 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
     Keep the edge (centre less `1.2 × radiusM`) at least 40 m from every track.
   (A world grown by the engine places its own lakes, forests and hills with `"at": [x, y]`,
   metres on the layout's plan, in place of `near`. Packs use `near`.)
+  - `rivers`: each `{ "points": [[x, y], ...], "widthM": 24, "depthM": 2.2 }`: the middle of the
+    river as points on the layout's plan in metres (there is no `near` form yet; a grown world
+    makes its own), which the engine smooths into a curve. Keep points about 30 m apart and
+    no bend tighter than 35 m radius, and `widthM` 20 or more (the ground has a corner only
+    every 10 m). The engine digs the channel, with banks at 1 in 2.4, and lays the water: it
+    keeps to the general level of the land (cutting through rises, banked up over dips,
+    nowhere steeper than 1 in 66) and is 3.6 m below the rails wherever a track is within
+    40 m. A track that crosses is carried on an iron truss bridge the engine builds
+    (`src/bridge.js`: a pier for every 40 m), fences and signals kept off it. Cross only
+    plain level straight track, about square on, with no points, stop, hill or raised track
+    within 70 m, and keep the river 75 m from all other track. A river that starts or ends
+    inside a lake gives the lake its level.
+  - `countries`: patches of another kind of country, each `{ "kind": "dry", "at": [x, y],
+    "radiusM", "ground": ["#...", "#..."] }`, the outline wavering like a lake's. Inside, the
+    ground is painted in the two colours, and fields, hedgerows and the scene's ordinary
+    scatter are kept out; only rules with `"on": "<kind>"` land there. A grown world makes
+    these from a kit (see `kind: "kit"`); a pack need not.
   - `hills`: single hills the line goes through, each `{ "near", "alongM", "offsetM", "radiusM",
     "heightM" }`: a round hill `heightM` high at its centre, falling away to nothing at
     `radiusM`, added on top of the engine's own landform. The track stays level: the engine
@@ -461,6 +478,49 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   track (positive turns it to the left, anticlockwise seen from above). Keep every part of a placed prop at least 12 m from any track, and clear of the stop itself
   (read the stop pack's `extentM`; the country station reaches about 18.5 m from the track on
   its platform side).
+
+## kind: "kit" (the scenery of one kind of country)
+
+A world grown from a seed (`?world=`, `src/grow.js`) may give part of its new land a
+different kind of country: dry land, say, where the scene's own trees, fields and hedges
+would be wrong. A kit is the scenery for one such country: a GLB of props and the rules for
+strewing them. It has no layout, stops or terrain of its own, and the engine decides where
+the country lies and how big it is.
+
+The GLB follows "Props (the GLB)" under `kind: "scene"` exactly (one named direct child of the
+root per prop, origin on the ground at the middle of the footprint, +Z the front, the same
+limits for each prop), with its own budget for the whole file: 45k triangles, 6 materials,
+8 MB. Prop names must not be ones the default scene uses (see `packs/scene-ashby-vale/manifest.json`).
+
+```json
+{
+  "schemaVersion": "1.0.0", "id": "kit-<name>", "kind": "kit",
+  "displayName": "...", "style": "authored", "units": "m",
+  "coordinates": { "up": "+Y", "forward": "+Z", "handedness": "right" },
+  "files": { "model": "model.glb" },
+  "kit": {
+    "country": "dry",
+    "ground": ["#c8a878", "#b9925f"],
+    "props": [ { "node": "cactus_tall", "heightM": 6.2 } ],
+    "scatter": [ { "props": ["cactus_tall", "cactus_arms"], "perKm2": 260, "fromTrackM": [14, 900], "clump": 0.5, "scale": [0.8, 1.3] } ],
+    "hamlet": { "houses": ["adobe_low", "adobe_long"], "landmark": ["mission"], "yard": ["water_tower", "windpump"], "small": ["well", "cart"] }
+  }
+}
+```
+
+- `country`: the kind of country, one word. `"dry"` is the only one the engine grows so far.
+- `ground`: two colours the engine blends and speckles for the bare ground there, in place of
+  the scene's grass and fields.
+- `props`: as a scene's `props`, with `moving` and `smoke` if any ("Moving parts and smoke").
+- `scatter`: as a scene's `scatter`, but with `perKm2` (copies to a square kilometre of that
+  country; the engine works out the count) in place of `count`, and no `on`: everything lands
+  in that country and nowhere else. Keep the whole to about 3,500 copies and 900k triangles
+  a square kilometre (1,500 copies looked empty beside the line), most of it small and cheap.
+- `hamlet`: what stands by a halt in that country, where the engine would put the scene's
+  cottages, church and farm. `houses`: three to six are set in a row 36 to 41 m from the
+  track, fronts (+Z) towards it. `landmark`: one, at one end of the row, in about half the
+  hamlets. `yard`: one or two big things 60 to 70 m back. `small`: a few stood between.
+  Every list needs at least one name.
 
 ## kind: "prop" (a third-party model stood in a scene)
 

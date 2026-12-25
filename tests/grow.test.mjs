@@ -31,7 +31,7 @@ for (const seed of SEEDS) {
     assert.deepEqual(grow({ layout: DEFAULT_LAYOUT }, { seed }).layout, w.layout);
     assert.ok(lapOf(net) > lapOf(home) + 2 * 420 * 16 * net.scale - 1, 'once round is longer by at least the two new stretches');
     // Everything the old layout had is still there.
-    assert.equal(net.switches.length, home.switches.length);
+    assert.equal(net.switches.length, home.switches.length + 4 * w.grown.depots.length, 'only a goods depot brings points: four each');
     for (const label of Object.keys(home.labels)) assert.ok(net.labels[label], `${label} is kept`);
     assert.equal(w.layout.grow, undefined, 'a grown layout is not grown again');
     // The land is big enough for the line, with room to spare.
@@ -62,6 +62,49 @@ for (const seed of SEEDS) {
     for (const lake of w.terrain.lakes) assert.ok(nearest(lake.at) > lake.radiusM * 1.3 + 30, 'a lake keeps clear of the line');
   });
 }
+
+test('rivers cross the line once, on plain straight track, and keep clear of the rest', () => {
+  let rivers = 0;
+  for (const seed of [1, 2, 3, 4]) {
+    const w = grow({ layout: DEFAULT_LAYOUT }, { seed }), net = compile(w.layout);
+    for (const river of w.terrain.rivers) {
+      rivers++;
+      const [cx, cy] = river.crosses.split(',').map(Number);
+      for (const [x, y] of river.points) {
+        if (Math.hypot(x - cx, y - cy) < 95) continue;              // the crossing itself
+        for (const seg of net.segments) assert.ok(Math.hypot(seg.x - x, seg.y - y) > 60, 'a river keeps away from track it does not cross');
+      }
+      const under = net.segments.filter(seg => Math.hypot(seg.x - cx, seg.y - cy) < 40);
+      assert.ok(under.length >= 2 && under.every(seg => seg.k === 0 && !seg.sw), 'it crosses plain straight track');
+    }
+    assert.deepEqual(grow({ layout: DEFAULT_LAYOUT }, { seed }).terrain, w.terrain, 'the same every time');
+  }
+  assert.ok(rivers >= 2, 'most worlds have a river');
+});
+
+test('a goods depot is a loop on the outer line that goods trains are sent back from', () => {
+  const w = grow({ layout: DEFAULT_LAYOUT }, { seed: 3 }), net = compile(w.layout);
+  assert.ok(w.grown.depots.length >= 1);
+  const depot = w.layout.stops.find(s => s.type === 'depot' && !DEFAULT_LAYOUT.stops.includes(s));
+  assert.deepEqual(depot.serves, ['freight']);
+  assert.ok(net.labels[depot.at] && w.layout.rejoin.includes(`${depot.at}Leave`));
+});
+
+test('a kit gives the new land a patch of dry country, away from the old', () => {
+  const kit = { country: 'dry', ground: ['#d6b37f', '#ba8d62'], props: [{ node: 'rock' }, { node: 'hut' }],
+    scatter: [{ props: ['rock'], perKm2: 100 }], hamlet: { houses: ['hut'], landmark: ['hut'], yard: ['hut'], small: ['rock'] } };
+  const scene = { layout: DEFAULT_LAYOUT, props: [{ node: 'oak' }], scatter: [{ props: ['oak'], count: 100 }] };
+  const w = grow(scene, { seed: 1, kits: [kit] });
+  assert.equal(w.terrain.countries.length, 1);
+  const [c] = w.terrain.countries, home = compile(DEFAULT_LAYOUT);
+  assert.equal(c.kind, 'dry');
+  assert.ok(w.props.some(p => p.node === 'rock'), 'the kit\'s props join the scene\'s');
+  const rule = w.scatter.find(s => s.on === 'dry');
+  assert.equal(rule.count, Math.round(100 * Math.PI * c.radiusM ** 2 / 1e6), 'copies by the square kilometre');
+  assert.equal(grow(scene, { seed: 1 }).terrain.countries.length, 0, 'no kit, no other country');
+  assert.equal(grow({ layout: DEFAULT_LAYOUT }, { seed: 1, kits: [kit] }).terrain.countries.length, 0, 'nor without a scene to stand props in');
+  void home;
+});
 
 test('how much longer can be asked for', () => {
   const short = compile(grow({ layout: DEFAULT_LAYOUT }, { seed: 5, pieces: 200 }).layout);
