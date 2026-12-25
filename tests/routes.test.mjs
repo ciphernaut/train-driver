@@ -22,6 +22,20 @@ test('the fouling check finds a line laid across another, and none on the defaul
   assert.ok(found.length > 0 && found.every(f => f.gapM < 3.4), JSON.stringify(found));
 });
 
+test('a line laid the other way round carries its own trains, passing those on the first', async () => {
+  const s = n => `S16*${n}`;
+  const layout = { runs: [
+    { pieces: `S16:start ${s(60)} S16:station ${s(138)} R144R*8 ${s(40)} R144R*8 ${s(200)} R144R*8 ${s(40)} R144R*8` },
+    { at: [1600, 32, 180], pieces: `S16:up ${s(99)} R176L*8 ${s(40)} R176L*8 ${s(200)} R176L*8 ${s(40)} R176L*8 ${s(40)} S16:upStation ${s(59)}` },
+  ], stops: [{ name: 'Down', type: 'station', serves: ['passenger'], at: 'station' }, { name: 'Up', type: 'station', serves: ['passenger'], at: 'upStation' }] };
+  const net = compile(layout);
+  assert.deepEqual([net.open.length, net.misses.length, fouling(net, pose).length], [0, 0, 0]);
+  const train = (name, label, alongM) => ({ name, service: 'passenger', locos: ['train-loco-pacific'], rake: ['train-coach-teak'], label, alongM });
+  const run = await runWorld({ layout, trains: [train('Down 1', 'start', 40), train('Up 1', 'up', 40), train('Up 2', 'up', 900)], seconds: 2000 });
+  assert.equal(run.clashes, 0, run.clashed);
+  assert.ok(run.calls.Down?.passenger >= 3 && run.calls.Up?.passenger >= 6, JSON.stringify(run.calls));
+});
+
 test('each service keeps to its own lines and calls at its own stops', async () => {
   const run = await runWorld({ layout: TWO_LINES, trains: fleet(TWO_LINES), seconds: 4000 });
   assert.equal(run.clashes, 0, run.clashed);

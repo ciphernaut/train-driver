@@ -39,7 +39,9 @@
 //     outerServices: [ 'ore', ... ]   services that live on the outer line: their trains go
 //                                  straight on at `rejoin` points and take `fast` points to get there }
 // A run lays pieces end to end. The first run starts at the origin heading +x; later runs start
-// at a port of a labelled piece (`from`). Each token is  ID[*count][^height][@port][:label] :
+// at a port of a labelled piece (`from`), or at a place of their own (`at: [x, y, degrees]`, in
+// studs before the layout is centred: a line that joins no other, such as one laid the other
+// way round for trains running the other way). Each token is  ID[*count][^height][@port][:label] :
 //   *count  repeat the piece
 //   @port   enter the piece by this port, not by `a` (for example  SW104L@straight  to run
 //           through points from the heel towards the toe)
@@ -166,7 +168,8 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
       const item = labels[label];
       if (!item?.ports[port]) throw new Error(`run ${n}: nothing called "${run.from}"`);
       turtle = { ...item.ports[port] };
-    } else if (n > 0) throw new Error(`run ${n} needs a "from"`);
+    } else if (run.at) turtle = { x: run.at[0], y: run.at[1], th: (run.at[2] || 0) * Math.PI / 180 };   // a line of its own (one laid the other way round): studs, degrees
+    else if (n > 0) throw new Error(`run ${n} needs a "from" or an "at"`);
     const first = segments.length;
     for (const tok of parseRun(run.pieces)) turtle = place(tok, turtle);
     if (run.bank) for (let i = first; i < segments.length; i++) segments[i].bank = true;   // on an earth bank where raised (src/bank.js)
