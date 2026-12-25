@@ -1266,7 +1266,8 @@
           "ground": [
             "#4a4744",
             "#5c564f"
-          ]
+          ],
+          "fence": "works_wall"
         },
         {
           "kind": "works",
@@ -1278,7 +1279,8 @@
           "ground": [
             "#4a4744",
             "#5c564f"
-          ]
+          ],
+          "fence": "works_wall"
         },
         {
           "kind": "works",
@@ -1290,7 +1292,8 @@
           "ground": [
             "#4a4744",
             "#5c564f"
-          ]
+          ],
+          "fence": "works_wall"
         },
         {
           "kind": "works",
@@ -1302,7 +1305,8 @@
           "ground": [
             "#4a4744",
             "#5c564f"
-          ]
+          ],
+          "fence": "works_wall"
         },
         {
           "kind": "slag",
@@ -1326,7 +1330,8 @@
           "ground": [
             "#4a4744",
             "#5c564f"
-          ]
+          ],
+          "fence": "works_wall"
         },
         {
           "kind": "works",
@@ -2978,6 +2983,10 @@
       {
         "node": "board_hut",
         "heightM": 5.595
+      },
+      {
+        "node": "works_wall",
+        "heightM": 3.22
       },
       {
         "node": "water_column",

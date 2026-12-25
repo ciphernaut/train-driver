@@ -515,7 +515,11 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
     "radiusM", "ground": ["#...", "#..."] }`, the outline wavering like a lake's. Inside, the
     ground is painted in the two colours, and fields, hedgerows and the scene's ordinary
     scatter are kept out; only rules with `"on": "<kind>"` land there. `kind` is any
-    one word (`"dry"`, `"cinder"`) but the values `on` already has. A grown world makes
+    one word (`"dry"`, `"cinder"`) but the values `on` already has. A country may have a
+    wall or fence round it: `"fence": "<prop of the scene's own>"`, a panel `"fenceM"` long
+    (default 6) with its length along +Z; the engine sets panels round the outline, leaves gaps
+    at tracks, stops and water, and leaves the wall out where the outline runs inside another
+    patch of the same kind. A grown world makes
     these from a kit (see `kind: "kit"`); a pack need not have any.
   - `hills`: single hills the line goes through, each `{ "near", "alongM", "offsetM", "radiusM",
     "heightM" }`: a round hill `heightM` high at its centre, falling away to nothing at

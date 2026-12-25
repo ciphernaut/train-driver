@@ -303,9 +303,9 @@ const terrain = {
   towns: [{ near: 'town', alongM: 0, offsetM: 95, radiusM: 95 }],
   // The works' own ground: cinders and ash, from the outer line down to the river.
   // (four patches run together along the circuit and the bunkers, and one at the power station)
-  countries: [[-34, 12, 300], [6, 16, 330], [44, 14, 300], [78, 20, 240]].map(([on, out, radiusM]) => ({ kind: 'works', at: add(add([cx, cy], sOn, on * U), sOut, out * U).map(Math.round), radiusM, ground: ['#4a4744', '#5c564f'] }))
+  countries: [[-34, 12, 300], [6, 16, 330], [44, 14, 300], [78, 20, 240]].map(([on, out, radiusM]) => ({ kind: 'works', at: add(add([cx, cy], sOn, on * U), sOut, out * U).map(Math.round), radiusM, ground: ['#4a4744', '#5c564f'], fence: 'works_wall' }))
     .concat([{ kind: 'slag', at: add(at('slagBank'), unit(seg('slagBank').th + Math.PI / 2), 20).map(Math.round), radiusM: 110, ground: ['#4d4640', '#5e554b'] }])
-    .concat([{ kind: 'works', at: add(at('powerStage'), unit(seg('powerStage').th + Math.PI / 2), 90).map(Math.round), radiusM: 170, ground: ['#4a4744', '#5c564f'] }])
+    .concat([{ kind: 'works', at: add(at('powerStage'), unit(seg('powerStage').th + Math.PI / 2), 90).map(Math.round), radiusM: 170, ground: ['#4a4744', '#5c564f'], fence: 'works_wall' }])
     // The wharf's own yard, from its road down to the quay wall: cinders, not meadow.
     .concat([{ kind: 'works', at: add(add(at('wharf'), unit(seg('wharf').th + Math.PI / 2), 24), unit(seg('wharf').th), 48).map(Math.round), radiusM: 74, ground: ['#4a4744', '#5c564f'] }]),
   // The tunnel's hill: a ridge of three humps across the valley, the highest on the line.

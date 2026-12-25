@@ -189,6 +189,12 @@ function works(){
     sash(1.1,2,2.03,1.8,1.25);
     box(2,4,0,.56,3,.59,fired);
   }
+  // A panel of the works' boundary wall, 6 m along +Z: the engine sets them round the works' ground (`fence` on a country).
+  node('works_wall');
+  box(0,1,0,.34,2.8,6.06,brick);
+  box(0,2.45,0,.48,.12,6.06,stone);
+  box(0,1.1,-3,.58,3.1,.58,fired);
+  box(0,2.7,-3,.7,.14,.7,stone);
   node('water_column');
   post(0,0,0,1,.64,iron);
   post(0,0,1,5.6,.32,green);

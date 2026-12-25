@@ -175,6 +175,23 @@ export function buildScenery(scene, track, ground, size = 2600) {
     }
   }
 
+  // A wall or fence round a country (`fence` on one of terrain.countries: a prop of the scene's
+  // own, a panel `fenceM` long with its length along +Z). It follows the country's outline, leaves
+  // a gap wherever a track, a stop, a river or a lake is in the way, and is left out where the
+  // outline runs inside another patch of the same kind (so patches that overlap have one wall round them all).
+  for (const c of ground.countries) {
+    if (!c.fence) continue;
+    const len = c.fenceM || 6, n = Math.max(8, Math.round(2 * Math.PI * c.r / len));
+    const at = i => { const th = i / n * Math.PI * 2, R = 0.985 / c.w(c.cx + Math.cos(th), c.cz + Math.sin(th)); return [c.cx + Math.cos(th) * R, c.cz + Math.sin(th) * R]; };
+    for (let i = 0, a = at(0); i < n; i++) {
+      const b = at(i + 1), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, span = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      ground.at(x, z, g);
+      const inside = ground.countries.some(o => o !== c && o.kind === c.kind && o.w(x, z) < 1);
+      if (!inside && g.dist > 7 && g.open > 0.5 && !g.wet && !(g.stream < 2) && !g.tunnel) put(c.fence, x, z, Math.atan2(b[0] - a[0], b[1] - a[1]), span / len, 0.1);
+      a = b;
+    }
+  }
+
   // Hedgerows and walls along the boundaries between fields.
   for (const rule of scene.edges || []) {
     ground.edges(rule.everyM, rule.share ?? 1, [wide / 2 - 40, deep / 2 - 40], rule.maxFromTrackM ?? 400, (x, z, yaw, n) => put(rule.props[n % rule.props.length], x, z, yaw, 1, 0.2));
