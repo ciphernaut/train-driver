@@ -32,6 +32,10 @@ test('a moving list that is not a list gives no parts and warns once, and a node
   try {
     const shape = vehicle({ lengthM: 6, moving: { node: 'fan', kind: 'spin', axis: 'y', by: 'revs', perMin: 30 } });
     assert.deepEqual(shape.userData.moving, []);
+    const before = warns.length;
+    const none = vehicle({ lengthM: 6 });                     // no `moving` at all: no warning
+    assert.deepEqual(none.userData.moving, []);
+    assert.equal(warns.length, before);
     const twice = vehicle({ lengthM: 6, moving: [
       { node: 'fan', kind: 'spin', axis: 'y', by: 'revs', perMin: 900 },
       { node: 'fan', kind: 'rock', axis: 'y', by: 'draught', perMin: 30, swing: 5 },

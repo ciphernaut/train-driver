@@ -337,6 +337,8 @@ test('a moving list is checked as a whole, once: the first entry for a node is k
   assert.deepEqual(taken.problems, ['rods: node "rods" is already taken']);
   const shape = takeMoving(spin);                             // a list that is not a list: no parts, no exception
   assert.deepEqual(shape, { parts: [], problems: ['moving is not a list'] });
+  const absent = takeMoving(undefined);                       // no `moving` at all: no parts, and nothing wrong
+  assert.deepEqual(absent, { parts: [], problems: [] });
 });
 test('a frame of no time leaves every part and every machine state exactly where it was', () => {
   const parts = [

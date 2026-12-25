@@ -161,6 +161,7 @@ export function checkMoving(list, taken = []) {
  * first entry for a node wins. A list that is not a list has no parts at all.
  */
 export function takeMoving(list, taken = []) {
+  if (list === undefined) return { parts: [], problems: [] };    // no `moving` at all: nothing wrong
   if (!Array.isArray(list)) return { parts: [], problems: ['moving is not a list'] };
   const parts = [], problems = [], seen = new Set(), used = new Set(taken || []);
   list.forEach((item, i) => {
