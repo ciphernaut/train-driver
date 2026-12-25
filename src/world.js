@@ -653,6 +653,57 @@ function rippleMap(N = 128) {
   return map;
 }
 
+// A river's banks: the ground redrawn finely in a band along each side of the channel, from
+// under the water out to BANK_OUT beyond its edge, with the land's own picture on it. The
+// terrain mesh has a corner every 10 m and is held BANK_UNDER lower near the channel, so the
+// water meets these banks in a smooth line and not the mesh in a saw's edge. At their outer
+// edge the banks lie on the mesh.
+const BANK_UNDER = 1.3, BANK_OUT = 20;
+function riverBanks(ground, pos, wide, deep, segX, segZ, material) {
+  const row = segX + 1, g = {};
+  const meshY = (x, z) => {                      // the terrain mesh's own height: two flat triangles a cell
+    const u = THREE.MathUtils.clamp((x / wide + 0.5) * segX, 0, segX - 1e-6), v = THREE.MathUtils.clamp((z / deep + 0.5) * segZ, 0, segZ - 1e-6);
+    const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, k = j * row + i;
+    const a = pos.getY(k), d = pos.getY(k + 1), b = pos.getY(k + row), c = pos.getY(k + row + 1);
+    return fu + fv <= 1 ? a + fu * (d - a) + fv * (b - a) : c + (1 - fu) * (b - c) + (1 - fv) * (d - c);
+  };
+  const P = [], UV = [], C = [], index = [];
+  for (const rv of ground.rivers) {
+    const radii = [0.5, 0.75, 0.9, 1].map(k => k * rv.hw).concat([1.5, 4, 8, 13, BANK_OUT].map(m => rv.hw + m)), n = radii.length;
+    for (const side of [-1, 1]) {
+      let last = -1;
+      for (let i = 0; i < rv.count; i++) {
+        const x0 = rv.P[i * 2], z0 = rv.P[i * 2 + 1];
+        if (Math.abs(x0) > wide / 2 || Math.abs(z0) > deep / 2 || ground.lakes.some(l => l.w(x0, z0) < 0.9)) { last = -1; continue; }
+        const a = Math.max(0, i - 1), b = Math.min(rv.count - 1, i + 1);
+        const tx = rv.P[b * 2] - rv.P[a * 2], tz = rv.P[b * 2 + 1] - rv.P[a * 2 + 1], tl = Math.hypot(tx, tz) || 1;
+        const at = P.length / 3;
+        for (const r of radii) {
+          const x = x0 - tz / tl * r * side, z = z0 + tx / tl * r * side;
+          const y = Math.max(ground.at(x, z, g).y, meshY(x, z)) + 0.06;
+          P.push(x, y, z); UV.push(x / wide + 0.5, 0.5 - z / deep);
+          const shade = 0.86 + 1.6 * (0.07 * Math.sin(y * 0.11) + 0.05 * Math.sin(x * 0.05) * Math.cos(z * 0.06));
+          C.push(shade, shade, shade);
+        }
+        if (last >= 0) for (let k = 0; k < n - 1; k++) {
+          const p = last + k, q = at + k;
+          if (side > 0) index.push(p, q, p + 1, p + 1, q, q + 1); else index.push(p, p + 1, q, p + 1, q + 1, q);
+        }
+        last = at;
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  const banks = new THREE.Mesh(geo, material);
+  banks.receiveShadow = true;
+  return banks;
+}
+
 /** The surface of every lake: a flat sheet to its outline that mirrors the sky, with ripples drifting over it. */
 function buildWater(ground, owner) {
   const pos = [], uv = [], index = [];
@@ -718,7 +769,9 @@ export function buildTerrain(ground, { size = 2600, trees = true } = {}) {
     const x = pos.getX(i), z = pos.getZ(i);
     const { y } = ground.at(x, z, g);
     dist[i] = g.dist; clear[i] = g.open; patchy[i] = Math.min(g.lake, g.forest, g.town, g.dry, 9); stream[i] = Math.min(g.stream, 9);
-    pos.setY(i, y);
+    // Beside a river this coarse mesh is kept under the true ground, which the banks laid over
+    // it below show instead (see riverBanks): a corner every 10 m cannot draw a water's edge.
+    pos.setY(i, g.stream < Infinity ? y - BANK_UNDER * (1 - THREE.MathUtils.smoothstep(g.flow.r, g.flow.hw + 8, g.flow.hw + BANK_OUT)) : y);
     const shade = 0.07 * Math.sin(y * 0.11) + 0.05 * Math.sin(x * 0.05) * Math.cos(z * 0.06);
     if (painted) col.setScalar(0.86 + shade * 1.6);
     else col.setHSL(base.h + 0.04 * Math.sin(x * 0.02 + z * 0.013), base.s, base.l + shade);
@@ -783,6 +836,7 @@ export function buildTerrain(ground, { size = 2600, trees = true } = {}) {
   mesh.receiveShadow = true;
   const group = new THREE.Group();
   group.add(mesh);
+  if (ground.rivers.length) group.add(riverBanks(ground, pos, wide, deep, segX, segZ, material));
   if (ground.lakes.length || ground.rivers.length) group.add(buildWater(ground, group));
   if (!trees) return group;
 

@@ -89,6 +89,19 @@ export function buildUi(on, get) {
   $('set-reset')?.addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) if (k !== 'world') setSetting(k, v); show(); });
   show();
 
+  // Credits: the first table of assets/CREDITS.md, a line for each thing made by someone else.
+  fetch('./assets/CREDITS.md').then(r => (r.ok ? r.text() : '')).then(text => {
+    const box = $('credits');
+    if (!box) return;
+    for (const row of creditRows(text)) {
+      const a = el('a', { href: row.url, target: '_blank', rel: 'noopener', textContent: row.title });
+      const p = el('p');
+      p.append(a, ` by ${row.author}, ${row.licence}`);
+      box.append(p);
+    }
+    if (new URLSearchParams(location.search).get('menu') === 'credits') requestAnimationFrame(() => { panel.scrollTop = panel.scrollHeight; });   // ?menu=credits: for a still
+  }).catch(() => {});
+
   return {
     cameras: () => open('cam'),
     trains: () => open('train'),
@@ -99,4 +112,18 @@ export function buildUi(on, get) {
     /** Call every frame: keeps the train list's speeds and statuses fresh while it is up. */
     tick(now) { if (showing === 'train' && now - drawn > 400) { drawn = now; for (const [t, line] of lines) line.textContent = doing(t); } },
   };
+}
+
+/** The rows of the first table in assets/CREDITS.md: what each thing is called, where it is from, who made it, its licence. */
+export function creditRows(text) {
+  const rows = [];
+  for (const line of text.split('\n')) {
+    if (line.startsWith('## ')) break;                       // only the assets that are in the game
+    const cells = line.split('|').map(c => c.trim());
+    if (cells.length < 6 || !/^https?:/.test(cells[2])) continue;
+    const url = cells[2].split(/\s/)[0], named = cells[2].match(/\("([^"]+)"/) || cells[2].match(/"([^"]+)"/);
+    const title = named ? named[1] : cells[1].replace(/`/g, '').split('/').slice(-2, -1)[0] || cells[1];
+    rows.push({ url, title, author: cells[3], licence: (cells[4].match(/^(CC0( 1\.0)?|CC BY \d\.\d|public domain)/i) || [cells[4].split(/[(;]/)[0].trim()])[0] });
+  }
+  return rows;
 }

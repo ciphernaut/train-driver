@@ -527,8 +527,7 @@ seasons are wanted later.
   watched the light change, the fires flicker or the lamps move from fire to fire. A train's
   head and tail lamps (seen in two stills) sit at one fixed height whatever the vehicle and light nothing, the scene's own small buildings (town, farms) and imported models keep dark
   windows, every lit window is lit alike and all night, smoke is not lit by fire, the sky
-  photograph's clouds do not move and its own sun stays where it was photographed, there is
-  no moon in the sky, and the cost of the three fire lamps has not been measured on a tablet.
+  photograph's clouds do not move and its own sun stays where it was photographed, the moon is a plain disc that is always full and the clouds only turn round the sky as one picture (both seen in stills, the drift not watched), and the cost of the three fire lamps has not been measured on a tablet.
 
 - The steelworks (2026-12-25) has its plant, stops, wagons and small scenery (the town and
   the works' clutter seen in one still each; the quay wall and barges not seen at all; the
@@ -558,6 +557,7 @@ seasons are wanted later.
   headless Chrome (the choice stored, the page reloaded, a world that will not load forgotten). Only
   a pack that fails to load is caught: one that loads but whose layout does not compile stops the
   page, and does so again each time, until `?scene=scene-ashby-vale` and another choice.
+- Credits: at the foot of the settings panel, read from `assets/CREDITS.md` (`?menu=credits` opens it there; seen in one still, no link clicked).
 - Controls (2026-12-25): the top bar is camera (a list drops from its name), train (a list
   with what each is doing), driver's desk and a gear; sound, steam, track look, engine card,
   scenery only, the 3D mouse and all the keys moved to the settings panel (gear or Esc;
@@ -575,8 +575,8 @@ seasons are wanted later.
   and along the track, river, dry halt, depot; worlds 1 and 3), and world 3 run headless and
   in the browser (six trains, 6,000 s, no clashes, 13 calls at the new depot). No still of a
   train on a bridge (the bridge itself seen in both track looks). A river follows the
-  land up and down (the built-in hills have no valleys); its banks are as coarse as the 10 m
-  ground grid; dry ground is flat colour; the brick station and depot stand in the desert too;
+  land up and down (the built-in hills have no valleys); its banks are now drawn finely over the coarse ground (`riverBanks` in `src/world.js`: the
+  10 m mesh is held 1.3 m low beside a river and a band of true ground laid over it, so the water's edge is smooth; seen in three stills; a lake's shore is still as coarse as the grid); dry ground is flat colour; the brick station and depot stand in the desert too;
   not every seed gets a depot (it needs a straight of 84 pieces) or a river.
 - A grown world (`?world=`): seeds 1, 2 and 3 run headless (four and six trains, up to 8,000
   simulated seconds, no two trains on one piece of track, trains calling at the halts, yard
