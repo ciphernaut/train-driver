@@ -36,11 +36,19 @@ const TRIES = [
     breathLevel: 0.4 }],                                                       // Commons Parovoz sound.ogg; it begins mid-blast, so the opening is the plain whistle's
 ];
 const EITHER = [['belle-p8', 'belle-harz']];      // two for one engine: ticking one unticks the other
+/** The whistle ids `?try=` asks to hear, or null when it asks for none: an entry without a colon
+ *  is a whistle id for this box, one with a colon (`<drive>:<variant>`) a continuous voice's
+ *  variant for this visit (read by src/settings.js), which this box leaves alone. */
+export function tryWhistles(asked) {
+  if (typeof asked !== 'string') return null;      // no ?try= at all: nothing to try
+  const ids = asked.split(',').filter(id => id && !id.includes(':'));
+  return ids.length || asked === '' ? ids : null;  // only drive:variant entries: not this box's
+}
 function tryPanel() {
   if (typeof location === 'undefined' || typeof document === 'undefined') return null;
-  const asked = new URLSearchParams(location.search).get('try');
-  if (asked === null) return null;
-  const on = new Set(asked.split(',')), state = {}, ticks = {};
+  const ids = tryWhistles(new URLSearchParams(location.search).get('try'));
+  if (ids === null) return null;
+  const on = new Set(ids), state = {}, ticks = {};
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:50;padding:10px 12px;border-radius:8px;'
     + 'background:rgba(20,26,24,.85);color:#fff;font:13px/1.6 system-ui,sans-serif;max-width:300px';

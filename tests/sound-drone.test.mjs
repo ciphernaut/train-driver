@@ -9,7 +9,7 @@ import * as THREE from 'three';
 globalThis.location = { search: '' };   // src/settings.js and src/sound.js read these as they load
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 
-const { Sound } = await import('../src/sound.js');
+const { Sound, tryWhistles } = await import('../src/sound.js');
 const { setSetting } = await import('../src/settings.js');
 const { asBuilt } = await import('../src/roster.js');
 
@@ -61,6 +61,17 @@ const drive = (sound, train, frames = 200) => {
   const camera = new THREE.PerspectiveCamera();
   for (let i = 0; i < frames; i++) { sound.ctx.currentTime += 1 / 60; sound.update(1 / 60, [train], camera); }
 };
+
+// ?try= before this plan opened the whistle listening box (tryPanel, src/sound.js) for any ?try=
+// at all: now an entry with a colon is a drive's variant (src/settings.js) and opens nothing.
+test('?try= is shared with the whistle listening test', () => {
+  assert.equal(tryWhistles(null), null);
+  assert.equal(tryWhistles('prop:rasp'), null);
+  assert.equal(tryWhistles('prop:rasp,prop:drone'), null);
+  assert.deepEqual(tryWhistles(''), []);
+  assert.deepEqual(tryWhistles('belle-p8'), ['belle-p8']);
+  assert.deepEqual(tryWhistles('belle-p8,prop:rasp'), ['belle-p8']);
+});
 
 test('a trolley\'s drone is built once: two oscillators after 200 frames', () => {
   setSetting('voiceProp', 'putter');

@@ -3,13 +3,15 @@
 # Needs the dev server on :8123 (or on $PORT). Saves scratch/shots/<name>.png after the scene has fully loaded:
 # the 3D view alone. scratch/shots/<name>.page.png is the whole page, with buttons and panels.
 # It waits a minute for the frame; WAIT=<half seconds> waits longer (a long warp in a big world).
+# SIZE=<width,height> sets the window size (default 1280,720, which the baseline pictures depend
+# on: leave it alone unless a taller still is wanted, to show a whole panel).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 name=$1 q=${2:-}
 mkdir -p scratch/shots; rm -f "scratch/shots/$name.done" "scratch/shots/$name.png"
 google-chrome --headless=new --no-sandbox --enable-gpu --ignore-gpu-blocklist \
   --use-angle=vulkan --enable-features=Vulkan --user-data-dir="$PWD/scratch/chrome-shot" \
-  --remote-debugging-port=0 --window-size=1280,720 --enable-logging=stderr \
+  --remote-debugging-port=0 --window-size=${SIZE:-1280,720} --enable-logging=stderr \
   "http://127.0.0.1:${PORT:-8123}/?shot=$name&$q" >/dev/null 2>"scratch/shots/$name.log" &
 pid=$!
 for _ in $(seq "${WAIT:-120}"); do [ -f "scratch/shots/$name.done" ] && break; sleep 0.5; done

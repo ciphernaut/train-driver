@@ -358,7 +358,9 @@ each with named variants the player picks between) layered under its pitched one
 that follow the machine's `revs` and `draught` rather than the wheels, with the Doppler shift.
 The panel's Sounds list chooses a variant (kept in local storage), and `?try=<drive>:<variant>`
 tries one for the session without saving it; the variant played is `droneVariant(drive,
-voiceChoice(drive))`. A wheelset drawn on tyres (`"tyres": true` in its manifest) hums softly
+voiceChoice(drive))`. `?try=` is shared with the whistle listening test (`src/sound.js`): an entry
+without a colon is a whistle id, one with a colon a drive's variant. A wheelset drawn on tyres
+(`"tyres": true` in its manifest) hums softly
 instead of the rumble and makes no knock at the rail joints.
 
 ## Asset packs

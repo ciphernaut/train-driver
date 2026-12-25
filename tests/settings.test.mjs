@@ -60,3 +60,9 @@ test('?try= that is malformed is ignored', async () => {
     assert.equal(writes.length, 0, bad);
   }
 });
+
+test('?try= holds both kinds of entry: a whistle id is ignored, a drive variant is kept', async () => {
+  const { settings, writes } = visit('?try=belle-p8,prop:rasp', {});
+  assert.equal((await settings).voiceChoice('prop'), 'rasp');
+  assert.equal(writes.length, 0);
+});

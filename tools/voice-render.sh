@@ -18,10 +18,12 @@ cd "$(dirname "$0")/.."
 port=${PORT:-8123}
 curl -sf -o /dev/null "http://127.0.0.1:$port/index.html" || { echo "no dev server on port $port"; exit 1; }
 engine=$1 part=$2 speed=${3:-8} throttle=${4:-0.7} secs=${5:-6}
+try_q=''                                        # the test page opens its whistle box for any ?try=
+[ -n "${TRY:-}" ] && try_q="&try=$TRY"          # at all, so ask only when a variant is asked for
 name="scratch/voices/$engine-$part${TRY:+-${TRY##*:}}${NAME:+-$NAME}"
 mkdir -p scratch/voices; rm -f "$name.wav" "$name.json"
 google-chrome --headless=new --no-sandbox --user-data-dir="$PWD/scratch/chrome-voice" --remote-debugging-port=0 \
-  "http://127.0.0.1:$port/tools/voice-test.html?engine=$engine&part=$part&speed=$speed&throttle=$throttle&secs=$secs&voices=${VOICES:-voices/}&pin=${PIN:-}&try=${TRY:-}&seed=${SEED:-}&out=$name.wav" \
+  "http://127.0.0.1:$port/tools/voice-test.html?engine=$engine&part=$part&speed=$speed&throttle=$throttle&secs=$secs&voices=${VOICES:-voices/}&pin=${PIN:-}${try_q}&seed=${SEED:-}&out=$name.wav" \
   >/dev/null 2>"$name.log" &
 pid=$!
 for _ in $(seq 120); do [ -f "$name.json" ] && break; sleep 0.5; done

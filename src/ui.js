@@ -59,7 +59,7 @@ export function buildUi(on, get) {
       const name = 'voice' + drive[0].toUpperCase() + drive.slice(1), select = el('select');
       select.dataset.set = name; select.dataset.drive = drive;
       for (const v of Object.keys(d.variants)) select.append(el('option', { value: v, textContent: v }));
-      free.before(el('label', { textContent: d.label }, select));
+      free.before(el('label', { className: 'pick' }, d.label, select));
     }
     free.before(el('p', { className: 'hint', textContent: 'Nobody has heard these voices yet: pick the one you like.' }));
   }
