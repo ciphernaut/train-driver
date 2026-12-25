@@ -30,6 +30,10 @@ Status: prototype. No spec has been approved; treat design choices in the code a
 - **Secrets:** `.env` holds a Sketchfab API token. Never print it, commit it, or send it anywhere
   except `api.sketchfab.com`.
 - **Commit useful work locally by default** once it is done and checked. **Never push, deploy or publish.**
+- The remote is `origin` (GitHub). Before the user pushes, `npm run secrets` must pass: gitleaks
+  (`.gitleaks.toml`: the default rules and one for the Sketchfab token) over every commit on every
+  branch and the uncommitted changes. The hooks in `tools/hooks/` run it on commit and push once
+  linked into `.git/hooks` (`tools/gitleaks-check.sh` says how); never get past them with `--no-verify`.
 - Python through `uv` only. Never use the system temp directory; use `scratch/` (git-ignored).
 - Do not stop or reconfigure other workloads on this machine (the GPU is shared and usually full).
 

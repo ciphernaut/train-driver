@@ -1,0 +1,17 @@
+# gitleaks: the default rules, plus one for this project's own secret.
+# Run `npm run secrets` (tools/gitleaks-check.sh) before any push; the hooks in tools/hooks/
+# run it for you once installed (see the top of that script).
+
+title = "train-driver"
+
+[extend]
+useDefault = true
+
+# .env holds a Sketchfab API token: 32 hex characters. The default generic rule catches it
+# only in some shapes; this catches it wherever "sketchfab" is near it.
+[[rules]]
+id = "sketchfab-api-token"
+description = "Sketchfab API token"
+regex = '''(?i)sketchfab[\w.\-]{0,40}[\s'"]{0,3}(?:=|:|=>|,|\(|\s)[\s'"]{0,5}([0-9a-f]{32})\b'''
+secretGroup = 1
+keywords = ["sketchfab"]

@@ -435,7 +435,7 @@ function gable(x,z,w,d,h,rise,wall,roof){
 }
 function window(x,y,z,s,frame=cream){
   box(x,y,z,1.18,1.54,.14,frame);
-  box(x,y,z+s*.08,.99,1.34,.07,glass);
+  box(x,y,z+s*.08,.99,1.34,.07,glass,2);
   box(x,y,z+s*.13,.064,1.35,.06,frame);
   box(x,y+.12,z+s*.13,1,.066,.06,frame);
   box(x,y-.78,z+s*.06,1.36,.13,.3,dressed);
@@ -460,12 +460,12 @@ function residence(name,w,d,h,rise,wall,roof,door){
     if(h>5)window(0,4.23,centre+s*d/2,s);
     if(s===1||farm)chimney(s*(w/2-.87),centre,h+rise+1.08);
     box(s*w/2,h+.22,centre,.15,1.44,.92,dressed);
-    box(s*(w/2+.08),h+.22,centre,.09,1.23,.74,glass);
+    box(s*(w/2+.08),h+.22,centre,.09,1.23,.74,glass,2);
   }
   const z=centre+d/2;
   box(0,1.16,z,1.62,2.62,.27,dressed);
   box(0,1.13,z+.16,1.26,2.32,.14,door);
-  box(0,1.8,z+.24,.77,.48,.06,glass);
+  box(0,1.8,z+.24,.77,.48,.06,glass,2);
   box(.4,1.13,z+.28,.1,.1,.09,0xd7ad57);
   box(0,2.62,z+.44,2.15,.17,1.2,roof,0,[.23]);
   box(0,0,z+.42,2,.35,.93,0xa6977e);
@@ -737,7 +737,7 @@ const copper=0xbb6941,brass=0xe4ae48,iron=0x253539,verdigris=0x467f76,claret=0x8
 function panel(x,y,z,w,h,c){
   const a=w/2,b=h/2;
   const points=[[x-a,y-b,z],[x+a,y-b,z],[x+a,y+b,z],[x-a,y+b,z]];
-  face(z<0?points.reverse():points,c);
+  face(z<0?points.reverse():points,c,c===glass?2:0);   // windows are the Glass finish: lit at dark
 }
 function sash(x,y,z,w=1.24,h=1.74){
   const d=Math.sign(z)*.025;
