@@ -555,6 +555,14 @@ seasons are wanted later.
   where a works would have levelled them, and the wharf's road is 80 m from the water (a cinder yard now lies between it and the quay wall, seen in one still). Ashby Vale and
   the lines a grown world lays are still square to the compass.
 
+- The bunkers on the steelworks' high line still share one road (2026-12-26): an ore train waits behind a
+  coal train unloading and the other way about. The user asked for bypass roads at the coal and ore
+  terminals; the pits have them, the bunkers do not. A road beside each bunker needs about 110 m more
+  level track than the high line has (116 m either side of a stop for a train's length and the points;
+  there are 64 m before the coal bunker and about 55 m after the ore bunkers), the bunkers' models reach
+  4.6 to 14.5 m from their track on both sides, and the works (furnaces, coke ovens, conveyors, the slag
+  line's way under the high line) are set out from the bunkers: ask the user before moving them.
+
 - Choosing a world (2026-12-25): the panel seen in stills, and its buttons clicked by a script in
   headless Chrome (the choice stored, the page reloaded, a world that will not load forgotten). Only
   a pack that fails to load is caught: one that loads but whose layout does not compile stops the
