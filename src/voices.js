@@ -388,14 +388,14 @@ export const DRONES = {
   prop: {
     label: 'petrol engine and propeller', beats: false, default: 'putter',
     variants: {
-      putter: { figures: [1, 0.35, 0.15], hard: false },
-      drone: { figures: [0.35, 1, 0.3], hard: false },
-      rasp: { figures: [0.5, 0.3, 1], hard: true },
+      putter: { figures: [0.80, 0.45, 0.40], hard: false },
+      drone: { figures: [0.45, 0.80, 0.40], hard: false },
+      rasp: { figures: [0.75, 0.35, 0.55], hard: true },
     },
     layers: [
       { name: 'engine', kind: 'tone', harmonics: variant => variant.hard ? ENGINE_HARD : ENGINE_SOFT },
       { name: 'propeller', kind: 'tone', harmonics: () => PROPELLER },
-      { name: 'wash', kind: 'noise', type: 'bandpass', q: 0.8 },
+      { name: 'wash', kind: 'noise', type: 'bandpass', q: 0.7 },
     ],
     levels(r, thrust, level, shares) {
       return [
@@ -409,7 +409,7 @@ export const DRONES = {
 
 /** The variant of `drive` that will play: `name` if the drive has it, else the drive's default. */
 export function droneVariant(drive, name) {
-  if (!Object.hasOwn(DRONES, drive)) return null;
+  if (typeof drive !== 'string' || !Object.hasOwn(DRONES, drive)) return null;
   const variants = DRONES[drive].variants;
   return typeof name === 'string' && Object.hasOwn(variants, name) ? name : DRONES[drive].default;
 }
@@ -430,7 +430,7 @@ export function plainRms(big = 0, kind = 0, sampleRate = 44100) {
  * type, q, share }` with its share of the whole.
  */
 export function dronePlan(engine, variant, { big = 0, kind = 0, sampleRate = 44100 } = {}) {
-  if (!Object.hasOwn(DRONES, engine?.drive)) return null;
+  if (typeof engine?.drive !== 'string' || !Object.hasOwn(DRONES, engine.drive)) return null;
   const d = DRONES[engine.drive], name = droneVariant(engine.drive, variant), def = d.variants[name];
   const root = Math.hypot(...def.figures);
   const layers = d.layers.map((layer, i) => ({

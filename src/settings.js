@@ -38,7 +38,7 @@ try {
  *  this visit, else the player's setting — as written (it may name nothing; droneVariant, in
  *  src/voices.js, resolves it). A drive with no drone has no choice: null. */
 export function voiceChoice(drive) {
-  if (!drive || !Object.hasOwn(DRONES, drive)) return null;
+  if (typeof drive !== 'string' || !Object.hasOwn(DRONES, drive)) return null;
   const key = 'voice' + drive[0].toUpperCase() + drive.slice(1);
   return TRY[key] ?? settings[key];
 }
