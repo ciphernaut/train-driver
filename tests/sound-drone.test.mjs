@@ -247,3 +247,159 @@ test('a train still in the game keeps its nodes', () => {
   }
   assert.ok(!v.bus.cut && !v.pan.cut && !v.hiss.src.stopped && !v.rumble.src.stopped);
 });
+
+// --- Spindle, the steam turbine engine ---------------------------------------------------------
+// A stand-in Spindle: an engine with the turbine drive, so no facts are known of it — one driving
+// wheel of 0.99 m with one coupling rod, and a machine with every state of the drive. `angle` is
+// where in its half-turn the rod starts (a little way inside it, as the plan says).
+const spindle = (angle, machine = { revs: 0.5, steam: 0.5, draught: 0.5 }) => {
+  const engine = { ...asBuilt('train-loco-turbine'), id: 'train-loco-turbine' };
+  const wheel = { angle, radius: 0.99 };
+  return {
+    name: engine.name, engine, machine, speed: 0, throttle: 1, s: 0, brake: 0, dwell: 0,
+    auto: false, derailed: null, overdrive: false, home: null,
+    lead: { position: new THREE.Vector3(), userData: { length: 12, exhausts: [], wheels: [wheel], rods: [{ wheel }] } },
+  };
+};
+
+// Run `frames` of a sixtieth of a second each at `speed` (either sign: a train may run the other
+// way), advancing the stand-in's place and every wheel with it, and record what each burst was:
+// the arguments they were sounded with. What runs in between (the machine) stands still.
+const sounds = (sound, train, speed, frames) => {
+  const wasBurst = sound._burst.bind(sound);
+  const bursts = [];
+  sound._burst = (to, b) => { bursts.push({ ...b }); return wasBurst(to, b); };
+  const camera = new THREE.PerspectiveCamera();
+  for (let i = 0; i < frames; i++) {
+    sound.ctx.currentTime += 1 / 60;
+    const ds = speed / 60;
+    train.s += ds; train.speed = speed;
+    for (const w of train.lead.userData.wheels) w.angle += ds / w.radius;
+    sound.update(1 / 60, [train], camera);
+  }
+  sound._burst = wasBurst;
+  return bursts;
+};
+const clanks = bursts => bursts.filter(b => b.freq === 700);    // the rod's knock (rodClank, src/voices.js)
+
+test('Spindle\'s drone is three oscillators and two noise streams, built once', () => {
+  setSetting('voiceTurbine', 'whine');
+  const { sound, ctx } = rig();
+  const train = spindle(0.5);
+  drive(sound, train, 200);
+  assert.equal(ctx.counts.made, 3);                 // the whine, blades and hum
+  assert.equal(ctx.counts.stopped, 0);
+  const drone = sound._voice(train).drone;
+  assert.equal(drone.layers.length, 5);
+  assert.equal(drone.layers.filter(l => l.kind === 'noise').length, 2);   // the roar and the rush
+  assert.equal(sound._voice(train).tones.size, 3);
+});
+
+test('a live switch of voiceTurbine rebuilds it once and leaks nothing', () => {
+  setSetting('voiceTurbine', 'whine');
+  const { sound, ctx } = rig();
+  const train = spindle(0.5);
+  drive(sound, train, 200);
+  assert.equal(ctx.counts.made, 3);
+  setSetting('voiceTurbine', 'rush');
+  drive(sound, train, 200);                        // the switch: one rebuild, not one a frame
+  assert.equal(ctx.counts.made, 6);
+  assert.equal(ctx.counts.stopped, 3);
+  assert.equal(sound._voice(train).tones.size, 3);
+  for (let i = 0; i < 10; i++) { setSetting('voiceTurbine', i % 2 ? 'whine' : 'rush'); drive(sound, train, 20); }
+  assert.equal(ctx.counts.made - ctx.counts.stopped, 3);
+});
+
+test('no exhaust beat is ever played for Spindle', () => {
+  setSetting('voiceTurbine', 'whine');
+  const { sound } = rig();
+  sound.solo = null;                               // the whole mix, not one part of it
+  const driven = spindle(0.5);
+  driven.lead.userData.exhausts = [{ type: 'plume' }];
+  const played = sounds(sound, driven, 3, 600);    // ten seconds: nothing else is sounded
+  for (const b of played) assert.ok(b.freq === 700 || b.freq === 170, `an exhaust burst at ${b.freq} Hz`);
+  assert.ok(clanks(played).length > 0, 'the rods clank');
+  assert.ok(played.some(b => b.freq === 170), 'the rail joints knock');
+  // The same run on a Pacific (a piston engine) does give exhaust beats.
+  const pacific = standIn('train-loco-pacific');
+  pacific.lead.userData.exhausts = [{ type: 'steam' }];
+  const plainly = sounds(sound, pacific, 3, 600);
+  assert.ok(plainly.some(b => b.freq !== 170 && b.freq !== 700), 'exhaust beats');
+  assert.equal(clanks(plainly).length, 0);
+});
+
+test('the rods clank twice a turn at low speed, in the mix only', () => {
+  setSetting('voiceTurbine', 'whine');
+  const { sound } = rig();
+  sound.solo = null;
+  const turn = Math.round(2 * Math.PI * 0.99 / (2 / 60));        // frames in one wheel turn at 2 m/s
+  const slow = sounds(sound, spindle(0.5), 2, turn);
+  assert.equal(clanks(slow).length, 2, 'twice a turn of the rod\'s wheel');
+  assert.ok(Math.abs(clanks(slow)[0].gain - 0.25) < 1e-9, 'the whole gain (rodClank, times the variant)');
+  assert.equal(clanks(sounds(sound, spindle(0.5), 12, 400)).length, 0, 'from 9 m/s the wheels\' rhythm has it');
+  const alone = rig();                                           // a solo\'d part: no clank in it
+  assert.equal(clanks(sounds(alone.sound, spindle(0.5), 2, turn)).length, 0);
+  setSetting('voiceTurbine', 'sing');                            // a variant with no clank
+  assert.equal(clanks(sounds(sound, spindle(0.5), 2, turn)).length, 0);
+});
+
+test('the trolley and a Pacific never clank', () => {
+  setSetting('voiceProp', 'putter');
+  setSetting('voiceTurbine', 'whine');
+  const { sound } = rig();
+  sound.solo = null;
+  const turn = Math.round(2 * Math.PI * 0.99 / (2 / 60));
+  assert.equal(clanks(sounds(sound, standIn('train-loco-prop'), 2, turn)).length, 0, 'the trolley');
+  const pacific = standIn('train-loco-pacific');
+  pacific.lead.userData.exhausts = [{ type: 'steam' }];
+  assert.equal(clanks(sounds(sound, pacific, 2, turn)).length, 0, 'the Pacific');
+});
+
+test('no false first clank, after a refit or on slowing down', () => {
+  setSetting('voiceTurbine', 'whine');
+  const { sound } = rig();
+  sound.solo = null;
+  const to = rad => Math.round(rad * 29.7);          // frames at 2 m/s that turn the wheel `rad` radians
+  // The rods start past a half-turn: the first sample must not clank (nothing has crossed yet).
+  const fresh = spindle(Math.PI + 0.5);
+  assert.equal(clanks(sounds(sound, fresh, 2, 30)).length, 0, 'no clank before anything crosses');
+  // A refit (a change of variant) mid-half-turn: the frame it happens on is quiet, and the
+  // crossings from then on sound at the new variant's gain (rush knocks half as loud).
+  sounds(sound, fresh, 2, to(1.0));
+  setSetting('voiceTurbine', 'rush');
+  assert.equal(clanks(sounds(sound, fresh, 2, 1)).length, 0, 'the refit frame is quiet');
+  const after = sounds(sound, fresh, 2, to(3.9));
+  assert.equal(clanks(after).length, 2, 'the crossings after a refit sound');
+  for (const c of clanks(after)) assert.ok(Math.abs(c.gain - 0.125) < 1e-9, 'rush knocks at half the gain');
+  // Running the other way: twice a turn still.
+  const reverse = spindle(Math.PI - 0.5);
+  assert.equal(clanks(sounds(sound, reverse, -2, to(2 * Math.PI))).length, 2);
+  // A wreck never clanks.
+  const wrecked = spindle(0.5);
+  sounds(sound, wrecked, 2, 1);                      // a voice exists, un-wrecked
+  wrecked.derailed = { v: 0 };
+  assert.equal(clanks(sounds(sound, wrecked, 2, to(2 * Math.PI))).length, 0);
+  // Slowing to a crawl (below rodClank's window) and away again: the half-turn is still tracked,
+  // so nothing false sounds on speeding up — only the boundaries the wheel really crosses.
+  const crawl = spindle(0.5);
+  sounds(sound, crawl, 2, to(1.0));
+  assert.equal(clanks(sounds(sound, crawl, 0.1, 1000)).length, 0, 'a crawl is silent');
+  assert.equal(clanks(sounds(sound, crawl, 2, to(2 * Math.PI))).length, 2, 'away again, only the boundaries');
+});
+
+test('returning from sing mid-half-turn is quiet', () => {
+  setSetting('voiceTurbine', 'whine');
+  const { sound } = rig();
+  sound.solo = null;
+  const to = rad => Math.round(rad * 29.7);
+  const back = spindle(Math.PI + 0.5);               // past a boundary from the start
+  sounds(sound, back, 2, to(1.0));                   // mid-half-turn
+  setSetting('voiceTurbine', 'sing');
+  assert.equal(clanks(sounds(sound, back, 2, to(2.0))).length, 0, 'a boundary crosses under sing: silent and tracked');
+  setSetting('voiceTurbine', 'whine');               // the return, mid-half-turn
+  assert.equal(clanks(sounds(sound, back, 2, 1)).length, 0, 'the frame of the return is quiet');
+  const next = sounds(sound, back, 2, to(3.5));      // and the crossings after it sound, as loud as ever
+  assert.equal(clanks(next).length, 1);
+  assert.ok(Math.abs(clanks(next)[0].gain - 0.25) < 1e-9, 'the whole gain again');
+});
+

@@ -60,17 +60,18 @@ export function buildUi(on, get) {
   shown.hour = v => `${String(Math.floor(v)).padStart(2, '0')}:${String(Math.round((v % 1) * 60)).padStart(2, '0')}`;
   shown.dayMin = v => (v ? `${v} min` : 'clock stopped');
   // The choice of a continuous voice (a drone, src/voices.js): a select for each drive there is
-  // one for, in the Sounds part of the panel, after its hint paragraph. It shows the variant that
+  // one for, into the Sounds part of the panel's own box. It shows the variant that
   // is playing (what ?try= asks to hear, else the setting), and the choice is made by ear.
-  const free = [...panel.children].find(n => n.tagName === 'H4' && n.textContent.startsWith('Free camera'));
-  if (free) {
+  const voiceChoices = panel.querySelector('#voice-choices');
+  if (!voiceChoices) console.warn('index.html has no #voice-choices: the drone variants cannot be chosen');
+  else {
     for (const [drive, d] of Object.entries(DRONES)) {
       const name = 'voice' + drive[0].toUpperCase() + drive.slice(1), select = el('select');
       select.dataset.set = name; select.dataset.drive = drive;
       for (const v of Object.keys(d.variants)) select.append(el('option', { value: v, textContent: v }));
-      free.before(el('label', { className: 'pick' }, d.label, select));
+      voiceChoices.append(el('label', { className: 'pick' }, d.label, select));
     }
-    free.before(el('p', { className: 'hint', textContent: 'Nobody has heard these voices yet: pick the one you like.' }));
+    voiceChoices.append(el('p', { className: 'hint', textContent: 'Nobody has heard these voices yet: pick the one you like.' }));
   }
   const inputs = [...panel.querySelectorAll('[data-set]')];
   const show = () => {

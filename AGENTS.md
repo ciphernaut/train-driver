@@ -83,7 +83,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/drive.js` | Driving laws (piston, propeller), the machine state every law, moving part and voice reads, and how a machine part moves. Pure: no three.js, no DOM |
 | `src/smoke.js` | Exhaust puffs |
 | `src/daylight.js`, `src/sky.js` | The time of day: the sun's path, the light and colours for each hour and the clock (pure); and the drawing of it: sky dome, sun or moon, haze, lamps, lit windows and fire at dark |
-| `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, brakes, whistle, crash, and the continuous drone an engine with a drive makes (tones and noise that follow its machine, and a soft hum for wheelsets on tyres); volume by distance and Doppler shift from the camera |
+| `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, the dull clank of a coupling rod at low speed, brakes, whistle, crash, and the continuous drone an engine with a drive makes (tones and noise that follow its machine, and a soft hum for wheelsets on tyres); volume by distance and Doppler shift from the camera |
 | `src/voices.js` | Voices: checks and loads the catalogue, matches each engine to the nearest measured voice, and plans what `sound.js` plays for exhaust, whistle and hiss; plans a drive's drone too (`DRONES`, one per drive, each with variants) and what line it sounds at, and how dully an engine's rods knock (`rodClank`). Pure: no three.js, no DOM |
 | `voices/` | The catalogue of measured voices of real engines (CC0): one JSON entry per class or engine, `index.json`, and `README.md`, which is the format |
 | `src/console.js` | The driver's desk: levers, speedometer, signal repeater (DOM and SVG, styled in `index.html`) |
@@ -461,8 +461,9 @@ An engine with a drive also has a continuous voice (`drone` in `src/voices.js`: 
 each with named variants the player picks between) layered under its pitched one: tones and noise
 that follow the machine's `revs` and `draught` rather than the wheels, with the Doppler shift.
 The turbine's is five layers (gear whine and blade tone by road speed, fan roar and hum by the
-draught, a rush by the steam), its rods knocking dully below 32 km/h; `whine` is the default only
-until the user chooses. The panel's Sounds list chooses a variant (kept in local storage), and
+draught, a rush by the steam), its rods knocking dully below 32 km/h, in the mix only; `whine`
+is the default only until the user chooses. The panel's Sounds list chooses a variant (its own
+place in the panel, kept in local storage), and
 `?try=<drive>:<variant>`
 tries one for the session without saving it; the variant played is `droneVariant(drive,
 voiceChoice(drive))`. `?try=` is shared with the whistle listening test (`src/sound.js`): an entry
@@ -621,6 +622,10 @@ seasons are wanted later.
   sounds. The user found birds everywhere and a constant hiss "a bit much" (2026-12-25): the
   settings panel now has levels for birds, water, wind and an engine's running hiss
   (`sndBirds`, `sndWater`, `sndWind`, `sndHiss` in `src/settings.js`; wind and hiss default to 40%). Recordings may only be played if CC0 or CC-BY (see Hard rules).
+  The steam turbine's drone (each of its three variants) and the rods' clank have been rendered
+  and measured against their plans (`tools/check-drone.mjs`, `tools/voice-render.sh`), and an
+  unknown variant falls back to `whine` (`tools/same-sound.py`); they were measured, not
+  heard.
 - The catalogue of voices has one measured entry (GWR 2251 No. 3205: exhaust and whistle, no
   hiss), so every engine with facts borrows it and they differ only by retuning; the crane has
   the plain voice. The Copper Kestrel's whistle is the Milwaukee Road 6-chime, calculated from

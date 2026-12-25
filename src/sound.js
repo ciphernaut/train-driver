@@ -7,7 +7,7 @@
 // The browser only lets sound start after the player has clicked, tapped or pressed a key.
 import * as THREE from 'three';
 import { settings, voiceChoice } from './settings.js';
-import { hash, voiceFor, exhaustBursts, whistlePlan, hissPlan, crossedAt, gallop, wheelRumble, droneNow, droneVariant, tyreHum } from './voices.js';
+import { hash, voiceFor, exhaustBursts, whistlePlan, hissPlan, crossedAt, gallop, wheelRumble, droneNow, droneVariant, tyreHum, rodClank } from './voices.js';
 
 const JOINT_M = 18;           // rail length: wheels knock at every joint
 const SOUND_SPEED = 340;      // m/s, for the Doppler shift as a train comes past
@@ -257,6 +257,7 @@ export class Sound {
       for (const n of nodes) { try { n.stop(); } catch { /* already stopped */ } n.disconnect(); }
     }
     v.drone = null;
+    v.clank = undefined;              // a refit forgets the rods' half-turn: nothing false sounds after it
     const plan = v.voice.drone;
     if (!plan) return;
     const layers = plan.layers.map(layer => layer.kind === 'tone'
@@ -436,6 +437,19 @@ export class Sound {
           const gap = 2.4 / speed;                                            // a bogie's two axles
           for (const at of [0, gap]) this._burst(v.bus, { pitch: v.pitch, freq: 170, q: 1.4, gain: Math.min(0.9, 0.25 + speed / 30), decay: 0.07, at: Math.min(at, 0.5) });
         }
+      }
+      // The dull knock of a coupling rod, twice a turn of the wheel it rides (a drone's plan says
+      // how loud it is, rodClank in src/voices.js): in the mix only. The half-turn is tracked even
+      // when it is muted or above the cutoff, so no false knock sounds on the way back, and the
+      // first sample after a refit is silent: only a change from a known half-turn may sound.
+      const rod = u.rods?.[0];
+      if (rod && v.drone && typeof v.drone.plan.clank === 'number') {
+        const half = Math.floor(rod.wheel.angle / Math.PI);
+        if (v.clank !== undefined && half !== v.clank && !solo && !wreck) {
+          const knock = rodClank(speed);
+          if (knock && v.drone.plan.clank > 0) this._burst(v.bus, { ...knock, pitch: v.pitch, gain: knock.gain * v.drone.plan.clank });
+        }
+        v.clank = half;
       }
       v.s = train.s;
 

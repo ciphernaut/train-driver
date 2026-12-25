@@ -7,9 +7,10 @@
             voices=<catalogue folder, from the site root> pin=<entry id> seed=<integer> out=<path under scratch/, .wav>
             part=mix is the whole of one train's sound as the game mixes it (no solo), in stereo, heard from
             a camera that starts 60 m to one side and ahead of the engine and passes it at 20 m/s;
-            part=drone is the continuous voice of an engine with a drive (src/voices.js), following the stand-in
-            machine: both figures 0 for the first half second, then max(0.25, throttle) revs and max(0.15, throttle)
-            draught; seed=<integer> replaces Math.random before anything is imported, so the render can be repeated. -->
+            part=drone is the continuous voice of an engine with a drive (src/voices.js), following
+            the stand-in machine (src/drive.js): none for the first half second, then the drive's own
+            figures — the trolley's max(0.25, throttle) revs and max(0.15, throttle) draught, a
+            turbine's road speed over its top, steam at the throttle and a draught of at least 0.15. -->
 <script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js" } }</script>
 <pre id="log">rendering…</pre>
 <script>
@@ -25,6 +26,7 @@ import * as THREE from 'three';
 import { Sound } from '/src/sound.js';
 import { loadVoices, droneLines, droneNow } from '/src/voices.js';
 import { asBuilt } from '/src/roster.js';
+import { stepMachine } from '/src/drive.js';
 
 const q = new URLSearchParams(location.search);
 const id = q.get('engine'), part = q.get('part') || 'exhaust';
@@ -48,11 +50,18 @@ try {
   const manifest = await fetch(`/packs/${id}/manifest.json`).then(r => r.ok ? r.json() : null).catch(() => null);
   const engine = { ...asBuilt(id), id };
   if (q.get('pin')) engine.voice = q.get('pin');
+  const driven = typeof engine.drive === 'string';
+  // A driven engine's rods ride a real wheelset of its pack, so a mix of one is clanked at the
+  // rate the pack's own wheels would give: the stand-in wheel takes that wheelset's radius.
+  // Piston engines keep the class radius the exhaust's beat rate has always been reckoned from.
+  const rod = driven ? manifest?.train?.rods?.[0] : null;
+  const rodWheel = rod ? manifest?.train?.wheelsets?.find(w => w.node === rod.wheelset) : null;
+  if (rod && !(rodWheel?.radiusM > 0)) throw new Error(`${id}: the manifest gives rod ${JSON.stringify(rod.node)} no wheelset ${JSON.stringify(rod.wheelset)} with a radius`);
   const radius = (engine.facts?.driverMm ?? 1400) / 2000;
-  const wheels = Array.from({ length: engine.facts?.units || 1 }, () => ({ angle: 0, radius }));
+  const wheels = Array.from({ length: engine.facts?.units || 1 }, () => ({ angle: 0, radius: rodWheel?.radiusM ?? radius }));
   const lengthM = manifest?.train?.lengthM;
-  const train = typeof engine.drive === 'string' ? {
-    name: engine.name, engine, machine: { revs: 0, draught: 0 }, speed, throttle, s: 0, brake: 0,
+  const train = driven ? {
+    name: engine.name, engine, machine: null, speed, throttle, s: 0, brake: 0,
     dwell: 0, auto: false, derailed: null, overdrive: false, home: null, tyres: !!manifest?.train?.tyres,
     lead: { position: new THREE.Vector3(), userData: { length: lengthM ?? 12, exhausts: manifest?.train?.exhausts ?? [], wheels, rods: wheels.map(wheel => ({ wheel })) } },
   } : {
@@ -63,11 +72,10 @@ try {
   if (mix) camera.rotation.y = Math.PI / 2;          // look along -X, the way the camera travels
   const frame = k => {
     if (mix) camera.position.set(60 - 20 * (k / FPS), 1, 60);   // starts 60 m to one side and ahead, passes the engine at 20 m/s
-    if (k > 0) { train.s += speed / FPS; for (const w of wheels) w.angle += speed / FPS / radius; }
-    if (train.machine) {           // the stand-in machine (src/drive.js): both figures 0 for the first half second, then as hard as the throttle asks
-      train.machine.revs = k >= 0.5 * FPS ? Math.max(0.25, throttle) : 0;
-      train.machine.draught = k >= 0.5 * FPS ? Math.max(0.15, throttle) : 0;
-    }
+    if (k > 0) { train.s += speed / FPS; for (const w of wheels) w.angle += speed / FPS / w.radius; }
+    // The machine a driven engine's drone follows (src/drive.js): none for the lead-in, then the
+    // drive's figures for the throttle and speed given — whatever they are, at the drive's targets.
+    if (driven) train.machine = k >= 0.5 * FPS ? stepMachine(null, engine, { throttle, derailed: false, speed }, 0) : null;
     sound.update(1 / FPS, [train], camera);
     if (part === 'whistle' && k === Math.round(0.3 * FPS)) sound.whistle(train, secs - 1);
   };
@@ -75,7 +83,7 @@ try {
   for (let k = 1; k < secs * FPS; k++) ctx.suspend(k / FPS).then(() => { frame(k); ctx.resume(); });
   const rendered = await ctx.startRendering();
   const channels = Array.from({ length: rendered.numberOfChannels }, (_, c) => rendered.getChannelData(c));
-  const peak = channels.reduce((m, d) => d.reduce((m, x) => Math.max(m, Math.abs(x)), m), 0) || 1;
+  const peak = channels.reduce((m, d) => d.reduce((m, x) => Math.max(m, Math.abs(x)), m), 0);   // the raw peak, 0 for silence
 
   // 16-bit WAV, brought to a peak of 0.9: only levels relative to one another are ever measured.
   const wav = new DataView(new ArrayBuffer(44 + channels[0].length * channels.length * 2));
@@ -84,7 +92,7 @@ try {
   wav.setUint16(20, 1, true); wav.setUint16(22, channels.length, true); wav.setUint32(24, RATE, true); wav.setUint32(28, RATE * 2 * channels.length, true);
   wav.setUint16(32, channels.length * 2, true); wav.setUint16(34, 16, true); text(36, 'data'); wav.setUint32(40, channels[0].length * channels.length * 2, true);
   let at44 = 44;
-  for (let i = 0; i < channels[0].length; i++) for (const d of channels) { wav.setInt16(at44, Math.round(d[i] / peak * 0.9 * 32767), true); at44 += 2; }
+  for (let i = 0; i < channels[0].length; i++) for (const d of channels) { wav.setInt16(at44, Math.round(d[i] / (peak || 1) * 0.9 * 32767), true); at44 += 2; }
   await put(out, wav.buffer);
 
   const voice = sound._voice(train).voice, from = (mix || part === 'drone') ? {} : voice.from[part], entry = from.entry;
@@ -100,7 +108,8 @@ try {
     // A continuous voice: the variant that played, and every line it should show at those revs
     // (tools/check-drone.mjs): null, [] and 0 for an engine with no drive.
     variant: voice.drone?.variant ?? null,
-    revs: train.machine?.revs ?? 0, draught: train.machine?.draught ?? 0,
+    revs: train.machine?.revs ?? 0, steam: train.machine?.steam ?? 0, draught: train.machine?.draught ?? 0,
+    ...(mix && rodWheel ? { rodRadiusM: rodWheel.radiusM } : {}),
     lines: droneLines(voice.drone, train.machine),
     rhythm: voice.rhythm,
   };

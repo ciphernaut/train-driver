@@ -75,6 +75,21 @@ test('?try= holds both kinds of entry: a whistle id is ignored, a drive variant 
   assert.equal(writes.length, 0);
 });
 
+test('?try=turbine:rush is heard for the visit, beside a trolley choice', async () => {
+  const { settings, writes } = visit('?try=prop:rasp,turbine:rush', {});
+  const s = await settings;
+  assert.equal(s.voiceChoice('prop'), 'rasp');
+  assert.equal(s.voiceChoice('turbine'), 'rush');
+  assert.equal(writes.length, 0);              // a visit is saved nowhere
+  s.setSetting('voiceProp', 'drone');          // choosing one clears only its own override
+  assert.equal(s.voiceChoice('prop'), 'drone');
+  assert.equal(s.voiceChoice('turbine'), 'rush');
+  // A fresh visit with the saved settings and no URL override: the trolley choice is kept, the try is not.
+  const again = await visit('', { 'train-driver:settings': JSON.stringify({ voiceProp: 'drone' }) }).settings;
+  assert.equal(again.voiceChoice('prop'), 'drone');
+  assert.equal(again.voiceChoice('turbine'), 'whine');
+});
+
 test('every drive with a drone has its default variant among the settings', async () => {
   const { settings } = visit('', {});
   const { DEFAULTS } = await settings;
