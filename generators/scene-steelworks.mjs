@@ -71,7 +71,7 @@ const stand = (name, hand) => (hand === 'R' ? `RS144L S16*24 S16:${name} S16*25 
 // outer line, 10.6 beyond the circuit's far side (the furnaces stand between).
 const CL = 77, A = SIDES.south[0];
 const circuit = { rise: 11 * U16, gather: 46 * U16, slant: 26 * U16, far: 50 * U16, hairpin: 32 };
-const worksRun = () => ({ from: 'worksIn.branch', pieces: `RS144R ${cornerL} ${straight(circuit.rise)} R144R*9 RS144R@b SW144L@branch:circuitJoin S16*20 S16:slagBank S16*${CL - 21} SW144R:circuitOut S16*8 R144L*9 ${straight(circuit.slant)} ${cornerL} S16*40 S16:castHouse S16*70 S16:steelShop ${straight(circuit.far)} R144L*4 ${straight(circuit.hairpin)} R144L*11 ${straight(circuit.gather).split(' ').reverse().join(' ')}` });
+const worksRun = () => ({ from: 'worksIn.branch', pieces: `RS144R ${cornerL} ${straight(circuit.rise)} R144R*9 RS144R@b SW144L@branch:circuitJoin S16*20 S16:slagRoad S16*${CL - 21} SW144R:circuitOut S16*8 R144L*9 ${straight(circuit.slant)} ${cornerL} S16*40 S16:castHouse S16*70 S16:steelShop ${straight(circuit.far)} R144L*4 ${straight(circuit.hairpin)} R144L*11 ${straight(circuit.gather).split(' ').reverse().join(' ')}` });
 // The way out of it, down to the outer line in two easy bends.
 const leave = { a: 0, b: 0, c: 32, d: 32 };
 const leaveRun = () => ({ from: 'circuitOut.branch', pieces: `RS144L ${straight(leave.a)} R144R*2 ${straight(leave.b)} R144R*2 ${straight(leave.c)} R144L*5 ${straight(leave.d)} RS144L@b` });
@@ -86,6 +86,13 @@ const highRun = () => ({ from: 'highIn.branch', pieces: `RS144R S16*70^26 S16*2 
 // a line parallel to the north side, and back down at a slant.
 const mines = { bend: 48, valley: 16, past: 30 * U16, down: 40 * U16 };
 const minesRun = () => ({ from: 'minesIn.branch', pieces: `RS144R R144L*3 ${straight(mines.bend)} R144L*3 S16*20 S16:valley ${straight(mines.valley)} R144R*6 S16*30 S16:oreMine S16*45 S16:coalMine ${straight(mines.past)} R144R*9 ${straight(mines.down)} R144L*9 RS144L@b` });
+
+// The slag line (the user: "find somewhere further away to tip the slag ... even if a little
+// bit of a rise is needed"): off the west side beyond the crane's road, out across the open
+// country away from the works, up a bank to a tip 7.46 m above the fields, round, down again
+// and back to the yard side. Four straights are the solver's.
+const slag = { out: 22 * U16, round: 0, home: 12 * U16, ease: 0, last: 12 * U16 };
+const slagRun = () => ({ from: 'slagIn.branch', pieces: `RS144R R144L*4 ${straight(slag.out)} S16*70^26 S16*12 S16:slagBank S16*12 R144R*3 ${straight(slag.round)} R144R*13 S16*4 S16*70^0 ${straight(slag.home)} R144L*3 ${straight(slag.ease)} R144L*3 ${straight(slag.last)} RS144L@b` });
 
 // `P`: where the high line crosses the south side, in pieces from that side's start. The works
 // are set out from it. `works` false leaves the south side bare (to find P).
@@ -108,8 +115,8 @@ function runs(P, works = true) {
       side(len.fast, [[17, 'SW600L@straight:fastJoin', 7], swayOn('fast', 1), [130, 'SW600R:fastLeave', 7]]), outer('fast'),
       side(len.east, [swayOn('east1', 1), swayOn('east2', 1)]), outer('east'),
       side(len.south, [swayOn('south', 1), ...south]), outer('south'),
-      side(len.west, [[20, loop('crane', 'L'), 62]]), outer('west'),
-      side(len.yard, [[20, 'SW144L:yardIn S16*67 SW144R@straight:yardOut', 73], [110, loop('power', 'L'), 62]]), outer('yard'),
+      side(len.west, [[20, loop('crane', 'L'), 62], [86, 'SW144L:slagIn', 3]]), outer('west'),
+      side(len.yard, [[8, 'SW144R@straight:slagOut', 3], [45, 'SW144L:yardIn S16*67 SW144R@straight:yardOut', 73], [135, loop('power', 'L'), 62]]), outer('yard'),
       side(115 * U16, [[20, 'SW144L:minesIn', 3]]),
     ].join(' ') },
   ];
@@ -137,6 +144,10 @@ let P;
 {
   const fix = solve(gap([...runs(P), highRun()], 'highOut.branch'), [{ deg: -157.5, lo: -high.level, hi: 900 }, { deg: 112.5, lo: -400, hi: 900 }, { deg: -56.25, lo: -64, hi: 64 }, { deg: 157.5, lo: 0, hi: 24 }]);
   high.level += fix.d[0]; high.back += fix.d[1]; high.diag += fix.d[2]; high.skew += fix.d[3];
+  const W = SIDES.west[0];
+  if (process.env.STEEL_DRAFT) console.warn('slag gap', gap([...runs(P), slagRun()], 'slagOut.branch'), slag, W);
+  const fix3 = solve(gap([...runs(P), slagRun()], 'slagOut.branch'), [{ deg: W + 45 + 180, lo: -slag.home, hi: 900 }, { deg: 90, lo: -slag.last, hi: 900 }, { deg: W + 45 - 33.75, lo: 0, hi: 96 }, { deg: W + 45 + 180 + 33.75, lo: 0, hi: 96 }]);
+  slag.home += fix3.d[0]; slag.last += fix3.d[1]; slag.round += fix3.d[2]; slag.ease += fix3.d[3];
   const fix2 = solve(gap([...runs(P), minesRun()], 'minesOut.branch'), [{ deg: 22.5, lo: -mines.past, hi: 1500 }, { deg: -78.75, lo: -mines.down + 64, hi: 1500 }, { deg: 90, lo: 0, hi: 320 }, { deg: 56.25, lo: -32, hi: 24 }]);
   mines.past += fix2.d[0]; mines.down += fix2.d[1]; mines.valley += fix2.d[2]; mines.bend += fix2.d[3];
 }
@@ -152,6 +163,7 @@ const layout = {
     highRun(),
     worksRun(),
     leaveRun(),
+    slagRun(),
     // The exchange yard, set out as Ashby yard is: a reception road and a ladder of five sidings.
     { from: 'yardIn.branch', pieces: 'RS144R:yardStem S16*12 SW144L:yardFan S16*20 S16:exchange S16*25 RS144L@b' },
     { from: 'yardFan.branch', pieces: 'RS144R S16*12 SW144L:shunt1 S16*31 BUF' },
@@ -162,8 +174,11 @@ const layout = {
   ],
   shunt: { root: 'yardStem', service: 'steel' },
   fast: ['fastIn'], rejoin: ['fastLeave'],
-  outerServices: ['ore', 'coal', 'steel'],
-  high: [{ points: ['highIn'], service: 'ore', every: 1 }, { points: ['highIn'], service: 'coal', every: 1 }],
+  outerServices: ['ore', 'coal', 'steel', 'slag'],
+  // Slag: into the works every time, out of the circuit after the call at the cast house (every
+  // other call), and up the slag line every time.
+  high: [{ points: ['highIn'], service: 'ore', every: 1 }, { points: ['highIn'], service: 'coal', every: 1 },
+    { points: ['worksIn', 'slagIn'], service: 'slag', every: 1 }, { points: ['circuitOut'], service: 'slag', every: 2 }],
   stops: [
     { id: 'stop-country-station', name: 'Corvane Town', type: 'station', serves: ['passenger'], at: 'town', clearM: 150 },
     { id: 'stop-works-halt', name: 'Works Gate Halt', type: 'station', serves: ['passenger'], at: 'halt' },
@@ -174,7 +189,7 @@ const layout = {
     { id: 'stop-power-stage', name: 'Corvane Power Station', type: 'depot', serves: ['coal'], at: 'powerStage', clearM: 190 },
     { id: 'stop-cast-house', name: 'Cast House', type: 'depot', serves: ['hot', 'slag'], at: 'castHouse', clearM: 200 },
     { id: 'stop-melting-shop', name: 'Melting Shop', type: 'depot', serves: ['hot'], at: 'steelShop', clearM: 200 },
-    { id: 'stop-slag-bank', name: 'Slag Bank', type: 'depot', serves: ['slag'], at: 'slagBank', clearM: 200 },
+    { id: 'stop-slag-tip', name: 'Slag Tip', type: 'depot', serves: ['slag'], at: 'slagBank', lengthM: 80, clearM: 120 },
     { id: 'stop-rolling-mills', name: 'Rolling Mills', type: 'depot', serves: ['steel'], at: 'mills', clearM: 150 },
     { id: 'stop-wharf', name: 'Corvane Wharf', type: 'depot', serves: ['steel'], at: 'wharf' },
     // No building: the place on the reception road where a steel train stands to exchange wagons.
@@ -260,7 +275,7 @@ const course2 = river.filter(inside);
   }
   assert(crossings > 20 && crossings < 400, 'the river should cross the line twice: ' + crossings);
 }
-const [cx, cy] = at('slagBank');
+const [cx, cy] = at('slagRoad');
 const terrain = {
   reliefM: 34, grass: '#7b8f5c', fields: ['#8f9a62', '#7f8c58', '#9c9468'], fieldSizeM: 170, sizeM,
   rivers: [{ points: course2, widthM: 30, depthM: 2.4 }],
@@ -268,6 +283,7 @@ const terrain = {
   // The works' own ground: cinders and ash, from the outer line down to the river.
   // (four patches run together along the circuit and the bunkers, and one at the power station)
   countries: [[-34, 12, 300], [6, 16, 330], [44, 14, 300], [78, 20, 240]].map(([on, out, radiusM]) => ({ kind: 'works', at: add(add([cx, cy], sOn, on * U), sOut, out * U).map(Math.round), radiusM, ground: ['#4a4744', '#5c564f'] }))
+    .concat([{ kind: 'slag', at: add(at('slagBank'), unit(seg('slagBank').th + Math.PI / 2), 20).map(Math.round), radiusM: 110, ground: ['#4d4640', '#5e554b'] }])
     .concat([{ kind: 'works', at: add(at('powerStage'), unit(seg('powerStage').th + Math.PI / 2), 90).map(Math.round), radiusM: 170, ground: ['#4a4744', '#5c564f'] }]),
   hills: [{ near: 'valley', alongM: 0, offsetM: 0, radiusM: 95, heightM: 24 }],
 };

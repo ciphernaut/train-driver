@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "stop-slag-tip",
+  "kind": "stop",
+  "displayName": "High slag tip",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "stop": {
+    "type": "depot",
+    "serves": [
+      "slag"
+    ],
+    "lengthM": 80,
+    "platformSide": "none",
+    "extentM": {
+      "min": [
+        -13.71838,
+        -7.812,
+        -40
+      ],
+      "max": [
+        28.76084,
+        4.344,
+        40
+      ]
+    }
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/stop-slag-tip.mjs",
+    "input": "Raised slag tip on a solid 80 m ridge, 7.812 m from railhead to ground. Four fresh pours on the stepped left face, spreading into fans of clinker. Steeper scrubby back slope, timber tipping edge, ganger’s hut and lamps."
+  }
+}

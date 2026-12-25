@@ -312,7 +312,7 @@ the outside of the outer line: on the north side the mines branch (`minesIn`: a 
 the outer line, crosses both running lines, runs south across the middle on arches, over the
 south side and the works circuit, level over `coalBunker` and `oreBunkers` (raised stops),
 and comes down to `highOut`; on the south side the works (`worksIn` down to a circuit run
-anticlockwise through `slagBank`, `castHouse` and `steelShop`, back up at `worksOut`; the
+anticlockwise through `slagRoad`, `castHouse` and `steelShop`, back up at `worksOut`; the
 circuit is a wedge, its near side 11.25 degrees off its far side, and must keep three plain
 blocks or its two trains wait for each other for ever: no section ends within 60 m of the high line),
 `mills` and `wharf`; on the west side `craneRoad`, the exchange yard (`exchange`, set out as
@@ -321,7 +321,7 @@ comes in from the east, crosses the east side (`eastBridge`) and the south side
 (`southBridge`), and runs west below the works and past the wharf.
 
 Services: `ore` (mine, bunkers), `coal` (pit, coke oven bunker, power station), `hot` (cast
-house, melting shop), `slag` (cast house, slag bank), `steel` (mills, wharf, and a trip to the
+house, melting shop), `slag` (cast house, then out by `circuitOut` after that call, round the outer line to `slagIn` on the west side and up the slag line to the tip `slagBank`, a raised stop on a bank of slag, back at `slagOut` on the yard side and right round to `worksIn`: the `high` list sends it), `steel` (mills, wharf, and a trip to the
 exchange yard after every third call), `passenger`, and the crane. `ore`, `coal` and `steel`
 are `outerServices`; `ore` and `coal` take `highIn` every time. The layout names its eight
 trains. It names no `grow` places, so `?world=` leaves it as it is. `tests/steelworks.test.mjs`
@@ -447,7 +447,9 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
 
 - The steelworks (2026-12-25) has its plant, stops, wagons and small scenery (the town and
   the works' clutter seen in one still each; the quay wall and barges not seen at all; the
-  slag bank is heaps on level ground beside the road, not a tip the slag runs down): seen in
+  slag tip seen from both sides with a train on it; its ramps are brick arches across open
+  fields because the engine has no embankments, both its legs are dead straight, and
+  `stop-slag-bank` is a pack no layout uses now): seen in
   about twenty stills (the railway alone earlier; then the furnace bank from two sides, the
   power station, coke ovens, cast house, ore bunkers, ore mine, wharf, mills and halt, and the
   whole works from above) and run headless

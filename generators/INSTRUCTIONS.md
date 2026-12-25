@@ -390,8 +390,10 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   **A stop on raised track:** allowed where the track is level (never on the climb). The
   engine's viaduct leaves a gap there as long as the stop's `lengthM` in the layout (give it:
   default 80 m), so the stop pack must carry the rails itself: a deck under the track across
-  its whole length and legs down to the ground, which is the layout's raised height plus 0.35 m
-  below the pack's rail-top. The brief for such a pack gives that height. Every end must join: check it by compiling the layout in your
+  its whole length and legs down to the ground (or a solid bank under the track in place of
+  deck and legs: `stop-slag-tip`; what holds the track up may fill the space under it, which the
+  rule about keeping the track's corridor clear does not cover), which is the layout's raised height plus 0.35 m
+  below the pack's rail-top. The viaduct's deck that meets each end is 5.8 m wide. The brief for such a pack gives that height. Every end must join: check it by compiling the layout in your
   generator (`import { compile } from '../src/layout.js'`) and failing if `open` or `misses` is
   not empty. The first piece must be labelled `start`; trains begin there. Each stop's `id` is a
   stop pack and `at` a label in the layout; put stations on a straight at least 140 m long.

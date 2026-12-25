@@ -85,11 +85,12 @@ test('all eight trains run 8,000 seconds: no clash, nothing off the rails, every
   }
 });
 
-test('a train sent by hand over the high line, and one sent round the works, come back to the outer line', async () => {
+test('a train sent by hand over the high line, one round the works and one up the slag line come back to the outer line', async () => {
   const trains = [{ name: 'Visitor', service: 'passenger', locos: ['train-loco-pacific'], rake: ['train-coach-teak', 'train-coach-teak'], label: 'start', alongM: 30 }];
   const ways = [
     [{ highIn: 'branch' }, ['coalBunker', 'oreBunkers', 'highOut.branch', 'wharfIn.straight']],
-    [{ highIn: 'straight', worksIn: 'branch', circuitOut: 'branch' }, ['circuitJoin.branch', 'slagBank', 'circuitOut.branch', 'worksOut.branch', 'highOut.straight']],
+    [{ highIn: 'straight', worksIn: 'branch', circuitOut: 'branch' }, ['circuitJoin.branch', 'slagRoad', 'circuitOut.branch', 'worksOut.branch', 'highOut.straight']],
+    [{ highIn: 'straight', slagIn: 'branch' }, ['slagBank', 'slagOut.branch', 'yardIn.straight']],
   ];
   for (const [set, marks] of ways) {
     const run = await runWorld({ layout, trains, seconds: 4000, points: { crossIn: 'branch', fastLeave: 'straight', ...set } });
