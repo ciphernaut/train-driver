@@ -84,6 +84,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/scene.js` | Scene packs: loads the world's layout, terrain settings and scenery props, and places the props |
 | `src/stops.js` | Stations and depots placed on the line |
 | `src/cameras.js`, `src/input.js` | Camera modes; keyboard, gamepad and 3D-mouse input |
+| `src/map.js` | The map (L, or the Map button): land, line, stops, water and trains from above, and a list of places; a click stands the free camera there (`CameraRig.teleport`), a click on a train follows it |
 | `src/ui.js`, `src/settings.js` | The camera list, the train list and the settings panel (their frames are in `index.html`); the player's settings, kept in local storage |
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
 | `packs/<id>/` | Asset packs: `manifest.json` + `model.glb` |
@@ -372,7 +373,11 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
   the Sprint button to stay: `settings.sprint` times faster, and up to four times that by
   160 m up). Seen in three page stills; nothing clicked, dragged or flown by an agent. A 3D
   mouse's buttons (first sprints, second next camera) follow the published report layout and
-  have never been tried on the device.
+  have never been tried on the device (the user has flown with the 3D mouse: "works wonderfully").
+- The map and its teleporting, and the loading screen (stages with a bar, how long each took
+  and a fact: `stage` and `fact` in `src/main.js`; `?hold=loading` keeps it up), have been seen
+  in stills only (`?menu=map`, `?go=river`): nothing clicked by an agent. The map has no zoom,
+  and labels can overlap. Painting the terrain is most of a grown world's load (11 s of 13 here).
 
 - Rivers, depots and dry country in a grown world: seen in stills only (bridge from the side
   and along the track, river, dry halt, depot; worlds 1 and 3), and world 3 run headless and

@@ -192,6 +192,12 @@ Added by the user on 2026-12-25:
       bottom row of driving buttons is unchanged, no on-screen stick for flying on a tablet,
       sound has an on/off but no volume, 3D-mouse buttons untried on the device.
 
+- [x] "a way to teleport (in free mode) to the various locations around the map, and maybe
+      map view too": `src/map.js` (L). Left over: no zoom or pan, no small always-on map.
+- [x] "a 'loading' screen with progress bar / stats": stages, times and facts in `src/main.js`.
+      Left over: the bar's shares are fixed guesses, not measured, and the slow stage
+      (painting the terrain) shows no progress within itself.
+
 Added by the user on 2026-12-24 (their wording kept; the notes after each are an agent's reading):
 
 - [x] Ability to run multiple trains: up to three (`?trains=`), kept apart by block working with

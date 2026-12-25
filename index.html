@@ -8,7 +8,15 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #9fc4e8; overscroll-behavior: none; }
   body { font: 14px/1.3 system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
   canvas { display: block; }
-  #loading { position: fixed; inset: 0; display: grid; place-items: center; font-size: 18px; text-shadow: 0 1px 3px #0008; }
+  #loading { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: linear-gradient(#7fb0dc, #cfe3b4); }
+  #loading .card { width: min(420px, calc(100vw - 48px)); padding: 18px 22px; border-radius: 14px; background: #14212ae8; box-shadow: 0 8px 24px #0009; }
+  #loading h1 { margin: 0 0 12px; font-size: 22px; letter-spacing: .04em; }
+  #loading .bar-track { height: 10px; border-radius: 5px; background: #ffffff22; overflow: hidden; }
+  #loading .bar-fill { height: 100%; width: 2%; border-radius: 5px; background: linear-gradient(90deg, #e8b34a, #f0d48a); transition: width .25s; }
+  #loading ul { list-style: none; margin: 12px 0 0; padding: 0; font-size: 13px; min-height: 13.5em; }
+  #loading li { display: flex; gap: 8px; padding: 1px 0; opacity: .8; }
+  #loading li.now { opacity: 1; font-weight: 600; }
+  #loading li span { flex: 1; } #loading li i { font-style: normal; opacity: .7; font-variant-numeric: tabular-nums; }
   .bar { position: fixed; left: 0; right: 0; display: flex; gap: 8px; align-items: center; padding: 10px 12px;
          pointer-events: none; text-shadow: 0 1px 2px #000a; flex-wrap: wrap; }
   #top { top: 0; } #bottom { bottom: 0; }
@@ -28,6 +36,15 @@
            box-shadow: 0 8px 24px #0009; text-shadow: none; overscroll-behavior: contain; touch-action: pan-y; }
   .panel[hidden] { display: none; }
   #settings { left: auto; right: 12px; }
+  #map { left: 12px; right: 12px; width: auto; top: 64px; bottom: 76px; max-height: none; display: flex; flex-direction: column; overflow: hidden; }
+  #map[hidden] { display: none; }
+  #map h3 .hint { margin: 0 12px; font-weight: 400; flex: 1; }
+  #map .sheet { flex: 1; min-height: 0; display: flex; gap: 10px; }
+  #map .land { flex: 1; min-width: 0; display: grid; place-items: center; }
+  #map canvas { border-radius: 6px; cursor: crosshair; box-shadow: 0 0 0 1px #ffffff44; }
+  #map .places { width: 190px; overflow-y: auto; gap: 6px; }
+  #map .places button { min-height: 40px; padding: 4px 10px; }
+  @media (max-width: 700px) { #map .places { display: none; } }
   .panel h3 { margin: 0 0 8px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
   .panel h4 { margin: 14px 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
   .panel .x { min-width: 36px; min-height: 36px; padding: 0; }
@@ -114,7 +131,7 @@
 </script>
 </head>
 <body>
-<div id="loading">Loading the line…</div>
+<div id="loading"><div class="card"><h1>Train Driver</h1><div class="bar-track"><div class="bar-fill"></div></div><ul></ul></div></div>
 <div id="top" class="bar">
   <button data-act="camPrev" aria-label="Previous camera">◀</button>
   <button id="cam" data-act="camMenu" aria-label="Choose a camera"></button>
@@ -122,6 +139,7 @@
   <button id="train" data-act="trainMenu" aria-label="Choose a train" hidden></button>
   <button id="attach" data-act="attach" hidden>Ride / loose</button>
   <button id="sprint" data-act="sprint" hidden>Sprint</button>
+  <button data-act="map">Map</button>
   <button id="desk-open" data-act="console">Driver's desk</button>
   <span class="gap"></span>
   <span id="drive"></span>
@@ -129,6 +147,10 @@
   <button id="gear" data-act="settings" aria-label="Settings and keys">⚙</button>
 </div>
 <div id="menu" class="panel" hidden></div>
+<div id="map" class="panel" hidden>
+  <h3>Map <span class="hint">tap anywhere to fly the free camera there · tap a train to follow it</span> <button class="x" data-act="map" aria-label="Close">✕</button></h3>
+  <div class="sheet"><div class="land"><canvas></canvas></div><div class="places list"></div></div>
+</div>
 <div id="settings" class="panel" hidden>
   <h3>Settings <button class="x" data-act="settings" aria-label="Close">✕</button></h3>
   <div class="grid">
@@ -164,6 +186,7 @@
     <dt>Y</dt><dd>set down wagons coupled in the yard</dd>
     <dt>C, H, G</dt><dd>driver's desk, scenery only, engine card</dd>
     <dt>K, U, V</dt><dd>track look, sound, scenery steam</dd>
+    <dt>L</dt><dd>the map: tap a spot to fly the free camera there, a train to follow it</dd>
     <dt>Esc</dt><dd>this panel</dd>
     <dt>3D mouse</dt><dd>flies the free camera and swings the others; its first button sprints, its second steps the camera</dd>
   </dl>

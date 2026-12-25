@@ -62,6 +62,14 @@ export class CameraRig {
     this.setMode(MODES[(i + step + MODES.length) % MODES.length].id);
   }
 
+  /** Stand the free camera at `pos`, looking at `look` (both Vector3). */
+  teleport(pos, look) {
+    this.setMode('free');
+    const d = v3().subVectors(look, pos).normalize();
+    Object.assign(this.free, { yaw: Math.atan2(-d.x, -d.z), pitch: Math.asin(THREE.MathUtils.clamp(d.y, -1, 1)), attached: false, lastPos: null });
+    this.free.pos.copy(pos);
+  }
+
   toggleAttached() { this.free.attached = !this.free.attached; this.free.lastPos = null; return this.free.attached; }
 
   _drag(e) {

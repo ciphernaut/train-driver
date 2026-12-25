@@ -18,6 +18,7 @@ import { loadVoices, voiceFor, voiceLine } from './voices.js';
 import { engineFor, trailingT } from './roster.js';
 import { buildCard } from './card.js';
 import { buildUi } from './ui.js';
+import { buildMap } from './map.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
 import { buildYard, yardPlace, YARD_CLEAR } from './yard.js';
 import { shuntNet, buildShunt } from './shunt.js';
@@ -57,7 +58,9 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 // Dev: ?at=<label>,<alongM>,<offsetM>,<heightM>,<turnDeg>,<pitchDeg> stands the free camera at a spot set out
 //      from the line as a scene's `place` rule is (offset positive to the right), that high above the
 //      ground, turned from facing along the track (positive to the left) and tilted (negative is down).
-//      ?card=1 opens the engine card (G). ?menu=cam|train|settings opens that list or panel.
+//      ?card=1 opens the engine card (G). ?menu=cam|train|settings|map opens that list or panel.
+//      ?hold=loading leaves the loading screen up when everything has loaded, to look at it.
+//      ?go=<start of a place's name> stands the free camera at that place, as a click in the map's list does.
 //      ?hide=scenery,track,terrain,trains,stops,signals,yard leaves those out, to see what each costs to draw.
 //      ?blow=1 starts with every engine's safety valves lifting.
 //      ?shot=<name> saves one frame to scratch/shots/<name>.png once everything has loaded.
@@ -103,12 +106,39 @@ sun.shadow.bias = -0.0004;
 scene.add(sun, sun.target);
 const SUN_DIR = new THREE.Vector3(0.55, 0.62, 0.35).normalize();
 
+// The loading screen: each stage of setting the world up is named as it starts (with how far
+// along the whole is, 0 to 1) and, when it is done, gets how long it took and a fact about it.
+const loading = { rows: [], since: performance.now(), row: null };
+function fact(text) { if (loading.row) loading.row.fact = text; }
+async function stage(share, name) {
+  const now = performance.now(), box = $('loading');
+  if (loading.row) loading.row.s = (now - loading.since) / 1000;
+  loading.since = now;
+  loading.row = name ? { name } : null;
+  if (name) loading.rows.push(loading.row);
+  if (!box) return;
+  box.querySelector('.bar-fill').style.width = `${Math.round(share * 100)}%`;
+  box.querySelector('ul').replaceChildren(...loading.rows.map(r => {
+    const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('i');
+    li.className = r === loading.row ? 'now' : '';
+    a.textContent = (r === loading.row ? '… ' : '✓ ') + r.name + (r.fact ? `: ${r.fact}` : '');
+    b.textContent = r.s === undefined ? '' : `${r.s.toFixed(1)} s`;
+    li.append(a, b);
+    return li;
+  }));
+  // Let the browser draw it before the next stage keeps it busy (a hidden tab draws no frames, so do not wait for one for ever).
+  await new Promise(done => { requestAnimationFrame(() => requestAnimationFrame(done)); setTimeout(done, 120); });
+}
+
 // --- the line and what stands on it ------------------------------------------
+await stage(0.03, 'Fetching the scenery');
 let scenePack = params.get('scene') === 'none' ? null : await loadScene(params.get('scene') || 'scene-ashby-vale');
 // A bigger world grown from a seed (src/grow.js): more line, and country for it to run through.
 let wild = null;
 const KITS = ['kit-drylands'];
+if (scenePack) fact(`${scenePack.props?.length || 0} kinds of thing`);
 if (params.get('world')) {
+  await stage(0.12, `Growing world “${params.get('world')}”`);
   try {
     // Kits: the scenery of other kinds of country the new land may have (?kits=off for none).
     const kits = scenePack && params.get('kits') !== 'off' ? (await Promise.all(KITS.map(loadKit))).filter(Boolean) : [];
@@ -117,17 +147,25 @@ if (params.get('world')) {
   } catch (e) { console.warn(`world ${params.get('world')}: ${e.message}; keeping the line as it is`); }
 }
 const land = (scenePack || wild)?.sizeM || 2600;
+if ((scenePack || wild)?.grown) { const g = (scenePack || wild).grown; const some = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`; fact(`${some(g.halts.length, 'halt')}, ${some(g.rivers.length, 'river')}, ${some(g.hills, 'hill')}`); }
+await stage(0.16, 'Laying the track');
 const track = buildTrack((scenePack || wild)?.layout);
+fact(`${(track.lapM / 1000).toFixed(1)} km round, ${track.switches.length} sets of points`);
+await stage(0.2, 'Building the stations');
 const stops = await Promise.all(track.layout.stops.map(def => buildStop(track, def)));
 // The engine shed (a turntable and its roads, src/yard.js) needs level, open ground too.
 const yardDef = params.get('yard') === 'off' ? null : track.layout.yard;
 const clearings = stops.map(st => ({ pos: st.pos, radius: st.clearM || 70 }));
 if (yardDef) clearings.push({ pos: yardPlace(track, yardDef).pos, radius: YARD_CLEAR });
+fact(`${stops.length} stops`);
+await stage(0.26, 'Shaping the land');
 const ground = makeGround(track, clearings, (scenePack || wild)?.terrain);
+{ const [w, d] = Array.isArray(land) ? land : [land, land]; fact(`${(w / 1000).toFixed(1)} by ${(d / 1000).toFixed(1)} km`); }
 let trackStyle = TRACK_STYLES.includes(params.get('track')) ? params.get('track') : 'real';
 let trackMesh = buildTrackMesh(track, trackStyle);
 let levers = buildLevers(track, trackStyle);
 scene.add(levers);
+await stage(0.34, 'Painting the fields');
 const terrain = buildTerrain(ground, { trees: !scenePack, size: land });
 let tunnels = buildTunnels(track, ground, trackStyle);       // where a scene's hill stands over the line
 let bridges = buildBridges(track, ground, trackStyle);       // where the line crosses a scene's river
@@ -142,7 +180,9 @@ if (yard) scene.add(yard.group);
 const shunt = params.get('yard') !== 'off' && track.layout.shunt ? buildShunt(shuntNet(track, track.layout.shunt)) : null;
 if (shunt) scene.add(shunt.group);
 let scenery = null;
+await stage(0.55, 'Planting trees and building houses');
 if (scenePack) scene.add(scenery = buildScenery(scenePack, track, ground, land));
+if (scenery) fact(`${scenery.userData.copies.toLocaleString('en')} things`);
 if (scenery && params.get('steam') === 'off') scenery.userData.steam = false;
 for (const st of stops) scene.add(st.object);
 
@@ -213,6 +253,7 @@ const others = [
 ].filter(o => o.service !== (freight ? 'freight' : 'passenger') || o.locos[0] !== (params.get('loco') || 'train-loco-pacific'));
 const count = THREE.MathUtils.clamp(Number(params.get('trains') || (params.get('world') ? 4 : 2)), 1, others.length + 1);
 const first = Number(params.get('s') || 60);
+await stage(0.75, 'Raising steam');
 const trains = [await makeTrain({
   locos: [params.get('loco'), 'train-loco-pacific', 'train-br01'].filter(Boolean),
   rake: params.get('consist') ? params.get('consist').split(',') : freight ? WAGONS : COACHES(Number(params.get('n') || 4)),
@@ -269,7 +310,10 @@ let train = trains[0];                          // the train the cameras follow 
 train.speed = Number(params.get('speed') || 0);
 if (params.get('blow')) for (const t of trains) t.pressure = 1;
 if (params.get('drive')) Object.assign(train, { auto: false, throttle: THREE.MathUtils.clamp(Number(params.get('drive')), 0, 1) });
+fact(`${trains.length} trains`);
+await stage(0.92, 'Setting the signals');
 const signals = buildSignals(track, ground, yard ? yard.roads.map(r => r.seg) : []);
+fact(`${track.signals.length} signals`);
 scene.add(signals);
 const smoke = new Smoke(1100);
 scene.add(smoke.object);
@@ -316,7 +360,7 @@ function setView(v) {
   view = v;
   document.body.dataset.view = v;
   $('desk').hidden = v !== 'console';
-  if (v === 'scenery') ui.closeAll();
+  if (v === 'scenery') { ui.closeAll(); map.close(); }
   if (v === 'console' && !['cab', 'free'].includes(rig.mode)) rig.setMode('cab');
   frame();
 }
@@ -335,6 +379,7 @@ const actions = {
   trainMenu: () => ui.trains(),
   settings: () => ui.settings(),
   sprint: () => { rig.sprint = !rig.sprint; },
+  map: () => { ui.closeAll(); map.toggle(); },
   camPrev: () => rig.cycle(-1),
   camNext: () => rig.cycle(1),
   auto: () => { train.overdrive = false; train.auto = !train.auto; train.throttle = 0; train.brake = train.auto ? 0 : 1; },
@@ -401,7 +446,8 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyY') actions.uncouple();
   else if (e.code === 'KeyH') actions.scenery();
   else if (e.code === 'KeyX') actions.sprint();
-  else if (e.code === 'Escape') { if (view === 'scenery') actions.scenery(); else if (!ui.closeAll()) ui.settings(); }
+  else if (e.code === 'KeyL') actions.map();
+  else if (e.code === 'Escape') { if (view === 'scenery') actions.scenery(); else if (map.open) map.close(); else if (!ui.closeAll()) ui.settings(); }
   else if (e.code === 'BracketLeft') actions.camPrev();
   else if (e.code === 'BracketRight') actions.camNext();
 });
@@ -426,6 +472,22 @@ const card = buildCard(engine => { for (const t of trains) if (t.engine === engi
 document.body.append(card.node);
 const ui = buildUi({ camera: id => rig.setMode(id), train: i => actions.followTrain(i) },
   { modes: MODES, mode: () => rig.mode, trains: () => trains, train: () => train });
+// The map (L): a click stands the free camera over that spot, or beside a named place looking at it.
+const map = buildMap({ track, ground, stops: stops.filter(st => st.name), land,
+    extra: yardDef ? [{ name: 'Engine shed', kind: 'shed', x: yardPlace(track, yardDef).pos.x, z: yardPlace(track, yardDef).pos.z }] : [] }, {
+  go: (x, z, place) => {
+    const at = new THREE.Vector3(x, 0, z), g = ground.at(x, z);
+    at.y = (g.under ? g.top : g.y) + 2;
+    if (!place) { rig.teleport(new THREE.Vector3(x, at.y + 45, z + 70), at); return; }       // from the south, looking down at it
+    // A place: from 70 m out on the side with more room (away from the nearest track's far side), 22 m up.
+    const from = [0, 1, 2, 3, 4, 5, 6, 7].map(i => new THREE.Vector3(x + Math.sin(i * Math.PI / 4) * 70, 0, z + Math.cos(i * Math.PI / 4) * 70))
+      .sort((a, b) => ground.at(b.x, b.z).dist - ground.at(a.x, a.z).dist)[0];
+    const h = ground.at(from.x, from.z);
+    from.y = Math.max((h.under ? h.top : h.y) + 14, at.y + 20);
+    rig.teleport(from, at);
+  },
+  train: i => { actions.followTrain(i); if (rig.mode === 'free') rig.setMode('chase'); },
+}, { trains: () => trains, train: () => train, camera: () => ({ x: camera.position.x, z: camera.position.z, heading: Math.atan2(-camera.matrixWorld.elements[8], -camera.matrixWorld.elements[10]) }) });
 // A 3D mouse's buttons: the first sprints, the second steps to the next camera.
 input.onSpaceMouseButton(n => { if (n === 0) actions.sprint(); else if (n === 1) actions.camNext(); });
 if (params.get('card')) card.show(train.engine);
@@ -449,7 +511,8 @@ else input.reconnectSpaceMouse().then(name => { if (name) $('puck').textContent 
 document.body.append(desk.node);
 addEventListener('resize', frame);
 setView(['console', 'scenery'].includes(params.get('view')) ? params.get('view') : 'hud');
-if (params.get('menu')) ({ cam: ui.cameras, train: ui.trains, settings: ui.settings })[params.get('menu')]?.();
+if (params.get('menu')) ({ cam: ui.cameras, train: ui.trains, settings: ui.settings, map: () => map.toggle() })[params.get('menu')]?.();
+if (params.get('go')) { const p = map.places.find(q => q.name.toLowerCase().startsWith(params.get('go').toLowerCase())); if (p) map.places.indexOf(p) >= 0 && document.querySelectorAll('#map .places button')[map.places.indexOf(p)].click(); }
 
 let pointsText = '', note = '', noteFor = 0;      // `note`: a line shown in place of the train's status for a few seconds
 function hud() {
@@ -461,6 +524,7 @@ function hud() {
   $('sprint').classList.toggle('on', rig.sprint);
   $('look').textContent = `Track: ${trackStyle}`;
   ui.tick(performance.now());
+  map.tick(performance.now());
   $('speed').textContent = `${Math.abs(train.speed * 3.6).toFixed(0)} km/h`;
   $('auto').textContent = train.auto ? 'Auto' : 'Manual';
   $('snd').textContent = sound.on ? 'Sound on' : 'Sound off';
@@ -528,6 +592,7 @@ function gap() {
     for (const a of trains[i].vehicles) for (const b of trains[j].vehicles) closest = Math.min(closest, a.position.distanceTo(b.position));
   }
 }
+if (Number(params.get('warp'))) await stage(0.96, `Running the clocks on ${params.get('warp')} s`);
 for (let t = Number(params.get('warp') || 0); t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); breakdown(0.05); yard?.update(0.05); shunt?.meet(0.05, trains); shunt?.update(0.05); gap(); }
 if (yard) for (const e of yard.engines) e.train.smoke = smoke;
 if (shunt?.engine) shunt.engine.smoke = smoke;
@@ -540,7 +605,9 @@ for (const name of (params.get('hide') || '').split(',').filter(Boolean)) {
   const what = { scenery: [scenery], track: [trackMesh, levers, tunnels, bridges], terrain: [terrain], trains: [...trains.map(t => t.group), shunt?.group], stops: stops.map(st => st.object), signals: [signals], yard: [yard?.group] }[name] || [];
   for (const o of what) if (o) o.visible = false;
 }
-$('loading').remove();
+await stage(1, null);
+console.info(`loaded: ${loading.rows.map(r => `${r.name} ${r.s.toFixed(1)} s`).join(', ')}`);
+if (params.get('hold') !== 'loading') $('loading').remove();
 const timer = new THREE.Timer();
 let frames = 0, cost = 0;
 renderer.setAnimationLoop(() => {
