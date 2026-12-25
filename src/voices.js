@@ -382,10 +382,13 @@ const PROPELLER = [1, 0.8, 0.65, 0.5, 0.4, 0.32, 0.25, 0.2, 0.16, 0.12, 0.1, 0.0
 
 /**
  * The continuous voices, by drive (src/drive.js). A drive holds its `label`, whether the exhaust
- * still `beats` with the wheels, its `default` variant, its `variants` (each the three figures of
- * how loud each layer stands next to the others — normalised by dronePlan into shares — and
- * whether the engine's tone takes the hard set of harmonics), its `layers`, and `levels`: the one
- * function that reckons the layers from the machine (`r` revs and `thrust`, both clamped 0..1).
+ * still `beats` with the wheels, its `default` variant, its `variants` (each the figures of how
+ * loud each layer stands next to the others — normalised by dronePlan into shares — and, where
+ * the engine has rods, how dull their clank is), its `layers`, and `levels`: the one function
+ * that reckons the layers from the whole machine. `m` holds every state of the drive (for the
+ * trolley `revs`, for the turbine `revs`, `steam` and `draught`), each a finite number clamped
+ * to 0..1 (a state the machine does not have, or one that is not a number: 0), and `thrust`
+ * reckoned from the revs as ever: what one law may read of another's machine.
  */
 export const DRONES = {
   prop: {
@@ -400,11 +403,41 @@ export const DRONES = {
       { name: 'propeller', kind: 'tone', harmonics: () => PROPELLER },
       { name: 'wash', kind: 'noise', type: 'bandpass', q: 0.7 },
     ],
-    levels(r, thrust, level, shares) {
+    levels(m, level, shares) {
+      const r = m.revs, thrust = m.thrust;
       return [
         { hz: Math.max(1, 80 * r), rms: level * shares[0] * Math.min(1, r / 0.25) * (0.35 + 0.65 * r) },
         { hz: Math.max(1, 30 * r), rms: level * shares[1] * r ** 2 },
         { hz: 500 + 700 * r, rms: level * shares[2] * thrust ** 1.5 },
+      ];
+    },
+  },
+  turbine: {
+    label: 'steam turbine and fans', beats: false, default: 'whine',
+    variants: {
+      whine: { figures: [0.80, 0.40, 0.45, 0.35, 0.30], clank: 1 },
+      rush: { figures: [0.40, 0.25, 0.70, 0.40, 0.55], clank: 0.5 },
+      sing: { figures: [0.50, 0.80, 0.35, 0.30, 0.30], clank: 0 },
+    },
+    layers: [
+      { name: 'whine', kind: 'tone', harmonics: [1, 0.4, 0.15, 0.06] },       // the gears
+      { name: 'blades', kind: 'tone', harmonics: [1, 0.2, 0.05] },            // the turbine
+      { name: 'roar', kind: 'noise', type: 'bandpass', q: 0.8 },              // the smokebox fan
+      { name: 'hum', kind: 'tone', harmonics: [1, 0.5, 0.3, 0.15, 0.08] },    // the condenser fans
+      { name: 'rush', kind: 'noise', type: 'bandpass', q: 0.5 },              // steam at chimney and blades
+    ],
+    levels(m, level, shares) {
+      // All invented: the museum says nothing about sound. The gears and blades follow the road
+      // (the turbine is geared to the wheels), the roar and hum the draught (the blowers), the
+      // rush the steam. The hum and rush never fall to nothing: an object machine keeps its
+      // floors, a machine that is missing does not (droneNow makes that one silent).
+      const r = m.revs, st = m.steam, d = m.draught;
+      return [
+        { hz: Math.max(1, 1400 * r), rms: level * shares[0] * Math.min(1, r / 0.08) * (0.45 + 0.55 * st) },
+        { hz: Math.max(1, 3100 * r), rms: level * shares[1] * r * (0.3 + 0.7 * st) },
+        { hz: 350 + 450 * d, rms: level * shares[2] * d ** 1.5 },
+        { hz: 55 + 35 * d, rms: level * shares[3] * (0.5 + 0.5 * d) },
+        { hz: 2200 + 800 * st, rms: level * shares[4] * (0.25 + 0.75 * st) },
       ];
     },
   },
@@ -441,27 +474,51 @@ export function dronePlan(engine, variant, { big = 0, kind = 0, sampleRate = 441
     harmonics: typeof layer.harmonics === 'function' ? layer.harmonics(def) : layer.harmonics,
     share: def.figures[i] / root,
   }));
-  return { drive: engine.drive, variant: name, label: d.label, beats: d.beats,
+  return { drive: engine.drive, variant: name, clank: def.clank ?? 0, label: d.label, beats: d.beats,
     level: 0.5 * plainRms(big, kind, sampleRate), sampleRate, layers };
 }
 
 /**
- * Where the drone stands: one `{ hz, gain, rms }` a layer, in order. A machine that is missing or
- * stopped gives every gain 0. A tone's `gain` is the amplitude of its first harmonic (the rest
- * are `harmonics` times it); noise's is the gain before its band.
+ * Where the drone stands: one `{ hz, gain, rms }` a layer, in order. The levels read the whole
+ * machine — every state of the drive's row in src/drive.js there is one of, clamped 0..1, a
+ * state the machine does not have being 0 — with `thrust` as ever, reckoned from the revs. A
+ * machine that is missing (a wreck, or a render's lead-in) keeps its computed frequencies but
+ * every gain and RMS is 0; an all-zero object keeps the floors a drive gives itself (the
+ * turbine hums and breathes at a stand). A tone's `gain` is the amplitude of its first harmonic
+ * (the rest are `harmonics` times it); noise's is the gain before its band.
  */
 export function droneNow(plan, machine) {
   if (!plan || typeof plan.drive !== 'string' || !Object.hasOwn(DRONES, plan.drive)) return [];
-  const revs = machine?.revs;
-  const r = Number.isFinite(revs) ? clamp(revs, 0, 1) : 0;
-  const thrust = clamp((r - MACHINE.idle) / (1 - MACHINE.idle), 0, 1);
-  const levels = DRONES[plan.drive].levels(r, thrust, plan.level, plan.layers.map(l => l.share));
-  return plan.layers.map((layer, i) => ({
-    hz: levels[i].hz, rms: levels[i].rms,
-    gain: layer.kind === 'tone'
-      ? levels[i].rms / Math.sqrt(layer.harmonics.reduce((sum, h) => sum + h * h, 0) / 2)
-      : levels[i].rms / through(levels[i].hz, layer.q, plan.sampleRate),
-  }));
+  const d = DRONES[plan.drive];
+  const m = { revs: 0, steam: 0, draught: 0 };
+  for (const state of Object.keys(m)) {
+    const v = machine?.[state];
+    m[state] = Number.isFinite(v) ? clamp(v, 0, 1) : 0;
+  }
+  m.thrust = clamp((m.revs - MACHINE.idle) / (1 - MACHINE.idle), 0, 1);
+  const levels = d.levels(m, plan.level, plan.layers.map(l => l.share), d.variants[plan.variant]);
+  const silent = !machine;
+  return plan.layers.map((layer, i) => {
+    const rms = silent ? 0 : levels[i].rms;
+    return {
+      hz: levels[i].hz,
+      rms,
+      gain: layer.kind === 'tone'
+        ? rms / Math.sqrt(layer.harmonics.reduce((sum, h) => sum + h * h, 0) / 2)
+        : rms / through(levels[i].hz, layer.q, plan.sampleRate),
+    };
+  });
+}
+
+/**
+ * The dull knock of a coupling rod at low speed, or null: below 0.3 m/s nothing knocks, and from
+ * 9 m/s (32 km/h) the wheels' rhythm has it. A knock, not a clap (memory/sound-by-ear.md: the
+ * user dislikes sharp, bright beats), full up to 2 m/s and gone by 32 km/h.
+ */
+export function rodClank(speed) {
+  const v = Math.abs(speed);
+  if (!(v >= 0.3) || v >= 9) return null;
+  return { freq: 700, q: 4, decay: 0.09, gain: 0.25 * Math.min(1, (9 - v) / 7) };
 }
 
 /** Every harmonic of every tone layer: `[{ hz, amp }]` for checking a render (tools/check-drone.mjs). */

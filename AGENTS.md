@@ -84,7 +84,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/smoke.js` | Exhaust puffs |
 | `src/daylight.js`, `src/sky.js` | The time of day: the sun's path, the light and colours for each hour and the clock (pure); and the drawing of it: sky dome, sun or moon, haze, lamps, lit windows and fire at dark |
 | `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, brakes, whistle, crash, and the continuous drone an engine with a drive makes (tones and noise that follow its machine, and a soft hum for wheelsets on tyres); volume by distance and Doppler shift from the camera |
-| `src/voices.js` | Voices: checks and loads the catalogue, matches each engine to the nearest measured voice, and plans what `sound.js` plays for exhaust, whistle and hiss; plans a drive's drone too (`DRONES`, one per drive, each with variants) and what line it sounds at. Pure: no three.js, no DOM |
+| `src/voices.js` | Voices: checks and loads the catalogue, matches each engine to the nearest measured voice, and plans what `sound.js` plays for exhaust, whistle and hiss; plans a drive's drone too (`DRONES`, one per drive, each with variants) and what line it sounds at, and how dully an engine's rods knock (`rodClank`). Pure: no three.js, no DOM |
 | `voices/` | The catalogue of measured voices of real engines (CC0): one JSON entry per class or engine, `index.json`, and `README.md`, which is the format |
 | `src/console.js` | The driver's desk: levers, speedometer, signal repeater (DOM and SVG, styled in `index.html`) |
 | `src/levers.js` | Trackside point levers the player clicks or taps to throw the points |
@@ -460,7 +460,10 @@ shows them. If `src/voices.js` and `voices/README.md` disagree, fix both in the 
 An engine with a drive also has a continuous voice (`drone` in `src/voices.js`: one per drive,
 each with named variants the player picks between) layered under its pitched one: tones and noise
 that follow the machine's `revs` and `draught` rather than the wheels, with the Doppler shift.
-The panel's Sounds list chooses a variant (kept in local storage), and `?try=<drive>:<variant>`
+The turbine's is five layers (gear whine and blade tone by road speed, fan roar and hum by the
+draught, a rush by the steam), its rods knocking dully below 32 km/h; `whine` is the default only
+until the user chooses. The panel's Sounds list chooses a variant (kept in local storage), and
+`?try=<drive>:<variant>`
 tries one for the session without saving it; the variant played is `droneVariant(drive,
 voiceChoice(drive))`. `?try=` is shared with the whistle listening test (`src/sound.js`): an entry
 without a colon is a whistle id, one with a colon a drive's variant. A wheelset drawn on tyres

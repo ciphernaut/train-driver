@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DRONES, droneVariant, plainRms, dronePlan, droneNow, droneLines, tyreHum, voiceFor, voiceLine, wheelRumble } from '../src/voices.js';
+import { DRONES, droneVariant, plainRms, dronePlan, droneNow, droneLines, rodClank, tyreHum, voiceFor, voiceLine, wheelRumble } from '../src/voices.js';
 import { ROSTER } from '../src/roster.js';
 
 const read = name => JSON.parse(readFileSync(new URL(`./fixtures/voices/${name}.json`, import.meta.url), 'utf8'));
@@ -158,4 +158,114 @@ test('tyres hum softer than wheels rumble', () => {
 
 test('the card says it is synthesised', () => {
   assert.match(voiceLine(voiceFor(gadfly, [])), /^Voice: petrol engine and propeller, synthesised \("putter"\)/);
+});
+
+test('the trolley\'s voice is to the last digit what it was', () => {
+  // The propeller levels and gain arithmetic as they were (src/voices.js at 55a74d3), copied here
+  // unchanged: a new levels signature or droneNow may not move a digit of the trolley's voice.
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  const oldLevels = (r, thrust, level, shares) => [
+    { hz: Math.max(1, 80 * r), rms: level * shares[0] * Math.min(1, r / 0.25) * (0.35 + 0.65 * r) },
+    { hz: Math.max(1, 30 * r), rms: level * shares[1] * r ** 2 },
+    { hz: 500 + 700 * r, rms: level * shares[2] * thrust ** 1.5 },
+  ];
+  const oldNow = (plan, machine) => {
+    const revs = machine?.revs;
+    const r = Number.isFinite(revs) ? clamp(revs, 0, 1) : 0;
+    const thrust = clamp((r - 0.25) / (1 - 0.25), 0, 1);          // the frozen idle 0.25
+    const levels = oldLevels(r, thrust, plan.level, plan.layers.map(l => l.share));
+    return plan.layers.map((layer, i) => ({
+      hz: levels[i].hz, rms: levels[i].rms,
+      gain: layer.kind === 'tone'
+        ? levels[i].rms / Math.sqrt(layer.harmonics.reduce((sum, h) => sum + h * h, 0) / 2)
+        : levels[i].rms / through(levels[i].hz, layer.q, plan.sampleRate),
+    }));
+  };
+  for (const variant of Object.keys(FIGURES)) {
+    const p = dronePlan(gadfly, variant);
+    for (const revs of [0, 0.1, 0.25, 0.5, 0.8, 1]) assert.deepEqual(droneNow(p, { revs }), oldNow(p, { revs }));
+  }
+});
+
+// --- the steam turbine, Spindle ------------------------------------------------------------
+const spindle = { ...ROSTER['train-loco-turbine'], id: 'train-loco-turbine' };
+const turbineFull = { revs: 1, steam: 1, draught: 1 };
+const turbineRest = { revs: 0, steam: 0, draught: 0.15 };
+const TURBINE_FIGURES = { whine: [0.80, 0.40, 0.45, 0.35, 0.30], rush: [0.40, 0.25, 0.70, 0.40, 0.55], sing: [0.50, 0.80, 0.35, 0.30, 0.30] };
+
+test('with everything at 1 every turbine variant is half as loud as a plain exhaust beat', () => {
+  for (const v of Object.keys(TURBINE_FIGURES)) {
+    const p = dronePlan(spindle, v);
+    near(Math.hypot(...droneNow(p, turbineFull).map(l => l.rms)), 0.5 * plainRms(0, 0));
+  }
+});
+
+test('the tones are where the machine puts them (Spindle)', () => {
+  const [whine, blades, roar, hum, rush] = droneNow(dronePlan(spindle), turbineFull);
+  near(whine.hz, 1400); near(blades.hz, 3100); near(roar.hz, 800); near(hum.hz, 90); near(rush.hz, 3000);
+  const [w0, b0, r0, h0, s0] = droneNow(dronePlan(spindle), turbineRest);
+  assert.equal(w0.gain, 0); assert.equal(b0.gain, 0); near(r0.hz, 417.5); near(h0.hz, 60.25);
+  assert.ok(h0.gain > 0 && s0.gain > 0 && r0.gain > 0);        // at a stand it hums and breathes
+});
+
+test('the whine follows road speed and the roar the regulator', () => {
+  const p = dronePlan(spindle), at = m => droneNow(p, { ...turbineRest, ...m });
+  near(at({ revs: 0.5 })[0].hz, 700); assert.equal(at({ revs: 0.5 })[2].rms, at({})[2].rms);           // speed alone leaves the roar alone
+  assert.ok(at({ draught: 1 })[2].rms > 10 * at({})[2].rms); assert.equal(at({ draught: 1 })[0].gain, 0);   // the regulator alone raises no whine
+  assert.ok(at({ revs: 0.5, steam: 1 })[0].rms > at({ revs: 0.5 })[0].rms);                              // louder under steam
+  assert.ok(at({ steam: 1 })[4].rms > 3 * at({})[4].rms);
+});
+
+test('a machine that is missing is silent, and nothing is ever not a number (Spindle)', () => {
+  const p = dronePlan(spindle);
+  for (const l of droneNow(p, null)) { assert.equal(l.gain, 0); assert.equal(l.rms, 0); assert.ok(Number.isFinite(l.hz)); }
+  const zeroes = droneNow(p, {});
+  assert.ok(zeroes[3].gain > 0 && zeroes[4].gain > 0);                     // an all-zero object keeps the hum and rush floors
+  for (const machine of [{ revs: 2, steam: 2, draught: 2 }, { revs: -1, steam: -1, draught: -1 },
+    { revs: NaN, steam: NaN, draught: NaN }, { revs: undefined, steam: undefined, draught: undefined }]) {
+    for (const { hz, gain, rms } of droneNow(p, machine)) {
+      assert.ok(Number.isFinite(hz) && hz >= 0, `hz is not a finite number: ${hz}`);
+      assert.ok(Number.isFinite(gain) && gain >= 0, `gain is not finite and non-negative: ${gain}`);
+      assert.ok(Number.isFinite(rms) && rms >= 0, `rms is not a finite number: ${rms}`);
+    }
+  }
+});
+
+test('variants differ in what is loudest (Spindle)', () => {
+  const loudest = v => droneNow(dronePlan(spindle, v), turbineFull).reduce((a, l, i) => l.rms > a.l.rms ? { l, i } : a, { l: { rms: -1 }, i: -1 }).i;
+  assert.equal(loudest('whine'), 0); assert.equal(loudest('rush'), 2); assert.equal(loudest('sing'), 1);
+});
+
+test('the lines of a render (Spindle)', () => {
+  const p = dronePlan(spindle), lines = droneLines(p, turbineFull);
+  assert.equal(lines.length, 4 + 3 + 5);
+  for (const hz of [1400, 2800, 3100, 6200, 90, 180]) assert.ok(lines.some(l => l.hz === hz), `no line at ${hz} Hz`);
+});
+
+test('both turbine noise layers give their planned rms', () => {
+  for (const v of Object.keys(TURBINE_FIGURES)) {
+    const p = dronePlan(spindle, v);
+    for (const machine of [turbineFull, turbineRest]) {
+      const now = droneNow(p, machine);
+      p.layers.forEach((layer, i) => {
+        if (layer.kind !== 'noise') return;
+        near(now[i].gain * through(now[i].hz, layer.q, p.sampleRate), now[i].rms, 1e-12);
+      });
+    }
+  }
+});
+
+test('the variant that will play (Spindle)', () => {
+  assert.equal(droneVariant('turbine', 'rush'), 'rush');
+  for (const bad of ['gone', '', undefined, null, 7, 'constructor', 'putter']) assert.equal(droneVariant('turbine', bad), 'whine');
+});
+
+test('the rod clank is a dull knock at low speed only', () => {
+  assert.equal(rodClank(0), null); assert.equal(rodClank(0.2), null); assert.equal(rodClank(9), null); assert.equal(rodClank(40), null);
+  assert.deepEqual(rodClank(1), { freq: 700, q: 4, decay: 0.09, gain: 0.25 }); near(rodClank(5.5).gain, 0.125);
+  assert.equal(dronePlan(spindle).clank, 1); assert.equal(dronePlan(spindle, 'sing').clank, 0); assert.equal(dronePlan(gadfly).clank, 0);
+});
+
+test('the card says it is synthesised (Spindle)', () => {
+  assert.match(voiceLine(voiceFor(spindle, [])), /^Voice: steam turbine and fans, synthesised \("whine"\)/);
 });

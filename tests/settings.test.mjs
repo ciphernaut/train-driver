@@ -4,7 +4,7 @@
 // panel (setSetting) writes, and its choice rules over ?try= for the rest of the visit.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { droneVariant } from '../src/voices.js';
+import { DRONES, droneVariant } from '../src/voices.js';
 
 let fresh = 0;
 const visit = (search = '', stored = {}) => {
@@ -73,4 +73,12 @@ test('?try= holds both kinds of entry: a whistle id is ignored, a drive variant 
   const { settings, writes } = visit('?try=belle-p8,prop:rasp', {});
   assert.equal((await settings).voiceChoice('prop'), 'rasp');
   assert.equal(writes.length, 0);
+});
+
+test('every drive with a drone has its default variant among the settings', async () => {
+  const { settings } = visit('', {});
+  const { DEFAULTS } = await settings;
+  for (const [drive, d] of Object.entries(DRONES)) {
+    assert.equal(DEFAULTS['voice' + drive[0].toUpperCase() + drive.slice(1)], d.default, drive);
+  }
 });
