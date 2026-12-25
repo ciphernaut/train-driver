@@ -12,6 +12,55 @@ import { hash, voiceFor, exhaustBursts, whistlePlan, hissPlan, crossedAt, gallop
 const JOINT_M = 18;           // rail length: wheels knock at every joint
 const SOUND_SPEED = 340;      // m/s, for the Doppler shift as a train comes past
 
+// --- LISTENING SPIKE (throwaway): ?try=... ---------------------------------------------------
+// Whistles for the other engines, each measured from a recording of a real whistle of the kind
+// its class would carry, to be heard against the whistle the engine has now. ?try=1 shows a
+// panel of tick boxes (?try=cinder,belle-p8 starts with those ticked); each changes only its own
+// engine. Where the measurements came from is in scratch/research/sounds/ and will go into
+// catalogue entries for whichever are kept. Without ?try nothing changes.
+const TRIES = [
+  ['cinder', 'Cinder: Hunslet Austerity "Lord Phil" (its own class)', ['train-loco-saddle'], {
+    partials: [{ hz: 431.3, level: 1 }, { hz: 867.6, level: 0.15 }, { hz: 1292.9, level: 0.18 }],
+    openS: 0.176, riseCents: 124, riseS: 0.254, breathLevel: 0.29 }],          // Freesound 203435, 73.3-74.32 s, above 350 Hz
+  ['belle-p8', 'Ashby Belle, Harrow Vale: Prussian P 8 No. 38 2267', ['train-loco-pacific', 'train-br01'], {
+    partials: [{ hz: 833.8, level: 1 }, { hz: 1661.3, level: 0.13 }, { hz: 2489.3, level: 0.67 }, { hz: 3337.3, level: 0.16 }, { hz: 4974.3, level: 0.17 }],
+    openS: 0.483, riseCents: 314, riseS: 0.864, breathLevel: 0.43 }],          // Commons WWS SteamWhistle.ogg, 0.2-3.9 s
+  ['belle-harz', 'Ashby Belle, Harrow Vale: a Harz narrow-gauge engine (deeper)', ['train-loco-pacific', 'train-br01'], {
+    partials: [{ hz: 394.2, level: 1 }, { hz: 787.6, level: 0.4 }, { hz: 1181.5, level: 0.86 }, { hz: 1574.4, level: 0.26 }],
+    openS: 0.094, riseCents: 134, riseS: 1.03, breathLevel: 0.24 }],           // Freesound 831916, 1.0-5.5 s
+  ['mammoth', 'Millbrook Mammoth: LMS 3F "Jinty" No. 47406 (Midland whistle)', ['train-loco-garratt'], {
+    partials: [{ hz: 845.3, level: 1 }],
+    openS: 0.276, riseCents: 320, riseS: 0.47, breathLevel: 0.36 }],           // Freesound 317351, 341.0-343.6 s, above 400 Hz
+  ['marten', 'Red Marten: a Russian three-note chime (engine not named)', ['train-loco-soviet'], {
+    partials: [{ hz: 387.6, level: 0.5 }, { hz: 483.4, level: 1 }, { hz: 603.8, level: 0.5 }],
+    breathLevel: 0.4 }],                                                       // Commons Parovoz sound.ogg; it begins mid-blast, so the opening is the plain whistle's
+];
+const EITHER = [['belle-p8', 'belle-harz']];      // two for one engine: ticking one unticks the other
+function tryPanel() {
+  if (typeof location === 'undefined' || typeof document === 'undefined') return null;
+  const asked = new URLSearchParams(location.search).get('try');
+  if (asked === null) return null;
+  const on = new Set(asked.split(',')), state = {}, ticks = {};
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:50;padding:10px 12px;border-radius:8px;'
+    + 'background:rgba(20,26,24,.85);color:#fff;font:13px/1.6 system-ui,sans-serif;max-width:300px';
+  box.innerHTML = '<b>Listening test: whistles</b>';
+  for (const [id, label] of TRIES) {
+    state[id] = on.has(id);
+    const row = document.createElement('label'), tick = ticks[id] = document.createElement('input');
+    row.style.cssText = 'display:block;cursor:pointer;margin-top:4px';
+    tick.type = 'checkbox'; tick.checked = state[id]; tick.style.marginRight = '6px';
+    tick.addEventListener('change', () => {
+      state[id] = tick.checked; tick.blur();
+      for (const pair of EITHER) if (tick.checked && pair.includes(id)) for (const other of pair) if (other !== id) { state[other] = false; ticks[other].checked = false; }
+    });
+    row.append(tick, label); box.append(row);
+  }
+  const add = () => document.body.append(box);
+  if (document.body) add(); else addEventListener('DOMContentLoaded', add);
+  return state;
+}
+
 export class Sound {
   /**
    * `ctx`: an audio context to play into, in place of the browser's own (an OfflineAudioContext,
@@ -25,6 +74,7 @@ export class Sound {
     this.ctx = null;
     this.voices = new Map();  // train -> its nodes and running state
     this._v = new THREE.Vector3(); this._q = new THREE.Quaternion();
+    this.trying = tryPanel() || {};   // listening spike, see TRIES
   }
 
   /** Begin (call from a click, tap or key press). Safe to call again. */
@@ -202,7 +252,9 @@ export class Sound {
   whistle(train, secs = 1.3) {
     if (!this.ctx || (this.solo && this.solo !== 'whistle')) return;
     const ctx = this.ctx, v = this._voice(train), t = ctx.currentTime, out = ctx.createGain();
-    const w = whistlePlan(v.voice, { big: v.big, kind: v.kind, sampleRate: ctx.sampleRate });
+    const tried = TRIES.find(([id, , engines]) => this.trying[id] && engines.includes(v.voice.id));          // listening spike
+    const w = whistlePlan(tried ? { ...v.voice, whistle: tried[3] } : v.voice, { big: v.big, kind: v.kind, sampleRate: ctx.sampleRate });
+    if (tried) secs = Math.max(secs, w.riseS + 0.9);          // a whistle that climbs slowly is held long enough to arrive
     out.gain.setValueAtTime(0, t);
     out.gain.linearRampToValueAtTime(w.level, t + w.rampS);
     out.gain.setValueAtTime(w.level, t + secs);
