@@ -272,7 +272,10 @@ else runs on by itself may be worked both ways. That is the middle line of
 points lead off it again each way, and the far end of each way in is `trail` (a train that meets
 those toe first keeps straight on: the branch leads on to another line against its traffic). A
 train left there by the player takes the next `rejoin` points that face it; one driven flat out takes the
-`fast` points on to it from either side and keeps it until the regulator drops below half. No world uses this yet;
+`fast` points on to it from either side and keeps it until the regulator drops below half. A layout's train may also wait to be taken out
+(`waits: true`: it stands until the player takes the regulator, calls nowhere while driven, and
+left to the auto-driver goes home to the stop that serves its service, a `park` stop on a siding
+to buffers, and waits again facing the way it came in; `tests/fixtures/park-line.mjs`). No world uses any of this yet;
 a third world is being built on it (the user's design, 2026-12-26: a loop of twelve sides at odd
 headings, a line each way with the fast middle line between, works and the crane's home on a line
 across the middle, Thornfield again with the Copper Kestrel waiting in its park to be found and
@@ -706,8 +709,10 @@ seasons are wanted later.
   yard, and only a driven one with something else.
 - A train the player backs asks for the blocks behind its tail and is braked short of one another
   train holds (`_behind` in `src/train.js`; status "held: a train behind"); run headless only
-  (`tests/routes.test.mjs`), never by hand. It is not protected on yard track, which has no blocks,
-  and the auto-driver never backs.
+  (`tests/routes.test.mjs`), never by hand. Points behind are taken together with the section beyond
+  them, so an engine backing out of a siding waits in it for the line to clear; going forward
+  again it looks at the road afresh (it does not run back in). It is not protected on yard track,
+  which has no blocks, and the auto-driver never backs.
 - Full-size 20 m coaches still swing noticeably on the R144 corners (41 m radius at game scale).
 - `train-br01` and `train-cc0-transit-01` are rigid imports with no trucks or exhaust.
 - `train-loco-soviet` (CC-BY, 18 MB, 227 thousand triangles) is a 2-8-8 with no tender. Its

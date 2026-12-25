@@ -309,6 +309,8 @@ export class Train {
     this.claims = new Set();   // blocks set for this train that it has yet to enter
     this.owned = new Set();    // every block this train holds, entered or not
     this.behind = new Set();   // blocks taken behind the tail while the player backs the train
+    this.waits = null;         // an engine that waits to be taken out: the service that brings it home again (a layout train's `waits`)
+    this.parked = false;       // and whether it is standing there now, until the player takes the regulator
     this.waiting = false;      // standing at a signal
     this.callsMade = 0;        // station calls so far: a line of its own is taken after every so many (see layout `high`)
     this.express = false;      // driven flat out: takes a fast line where there is one
@@ -589,9 +591,25 @@ export class Train {
       const e = path[i], b = e.seg.block, d = tail - (e.s0 + e.seg.len);
       if (d > need) break;
       if (!b || b === cur) continue;
-      if (b.owner && b.owner !== this) { this._blocker = b.owner; return d - 10; }
-      if (b.kind === 'points' && b.sw.state !== e.seg.leg) b.sw.state = e.seg.leg;
-      b.owner = this; this.owned.add(b); this.behind.add(b);
+      if (b.owner !== this) {
+        // Points go with the section beyond them, as they do ahead: a train backing out of a
+        // siding waits there for the line to be clear, and never stands holding the points
+        // against a train that already has the section up to them.
+        const want = [[b, e.seg]];
+        for (let j = i - 1; b.kind === 'points' && j >= 0; j--) {
+          const nb = path[j].seg.block;
+          if (!nb) break;
+          if (want.some(w => w[0] === nb)) continue;
+          if (nb.owner !== this) want.push([nb, path[j].seg]);
+          if (nb.kind !== 'points') break;
+        }
+        const other = want.find(w => w[0].owner)?.[0].owner;
+        if (other) { this._blocker = other; return d - 10; }
+        for (const [x, seg] of want) {
+          if (x.kind === 'points') x.sw.state = seg.leg;
+          x.owner = this; this.owned.add(x); this.behind.add(x);
+        }
+      }
       cur = b;
     }
     return Infinity;
@@ -610,7 +628,7 @@ export class Train {
     let need = this.speed * this.speed / (2 * SERVICE_BRAKE * 0.8) + 150;
     if (this.auto) {
       const call = this.dwell > 0 ? null : this.nextStop();
-      if (this.dwell > 0) need = 0;
+      if (this.dwell > 0 || this.parked) need = 0;
       else if (call) need = Math.min(need, call.distance + this.length / 2 + 2);
     }
     // (Track with no blocks is not signalled: a yard, a turntable. Coming off it, the first block ahead is asked for.)
@@ -859,6 +877,11 @@ export class Train {
       this.status = next ? `next: ${next.stop.name} ${Math.max(0, next.distance).toFixed(0)} m` : '';
       return;
     }
+    if (this.parked) {                            // waiting to be found and driven away
+      this.speed = 0; this.throttle = 0; this.brake = 1; this.dir = 1;
+      this.status = 'waiting to be taken out';
+      return;
+    }
     if (this.errand?.arrived) {
       this.speed = 0; this.throttle = 0; this.brake = 1;
       this.status = 'breakdown crane at work';
@@ -891,7 +914,7 @@ export class Train {
       if (d < 0.4 && Math.abs(this.speed) < 0.4) {
         this.speed = 0;
         if (this.errand) this.errand.arrived = true;
-        else { this._call(next.stop); this.served = next.stop; this.servedS = this.s; this.callsMade++; this.onCall?.(next.stop); this.reroute(); }   // the high line after every other call
+        else { this._call(next.stop); this.served = next.stop; this.servedS = this.s; this.callsMade++; this.onCall?.(next.stop); this.reroute(); if (this.waits) this.parked = true; }   // the high line after every other call
         return;
       }
       want = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * Math.max(d, 0)) + 0.25);
@@ -911,9 +934,20 @@ export class Train {
   }
 
   update(dt) {
+    if (this.waits) {
+      // Taken out by the player it calls nowhere; left to itself it makes for home (the stop
+      // that serves `waits`), the way it happens to be facing, and waits there again.
+      if (this.parked && !this.auto) this.parked = false;
+      const service = this.auto ? this.waits : 'light';
+      if (service !== this.service) { this.service = service; this.reroute(); }
+    }
     this._extend();
     if (!this.unsignalled) this._hold();
-    this.backing = !this.auto && !this.derailed && !this.unsignalled && (this.speed < -0.05 || (this.dir < 0 && this.speed <= 0));
+    const backing = !this.auto && !this.derailed && !this.unsignalled && (this.speed < -0.05 || (this.dir < 0 && this.speed <= 0));
+    // Forward again after backing: the road ahead is looked at afresh, so an engine backed out of
+    // a siding clear of its points does not run straight back in.
+    if (this.backing && !backing) { this.backing = false; this.reroute(); }
+    this.backing = backing;
     this._red = this.unsignalled ? Infinity : this._signals();
     this._back = this._behind();
     const was = this.waiting;

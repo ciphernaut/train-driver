@@ -214,7 +214,7 @@ async function vehicle(ids, fallback) {
   }
   return weigh(fallback());
 }
-async function makeTrain({ locos, rake, service, at, along, label = 'start', name, lead = placeholderLoco, facing = 1 }) {
+async function makeTrain({ locos, rake, service, at, along, label = 'start', name, lead = placeholderLoco, facing = 1, waits }) {
   const vehicles = [await vehicle(locos, lead)];
   // A vehicle whose pack says it does not couple runs alone, whatever the URL asks to be put
   // behind it; its service is its own (or 'light', which calls nowhere).
@@ -257,6 +257,7 @@ async function makeTrain({ locos, rake, service, at, along, label = 'start', nam
   // `along`: with its front that far round the main line from the label, whatever route its service would take.
   { const loc = locate(track, label, along || 0); t.place(facing < 0 ? { ...loc, dir: -loc.dir } : loc); }     // facing -1: against the way the line is laid
   t.s = along !== undefined ? 0 : at ?? t.length / 2;   // by default, standing with its middle at the label
+  if (waits) { t.waits = service; t.parked = true; }      // it stands until the player takes it out
   scene.add(t.group);
   return t;
 }
@@ -394,7 +395,7 @@ const actions = {
   map: () => { ui.closeAll(); map.toggle(); },
   camPrev: () => rig.cycle(-1),
   camNext: () => rig.cycle(1),
-  auto: () => { train.overdrive = false; train.auto = !train.auto; train.throttle = 0; train.brake = train.auto ? 0 : 1; },
+  auto: () => { train.overdrive = false; train.auto = !train.auto; train.throttle = 0; train.brake = train.auto ? 0 : 1; if (train.auto) train.dir = 1; },
   faster: () => { train.auto = false; train.brake = 0; train.throttle = Math.min(1, train.throttle + 0.2); },
   slower: () => { train.auto = false; train.throttle = Math.max(0, train.throttle - 0.2); },
   brake: on => { train.auto = false; train.brake = on ? 1 : 0; if (on) train.throttle = 0; },

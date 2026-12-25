@@ -431,6 +431,17 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   the labelled piece. Start each on track of its own: no two in one block (plain line is cut into
   sections of about 450 m). Without `trains` the engine runs its own passenger and goods trains.
   The breakdown crane and the yard's pilot are extra, and not listed.
+  A train may say `"facing": -1`: it is put on against the way its line was laid and runs that
+  way. Two trains that meet head-on both wait at red for ever, so do this only on a line nothing
+  else runs on by itself. A train may say `"waits": true`: it stands where it starts until the
+  player takes its regulator; while driven it calls nowhere, and left to the auto-driver again it
+  makes for the stop that serves its `service` (give it a service and a stop of its own:
+  `"type": "park"` builds nothing; the stop may stand on a siding that ends in buffers, which no
+  other train will enter), calls there and waits again, facing the way it came in.
+  **Lines each way.** Trains run the way a run is laid. A run with `"at": [x, y, degrees]` (studs)
+  starts at a place of its own and joins nothing behind it: lay a second line the other way round
+  for traffic the other way. Points listed in `trail` are a way in only (the far end of a
+  crossover on to a line worked either way): a train that meets them toe first keeps straight on.
   `grow: [[<main label>, <outer label>], [<main label>, <outer label>]]` says where the engine
   may cut the line and lay more in to grow a bigger world from a seed (`?world=<seed>`,
   `src/grow.js`): two places on opposite sides of the loop where the line runs opposite ways,

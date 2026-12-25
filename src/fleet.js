@@ -18,7 +18,7 @@ export function planFleet(layout, params, lapM) {
   if (named) {
     const asked = Number(params.get('trains') || named.length);        // not a number: all of them
     const count = clamp(Number.isFinite(asked) ? asked : named.length, 1, named.length);
-    const fleet = named.slice(0, count).map(({ name, service, locos, rake, at, alongM = 0, facing = 1 }) => ({ name, service, locos, rake, label: at, alongM, ...(facing < 0 ? { facing: -1 } : {}) }));
+    const fleet = named.slice(0, count).map(({ name, service, locos, rake, at, alongM = 0, facing = 1, waits }) => ({ name, service, locos, rake, label: at, alongM, ...(facing < 0 ? { facing: -1 } : {}), ...(waits ? { waits: true } : {}) }));
     if (params.get('loco')) fleet[0].locos = [params.get('loco'), ...fleet[0].locos];       // its own if that one will not load
     if (params.get('consist')) fleet[0].rake = params.get('consist').split(',');
     if (params.get('service')) fleet[0].service = params.get('service');

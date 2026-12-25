@@ -72,12 +72,13 @@ export async function runWorld({ layout, trains: fleet, seconds, points = {} }) 
       for (const cut of CUTS) shunt.addCut(cut.map(i => vehicle([WAGONS[i]])));
     }
     const calls = {};
-    const trains = fleet.map(({ name, service, locos, rake, label = 'start', alongM = 0, facing = 1, hand }) => {
+    const trains = fleet.map(({ name, service, locos, rake, label = 'start', alongM = 0, facing = 1, hand, waits }) => {
       const t = new Train(track, [locos, ...rake.map(id => [id, 'train-coach-teak'])].map(vehicle), stops);
       t.engine = engineFor(t.vehicles[0].userData.meta?.id || 'none');
       t.name = name || t.engine.name;
       t.service = t.usual = service;
       t.hand = hand;
+      if (waits) { t.waits = service; t.parked = true; }
       let trips = 0;
       t.onCall = stop => {
         const at = calls[stop.name] ||= {};

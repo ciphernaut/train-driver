@@ -6,6 +6,7 @@ import { planFleet } from '../src/fleet.js';
 import { runWorld } from '../tools/run-world.mjs';
 import { TWO_LINES } from './fixtures/two-lines.mjs';
 import { THREE_LINES } from './fixtures/three-lines.mjs';
+import { PARK_LINE } from './fixtures/park-line.mjs';
 
 const fleet = layout => planFleet(layout, new URLSearchParams(), 1000);
 
@@ -91,6 +92,36 @@ test('a train the player backs stops short of the train behind, and both go on w
   const freed = await runWorld({ layout: THREE_LINES, trains: [train('Backed', 900, { hand: back(300) }), train('Behind', 100), train('Third', 2200)], seconds: 1500 });
   assert.equal(freed.clashes, 0, freed.clashed);
   assert.ok(freed.calls['Down platform'].passenger >= 9 && freed.ends.every(e => e.s > 5000), JSON.stringify(freed));
+});
+
+test('an engine that waits: it stands until taken, backs out when the line is clear, and left alone goes home and waits again', async () => {
+  const net = compile(PARK_LINE);
+  assert.deepEqual([net.open.length, net.misses.length, fouling(net, pose).length], [0, 0, 0]);
+  const left = await runWorld({ layout: PARK_LINE, trains: planFleet(PARK_LINE, new URLSearchParams(), 2000), seconds: 1200 });
+  assert.equal(left.clashes, 0, left.clashed);
+  assert.deepEqual([left.ends[1].s, left.ends[1].status], [0, 'waiting to be taken out']);
+  assert.deepEqual(left.visited.Waiting, ['park']);
+  assert.ok(left.calls.Station.passenger >= 6, `the points are not held against the passenger train: ${left.calls.Station.passenger} calls`);
+  // Taken at 60 s: backed out on to the line, then forward round it; left to itself at 400 s.
+  const plan = planFleet(PARK_LINE, new URLSearchParams(), 2000);
+  let wasHeld = false;
+  plan[1].hand = (t, s) => {
+    if (s < 60) return;
+    t.auto = s >= 400;
+    if (t.auto) return;
+    t.brake = 0;
+    wasHeld ||= t.status === 'held: a train behind';
+    if (!t.out && t.s > -150) { t.dir = -1; t.throttle = 0.5; } else { t.out = true; t.dir = 1; t.throttle = Math.abs(t.speed) < 20 ? 0.8 : 0.2; }
+  };
+  const run = await runWorld({ layout: PARK_LINE, trains: plan, seconds: 1500 });
+  assert.equal(run.clashes, 0, run.clashed);
+  assert.deepEqual(run.derailed, []);
+  assert.ok(wasHeld, 'it waited in the siding for the passenger train to pass');
+  assert.deepEqual(run.visited.Waiting, ['park', 'parkIn.branch', 'start', 'parkIn.straight', 'station']);
+  assert.deepEqual(run.calls['The park'], { park: 1 });
+  assert.equal(run.ends[1].status, 'waiting to be taken out');
+  assert.ok(run.ends[1].s > 2500, 'once round and home');
+  assert.ok(run.calls.Station.passenger >= 8);
 });
 
 test('each service keeps to its own lines and calls at its own stops', async () => {
