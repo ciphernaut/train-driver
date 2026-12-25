@@ -315,15 +315,22 @@ const PLANT = [
   { pack: 'plant-power-station', near: 'powerStage', along: 0, off: -98, turn: 13, size: [130, 200] },
   { pack: 'plant-substation', near: 'powerStage', along: 165, off: -52, turn: -21, size: [40, 60] },
   { pack: 'plant-gas-holder', near: 'castHouse', along: -70, off: -62, size: [44, 44] },
+  // Third-party models (assets/CREDITS.md), which lie with their length across the track
+  // (`sideways`: the prop contract's other sort).
+  { pack: 'prop-quay-crane', near: 'wharf', along: 40, off: -62, size: [24, 8], sideways: true, quay: true },   // quay: it stands at the water's edge
+  { pack: 'prop-gantry-crane', near: 'wharf', along: -60, off: -36, size: [26, 16], sideways: true },
+  // A second power line, out of the substation and away over the hills to the west.
+  ...[0, 1, 2, 3, 4].map(i => ({ pack: 'prop-pylon', near: 'powerStage', along: 215 + 60 * i, off: -95 - 125 * i, turn: 26, size: [18, 9], sideways: true })),
 ];
 // STEEL_DRAFT=1 writes the pack with plant out of place (to draw it while setting the works out).
 const check = (ok, why) => { if (process.env.STEEL_DRAFT) { if (!ok) console.warn(why); } else assert(ok, why); };
-const packs = PLANT.map(({ pack, near, along, off, size, turn = 0 }) => {
+const packs = PLANT.map(({ pack, near, along, off, size, turn = 0, sideways, quay }) => {
   let [across, length] = size;
   if (existsSync(new URL(`../packs/${pack}/manifest.json`, import.meta.url))) {
     const { prop } = JSON.parse(readFileSync(new URL(`../packs/${pack}/manifest.json`, import.meta.url), 'utf8'));
-    assert(prop.widthM <= across + 0.01 && prop.lengthM <= length + 0.01, `${pack} is ${prop.widthM} by ${prop.lengthM} m: bigger than its place`);
-    [across, length] = [prop.widthM, prop.lengthM];
+    const [w, l] = sideways ? [prop.lengthM, prop.widthM] : [prop.widthM, prop.lengthM];
+    assert(w <= across + 0.01 && l <= length + 0.01, `${pack} is ${w} by ${l} m: bigger than its place`);
+    [across, length] = [w, l];
   }
   // Its four corners and sides, sampled, against every piece of track.
   const loc = locate(net, near, along), p = pose(loc.seg, loc.d, {}), th = p.th + (loc.dir < 0 ? Math.PI : 0);
@@ -336,7 +343,7 @@ const packs = PLANT.map(({ pack, near, along, off, size, turn = 0 }) => {
       if (Math.hypot(g.x - q[0], g.y - q[1]) > g.len + 14) continue;
       for (let d = 0; d <= g.len; d += 1.5) { const t = pose(g, d, {}); check(Math.hypot(t.x - q[0], t.y - q[1]) >= (t.h > 1 ? 4 : 12), `${pack} stands within ${t.h > 1 ? 4 : 12} m of ${g.piece} at ${t.x | 0}, ${t.y | 0}`); }
     }
-    check(!course2.some(r => Math.hypot(r[0] - q[0], r[1] - q[1]) < 34), `${pack} stands in the river`);
+    check(quay || !course2.some(r => Math.hypot(r[0] - q[0], r[1] - q[1]) < 34), `${pack} stands in the river`);
   }
   return { pack, near, alongM: along, offsetM: off, turnDeg: turn };
 });

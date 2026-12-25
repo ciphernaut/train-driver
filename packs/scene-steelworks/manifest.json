@@ -2059,6 +2059,55 @@
         "alongM": -70,
         "offsetM": -62,
         "turnDeg": 0
+      },
+      {
+        "pack": "prop-quay-crane",
+        "near": "wharf",
+        "alongM": 40,
+        "offsetM": -62,
+        "turnDeg": 0
+      },
+      {
+        "pack": "prop-gantry-crane",
+        "near": "wharf",
+        "alongM": -60,
+        "offsetM": -36,
+        "turnDeg": 0
+      },
+      {
+        "pack": "prop-pylon",
+        "near": "powerStage",
+        "alongM": 215,
+        "offsetM": -95,
+        "turnDeg": 26
+      },
+      {
+        "pack": "prop-pylon",
+        "near": "powerStage",
+        "alongM": 275,
+        "offsetM": -220,
+        "turnDeg": 26
+      },
+      {
+        "pack": "prop-pylon",
+        "near": "powerStage",
+        "alongM": 335,
+        "offsetM": -345,
+        "turnDeg": 26
+      },
+      {
+        "pack": "prop-pylon",
+        "near": "powerStage",
+        "alongM": 395,
+        "offsetM": -470,
+        "turnDeg": 26
+      },
+      {
+        "pack": "prop-pylon",
+        "near": "powerStage",
+        "alongM": 455,
+        "offsetM": -595,
+        "turnDeg": 26
       }
     ],
     "props": [

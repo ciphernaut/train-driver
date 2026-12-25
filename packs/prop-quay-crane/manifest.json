@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "prop-quay-crane",
+  "kind": "prop",
+  "displayName": "Quay crane (after \"simple Industry Crane 1\")",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 23.08,
+    "widthM": 6.88,
+    "heightM": 24,
+    "scaleSource": "invented: scaled to stand 24 m"
+  },
+  "provenance": {
+    "sourceType": "third-party",
+    "licence": "CC-BY-4.0",
+    "author": "ribot02",
+    "source": "https://sketchfab.com/3d-models/simple-industry-crane-1-5d20917b925d4d0dae63e56058af1d11",
+    "changes": "textures shrunk to 512 px and written as JPEG, pieces joined (tools/slim-glb.py --tex 512 --base 4000 --per-m 4000), rescaled 3.184 times and stood on the ground (tools/import-prop.mjs --height 24)"
+  }
+}
