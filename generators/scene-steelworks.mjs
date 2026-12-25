@@ -143,13 +143,13 @@ const layout = {
     { name: 'Works Gate Halt', type: 'station', serves: ['passenger'], at: 'halt' },
     { name: 'Drummock Ore Mine', type: 'depot', serves: ['ore'], at: 'oreMine' },
     { name: 'Tallow Pit', type: 'depot', serves: ['coal'], at: 'coalMine' },
-    { name: 'Ore Bunkers', type: 'depot', serves: ['ore'], at: 'oreBunkers', lengthM: 80 },
-    { name: 'Coke Oven Bunker', type: 'depot', serves: ['coal'], at: 'coalBunker', lengthM: 80 },
-    { name: 'Corvane Power Station', type: 'depot', serves: ['coal'], at: 'powerStage' },
-    { name: 'Cast House', type: 'depot', serves: ['hot', 'slag'], at: 'castHouse', clearM: 120 },
-    { name: 'Melting Shop', type: 'depot', serves: ['hot'], at: 'steelShop', clearM: 120 },
-    { name: 'Slag Bank', type: 'depot', serves: ['slag'], at: 'slagBank', clearM: 120 },
-    { name: 'Rolling Mills', type: 'depot', serves: ['steel'], at: 'mills' },
+    { name: 'Ore Bunkers', type: 'depot', serves: ['ore'], at: 'oreBunkers', lengthM: 80, clearM: 170 },
+    { name: 'Coke Oven Bunker', type: 'depot', serves: ['coal'], at: 'coalBunker', lengthM: 80, clearM: 170 },
+    { name: 'Corvane Power Station', type: 'depot', serves: ['coal'], at: 'powerStage', clearM: 190 },
+    { name: 'Cast House', type: 'depot', serves: ['hot', 'slag'], at: 'castHouse', clearM: 200 },
+    { name: 'Melting Shop', type: 'depot', serves: ['hot'], at: 'steelShop', clearM: 200 },
+    { name: 'Slag Bank', type: 'depot', serves: ['slag'], at: 'slagBank', clearM: 200 },
+    { name: 'Rolling Mills', type: 'depot', serves: ['steel'], at: 'mills', clearM: 150 },
     { name: 'Corvane Wharf', type: 'depot', serves: ['steel'], at: 'wharf' },
     // No building: the place on the reception road where a steel train stands to exchange wagons.
     { name: 'Exchange Sidings', type: 'yard', serves: ['trip'], at: 'exchange', clearM: 40 },
@@ -225,7 +225,9 @@ const terrain = {
   rivers: [{ points: course2, widthM: 30, depthM: 2.4 }],
   towns: [{ near: 'town', alongM: 0, offsetM: 95, radiusM: 95 }],
   // The works' own ground: cinders and ash, from the outer line down to the river.
-  countries: [{ kind: 'works', at: add(add([cx, cy], sOn, 10 * U), sOut, 14 * U).map(Math.round), radiusM: 430, ground: ['#4a4744', '#5c564f'] }],
+  // (four patches run together along the circuit and the bunkers, and one at the power station)
+  countries: [[-34, 12, 300], [6, 16, 330], [44, 14, 300], [78, 20, 240]].map(([on, out, radiusM]) => ({ kind: 'works', at: add(add([cx, cy], sOn, on * U), sOut, out * U).map(Math.round), radiusM, ground: ['#4a4744', '#5c564f'] }))
+    .concat([{ kind: 'works', at: add(at('powerStage'), unit(seg('powerStage').th + Math.PI / 2), 90).map(Math.round), radiusM: 170, ground: ['#4a4744', '#5c564f'] }]),
   hills: [{ near: 'valley', alongM: 0, offsetM: 0, radiusM: 95, heightM: 24 }],
 };
 

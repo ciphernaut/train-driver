@@ -161,7 +161,8 @@
             "ore"
           ],
           "at": "oreBunkers",
-          "lengthM": 80
+          "lengthM": 80,
+          "clearM": 170
         },
         {
           "name": "Coke Oven Bunker",
@@ -170,7 +171,8 @@
             "coal"
           ],
           "at": "coalBunker",
-          "lengthM": 80
+          "lengthM": 80,
+          "clearM": 170
         },
         {
           "name": "Corvane Power Station",
@@ -178,7 +180,8 @@
           "serves": [
             "coal"
           ],
-          "at": "powerStage"
+          "at": "powerStage",
+          "clearM": 190
         },
         {
           "name": "Cast House",
@@ -188,7 +191,7 @@
             "slag"
           ],
           "at": "castHouse",
-          "clearM": 120
+          "clearM": 200
         },
         {
           "name": "Melting Shop",
@@ -197,7 +200,7 @@
             "hot"
           ],
           "at": "steelShop",
-          "clearM": 120
+          "clearM": 200
         },
         {
           "name": "Slag Bank",
@@ -206,7 +209,7 @@
             "slag"
           ],
           "at": "slagBank",
-          "clearM": 120
+          "clearM": 200
         },
         {
           "name": "Rolling Mills",
@@ -214,7 +217,8 @@
           "serves": [
             "steel"
           ],
-          "at": "mills"
+          "at": "mills",
+          "clearM": 150
         },
         {
           "name": "Corvane Wharf",
@@ -1059,10 +1063,58 @@
         {
           "kind": "works",
           "at": [
-            344,
-            -585
+            527,
+            -499
           ],
-          "radiusM": 430,
+          "radiusM": 300,
+          "ground": [
+            "#4a4744",
+            "#5c564f"
+          ]
+        },
+        {
+          "kind": "works",
+          "at": [
+            365,
+            -586
+          ],
+          "radiusM": 330,
+          "ground": [
+            "#4a4744",
+            "#5c564f"
+          ]
+        },
+        {
+          "kind": "works",
+          "at": [
+            200,
+            -644
+          ],
+          "radiusM": 300,
+          "ground": [
+            "#4a4744",
+            "#5c564f"
+          ]
+        },
+        {
+          "kind": "works",
+          "at": [
+            66,
+            -730
+          ],
+          "radiusM": 240,
+          "ground": [
+            "#4a4744",
+            "#5c564f"
+          ]
+        },
+        {
+          "kind": "works",
+          "at": [
+            -1398,
+            33
+          ],
+          "radiusM": 170,
           "ground": [
             "#4a4744",
             "#5c564f"

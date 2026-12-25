@@ -160,7 +160,8 @@ export function checkTrucks(scene,{restsOnZM,trucks=[],wheelsets}){
 }
 
 export async function save(id,displayName,input,details){
-  const train=!!details.role,kind=train?'train':details.layout?'scene':'stop';
+  // `details.prop`: a plant or other big thing stood in a scene as a pack of its own (kind "prop").
+  const train=!!details.role,kind=train?'train':details.layout?'scene':details.prop?'prop':'stop';
   const dir=new URL('../packs/'+id+'/',import.meta.url);
   mkdirSync(dir,{recursive:true});
   const file=new URL('model.glb',dir),manifest=new URL('manifest.json',dir);
@@ -172,6 +173,13 @@ export async function save(id,displayName,input,details){
       for(let i=0;i<data.length;i+=9)extent.expandByPoint(V().fromArray(data,i).add(offset));
   }
   if(kind==='stop')details.extentM=bounds(extent);
+  if(kind==='prop'){
+    // Stands on the ground (it may reach 0.5 m below), its footprint about its own origin.
+    assert(extent.min.y>=-.500001&&extent.min.y<=0,'a prop stands on the ground');
+    const {prop,...rest}=details;
+    details={lengthM:round(extent.max.z-extent.min.z),widthM:round(extent.max.x-extent.min.x),heightM:round(extent.max.y),
+      extentM:bounds(extent),...rest};
+  }
   if(kind==='scene'){
     // A scenery library has no shared 'fixed' mesh. Heights include the buried footing.
     if(!parts[0].batches.size)parts.shift();
@@ -203,7 +211,7 @@ export async function save(id,displayName,input,details){
       if(kind==='stop')assert(v.y>=-.350001 && (meta.platformSide==='left'?v.x:-v.x)>=1.75);
     }
   });
-  assert(triangles<=(train?80000:60000)&&(!train||triangles>=15000)&&materials<=8&&raw.length<10000000);
+  assert(triangles<=(train?80000:kind==='prop'?40000:60000)&&(!train||triangles>=15000)&&materials<=8&&raw.length<10000000);
   if(train){
     checkTrucks(scene,meta);
     assert(b.max.x<=1.55&&b.min.x>=-1.55&&b.max.y<=4.6);

@@ -557,9 +557,23 @@ limits for each prop), with its own budget for the whole file: 45k triangles, 6 
   hamlets. `yard`: one or two big things 60 to 70 m back. `small`: a few stood between.
   Every list needs at least one name.
 
-## kind: "prop" (a third-party model stood in a scene)
+## kind: "prop" (a big thing stood in a scene as a pack of its own)
 
-Not generated: a model imported with `tools/blend-to-glb.py`, its manifest written by hand
+Two sorts. **A generated plant** (a blast furnace, a power station: anything too big for a
+scene's own model): build it with `generators/pack.mjs` and
+`save(id, displayName, input, { prop: true, moving: [...], smoke: [...], vents: [...] })`.
+One GLB, at most 40,000 triangles, 8 materials and 10 MB. Origin on the ground at the middle
+of the footprint, +Z the front, ground at Y = 0; it stands exactly on the ground (not sunk)
+and may reach 0.5 m below so it meets ground that is not quite level. The helper works out
+`lengthM` (along Z), `widthM` (along X), `heightM` and `extentM` and writes them under
+`"prop"`. `moving`, `smoke` and `vents` are exactly as for a scene's props ("Moving parts
+and smoke": spin, rock, slide; chimney tops; leaks), in the pack's own axes, and the same
+rules hold for the moving nodes (named with `node(name, translation, parent)`, origin at the
+pivot, no rotation, not inside one another). Smoke and steam can be switched off by the
+player, so the plant must look whole without them. Keep everything 6.0 m clear above any
+track the brief says passes through or under it.
+
+**A third-party model** is not generated: a model imported with `tools/blend-to-glb.py`, its manifest written by hand
 (`"prop": { "lengthM", "widthM", "heightM" }`: length along the model's X, width along Z,
 height the highest any part reaches while it moves; and the licence under `provenance`).
 Origin on the ground at the middle of the footprint, and the model stands exactly on the

@@ -22,7 +22,7 @@ export async function loadScene(id) {
         const pm = await (await fetch(`./packs/${pid}/manifest.json`)).json();
         if (pm.kind !== 'prop') throw new Error('not a prop pack');
         const g = await new GLTFLoader().loadAsync(`./packs/${pid}/${pm.files.model}`);
-        models[pid] = { scene: g.scene, clips: g.animations };
+        models[pid] = { scene: g.scene, clips: g.animations, prop: pm.prop || {} };
       } catch (e) { console.warn(`scene ${id}: prop pack ${pid}: ${e.message}`); }
     }
     return { id, ...meta.scene, props3d: gltf.scene, models };
@@ -31,6 +31,9 @@ export async function loadScene(id) {
     return null;
   }
 }
+
+/** Where a spot given in a prop's own axes (a chimney top) is once the prop has been stood somewhere: `matrix` is the placed prop's. */
+export function placedSpot(at, matrix) { return new THREE.Vector3(...at).applyMatrix4(matrix); }
 
 const TILE = 400;             // scenery is drawn in square patches this wide, each left out when out of sight
 const FAR = 420;              // beyond this a patch of much-copied props is drawn from lighter stand-ins
@@ -190,7 +193,7 @@ export function buildScenery(scene, track, ground, size = 2600) {
 
   // One instanced mesh per mesh of each prop, so thousands of copies cost a handful of draw calls.
   // Prop packs: one copy of the pack's model at each spot, its animation playing round and round.
-  const mixers = [];
+  const mixers = [], stood = [];
   let extra = 0;
   for (const item of scene.packs || []) {
     const model = scene.models?.[item.pack];
@@ -206,6 +209,7 @@ export function buildScenery(scene, track, ground, size = 2600) {
       copy.scale.setScalar(item.scale || 1);
       copy.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; extra += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
       group.add(copy);
+      stood.push({ copy, spec: model.prop, id: item.pack });
       if (model.clips.length) {
         const mixer = new THREE.AnimationMixer(copy);
         for (const clip of model.clips) mixer.clipAction(clip).play();
@@ -222,6 +226,21 @@ export function buildScenery(scene, track, ground, size = 2600) {
   const count = geo => (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
   const turned = new THREE.Matrix3();
   const AXES = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
+  // A prop pack of its own (a generated plant) may have the same: each copy's parts are moved
+  // as nodes, and its chimneys and leaks stand where the copy was turned to.
+  const parts = [];
+  for (const { copy, spec, id } of stood) {
+    copy.updateMatrixWorld(true);
+    for (const vent of spec.vents || []) vents.push({ ...vent, pos: placedSpot(vent.at, copy.matrixWorld),
+      dir: new THREE.Vector3(...(vent.dir || [0, 1, 0])).applyMatrix3(turned.setFromMatrix4(copy.matrixWorld)).normalize(),
+      wait: (vent.everyS || 30) * Math.random(), left: 0, due: 0 });
+    for (const sm of spec.smoke || []) stacks.push({ ...sm, pos: placedSpot(sm.at, copy.matrixWorld), due: Math.random() });
+    for (const how of spec.moving || []) {
+      const node = copy.getObjectByName(how.node);
+      if (!node || !AXES[how.axis]) { console.warn(`prop pack ${id}: no moving part called ${how.node}`); continue; }
+      parts.push({ node, how, home: node.position.clone() });
+    }
+  }
   for (const [name, list] of spots) {
     const spec = (scene.props || []).find(x => x.node === name);
     for (const vent of spec?.vents || []) for (const mat of list) {
@@ -274,7 +293,7 @@ export function buildScenery(scene, track, ground, size = 2600) {
     });
     copies += list.length;
   }
-  group.userData = { copies, triangles: Math.round(triangles + extra), moving: movers.length, chimneys: stacks.length, vents: vents.length, models: mixers.length, steam: true };
+  group.userData = { copies, triangles: Math.round(triangles + extra), moving: movers.length + parts.length, chimneys: stacks.length, vents: vents.length, models: mixers.length, steam: true };
   /** Call before drawing: shows each patch of scenery, in full or as stand-ins, or not at all, by how far the camera is. */
   group.userData.cull = camera => {
     let shown = 0;
@@ -288,9 +307,15 @@ export function buildScenery(scene, track, ground, size = 2600) {
   };
   let clock = 0;
   const turn = new THREE.Matrix4(), a = new THREE.Matrix4(), v = new THREE.Vector3();
-  if (movers.length || stacks.length || vents.length || mixers.length) group.userData.tick = (dt, smoke) => {
+  if (movers.length || parts.length || stacks.length || vents.length || mixers.length) group.userData.tick = (dt, smoke) => {
     clock += dt;
     for (const mixer of mixers) mixer.update(dt);
+    for (const { node, how, home } of parts) {
+      const angle = clock * (how.perMin || 0) * Math.PI / 30 + THREE.MathUtils.degToRad(how.phase || 0), axis = AXES[how.axis];
+      if (how.kind === 'spin') node.quaternion.setFromAxisAngle(axis, angle);
+      else if (how.kind === 'rock') node.quaternion.setFromAxisAngle(axis, THREE.MathUtils.degToRad(how.swing || 0) * Math.sin(angle));
+      else node.position.copy(home).addScaledVector(axis, (how.swing || 0) * Math.sin(angle));
+    }
     for (const { mesh, list, how, base, rest } of movers) {
       const angle = clock * (how.perMin || 0) * Math.PI / 30 + THREE.MathUtils.degToRad(how.phase || 0), axis = AXES[how.axis];
       if (how.kind === 'spin') turn.makeRotationAxis(axis, angle);
