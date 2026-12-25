@@ -568,7 +568,7 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
   Triangle-to-triangle gaps to the body sampled through the swing in both directions on R144
   and R104 reached a minimum of 185 mm for the frame including its shortened centre bearing
   and 157 mm for the wheels. Seen in stills only (both track looks and a curve).
-- The slag pot does not tip.
+- The slag pots tip at the steelworks' slag tip only (seen in two stills mid-tip, not watched moving): the stream is a plain glowing cone to the lip of the bank, the slag does not run on down, nothing is heard, and the pots fill again at the cast house with nothing shown.
 - The saddle tank runs at the same cruising speed as the express engines (no per-locomotive top speed).
 - The user ran it on a tablet on 2026-12-24 and said it looks good; no frame rate was measured.
 - `train-br01` (CC-BY, 29 MB) and `train-cc0-transit-01` are early import tests, not defaults.

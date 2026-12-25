@@ -52,11 +52,20 @@
       }
     ],
     "animation": "wheels",
-    "scaleSource": "authored"
+    "scaleSource": "authored",
+    "load": "load",
+    "tip": {
+      "node": "pot",
+      "maxDeg": 100,
+      "rimM": [
+        1.36,
+        1.05
+      ]
+    }
   },
   "provenance": {
     "sourceType": "generated",
     "generator": "generators/train-wagon-slag.mjs",
-    "input": "An original molten slag pot wagon, about 8 m over buffers, two axles: a heavy plate frame carrying a thick conical cast-iron pot on trunnions between two A-frame stands, with a toothed tipping quadrant and a worm-gear housing on one side and heat shields over the axles. The pot is full of molten slag: a dark crust split by glowing orange cracks, and a glowing spill down the lip. Rusty, soot-streaked iron. No lettering, numbers or logos."
+    "input": "An original molten slag pot wagon, about 8 m over buffers, two axles: a heavy plate frame carrying a thick conical cast-iron pot on trunnions between two A-frame stands, with a toothed tipping quadrant and a worm-gear housing on one side and heat shields over the axles. The pot is full of molten slag: a dark crust split by glowing orange cracks, and a glowing spill down the lip. Rusty, soot-streaked iron. The pot tips 100 degrees either way on its longitudinal trunnions. No lettering, numbers or logos."
   }
 }
