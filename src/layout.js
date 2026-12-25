@@ -30,9 +30,12 @@
 //                                  line runs opposite ways: the labelled pieces after which a longer
 //                                  world lays more line (grow.js), on the main line and on the outer
 //                                  line 16 studs to its left. Both lines must be plain there
-//     high: { points: [ 'label', ... ], service } }   points whose diverging routes lead onto a
-//                                  line of its own (the high line): a train of that service takes
-//                                  them after every other station call
+//     high: { points: [ 'label', ... ], service, every: 2 }   points whose diverging routes lead
+//                                  onto a line of its own (the high line): a train of that service
+//                                  takes them after every `every`-th call (1: always). May be a
+//                                  list of such entries, for several services or several lines
+//     outerServices: [ 'ore', ... ]   services that live on the outer line: their trains go
+//                                  straight on at `rejoin` points and take `fast` points to get there }
 // A run lays pieces end to end. The first run starts at the origin heading +x; later runs start
 // at a port of a labelled piece (`from`). Each token is  ID[*count][^height][@port][:label] :
 //   *count  repeat the piece
@@ -241,10 +244,11 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     if (!sw) throw new Error(`${key}: no points called "${id}"`);
     sw[key] = true;
   }
-  for (const id of layout.high?.points || []) {
+  // Lines of their own: one entry or a list, each { points, service, every }.
+  for (const line of [layout.high || []].flat()) for (const id of line.points || []) {
     const sw = switches.find(x => x.id === id);
     if (!sw) throw new Error(`high: no points called "${id}"`);
-    sw.high = layout.high.service;
+    (sw.high ||= {})[line.service] = line.every || 2;
   }
   // A shunting yard's track, everything beyond its root, is `yard`: it holds no blocks.
   if (layout.shunt) {

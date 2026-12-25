@@ -45,7 +45,9 @@ function seeded(n) {
  * Run trains round a layout. `trains`: [{ name, service, locos, rake, label = 'start', alongM = 0 }],
  * as planFleet in src/fleet.js gives them (packs by id; each starts with its front that far beyond the label). `points`: { [name]: 'straight'|'branch' }
  * sets points by hand. Gives how many checks found two trains on one piece of track (one a
- * second), who first, the calls at each stop by service, and the names of trains that came off.
+ * second), who first, the calls at each stop by service, the names of trains that came off, and
+ * `visited`: for each train, the labelled pieces it stood on and the way it went through each set
+ * of points ("highIn.branch").
  */
 export async function runWorld({ layout, trains: fleet, seconds, points = {} }) {
   const track = buildTrack(layout);
@@ -90,9 +92,14 @@ export async function runWorld({ layout, trains: fleet, seconds, points = {} }) 
     const under = t => { const on = new Set(); for (let i = t._at(t.s - t.length); i < t.path.length && t.path[i].s0 <= t.s; i++) on.add(t.path[i].seg); return on; };
     const say = t => `${t.name} (${t.service}: ${t.status})`;
     const derailed = new Set();
+    // Where each train has been: the labelled pieces it stood on, and which way through each set of points.
+    const named = new Map(Object.entries(track.labels || {}).map(([label, at]) => [at.at.seg, label]));
+    const mark = seg => (seg.sw ? `${seg.sw.id}.${seg.leg}` : named.get(seg));
+    const visited = Object.fromEntries(trains.map(t => [t.name, new Set()]));
     let clashes = 0, clashed = null;
     const check = when => {
       const on = trains.map(under);
+      for (const [i, t] of trains.entries()) for (const seg of on[i]) { const m = mark(seg); if (m) visited[t.name].add(m); }
       for (let i = 0; i < trains.length; i++) for (let j = i + 1; j < trains.length; j++) {
         const seg = [...on[i]].find(x => on[j].has(x));
         if (!seg) continue;
@@ -107,7 +114,7 @@ export async function runWorld({ layout, trains: fleet, seconds, points = {} }) 
       shunt?.update(STEP);
       if (n % 20 === 0 || n === steps) check(n * STEP);
     }
-    return { clashes, clashed, calls, derailed: [...derailed] };
+    return { clashes, clashed, calls, derailed: [...derailed], visited: Object.fromEntries(Object.entries(visited).map(([k, v]) => [k, [...v]])) };
   } finally { Math.random = random; }
 }
 

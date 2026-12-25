@@ -238,7 +238,7 @@ export class Train {
     this.claims = new Set();   // blocks set for this train that it has yet to enter
     this.owned = new Set();    // every block this train holds, entered or not
     this.waiting = false;      // standing at a signal
-    this.highTurn = true;      // takes the high line next time round, if its service does (see layout `high`)
+    this.callsMade = 0;        // station calls so far: a line of its own is taken after every so many (see layout `high`)
     this.express = false;      // driven flat out: takes a fast line where there is one
     this.derailed = null;      // after an accident (see _wreck)
     this.outer = false;        // keeps to the outer line when it has the choice (the breakdown crane)
@@ -311,9 +311,9 @@ export class Train {
     // Set by hand: but the auto-driver will not be sent up a siding to stand at the buffers for ever.
     if (sw.mode !== 'auto') leg = sw.dead === sw.mode && this.auto && ahead ? (sw.mode === 'branch' ? 'straight' : 'branch') : sw.mode;
     else if (ahead && this.errand && !this.errand.arrived) leg = this._errandLeg(conns);
-    else if (ahead && sw.high && !this.express && !this.outer && this.highTurn && this.service === sw.high) leg = 'branch';
-    else if (ahead && sw.fast) leg = this.express || this.outer ? 'branch' : 'straight';
-    else if (ahead && sw.rejoin) leg = this.express || this.outer || this.service === 'trip' ? 'straight' : 'branch';   // a trip to the yard stays on the outer line
+    else if (ahead && sw.high?.[this.service] && !this.express && !this.outer && this.callsMade % sw.high[this.service] === 0) leg = 'branch';
+    else if (ahead && sw.fast) leg = this.express || this.outer || this._outerService() ? 'branch' : 'straight';
+    else if (ahead && sw.rejoin) leg = this.express || this.outer || this.service === 'trip' || this._outerService() ? 'straight' : 'branch';   // a trip to the yard stays on the outer line
     else if (ahead) {
       let best = Infinity;
       leg = 'straight';
@@ -324,6 +324,9 @@ export class Train {
     }
     return conns.find(c => c.seg.leg === leg) || conns[0];
   }
+
+  /** Does this train's service live on the outer line (layout `outerServices`)? */
+  _outerService() { return !!this.track.layout?.outerServices?.includes(this.usual || this.service); }
 
   /** On an errand: the way at these points that comes abeam of the train in trouble, on a track it is not blocking. */
   _errandLeg(conns) {
@@ -690,7 +693,7 @@ export class Train {
       if (d < 0.4 && Math.abs(this.speed) < 0.4) {
         this.speed = 0;
         if (this.errand) this.errand.arrived = true;
-        else { this.dwell = DWELL; this.served = next.stop; this.servedS = this.s; this.highTurn = !this.highTurn; this.onCall?.(next.stop); this.reroute(); }   // the high line after every other call
+        else { this.dwell = DWELL; this.served = next.stop; this.servedS = this.s; this.callsMade++; this.onCall?.(next.stop); this.reroute(); }   // the high line after every other call
         return;
       }
       want = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * Math.max(d, 0)) + 0.25);
