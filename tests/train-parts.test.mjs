@@ -103,6 +103,7 @@ test('a part about the vertical in a truck keeps the truck\'s yaw through a dera
 // --- Task 4: the train feeds the machine, drops stored pull, and makes a plume and a gush ------
 
 import { engineFor } from '../src/roster.js';
+import { machineThrottle, MACHINE } from '../src/drive.js';
 
 // A model with a named turning wheel in it, for the lead of the exhaust fixture.
 const wheelModel = () => {
@@ -311,6 +312,134 @@ test('the drain counter: opens over 12 s stood, and the first distance comes off
   assert.ok(t.derailed);
   t._puff(u, gush, 1, 0);
   assert.equal(rec.length, 0);                                  // derailed: no gush
+});
+
+test('plume: long frames carry their fraction, 50 in 4 s at 0.25 s and at 0.1 s', () => {
+  const t = turbine([{ type: 'plume', positionM: [0, 4, 3] }]);
+  const { rec, pool } = recorder();
+  t.smoke = pool;
+  const { u, plume } = outlets(t);
+  t.machine.draught = 0.15;                         // steady
+  // 4 s of 0.25 s frames: 3.125 a frame, the fraction carried, exactly 50 (4 / 0.08).
+  const perFrame = [];
+  for (let i = 0; i < 16; i++) {
+    const n = rec.length;
+    t._puff(u, plume, 0.25, 0);
+    perFrame.push(rec.length - n);
+  }
+  assert.equal(rec.length, 50);
+  for (const n of perFrame) assert.ok(n === 3 || n === 4, `a 0.25 s frame emitted ${n}`);
+  // The same total with 0.1 s frames.
+  rec.length = 0; plume.idle = 0;
+  for (let i = 0; i < 40; i++) t._puff(u, plume, 0.1, 0);
+  assert.equal(rec.length, 50);
+});
+
+test('plume: a moving train with a wheel at many angles emits the same count', () => {
+  const t = turbine([{ type: 'plume', positionM: [0, 4, 3] }]);
+  const { rec, pool } = recorder();
+  t.smoke = pool;
+  const { u, plume } = outlets(t);
+  t.machine.draught = 0.15;                         // steady
+  t.speed = 3;                                      // moving
+  const wheel = u.wheels[0];
+  // 4 s at 0.1 s with the wheel still: 50 puffs.
+  rec.length = 0; plume.idle = 0; wheel.angle = 0;
+  for (let i = 0; i < 40; i++) t._puff(u, plume, 0.1, 0);
+  assert.equal(rec.length, 50);
+  // The same 4 s with the wheel at a different angle every frame: still 50 puffs.
+  rec.length = 0; plume.idle = 0;
+  for (let i = 0; i < 40; i++) {
+    wheel.angle = i * 0.7 % (2 * Math.PI);
+    t._puff(u, plume, 0.1, 0);
+  }
+  assert.equal(rec.length, 50);
+});
+
+test('plume: the puffs carry a quarter of the train\'s forward velocity', () => {
+  const t = turbine([{ type: 'plume', positionM: [0, 4, 3] }]);
+  const { rec, pool } = recorder();
+  t.smoke = pool;
+  const { u, plume } = outlets(t);
+  t.machine.draught = 0.15;
+  t.speed = 8;
+  const meanFor = (label, s) => {
+    if (s !== undefined) {
+      t.place(locate(t.track, 'start', s));
+      t.speed = 8; t.auto = false; t.throttle = 0; t.brake = 0;
+      t.update(0);
+      t.machine.draught = 0.15;
+    }
+    const fwd = new THREE.Vector3(1, 0, 0).applyQuaternion(t.lead.quaternion).normalize();
+    rec.length = 0; plume.idle = 0;
+    for (let i = 0; i < 800; i++) t._puff(u, plume, 0.4, 0);        // 4,000 puffs
+    assert.equal(rec.length, 4000);
+    let mx = 0, mz = 0;
+    for (const r of rec) { mx += r.v.x; mz += r.v.z; }
+    mx /= rec.length; mz /= rec.length;
+    near(mx, fwd.x * 0.25 * 8, 0.15);
+    near(mz, fwd.z * 0.25 * 8, 0.15);
+  };
+  meanFor('first heading');
+  meanFor('second heading', 1700);
+});
+
+test('gush: thrown across the vehicle whichever way it faces, at the production turn', () => {
+  const turned = () => { const m = wheelModel(); m.rotation.y = Math.PI / 2; return m; };
+  const t = turbine([{ type: 'gush', positionM: [0, 0.9, 2.5] }], turned());
+  const { rec, pool } = recorder();
+  t.smoke = pool;
+  const { u, gush } = outlets(t);
+  const check = label => {
+    const fwd = new THREE.Vector3(1, 0, 0).applyQuaternion(t.lead.quaternion).normalize();
+    rec.length = 0; gush.idle = 0; gush.side = undefined; t.drains = 30;
+    for (let i = 0; i < 20; i++) t._puff(u, gush, 0.05, 0);        // 1 s: 14 puffs
+    assert.equal(rec.length, 14);
+    const a = u.model.localToWorld(new THREE.Vector3(-0.5, 0.9, 2.5));
+    const b = u.model.localToWorld(new THREE.Vector3(0.5, 0.9, 2.5));
+    const side = b.sub(a).normalize();
+    for (const r of rec) {
+      const h = new THREE.Vector3(r.v.x, 0, r.v.z);
+      near(h.dot(fwd), 0, 1e-9);
+      const speed = h.length();
+      assert.ok(speed >= 2 && speed <= 4, `${label}: thrown at ${speed.toFixed(2)} m/s`);
+      near(Math.abs(h.normalize().dot(side)), 1, 1e-9);
+    }
+  };
+  check('first heading');
+  const fwd1 = new THREE.Vector3(1, 0, 0).applyQuaternion(t.lead.quaternion).normalize();
+  t.place(locate(t.track, 'start', 1700));
+  t.speed = 0; t.auto = false; t.throttle = 0; t.brake = 0;
+  t.update(0);
+  const fwd2 = new THREE.Vector3(1, 0, 0).applyQuaternion(t.lead.quaternion).normalize();
+  assert.ok(Math.abs(fwd1.dot(fwd2)) < 0.9, `second heading is not a second heading: ${fwd2.x}, ${fwd2.z}`);
+  check('second heading');
+});
+
+test('a handover with time passing drops stored pull before the machine steps', () => {
+  // Build steam under the player's hand, then shut the regulator and hand it to auto.
+  const t = turbine();
+  t.throttle = 1;
+  for (let i = 0; i < 200; i++) t.update(0.05);
+  assert.ok(t.machine.steam > 0.95, `steam before handover: ${t.machine.steam}`);
+  const speedBefore = t.speed;
+  t.throttle = 0; t.brake = 0; t.auto = true;
+  t.update(0.05);
+  // Dropped to the shut regulator first, then stepped once toward the auto-driver's share:
+  // from 0, only one frame's worth of that target, not the old steam half decayed.
+  const target = machineThrottle(t.engine, { auto: true, throttle: 0, speed: speedBefore, brake: 0, derailed: false });
+  const expected = target * (1 - Math.exp(-0.05 / MACHINE.steamS));
+  assert.ok(expected > 0);
+  assert.ok(t.machine.steam > 0 && t.machine.steam < 0.01, `steam after handover: ${t.machine.steam}`);
+  near(t.machine.steam, expected, 1e-12);
+  // And changing the reverser with the regulator shut drops it at once, with time passing too.
+  const u = turbine();
+  u.throttle = 1;
+  for (let i = 0; i < 200; i++) u.update(0.05);
+  assert.ok(u.machine.steam > 0.95);
+  u.throttle = 0; u.dir = -1;
+  u.update(0.05);
+  assert.equal(u.machine.steam, 0);
 });
 
 test('the first frame drops nothing: a machine stored before it is kept as it was', () => {
