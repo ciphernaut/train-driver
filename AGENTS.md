@@ -418,8 +418,11 @@ figures are published and which are estimates, and look published ones up rather
 The laws of driving live in `src/drive.js`: `pistonPull` is the law as it always was (effort at
 low speed, then power over speed, fading at top speed, shared by the weight of the whole train)
 and what the auto-driver always drives by, whatever a roster entry says. A `drive` in a roster
-entry names another law for the player's hand (so far `prop`); a drive the engine does not know
-falls back to the piston law. Under the auto-driver the machine follows the regulator that would
+entry names another law for the player's hand (so far `prop` and `turbine`); a drive the engine
+does not know falls back to the piston law. The `turbine` law (`src/drive.js`, `TURBINE`) is
+weak from rest, at full force from half speed, with steam three seconds behind the regulator
+(`steam`, a stored state: shut the regulator and it falls away, rather than cutting at once) and
+a small reverse turbine of its own. Under the auto-driver the machine follows the regulator that would
 hold the speed, not the one shown (`machineThrottle` in `src/drive.js`): the shown throttle is
 dv / (push·dt), 0 at a steady speed, so without the rule a driven machine idles while cruising. An entry may set `tipsAt` (default 1): the sideways acceleration
 that derails is times it. The player changes the figures on

@@ -12,13 +12,19 @@ export const TOP_SPEED = 75;     // m/s, the most any driven engine may reach, w
 // setting of 6.5, and speed counts squared. It gives 177 km/h on an R144 corner.
 export const DERAIL_PUSH = 58.5;
 
-// Machine state: how fast the prime mover turns (`revs`) and how hard the blowers draw (`draught`),
-// each 0..1. The time constants and resting levels live here, the one place for them.
-export const MACHINE = { idle: 0.25, revsS: 1, stand: 0.15, draughtS: 2 };
+// Machine state: how fast the prime mover turns (`revs`), how hard the blowers draw (`draught`)
+// and how much steam is at the blades (`steam`, a turbine row only), each 0..1. The time
+// constants and resting levels live here, the one place for them.
+export const MACHINE = { idle: 0.25, revsS: 1, stand: 0.15, draughtS: 2, steamS: 3, gearS: 0.3 };
 // The propeller law's shape: stalled at a stand (stall), best at peakAt of top speed, unloaded to
 // eased of its thrust from easeFrom to easeTo, nothing over the last fade of top speed, and a
 // reverse creep no faster than creepKmh at creep of full thrust.
 export const PROP = { stall: 0.35, peakAt: 0.4, easeFrom: 0.72, easeTo: 0.8, eased: 0.5, fade: 0.04, creep: 0.15, creepKmh: 8 };
+// The steam turbine's law: how much of its full force it gives from a standing start (`weak`,
+// rising to all of it at `fullAt` of top speed) and over how much of the top it fades (`fade`).
+// The small reverse turbine has `back` of the effort and the power and a ceiling of its own
+// (`backKmh`). Real values are not known: rigged for play, as the propeller's are.
+export const TURBINE = { weak: 0.4, fullAt: 0.5, fade: 0.01, back: 0.3, backKmh: 30 };
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const rad = deg => deg * Math.PI / 180;
@@ -76,6 +82,23 @@ function propPull(engine, s) {
   return thrust * Math.min(E * rise, P / Math.max(v, 1)) / W * ease * clamp((1 - x) / PROP.fade, 0, 1);
 }
 
+function turbinePull(engine, s) {
+  const top = topSpeed(engine, s.overdrive);
+  const E = engine.effortKN * (s.overdrive ? OVERDRIVE.effort : 1);
+  const P = engine.powerKW * (s.overdrive ? OVERDRIVE.power : 1);
+  const W = engine.weightT + s.trailT, v = s.v;
+  const raw = s.machine?.steam, steam = Number.isFinite(raw) ? clamp(raw, 0, 1) : 0;
+  if (v === 0 && s.throttle === 0) return 0;                             // shut off at a stand, both directions
+  if (s.dir < 0) {                                                       // the small reverse turbine
+    const limit = Math.min(top, TURBINE.backKmh / 3.6);
+    return steam * Math.min(TURBINE.back * TURBINE.weak * E, TURBINE.back * P / Math.max(v, 1))
+      / W * clamp((limit - v) / 0.5, 0, 1);
+  }
+  const x = v / top;
+  const rise = TURBINE.weak + (1 - TURBINE.weak) * Math.min(1, x / TURBINE.fullAt);
+  return steam * rise * Math.min(E, P / Math.max(v, 1)) / W * clamp((1 - x) / TURBINE.fade, 0, 1);
+}
+
 // The drives: one row of this table for each `drive` a roster entry may name. A row is the drive's
 // word (what the card shows, and the row's place in DRIVES), its law (how hard the engine pulls)
 // and the states of its machine — every state of the drive, with the seconds it lags and the
@@ -84,8 +107,14 @@ function propPull(engine, s) {
 const DRAUGHT = { state: 'draught', seconds: MACHINE.draughtS, target: s => Math.max(MACHINE.stand, s.throttle) };
 const TABLE = {
   '':    { machine: [{ state: 'revs', seconds: MACHINE.revsS, target: () => 0 }, DRAUGHT] },
-  prop:  { word: 'propeller', law: propPull,
-           machine: [{ state: 'revs', seconds: MACHINE.revsS, target: s => Math.max(MACHINE.idle, s.throttle) }, DRAUGHT] },
+  prop:    { word: 'propeller', law: propPull,
+             machine: [{ state: 'revs', seconds: MACHINE.revsS, target: s => Math.max(MACHINE.idle, s.throttle) }, DRAUGHT] },
+  turbine: { word: 'steam turbine', law: turbinePull,
+             machine: [{ state: 'revs', seconds: MACHINE.gearS,
+                         // geared to the wheels: the road's speed over the engine's own top, not overdrive's
+                         target: (s, engine) => { const top = topSpeed(engine, false); return top > 0 ? clamp(Math.abs(s.speed || 0) / top, 0, 1) : 0; } },
+                       { state: 'steam', seconds: MACHINE.steamS, stored: true, target: s => s.throttle },
+                       DRAUGHT] },
 };
 export const STATES = [...new Set(Object.values(TABLE).flatMap(row => row.machine.map(m => m.state)))];
 export const DRIVES = Object.fromEntries(Object.entries(TABLE).filter(([, row]) => row.word).map(([drive, row]) => [drive, row.word]));
@@ -121,12 +150,26 @@ export function brakeHolds(engine, s) {
 export function stepMachine(machine, engine, s, dt) {
   const row = TABLE[hasDrive(engine) ? engine.drive : ''];
   const t = { ...s, throttle: clamp(s.throttle || 0, 0, 1) };
-  if (!machine) return Object.fromEntries(row.machine.map(m => [m.state, s.derailed ? 0 : m.target(t)]));
+  if (!machine) return Object.fromEntries(row.machine.map(m => [m.state, s.derailed ? 0 : m.target(t, engine)]));
   for (const m of row.machine) {
     const k = 1 - Math.exp(-dt / m.seconds);
-    const target = s.derailed ? 0 : m.target(t);
+    const target = s.derailed ? 0 : m.target(t, engine);
     machine[m.state] += (target - machine[m.state]) * k;
   }
+  return machine;
+}
+
+/**
+ * Stored pull is dropped to the regulator, never raised: every state of the engine's row marked
+ * `stored` (steam held at the turbine's blades after the regulator is shut, say) becomes the
+ * lesser of itself and the throttle given. A missing or non-finite throttle drops it to 0; a
+ * null machine, or a row with nothing stored, is a no-op. Returns the machine.
+ */
+export function dropStored(machine, engine, throttle) {
+  if (!machine) return machine;
+  const row = TABLE[hasDrive(engine) ? engine.drive : ''];
+  const t = Number.isFinite(throttle) ? clamp(throttle, 0, 1) : 0;
+  for (const m of row.machine) if (m.stored) machine[m.state] = Math.min(machine[m.state], t);
   return machine;
 }
 

@@ -102,6 +102,21 @@ export const ROSTER = {
     powerKW: 30, effortKN: 2, topKmh: 140, weightT: 1.5,
     drive: 'prop', tipsAt: 0.6,
   },
+  'train-loco-turbine': {
+    name: 'Spindle', wheels: '4-6-2',
+    kin: 'no one real engine; figures of the LMS Turbomotive, British turbine Pacific of 1935',
+    // Published (Douglas Self, "The LMS Turbomotive 6202", the museum page kept under
+    // scratch/research/douglas-self-text/; the same in the English Wikipedia article "LMS
+    // Turbomotive", read 2026-12-26): 2,400 hp (1,790 kW) at 7,060 rpm, "corresponding to
+    // running at 62 mph". Published (Wikipedia infobox): engine 110.55 long tons (112.3 t),
+    // drivers 6 ft 6 in (1.981 m). Estimated: tender 56 t, so 168 t in working order; effort
+    // 180 kN (not in either article for the turbine engine; the rebuilt piston engine's
+    // 41,536 lbf, 184.76 kN, is published there); top speed 145 km/h. Rigged for play: the law's
+    // shape in src/drive.js (a real turbine was poor at low speed and part load; ours is let off
+    // lightly). No kinId or facts: it is after no one real engine, so it keeps the plain voice.
+    powerKW: 1790, effortKN: 180, topKmh: 145, weightT: 168,
+    drive: 'turbine',
+  },
 };
 const PLAIN = { name: 'Engine', wheels: '', kin: 'no real engine; middling figures, estimated', powerKW: 1000, effortKN: 120, topKmh: 100, weightT: 100 };
 

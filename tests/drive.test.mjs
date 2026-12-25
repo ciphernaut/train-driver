@@ -3,8 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  OVERDRIVE, TOP_SPEED, DERAIL_PUSH, MACHINE, PROP, STATES, DRIVES,
-  topSpeed, pistonPull, resistance, tipSpeed, derailPush, handPull, brakeHolds, stepMachine, machineThrottle, restMachine, partPose, checkMoving, takeMoving,
+  OVERDRIVE, TOP_SPEED, DERAIL_PUSH, MACHINE, PROP, TURBINE, STATES, DRIVES,
+  topSpeed, pistonPull, resistance, tipSpeed, derailPush, handPull, brakeHolds, stepMachine, machineThrottle, restMachine, partPose, checkMoving, takeMoving, dropStored,
 } from '../src/drive.js';
 import { ROSTER, RANGE } from '../src/roster.js';
 import { compile, DEFAULT_LAYOUT } from '../src/layout.js';
@@ -34,14 +34,14 @@ function legacyPull(engine, v, trailT, overdrive) {
   return force / (e.weightT + trailT) * clamp((top * 1.04 - v) / (top * 0.04), 0, 1);
 }
 
-function run(engine, { secs, dt = 1 / 60, throttle = 1, dir = 1, brake = 0, overdrive = false, speed = 0, from = 60 } = {}) {
+function run(engine, { secs, dt = 1 / 60, throttle = 1, dir = 1, brake = 0, overdrive = false, speed = 0, from = 60, trailT = 0 } = {}) {
   let machine = stepMachine(null, engine, { throttle: 0, derailed: false }, 0);
   let s = from, v = speed;
   const trace = [];
   const steps = Math.round(secs / dt);
   for (let i = 1; i <= steps; i++) {
-    machine = stepMachine(machine, engine, { throttle, derailed: false }, dt);
-    const pull = handPull(engine, { v: Math.abs(v), throttle, brake, dir, trailT: 0, overdrive, machine });
+    machine = stepMachine(machine, engine, { throttle, derailed: false, speed: v }, dt);
+    const pull = handPull(engine, { v: Math.abs(v), throttle, brake, dir, trailT, overdrive, machine });
     if (v !== 0 || pull !== 0) v += dir * pull * dt;
     const drag = resistance(v, brake) * dt;
     v -= Math.sign(v) * Math.min(Math.abs(v), drag);
@@ -51,9 +51,9 @@ function run(engine, { secs, dt = 1 / 60, throttle = 1, dir = 1, brake = 0, over
   return { speed: v, trace, machine };
 }
 
-const firstOver = (trace, curves, engine) => curves.find(c => {
+const firstOver = (trace, curves, engine, length = LEN) => curves.find(c => {
   const tip = tipSpeed(engine, c.radiusM);
-  return trace.some(p => p.s >= c.fromM && p.s <= c.toM + LEN && p.v >= tip);
+  return trace.some(p => p.s >= c.fromM && p.s <= c.toM + length && p.v >= tip);
 });
 const firstTime = (trace, kmh) => {
   const p = trace.find(q => q.v * 3.6 >= kmh);
@@ -502,10 +502,10 @@ test('the roster: Gadfly is a prop, tips at 0.6, and its figures are inside RANG
     assert.deepEqual([e.powerKW, e.effortKN, e.topKmh, e.weightT], figures, id);
   }
   assert.deepEqual(RANGE, { powerKW: [20, 6000, 2], effortKN: [1, 500, 1], topKmh: [20, 250, 5], weightT: [1, 400, 0.5] });
-  assert.deepEqual(STATES, ['revs', 'draught']);
-  assert.deepEqual(DRIVES, { prop: 'propeller' });
+  assert.deepEqual(STATES, ['revs', 'draught', 'steam']);
+  assert.deepEqual(DRIVES, { prop: 'propeller', turbine: 'steam turbine' });
   assert.deepEqual(OVERDRIVE, { power: 2.5, effort: 1.4, top: 1.7 });
-  assert.deepEqual(MACHINE, { idle: 0.25, revsS: 1, stand: 0.15, draughtS: 2 });
+  assert.deepEqual(MACHINE, { idle: 0.25, revsS: 1, stand: 0.15, draughtS: 2, steamS: 3, gearS: 0.3 });
   assert.deepEqual(PROP, { stall: 0.35, peakAt: 0.4, easeFrom: 0.72, easeTo: 0.8, eased: 0.5, fade: 0.04, creep: 0.15, creepKmh: 8 });
 });
 
@@ -524,7 +524,9 @@ function legacyStep(machine, engine, s, dt) {
   return machine;
 }
 test('the table steps every roster engine exactly as the branches did', () => {
-  for (const [id, e] of Object.entries(ROSTER)) for (const dt of [0, 1 / 60, 0.05, 0.1]) {
+  // The engines the old branches knew: no drive of their own, or the propeller (the turbine row
+  // is new, and legacyStep — the copy of the old code — knows nothing of it).
+  for (const [id, e] of Object.entries(ROSTER).filter(([, e]) => !e.drive || e.drive === 'prop')) for (const dt of [0, 1 / 60, 0.05, 0.1]) {
     let a = null, b = null;
     for (let i = 0; i < 400; i++) {
       const s = { throttle: [0, 0.3, 1, 0.6, -1, 2, NaN, undefined][i >> 5 & 7], derailed: i > 350, speed: i * 0.1 };
@@ -545,4 +547,220 @@ test('one test of "has a drive"', () => {
 test('on auto, an engine whose drive the table does not have is fed the shown throttle', () => {
   for (const drive of ['nope', 'constructor', 7, true]) assert.equal(machineThrottle({ ...gadfly, drive }, { auto: true, throttle: 0.1, speed: 30, brake: 0 }), 0.1);
   assert.ok(machineThrottle(gadfly, { auto: true, throttle: 0.1, speed: 30, brake: 0 }) > 0.7);
+});
+
+// --- Task 3: the steam turbine ----------------------------------------------------
+
+const spindle = { ...ROSTER['train-loco-turbine'], id: 'train-loco-turbine' };
+const full = { revs: 1, steam: 1, draught: 1 };
+const pullAt = (kmh, o = {}) => handPull(spindle, { v: kmh / 3.6, throttle: 1, brake: 0, dir: 1, trailT: 0, overdrive: false, machine: full, ...o });
+
+test('the roster: Spindle is a turbine, with figures inside RANGE and on its steps', () => {
+  const entry = ROSTER['train-loco-turbine'];
+  assert.ok(entry, 'Spindle is in the roster');
+  assert.equal(entry.drive, 'turbine');
+  assert.equal(entry.tipsAt, undefined);              // no `tipsAt`: the usual limit, like every steam engine
+  assert.equal(entry.facts, undefined);               // no facts, no kinId: an invented engine, so it borrows no voice
+  assert.equal(entry.kinId, undefined);
+  assert.deepEqual([entry.powerKW, entry.effortKN, entry.topKmh, entry.weightT], [1790, 180, 145, 168]);
+  for (const f of Object.keys(RANGE)) {
+    const [lo, hi, step] = RANGE[f], x = entry[f];
+    assert.ok(x >= lo && x <= hi, `${f} ${x} is inside ${lo}..${hi}`);
+    near((x - lo) / step, Math.round((x - lo) / step), 1e-9);
+  }
+});
+
+test('weak from rest, full power from half speed, fading over the last 1%', () => {
+  near(pullAt(0) * 168, 72.0, 0.05); near(pullAt(35.8) * 168, 125.3, 0.05); near(pullAt(36) * 168, 124.9, 0.1);
+  for (const kmh of [72.5, 100, 140, 143.5]) near(pullAt(kmh), pistonPull(spindle, kmh / 3.6, 0, false), 1e-12);
+  assert.ok(pullAt(36) > pullAt(18) && pullAt(18) > pullAt(0));
+  near(pullAt(144.9) * 168, 3.1, 0.1); assert.equal(pullAt(145), 0); assert.equal(pullAt(160), 0);
+});
+
+test('pull follows steam, not the regulator', () => {
+  near(pullAt(80, { machine: { ...full, steam: 0.5 } }), 0.5 * pullAt(80), 1e-12);
+  assert.equal(pullAt(80, { machine: { ...full, steam: 0 } }), 0);
+  assert.ok(pullAt(80, { throttle: 0 }) > 0);                 // shut off at speed: what is at the blades still pulls
+  assert.equal(pullAt(80, { machine: null }), 0); assert.equal(pullAt(80, { machine: {} }), 0);
+  for (const steam of [NaN, Infinity, undefined]) assert.equal(pullAt(80, { machine: { steam } }), 0);
+});
+
+test('steam is about three seconds behind the regulator', () => {
+  const steamAfter = secs => {
+    let m = restMachine(spindle);
+    for (let i = 0; i < Math.round(secs * 60); i++) m = stepMachine(m, spindle, { throttle: 1, derailed: false }, 1 / 60);
+    return m.steam;
+  };
+  near(steamAfter(1), 0.2835, 0.002);
+  near(steamAfter(3), 0.6321, 0.002);
+  near(steamAfter(9), 0.9502, 0.002);
+});
+
+test('revs are road speed over top speed', () => {
+  const revsAfter = (speed, secs, engine = spindle, derailed = false) => {
+    let m = restMachine(engine);
+    for (let i = 0; i < Math.round(secs * 60); i++) m = stepMachine(m, engine, { throttle: 1, derailed, speed }, 1 / 60);
+    return m.revs;
+  };
+  near(revsAfter(20.14, 3), 0.5, 0.001);
+  near(revsAfter(80, 3), 1, 0.001);
+  for (const topKmh of [0, undefined, NaN]) near(revsAfter(20.14, 3, { ...spindle, topKmh }), 0, 1e-9);
+  assert.ok(revsAfter(-10, 3) > 0, 'running backwards, it still turns');
+  assert.ok(revsAfter(80, 2, spindle, true) < 0.01, 'derailed, it runs down');
+});
+
+test('a new turbine machine stands at rest', () => assert.deepEqual(restMachine(spindle), { revs: 0, steam: 0, draught: 0.15 }));
+
+test('Spindle light: 30 km/h in about 19 s, 100 km/h in about 57 s', () => {
+  const t = run(spindle, { secs: 120 }).trace;
+  assert.ok(firstTime(t, 30) >= 17 && firstTime(t, 30) <= 21, `30 km/h at ${firstTime(t, 30).toFixed(2)} s`);
+  assert.ok(firstTime(t, 100) >= 54 && firstTime(t, 100) <= 60, `100 km/h at ${firstTime(t, 100).toFixed(2)} s`);
+});
+
+test('with four coaches: the windows of "fun to drive"', () => {
+  const t = run(spindle, { secs: 600, trailT: 160 }).trace, p = run(pacific, { secs: 600, trailT: 160 }).trace;
+  near(firstTime(t, 30), 34.1, 1.5); near(firstTime(t, 60), 60.4, 2); near(firstTime(t, 100), 114.0, 3);
+  assert.ok(firstTime(t, 30) >= 28 && firstTime(t, 30) <= 40);
+  assert.ok(firstTime(t, 100) >= 100 && firstTime(t, 100) <= 130 && firstTime(t, 100) <= 1.25 * firstTime(p, 100));
+  assert.ok(firstTime(t, 100) - firstTime(t, 60) < firstTime(p, 100) - firstTime(p, 60));     // the happy band
+  near(t.at(-1).v * 3.6, 144.19, 0.1);
+});
+
+test('flat out it settles just under its top speed and never above it', () => {
+  const light = run(spindle, { secs: 600 }).trace;
+  near(light.at(-1).v * 3.6, 144.58, 0.1);
+  for (const p of light) assert.ok(p.v * 3.6 < 145, `${(p.v * 3.6).toFixed(2)} km/h at ${p.t.toFixed(1)} s`);
+});
+
+test('the reverse turbine: 30% of the pull at a stand, as built it stays within 30 km/h', () => {
+  near(pullAt(0, { dir: -1 }), 0.3 * pullAt(0), 1e-12);
+  const r = run(spindle, { secs: 300, dir: -1 }), t = run(spindle, { secs: 300, dir: -1, trailT: 160 });
+  near(r.speed * 3.6, -29.79, 0.05); near(t.speed * 3.6, -29.60, 0.05);
+  for (const x of [r, t]) for (const p of x.trace) assert.ok(p.v * 3.6 >= -30, `${(p.v * 3.6).toFixed(2)} km/h at ${p.t.toFixed(1)} s`);
+  // At dt 0.05 s with 160 t: -6.209 m/s after 120 s and -8.222 after 210 s.
+  const w = run(spindle, { secs: 300, dir: -1, dt: 0.05, trailT: 160 }).trace;
+  near(w[Math.round(120 / 0.05) - 1].v, -6.209, 0.01);
+  near(w[Math.round(210 / 0.05) - 1].v, -8.222, 0.01);
+});
+
+test('regulator shut at a stand, it does not start, whatever steam is left', () => {
+  assert.equal(handPull(spindle, { v: 0, throttle: 0, brake: 0, dir: 1, trailT: 0, overdrive: false, machine: full }), 0);
+  assert.equal(handPull(spindle, { v: 0, throttle: 0, brake: 0, dir: -1, trailT: 0, overdrive: false, machine: full }), 0);
+});
+
+test('at a stand with the brake full on it does not move, and is held on a bank', () => {
+  for (const dir of [1, -1]) assert.equal(handPull(spindle, { v: 0, throttle: 1, brake: 1, dir, trailT: 0, overdrive: false, machine: full }), 0);
+  assert.equal(brakeHolds(spindle, { v: 0, brake: 1 }), true);
+  assert.equal(brakeHolds(spindle, { v: 0.01, brake: 1 }), false);
+  assert.equal(brakeHolds(spindle, { v: 0, brake: 0.999 }), false);
+});
+
+test('stored pull is dropped to the regulator, never raised', () => {
+  assert.deepEqual(dropStored({ revs: 0.4, steam: 0.9, draught: 0.7 }, spindle, 0.2), { revs: 0.4, steam: 0.2, draught: 0.7 });
+  assert.deepEqual(dropStored({ revs: 0.4, steam: 0.1, draught: 0.7 }, spindle, 0.8), { revs: 0.4, steam: 0.1, draught: 0.7 });
+  assert.equal(dropStored(null, spindle, 0), null);
+  const g = { revs: 0.9, draught: 0.9 }; assert.deepEqual(dropStored({ ...g }, gadfly, 0), g); assert.deepEqual(dropStored({ ...g }, pacific, 0), g);
+  for (const bad of [NaN, Infinity, undefined, -1]) assert.equal(dropStored({ revs: 0, steam: 0.5, draught: 0.2 }, spindle, bad).steam, 0);
+  assert.equal(dropStored({ revs: 0, steam: 0.5, draught: 0.2 }, spindle, 7).steam, 0.5);
+});
+
+test('turbine pull is finite and nonnegative, zero from its limit onwards', () => {
+  // Every RANGE corner, both overdrive settings, both directions, steam 0, 0.5 and 1;
+  // topKmh 25 too, and SPEEDS plus the exact limit, 0.25 m/s below it, above it and topSpeed
+  // itself. Test pull, not integrated speed.
+  for (const powerKW of RANGE.powerKW.slice(0, 2)) for (const effortKN of RANGE.effortKN.slice(0, 2))
+    for (const topKmh of [...RANGE.topKmh.slice(0, 2), 25]) for (const weightT of RANGE.weightT.slice(0, 2))
+      for (const od of [false, true]) for (const dir of [1, -1]) for (const steam of [0, 0.5, 1]) {
+        const e = { ...spindle, powerKW, effortKN, topKmh, weightT }, top = topSpeed(e, od);
+        const limit = dir > 0 ? top : Math.min(top, TURBINE.backKmh / 3.6);
+        for (const v of [...SPEEDS, limit, limit - 0.25, limit + 0.25, top]) {
+          const pull = handPull(e, { v, throttle: 1, brake: 0, dir, trailT: 0, overdrive: od, machine: { revs: 1, steam, draught: 1 } });
+          assert.ok(Number.isFinite(pull), `not finite: ${pull} at ${v} m/s, topKmh ${topKmh}, od ${od}, dir ${dir}, steam ${steam}`);
+          assert.ok(pull >= 0, `negative: ${pull} at ${v} m/s`);
+          if (v >= limit) assert.equal(pull, 0, `${pull} at ${v} m/s, at or over the limit ${limit} m/s`);
+        }
+      }
+});
+
+test('the small turbine has its own power ceiling and fade', () => {
+  // Full steam, 20 kW, 500 kN, 168 t, top 145 km/h, no overdrive or load.
+  const small = { ...spindle, powerKW: 20, effortKN: 500, topKmh: 145, weightT: 168 };
+  const back = v => handPull(small, { v, throttle: 1, brake: 0, dir: -1, trailT: 0, overdrive: false, machine: full });
+  near(back(4), 1.5 / 168, 1e-12);   // the power ceiling binds, not the effort one
+  // With the as-built effort and power: half the starting pull at a quarter of a metre a
+  // second short of the limit, for every top speed.
+  for (const topKmh of [20, 25, 145]) {
+    const e = { ...spindle, topKmh }, pull = v => handPull(e, { v, throttle: 1, brake: 0, dir: -1, trailT: 0, overdrive: false, machine: full });
+    near(pull(Math.min(topSpeed(e, false), TURBINE.backKmh / 3.6) - 0.25), 0.5 * pull(0), 1e-12);
+  }
+});
+
+const SPINDLE_LENGTH = 24;                        // Task 9 puts in the measured lengthM
+const LOADED = SPINDLE_LENGTH + 4 * (22 + 0.6);   // four coaches, gaps included
+
+test('without overdrive it never reaches tipping speed, on either route, light or loaded', () => {
+  for (const held of [[], ['fastIn']]) {
+    const { curves } = routeCurves(net, { express: true, maxM: 16000, held });
+    for (const [length, trailT] of [[SPINDLE_LENGTH, 0], [LOADED, 160]]) for (const dt of [1 / 60, 0.05]) {
+      const trace = run(spindle, { secs: 500, dt, trailT }).trace;
+      assert.equal(firstOver(trace, curves, spindle, length), undefined, `over the limit at ${length} m, held ${held}`);
+    }
+  }
+});
+
+test('in overdrive, light, it comes off at the corner at 2,816 m on either route', () => {
+  for (const held of [[], ['fastIn']]) {
+    const { curves } = routeCurves(net, { express: true, maxM: 16000, held });
+    const trace = run(spindle, { secs: 500, overdrive: true }).trace;
+    const c = firstOver(trace, curves, spindle, SPINDLE_LENGTH);
+    assert.ok(c, `a curve is over the limit, held ${held}`);
+    near(c.fromM, 2816, 2);
+  }
+});
+
+test('in overdrive with four coaches, held to the main line, it comes off at 4,553 m', () => {
+  const { curves } = routeCurves(net, { express: true, maxM: 16000, held: ['fastIn'] });
+  const trace = run(spindle, { secs: 500, overdrive: true, trailT: 160 }).trace;
+  const c = firstOver(trace, curves, spindle, LOADED);
+  assert.ok(c, 'a curve is over the limit');
+  near(c.fromM, 4553, 2);
+  // The loaded fast line's first overspeed curve starts within 2 m of 5,168 m.
+  const fast = routeCurves(net, { express: true, maxM: 16000, held: [] });
+  const f = firstOver(trace, fast.curves, spindle, LOADED);
+  assert.ok(f, 'a curve is over the limit on the fast line');
+  near(f.fromM, 5168, 2);
+});
+
+test('the same at the warp\'s step of 0.05 s', () => {
+  for (const held of [[], ['fastIn']]) {
+    const { curves } = routeCurves(net, { express: true, maxM: 16000, held });
+    const trace = run(spindle, { secs: 500, dt: 0.05, overdrive: true }).trace;
+    const c = firstOver(trace, curves, spindle, SPINDLE_LENGTH);
+    assert.ok(c, `a curve is over the limit, held ${held}`);
+    near(c.fromM, 2816, 2);
+  }
+  const { curves } = routeCurves(net, { express: true, maxM: 16000, held: ['fastIn'] });
+  const trace = run(spindle, { secs: 500, dt: 0.05, overdrive: true, trailT: 160 }).trace;
+  const c = firstOver(trace, curves, spindle, LOADED);
+  assert.ok(c, 'a curve is over the limit');
+  near(c.fromM, 4553, 2);
+});
+
+test('on auto Spindle\'s machine follows the regulator that would hold its speed', () => {
+  near(machineThrottle(spindle, { auto: true, throttle: 0, speed: 22, brake: 0, derailed: false }), 22 / (145 / 3.6), 1e-12);
+  assert.equal(machineThrottle(spindle, { auto: true, throttle: 0, speed: 22, brake: 0.3, derailed: false }), 0);
+});
+
+test('the trolley and the piston engines have no steam', () => {
+  for (const e of [gadfly, pacific, { ...pacific, drive: 'nope' }]) {
+    let m = restMachine(e);
+    assert.deepEqual(Object.keys(m).sort(), ['draught', 'revs']);
+    for (let i = 0; i < 120; i++) m = stepMachine(m, e, { throttle: 1, derailed: false, speed: 20 }, 1 / 60);
+    assert.deepEqual(Object.keys(m).sort(), ['draught', 'revs']);
+  }
+});
+
+test('STATES names steam, and a moving part may follow it', () => {
+  assert.deepEqual(STATES, ['revs', 'draught', 'steam']);
+  assert.deepEqual(checkMoving([{ node: 'fan', kind: 'spin', axis: 'y', by: 'steam', perMin: 60 }]), []);
 });

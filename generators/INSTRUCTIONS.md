@@ -160,6 +160,8 @@ listed in the `moving` array of the `train` block:
 - `axis` is `"x"`, `"y"` or `"z"`. `by` is the machine state that moves it:
   - `"revs"`: how fast the prime mover turns, 0.25 at idle (a propeller engine only so far).
   - `"draught"`: fans and blowers; follows the regulator two seconds behind, 0.15 at a stand.
+  - `"steam"`: steam at a turbine's blades; three seconds behind the regulator, decaying towards
+    0 when the regulator shuts.
   - `"throttle"`: the regulator itself.
 - A moving node is a direct child of the scene root with no rotation and unit scale, its origin
   on its axis. It may be listed in a truck: it swings with the truck and keeps its own motion.
