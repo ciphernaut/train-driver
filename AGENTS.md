@@ -157,9 +157,13 @@ for use with `?drive=`. `tools/baseline.sh record` records what the existing eng
 and two mixed renders, made with `SEED=7`. `PORT=8124 tools/baseline.sh check` makes the whole
 set afresh in `scratch/baseline-now/` and compares each item, printing `PASS <name>` or
 `FAIL <name>` with the difference: states with `node tools/same-state.mjs` (trains, points,
-signals, position, speed, status and the lead vehicle's wheels, rods and trucks), pictures with
+signals, clashes, position, speed, status, the lead vehicle's wheels, rods and trucks and its
+place in the camera's view), pictures with
 `uv run tools/same-picture.py` (the share of pixels allowed is in `scratch/baseline/most.txt`,
-0), and sounds with `uv run tools/same-sound.py`. Sound is not compared byte for byte: rounding
+0), and sounds with `uv run tools/same-sound.py`. Every picture item must show the engine:
+the state's `view` (distance from the camera, centre on screen x and y from 0 to 1, and whether
+it is in front) must be in front, between 0.1 and 0.9 on both axes and within 80 m, and
+`tools/baseline.sh record` refuses a picture item that is not. Sound is not compared byte for byte: rounding
 in Chrome's offline render moved 1 to 215 samples out of 264,600 or more by one step (1/32767)
 in four of the eight renders, scattered, so a sound passes when it has the same length and
 format, no sample differs by more than one step and at most 0.5% of samples differ at all.

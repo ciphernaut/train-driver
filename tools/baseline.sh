@@ -16,12 +16,12 @@ cd "$(dirname "$0")/.."
 
 # name|query|WAIT (half seconds to wait for the frame)
 shots=(
-  'run|yard=off&crane=off&trains=4&warp=900&cam=side&step=0|600'
+  'run|yard=off&crane=off&trains=4&warp=900&cam=chase&step=0|600'
   'drive|s=1680&drive=1&trains=1&yard=off&crane=off&warp=60&step=0|180'
   'wreck|s=1560&speed=54&drive=0.6&trains=1&crane=off&yard=off&warp=20&step=0|180'
-  'gear-pacific|loco=train-loco-pacific&s=1110&trains=1&yard=off&crane=off&warp=4&cam=side&step=0|120'
-  'gear-garratt|loco=train-loco-garratt&s=1110&trains=1&yard=off&crane=off&warp=4&cam=side&step=0|120'
-  'gear-soviet|loco=train-loco-soviet&s=1110&trains=1&yard=off&crane=off&warp=4&cam=side&step=0|120'
+  'gear-pacific|loco=train-loco-pacific&s=1710&trains=1&yard=off&crane=off&warp=4&cam=side&step=0|120'
+  'gear-garratt|loco=train-loco-garratt&s=1710&trains=1&yard=off&crane=off&warp=4&cam=side&step=0|120'
+  'gear-soviet|loco=train-loco-soviet&s=1710&trains=1&yard=off&crane=off&warp=4&cam=side&step=0|120'
 )
 # name|engine|part|speed m/s|throttle   (all rendered with SEED=7)
 renders=(
@@ -35,12 +35,27 @@ renders=(
   'garratt-mix|train-loco-garratt|mix|8|0.7'
 )
 
+require_view() {  # require_view <name> <done>: the leading vehicle must be in the shot
+  node -e '
+    const fs = require("node:fs");
+    const [name, file] = process.argv.slice(1);
+    let v = null;
+    try { v = JSON.parse(fs.readFileSync(file, "utf8")).view; } catch {}
+    const ok = v && v.inFront === true
+      && Number.isFinite(v.distanceM) && v.distanceM <= 80
+      && Number.isFinite(v.x) && v.x >= 0.1 && v.x <= 0.9
+      && Number.isFinite(v.y) && v.y >= 0.1 && v.y <= 0.9;
+    if (!ok) { console.log(`FAIL ${name} view ${JSON.stringify(v)}`); process.exit(1); }
+  ' "$1" "$2"
+}
+
 make_set() {  # make_set <directory>: make every shot and render, copied in under its name
   local dir=$1 name q wait engine part speed throttle
   mkdir -p "$dir"
   for s in "${shots[@]}"; do
     IFS='|' read -r name q wait <<< "$s"
     WAIT=$wait tools/shot.sh "$name" "$q"
+    require_view "$name" "scratch/shots/$name.done"
     cp "scratch/shots/$name.png" "$dir/$name.png"
     cp "scratch/shots/$name.done" "$dir/$name.done"
   done

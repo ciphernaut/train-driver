@@ -2,9 +2,9 @@
 // Compares the state saved by two shots (the .done files tools/shot.sh writes): the trains (with
 // their unrounded positions and speeds), the points, the signals, the clash count and who first
 // clashed, where the followed train stands and how fast it goes, its status and its gear (every
-// wheel, rod, crosshead, link and truck node of its lead vehicle). Other keys are ignored, so a
-// later task may add some. Missing expected keys fail. Prints SAME, or the first difference;
-// exits 1 on one.
+// wheel, rod, crosshead, link and truck node of its lead vehicle) and the lead vehicle's place
+// in the camera's view. Other keys are ignored, so a later task may add some. Missing expected
+// keys fail. Prints SAME, or the first difference; exits 1 on one.
 //
 //   node tools/same-state.mjs <a.done> <b.done>
 import { readFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 const [a, b] = process.argv.slice(2);
 if (!a || !b) { console.error('usage: node tools/same-state.mjs <a.done> <b.done>'); process.exit(2); }
 const A = JSON.parse(readFileSync(a, 'utf8')), B = JSON.parse(readFileSync(b, 'utf8'));
-for (const key of ['trains', 'points', 'signals', 'clashes', 'clashed', 's', 'speed', 'status', 'gear']) {
+for (const key of ['trains', 'points', 'signals', 'clashes', 'clashed', 's', 'speed', 'status', 'gear', 'view']) {
   if (!Object.hasOwn(A, key) || !Object.hasOwn(B, key)) {
     const where = !Object.hasOwn(A, key) && !Object.hasOwn(B, key) ? 'both states' : !Object.hasOwn(A, key) ? a : b;
     console.log(`MISSING ${key} in ${where}`);
