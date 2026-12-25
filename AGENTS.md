@@ -277,7 +277,8 @@ made (up to 80, each with fewer and shallower loops). Then: halts on long straig
 layout's first station pack, an invented name, a hamlet of the scene's cottages, church and
 farm), hills over other long straights (a tunnel or a cutting), and woods and lakes beside the
 new line, placed by `at: [x, y]`; the scene's scatter counts grow with the land. The land is no
-longer always 2600 m square: `sizeM` goes to `buildTerrain` and `buildScenery`. The same seed
+longer always 2600 m square: `sizeM` goes to `buildTerrain` and `buildScenery` (a scene that is not
+grown may ask for its own size with `terrain.sizeM`; a grown world's wins). The same seed
 always gives the same world; `tests/grow.test.mjs` checks that, and that the line closes.
 
 Also grown: a goods depot on the outer line of a straight of 84 pieces or more (crossovers
@@ -287,7 +288,8 @@ straight square on and wandering both ways to the edge of the land, or to a lake
 hemmed in, 75 m clear of all other track; and, when a kit is given (`kits`, loaded by
 `src/main.js` from `packs/kit-*`; `?kits=off`), one patch of dry country about 600 m in
 radius astride the new line (`terrain.countries`): sand for grass and fields, the kit's
-scatter (`on: 'dry'`) in place of the scene's, and the kit's hamlet at a halt inside it.
+scatter (`on: 'dry'`) in place of the scene's, and the kit's hamlet at a halt inside it. A scene may lay
+patches of any kind of its own: a scatter rule's `on` is the `kind` of one of `terrain.countries`.
 
 The ground digs a river's channel under the track too (`makeGround`: `gully`, `stream`),
 and `src/bridge.js` carries each track across on an iron truss with stone abutments and a

@@ -150,7 +150,8 @@ if (params.get('world')) {
     if (scenePack) { scenePack = grown; for (const k of kits) scenePack.props3d.add(k.props3d); } else wild = grown;
   } catch (e) { console.warn(`world ${params.get('world')}: ${e.message}; keeping the line as it is`); }
 }
-const land = (scenePack || wild)?.sizeM || 2600;
+// The land: a grown world's own size, or what the scene asks for, or 2,600 m square.
+const land = (scenePack || wild)?.sizeM || scenePack?.terrain?.sizeM || 2600;
 if ((scenePack || wild)?.grown) { const g = (scenePack || wild).grown; const some = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`; fact(`${some(g.halts.length, 'halt')}, ${some(g.rivers.length, 'river')}, ${some(g.hills, 'hill')}`); }
 await stage(0.16, 'Laying the track');
 const track = buildTrack((scenePack || wild)?.layout);

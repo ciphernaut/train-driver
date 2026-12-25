@@ -374,11 +374,16 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   generator (`import { compile } from '../src/layout.js'`) and failing if `open` or `misses` is
   not empty. The first piece must be labelled `start`; trains begin there. Each stop's `id` is a
   stop pack and `at` a label in the layout; put stations on a straight at least 140 m long.
-  The whole layout must fit inside a square 2,400 m on a side.
+  The whole layout must lie inside the land, 100 m or more from its edge: the land is 2,600 m
+  square (so a layout of up to 2,400 m a side) unless `terrain.sizeM` says otherwise.
 - `terrain`: the ground is level beside the track and rolls into hills further away.
   `reliefM` is roughly the height of the biggest hills. `grass` is the base colour. `fields` is
   a list of colours for a patchwork of fields about `fieldSizeM` across (leave it empty for
   open grassland).
+  - `sizeM`: `[east-west, north-south]`, the size of the land in metres, centred on the middle
+    of the layout (default `[2600, 2600]`). Leave it out unless the layout needs more: the
+    counts in `scatter` are for the whole land, so they must grow with its area to look as
+    full, and every square metre costs loading time. A grown world works out its own size.
   - `lakes`: sheets of water, each `{ "near": <layout label>, "alongM", "offsetM", "radiusM" }`,
     set out from the line exactly as `place` is (below). The engine gives each a wavering
     outline of about that radius, sinks it in a hollow, lays a muddy strand round it and draws
@@ -415,8 +420,9 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   - `countries`: patches of another kind of country, each `{ "kind": "dry", "at": [x, y],
     "radiusM", "ground": ["#...", "#..."] }`, the outline wavering like a lake's. Inside, the
     ground is painted in the two colours, and fields, hedgerows and the scene's ordinary
-    scatter are kept out; only rules with `"on": "<kind>"` land there. A grown world makes
-    these from a kit (see `kind: "kit"`); a pack need not.
+    scatter are kept out; only rules with `"on": "<kind>"` land there. `kind` is any
+    one word (`"dry"`, `"cinder"`) but the values `on` already has. A grown world makes
+    these from a kit (see `kind: "kit"`); a pack need not have any.
   - `hills`: single hills the line goes through, each `{ "near", "alongM", "offsetM", "radiusM",
     "heightM" }`: a round hill `heightM` high at its centre, falling away to nothing at
     `radiusM`, added on top of the engine's own landform. The track stays level: the engine
@@ -471,7 +477,10 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   `"forest"` (inside a forest: about one tree to 60 m² reads as woodland), `"shore"` (the
   strand at the water's edge, from just inside the waterline to a few metres up the bank, so
   most spots are dry: reeds, a jetty) and `"water"` (afloat, well
-  out from the bank; the prop's Y = 0 is the waterline). Nothing is scattered at a stop.
+  out from the bank; the prop's Y = 0 is the waterline). Any other word is the `kind` of one of
+  `terrain.countries`: the rule draws its spots from the patches of that country and puts
+  nothing anywhere else (nothing at all if the scene has none), in clumps about a quarter of the
+  usual size. Nothing is scattered at a stop.
 - `edges`: run a prop along the boundaries between fields (hedgerows, walls): one copy each
   `everyM` metres, which should be the prop's length along Z, turned to follow the boundary.
   `share` (0 to 1) is how many of the boundaries get one; `maxFromTrackM` keeps them to land

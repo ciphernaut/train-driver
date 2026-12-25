@@ -95,6 +95,9 @@ export async function loadKit(id) {
   }
 }
 
+// What a scatter rule's `on` may say besides a kind of country (the `kind` of one of `terrain.countries`).
+const ORDINARY = ['any', 'grass', 'fields', 'forest', 'shore', 'water'];
+
 /** Put the scene's props on the ground by its scatter, along and place rules. Returns one Group. */
 export function buildScenery(scene, track, ground, size = 2600) {
   const [wide, deep] = Array.isArray(size) ? size : [size, size];     // the land: square, or [east-west, north-south]
@@ -116,8 +119,9 @@ export function buildScenery(scene, track, ground, size = 2600) {
     const [near, far] = rule.fromTrackM || [16, Infinity], [s0, s1] = rule.scale || [1, 1];
     const clump = rule.clump ?? 0, on = rule.on || 'any';
     // Forest, shore and water rules draw their spots from the scene's forests and lakes only.
-    // And a rule `on` another kind of country (a kit's, in a grown world) from the patches of that country.
-    const patches = on === 'forest' ? ground.forests : on === 'shore' || on === 'water' ? ground.lakes : on === 'dry' ? ground.countries.filter(c => c.kind === on) : null;
+    // And a rule `on` another kind of country (the scene's own, or a kit's in a grown world) from the patches of that country.
+    const abroad = !ORDINARY.includes(on);
+    const patches = on === 'forest' ? ground.forests : on === 'shore' || on === 'water' ? ground.lakes : abroad ? ground.countries.filter(c => c.kind === on) : null;
     if (patches && !patches.length) return;
     const weight = patches?.reduce((sum, a) => sum + a.r * a.r, 0);
     let placed = 0;
@@ -130,7 +134,7 @@ export function buildScenery(scene, track, ground, size = 2600) {
       } else { x = (rnd() - 0.5) * (wide - 60); z = (rnd() - 0.5) * (deep - 60); }
       ground.at(x, z, g);
       if (g.dist < near || g.dist > far || g.open < 0.6) continue;
-      if (on === 'dry') { if (!g.arid || g.land.kind !== on) continue; }
+      if (abroad) { if (!g.arid || g.land.kind !== on) continue; }
       else if (patches) {
         if (on === 'forest' ? !g.wood || g.wet : on === 'shore' ? !g.shore : !(g.lake < 0.78)) continue;
         const afloat = on === 'water';
@@ -138,10 +142,10 @@ export function buildScenery(scene, track, ground, size = 2600) {
         placed++;
         continue;
       }
-      if (g.wet || g.wood || g.built || (g.arid && on !== 'dry')) continue;
+      if (g.wet || g.wood || g.built || (g.arid && !abroad)) continue;
       if ((on === 'grass' && g.field >= 0) || (on === 'fields' && g.field < 0)) continue;
       // Woods: a slow pattern, different for each rule, that the clump setting sharpens.
-      const fine = on === 'dry' ? 3.7 : 1;       // smaller clumps in a country that is itself only a patch
+      const fine = abroad ? 3.7 : 1;       // smaller clumps in a country that is itself only a patch
       const wood = 0.5 + 0.5 * Math.sin(x * 0.0083 * fine + n * 1.7) * Math.cos(z * 0.0091 * fine - n * 2.3);
       if (rnd() > THREE.MathUtils.lerp(1, THREE.MathUtils.smoothstep(wood, 0.5, 0.8), clump)) continue;
       put(rule.props[Math.floor(rnd() * rule.props.length)], x, z, rnd() * Math.PI * 2, s0 + rnd() * (s1 - s0), 0.25);
