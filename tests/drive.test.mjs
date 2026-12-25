@@ -657,6 +657,24 @@ test('the turbine\'s revs target uses its own top speed, in overdrive too', () =
   near(settle(ownTop * 0.5, true), 0.5, 0.001);
 });
 
+test("the turbine's revs are geared to the engine's own top speed, never overdrive's", () => {
+  const ownTop = topSpeed(spindle, false), odTop = topSpeed(spindle, true);
+  assert.ok(ownTop > 0 && odTop > ownTop);
+  // A machine started at its targets and stepped on at a steady road speed: the revs target is
+  // the speed over the engine's own top, so above that top it is 1 and at half of it 0.5 — and
+  // the state's overdrive flag must not leaven the top the target divides by.
+  const revs = (speed, overdrive) => {
+    let m = stepMachine(null, spindle, { throttle: 1, derailed: false, speed, overdrive }, 1 / 60);
+    for (let i = 0; i < 60; i++) m = stepMachine(m, spindle, { throttle: 1, derailed: false, speed, overdrive }, 1 / 60);
+    return m.revs;
+  };
+  const fast = (ownTop + odTop) / 2;            // above the engine's own top, below overdrive's
+  near(revs(fast, false), 1);
+  near(revs(fast, true), 1);                    // a target scaled by overdrive's top would fall short
+  near(revs(ownTop * 0.5, false), 0.5);
+  near(revs(ownTop * 0.5, true), 0.5);          // ... and would shrink the half-speed target too
+});
+
 test('Spindle light: 30 km/h in about 19 s, 100 km/h in about 57 s', () => {
   const t = run(spindle, { secs: 120 }).trace;
   assert.ok(firstTime(t, 30) >= 17 && firstTime(t, 30) <= 21, `30 km/h at ${firstTime(t, 30).toFixed(2)} s`);

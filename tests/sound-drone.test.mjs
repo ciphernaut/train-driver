@@ -250,10 +250,10 @@ test('a train still in the game keeps its nodes', () => {
 
 // --- Spindle, the steam turbine engine ---------------------------------------------------------
 // A stand-in Spindle: an engine with the turbine drive, so no facts are known of it — its four
-// wheelsets as its manifest has them, in order: two bogie axles, the jackshaft's wheelset, and
-// the driving wheelset the coupling rod rides. The rod's wheelset is the fourth, not the
-// vehicle's first and not the jackshaft, and its radius (0.9 m) is one no other wheelset has,
-// so a clank that follows the wrong wheelset of the four is caught by the count. `angle` is
+// wheelsets in the manifest's order: two bogie axles, the jackshaft's wheelset, and the
+// driving wheelset the coupling rod rides. The rod's wheelset is the fourth, not the
+// vehicle's first and not the jackshaft, and it is given 0.9 m on purpose (the manifest has
+// 0.99), so a clank that followed the jackshaft would be caught. `angle` is
 // where in its half-turn the rod's wheelset starts (a little way inside it, as the plan says).
 const spindle = (angle, machine = { revs: 0.5, steam: 0.5, draught: 0.5 }) => {
   const engine = { ...asBuilt('train-loco-turbine'), id: 'train-loco-turbine' };
