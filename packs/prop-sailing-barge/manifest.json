@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "prop-sailing-barge",
+  "kind": "prop",
+  "displayName": "Sailing barge (after \"Model pracovní lodi - 1912 - Barge model\")",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 24,
+    "widthM": 4.86,
+    "heightM": 7.67,
+    "afloat": true,
+    "scaleSource": "invented: a scan of a museum's model of a working boat of the Elbe, 1912, scaled to 24 m long; drawing 0.5 m"
+  },
+  "provenance": {
+    "sourceType": "third-party",
+    "licence": "CC-BY-4.0",
+    "author": "matousekfoto",
+    "source": "https://sketchfab.com/3d-models/model-pracovni-lodi-1912-barge-model-11fe67a22dd8460f9063569098115ce6",
+    "changes": "thinned from 452 thousand triangles to 32 thousand, textures shrunk to 1024 px and written as JPEG (tools/slim-glb.py --tex 1024 --tex-other 512 --ratio '.*=0.07'), rescaled 1.053 times and set 0.5 m down in the water (tools/import-prop.mjs --length 24 --sink 0.5)"
+  }
+}

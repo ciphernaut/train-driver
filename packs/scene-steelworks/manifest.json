@@ -2075,6 +2075,20 @@
         "turnDeg": 0
       },
       {
+        "pack": "prop-coal-barge",
+        "near": "wharf",
+        "alongM": 128,
+        "offsetM": -80,
+        "turnDeg": 90
+      },
+      {
+        "pack": "prop-sailing-barge",
+        "near": "wharf",
+        "alongM": -45,
+        "offsetM": -93,
+        "turnDeg": 78
+      },
+      {
         "pack": "prop-pylon",
         "near": "powerStage",
         "alongM": 215,

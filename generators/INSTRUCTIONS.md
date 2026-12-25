@@ -618,7 +618,10 @@ track the brief says passes through or under it.
 height the highest any part reaches while it moves; and the licence under `provenance`).
 Origin on the ground at the middle of the footprint, and the model stands exactly on the
 ground (it is not sunk 0.15 m as `place`d props are); every animation in the GLB is played
-in a loop.
+in a loop. `"afloat": true` under `"prop"` is for a boat: where there is water the origin is
+put at the water's surface instead (so build it with its waterline at Y = 0:
+`tools/import-prop.mjs --sink`). A model that is not rigged goes through `tools/slim-glb.py`
+and `tools/import-prop.mjs` instead of `tools/blend-to-glb.py`.
 A scene stands copies about with `"packs": [ { "pack": <id>, "near", "alongM", "offsetM",
 "turnDeg", "scale" } ]`, set out as `place` is. They are drawn one by one, not instanced: a
 few copies only. A scene generator may list them but must not alter them.

@@ -319,6 +319,8 @@ const PLANT = [
   // (`sideways`: the prop contract's other sort).
   { pack: 'prop-quay-crane', near: 'wharf', along: 40, off: -62, size: [24, 8], sideways: true, quay: true },   // quay: it stands at the water's edge
   { pack: 'prop-gantry-crane', near: 'wharf', along: -60, off: -36, size: [26, 16], sideways: true },
+  { pack: 'prop-coal-barge', near: 'wharf', along: 128, off: -80, turn: 90, size: [39, 7], sideways: true, quay: true },
+  { pack: 'prop-sailing-barge', near: 'wharf', along: -45, off: -93, turn: 78, size: [25, 6], sideways: true, quay: true },
   // A second power line, out of the substation and away over the hills to the west.
   ...[0, 1, 2, 3, 4].map(i => ({ pack: 'prop-pylon', near: 'powerStage', along: 215 + 60 * i, off: -95 - 125 * i, turn: 26, size: [18, 9], sideways: true })),
 ];

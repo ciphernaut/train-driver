@@ -1,0 +1,29 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "prop-steam-hammer",
+  "kind": "prop",
+  "displayName": "Steam hammer (after \"RG Ross & Sons Steam Hammer\")",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 4.95,
+    "widthM": 2.5,
+    "heightM": 6.5,
+    "scaleSource": "invented: a scan of a real hammer of 1907 whose height was not looked up, enlarged to stand 6.5 m as a showpiece"
+  },
+  "provenance": {
+    "sourceType": "third-party",
+    "licence": "CC0-1.0",
+    "author": "Scottish Maritime Museum",
+    "source": "https://sketchfab.com/3d-models/rg-ross-sons-steam-hammer-d80b52dc800e4c76b6b27749bbd8e782",
+    "changes": "thinned from 70 thousand triangles to 25 thousand, textures shrunk to 1024 px and written as JPEG (tools/slim-glb.py --tex 1024 --tex-other 512 --ratio '.*=0.35'), rescaled 1.882 times and stood on the ground (tools/import-prop.mjs --height 6.5)"
+  }
+}

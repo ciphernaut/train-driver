@@ -296,8 +296,8 @@ toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must 
 `docs/superpowers/specs/2026-12-25-steelworks-world-design.md`) is a second world: a steelworks
 and the district that feeds it, about 3 km by 2 km of line (and the slag line beyond it) on 4.2 km by 3.1 km of land.
 It has seven plant packs (`plant-*`, placed by the `PLANT` table in the generator, which fails
-if one stands within 12 m of a track or in the river) and, in the same table, three third-party
-prop packs (`sideways`: a lattice crane on the quay, a gantry crane by the wharf, and five pylons
+if one stands within 12 m of a track or in the river) and, in the same table, five third-party
+prop packs (`sideways`: a lattice crane on the quay, a gantry crane by the wharf, a coal barge and a sailing barge on the river (`afloat` in a prop's manifest: it rides on the water), and five pylons
 of a second power line going west from the substation; `assets/CREDITS.md`), eleven stop packs, five wagons of its
 own, and small scenery in the scene's own model (`generators/steelworks-scenery.mjs`: town,
 quay, works clutter, pylons, country; 30 props, about 1,000 copies). Still to come: then more shunters, fire and dusk, raised track over
@@ -564,6 +564,7 @@ seasons are wanted later.
 
 - A locomotive and its tender are one pack; tender, bogies, trailing axles and a Garratt's
   engine units swing as "trucks".
+- Thornfield has a steam hammer of 1907 (a museum's scan, CC0, enlarged; `still: true` in the scene generator's `packs`: a textured model whose size is read from its manifest) at the east end of the village by the viaduct, seen in one still from a distance; it does not move.
 - Thornfield's six stationary engines (four generated, two imported prop packs) and their
   pipes, leaks and chimney smoke have been seen in stills and pairs of stills only. The
   generated engines' linkages are faked with spin, rock and slide; they make no sound.

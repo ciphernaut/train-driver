@@ -205,7 +205,7 @@ export function buildScenery(scene, track, ground, size = 2600) {
       const off = item.offsetM || 0, x = f.pos.x + f.side.x * off, z = f.pos.z + f.side.z * off;
       if (ground.at(x, z, g).dist < 3.5) continue;
       const copy = model.scene.clone(true);
-      copy.position.set(x, g.y, z);
+      copy.position.set(x, model.prop.afloat && g.water != null ? g.water : g.y, z);   // a boat rides on the water
       copy.rotation.y = Math.atan2(f.tan.x, f.tan.z) + THREE.MathUtils.degToRad(item.turnDeg || 0);
       copy.scale.setScalar(item.scale || 1);
       copy.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; extra += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });

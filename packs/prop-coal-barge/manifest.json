@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "prop-coal-barge",
+  "kind": "prop",
+  "displayName": "Coal barge (after \"Barge Ship\")",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 38,
+    "widthM": 6.31,
+    "heightM": 2.65,
+    "afloat": true,
+    "scaleSource": "invented: scaled to 38 m long; drawing 1.0 m"
+  },
+  "provenance": {
+    "sourceType": "third-party",
+    "licence": "CC-BY-4.0",
+    "author": "ShinArtVi",
+    "source": "https://sketchfab.com/3d-models/barge-ship-18ef98f0d84047368bc8ebb702f140ba",
+    "changes": "textures shrunk to 1024 px (colour) and 512 px and written as JPEG (tools/slim-glb.py --tex 1024 --tex-other 512 --base 8000 --per-m 4000), rescaled 0.422 times, turned and set 1.0 m down in the water (tools/import-prop.mjs --length 38 --sink 1.0)",
+    "note": "The author also sells this model elsewhere under a store licence; the user accepted the CC BY grant on its Sketchfab page on 2026-12-25."
+  }
+}
