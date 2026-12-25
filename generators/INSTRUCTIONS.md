@@ -200,7 +200,7 @@ turned over (a closed bottom, an inside). `rimM` is the mouth's radius and its h
 node's origin: the pour starts at the low point of the turned rim. Needs schema 1.1.0.
 
 It tips at a stop whose layout entry says `"tips": "left"` or `"right"` (of the way trains run):
-each pot in turn goes over in 5 s, pours for 6 s (the engine draws the stream and its fume)
+each pot in turn goes over in 5 s, pours for 6 s (the engine draws the stream and its fume, and a glowing run down whatever surface the stop's model has on that side, out to 28 m from the track: give a tip a face there for it to run on)
 and comes back, one starting every 2.5 s, and the train stands until they are all upright.
 The load is hidden once poured and shown again at the train's next call anywhere else.
 `_call` and `_tip` in `src/train.js` must agree with this section.

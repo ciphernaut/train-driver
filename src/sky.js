@@ -127,7 +127,7 @@ export class Sky {
       let r = radius;
       if (mesh.isInstancedMesh) { mesh.getMatrixAt(i, m); at.applyMatrix4(m); r *= m.getMaxScaleOnAxis(); }
       if (r < FIRE_SMALLEST_M) return;
-      const glow = new THREE.Sprite(this.fireLook), size = Math.min(40, Math.max(2.5, r * 3.2));
+      const glow = new THREE.Sprite(this.fireLook), size = Math.min(14, Math.max(2.5, r * 3.2));
       glow.position.copy(at); glow.scale.set(size, size, 1);
       glow.userData.sizeM = Math.min(4, Math.max(0.5, r));
       glow.raycast = () => {};
@@ -160,7 +160,7 @@ export class Sky {
   _lamps(dt, camera) {
     this.t += dt;
     const dark = this.dark, flicker = 0.86 + 0.09 * Math.sin(this.t * 7.3) + 0.05 * Math.sin(this.t * 17.9 + 1.3);
-    this.fireLook.opacity = Math.min(1, dark * 1.15) * 0.8 * flicker;
+    this.fireLook.opacity = Math.min(1, dark * 1.15) * 0.55 * flicker;
     if (dark < 0.03) { for (const l of this.lamps) l.intensity = 0; return; }
     if ((this.pickT -= dt) <= 0) {
       this.pickT = 0.5;
@@ -185,8 +185,8 @@ export class Sky {
     this.lamps.forEach((l, i) => {
       const on = this.lit?.[i];
       if (!on) { l.intensity = 0; return; }
-      on.fire.getWorldPosition(l.position); l.position.y += 1.2;
-      l.intensity = 140 * on.sizeM * dark * flicker;
+      on.fire.getWorldPosition(l.position); l.position.y += 3;
+      l.intensity = 45 * on.sizeM * dark * flicker;
     });
   }
 

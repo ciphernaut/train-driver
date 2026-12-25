@@ -239,6 +239,11 @@ const DWELL = 14;         // seconds standing at a stop
 // in TIP_TURN seconds, pours for TIP_POUR and comes back; one starts every TIP_NEXT seconds.
 const TIP_WAIT = 3, TIP_NEXT = 2.5, TIP_TURN = 5, TIP_POUR = 6;
 const POUR = new THREE.MeshBasicMaterial({ color: 0xffa53a, fog: false, toneMapped: false });
+// What is poured runs on down the face of the tip at RUN_SPEED and cools there for RUN_COOL
+// seconds: a glowing ribbon laid on whatever the stop's own model has under it, found by
+// dropping a line every RUN_STEP metres out from the track, up to RUN_FAR away.
+const RUN_SPEED = 2.2, RUN_COOL = 40, RUN_STEP = 1.3, RUN_FAR = 28;
+const RUN_HOT = new THREE.Color(0xffa53a), RUN_COLD = new THREE.Color(0x4a1206), DOWN = new THREE.Vector3(0, -1, 0);
 const SERVICE_BRAKE = 0.45;
 const AHEAD = 1500;       // how far ahead of the engine the route is worked out, metres
 const BEHIND = 60;        // and how far behind the last vehicle
@@ -680,9 +685,58 @@ export class Train {
     this.dwell = DWELL; this.tipT = null;
     if (!pots.length) return;
     if (stop.tips) {
-      this.tipT = 0; this.tipSide = stop.tips === 'right' ? -1 : 1;
+      this.tipT = 0; this.tipSide = stop.tips === 'right' ? -1 : 1; this.tipStop = stop;
+      for (const v of pots) v.userData.tip.ran = false;
       this.dwell = TIP_WAIT + (pots.length - 1) * TIP_NEXT + 2 * TIP_TURN + TIP_POUR + 2;
     } else for (const v of pots) { v.userData.tip.empty = false; if (v.userData.tip.load) v.userData.tip.load.visible = true; }   // filled again
+  }
+
+  // Lay the ribbon for one pot's pour down the face of the stop it stands at.
+  _runDown(u, tp, bx, by, side) {
+    const holder = this.tipStop?.object;
+    if (!holder) return;
+    if (tp.run) { tp.run.mesh.removeFromParent(); tp.run.mesh.geometry.dispose(); tp.run.mesh.material.dispose(); tp.run = null; }
+    const from = u.model.localToWorld(new THREE.Vector3(bx, by, tp.node.position.z));
+    const out = new THREE.Vector3(side, 0, 0).transformDirection(u.model.matrixWorld).setY(0).normalize();
+    const along = new THREE.Vector3(-out.z, 0, out.x), ray = new THREE.Raycaster(), at = new THREE.Vector3();
+    ray.far = 40;
+    holder.updateMatrixWorld(true);
+    const pos = [], index = [];
+    let drift = 0, n = 0;
+    for (let d = 0; d <= RUN_FAR; d += RUN_STEP, n++) {
+      drift += (Math.random() - 0.5) * 0.6;
+      at.copy(from).addScaledVector(out, d).addScaledVector(along, drift); at.y = from.y + 4;
+      ray.set(at, DOWN);
+      const hit = ray.intersectObject(holder, true)[0];
+      if (!hit) break;                                         // off the end of the tip
+      const half = 0.2 + 0.55 * d / RUN_FAR + 0.15 * Math.random();
+      for (const sgn of [-1, 1]) {
+        at.copy(hit.point).addScaledVector(along, sgn * half); at.y += 0.08;
+        holder.worldToLocal(at);
+        pos.push(at.x, at.y, at.z);
+      }
+      if (n) index.push(n * 2 - 2, n * 2 - 1, n * 2, n * 2 - 1, n * 2 + 1, n * 2);
+    }
+    if (n < 2) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(index); geo.computeBoundingSphere(); geo.setDrawRange(0, 0);
+    const mat = new THREE.MeshBasicMaterial({ color: RUN_HOT, fog: false, toneMapped: false, side: THREE.DoubleSide, transparent: true });
+    mat.name = 'Molten';                                       // so it glows at dark (src/sky.js)
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.raycast = () => {};                                   // the next pour runs on the tip, not on this
+    holder.add(mesh);
+    tp.run = { mesh, parts: n - 1, t: 0 };
+  }
+
+  // The ribbon creeps down, then cools from orange to a dull red and is gone.
+  _cool(run, dt) {
+    run.t += dt;
+    const { mesh } = run, reach = run.parts * RUN_STEP / RUN_SPEED, k = Math.max(0, (run.t - reach - TIP_POUR * 0.5) / RUN_COOL);
+    mesh.geometry.setDrawRange(0, Math.min(run.parts, Math.floor(run.t * RUN_SPEED / RUN_STEP)) * 6);
+    mesh.material.color.lerpColors(RUN_HOT, RUN_COLD, Math.min(1, k * 1.6));
+    mesh.material.opacity = 1 - k * k;
+    mesh.visible = k < 1;
   }
 
   /** One pot, the k-th of the train: turned as far as the time says, pouring while it is over. */
@@ -693,12 +747,14 @@ export class Train {
     tp.node.rotation.z = -side * th;
     const pouring = over > 0.6 && t < back - 0.5 && !tp.empty;
     if (t >= back - 0.5 && this.tipT != null && !tp.empty) { tp.empty = true; if (tp.load) tp.load.visible = false; }
+    if (tp.run) this._cool(tp.run, dt);
     if (!pouring) { if (tp.stream) tp.stream.visible = false; return; }
     // The low point of the turned rim, and where the stream lands just beyond the sleeper ends.
     const [r, h] = tp.rim, p = tp.node.position;
     const ax = p.x + side * (r * Math.cos(th) + h * Math.sin(th)), ay = p.y - r * Math.sin(th) + h * Math.cos(th);
     const bx = side * Math.max(Math.abs(ax) + 0.7, 2.7), by = -0.75;
     if (!tp.stream) { tp.stream = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.26, 1, 7, 1, true), POUR); u.model.add(tp.stream); }
+    if (!tp.ran) { tp.ran = true; this._runDown(u, tp, bx, by, side); }
     const s = tp.stream, len = Math.hypot(bx - ax, by - ay);
     s.visible = true;
     s.position.set((ax + bx) / 2, (ay + by) / 2, p.z);
