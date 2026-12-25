@@ -411,7 +411,9 @@ The laws of driving live in `src/drive.js`: `pistonPull` is the law as it always
 low speed, then power over speed, fading at top speed, shared by the weight of the whole train)
 and what the auto-driver always drives by, whatever a roster entry says. A `drive` in a roster
 entry names another law for the player's hand (so far `prop`); a drive the engine does not know
-falls back to the piston law. An entry may set `tipsAt` (default 1): the sideways acceleration
+falls back to the piston law. Under the auto-driver the machine follows the regulator that would
+hold the speed, not the one shown (`machineThrottle` in `src/drive.js`): the shown throttle is
+dv / (push·dt), 0 at a steady speed, so without the rule a driven machine idles while cruising. An entry may set `tipsAt` (default 1): the sideways acceleration
 that derails is times it. The player changes the figures on
 the engine card (G); changes are kept in the browser's local storage per pack. Overdrive (O)
 multiplies power by 2.5, effort by 1.4 and top speed by 1.7 while the player is driving, which is

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GAUGE, RAIL_TOP, segFrame } from './world.js';
-import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, partPose, takeMoving, derailPush, brakeHolds, restMachine } from './drive.js';
+import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, machineThrottle, partPose, takeMoving, derailPush, brakeHolds, restMachine } from './drive.js';
 import { lighter } from './scene.js';
 
 const COUPLING_GAP = 0.6;
@@ -891,7 +891,12 @@ export class Train {
     if (express !== this.express) { this.express = express; this.reroute(); this._extend(); }
     if (this.waiting && !was) this.holds = (this.holds || 0) + 1;
     // The engine's machine state follows the regulator (or a derailment) towards what it asks.
-    this.machine = stepMachine(this.machine, this.engine, { throttle: this.throttle, derailed: !!this.derailed }, dt);
+    // Under the auto-driver an engine with a drive of its own follows the regulator that would
+    // hold its speed, not the one shown, which is 0 at a steady speed (src/drive.js).
+    this.machine = stepMachine(this.machine, this.engine, {
+      throttle: machineThrottle(this.engine, { auto: this.auto, throttle: this.throttle, speed: this.speed, brake: this.brake, derailed: !!this.derailed }),
+      derailed: !!this.derailed,
+    }, dt);
     this._drive(dt);
     // Never run off either end of the line.
     const first = this.path[0], last = this.path.at(-1);

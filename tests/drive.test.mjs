@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   OVERDRIVE, TOP_SPEED, DERAIL_PUSH, MACHINE, PROP, STATES, DRIVES,
-  topSpeed, pistonPull, resistance, tipSpeed, derailPush, handPull, brakeHolds, stepMachine, restMachine, partPose, checkMoving, takeMoving,
+  topSpeed, pistonPull, resistance, tipSpeed, derailPush, handPull, brakeHolds, stepMachine, machineThrottle, restMachine, partPose, checkMoving, takeMoving,
 } from '../src/drive.js';
 import { ROSTER, RANGE } from '../src/roster.js';
 import { compile, DEFAULT_LAYOUT } from '../src/layout.js';
@@ -414,8 +414,54 @@ test('what is wrong with a moving list is said in words; a good one has nothing 
   worth([{ node: 'badslide', kind: 'slide', axis: 'y', by: 'throttle', travelM: 'bad' }], 'badslide');
   worth([{ node: 'badphase', kind: 'rock', axis: 'x', by: 'revs', perMin: 10, swing: 5, phase: 'bad' }], 'badphase');
 });
-test('the roster: Gadfly is a prop, tips at 0.6, and its figures are inside RANGE', () => {
-  const entry = ROSTER['train-loco-prop'];
+// The auto-driver shows its regulator as dv / (push * dt), which is 0 at a steady speed, so the
+// machine would idle while cruising. machineThrottle is the regulator the machine follows instead.
+test('on auto a driven machine follows the regulator that would hold its speed', () => {
+  // stepMachine maps a regulator r to revs by max(MACHINE.idle, r), so the machine settles at
+  // exactly the train's share of its top speed: the trolley at a steady 100 km/h of its 140,
+  // shown throttle 0 (dv = 0 at steady speed), settles at 100/140 — well above the idle 0.25
+  // a shown throttle of 0 would hold it at.
+  const settle = 100 / 140;
+  let m = { revs: MACHINE.idle, draught: MACHINE.stand };
+  for (let i = 0; i < 1800; i++)   // 30 s: the revs lag (MACHINE.revsS = 1 s) has gone
+    m = stepMachine(m, gadfly, {
+      throttle: machineThrottle(gadfly, { auto: true, throttle: 0, speed: 100 / 3.6, brake: 0, derailed: false }),
+      derailed: false,
+    }, 1 / 60);
+  near(m.revs, settle, 1e-4);
+});
+
+test('braking, or standing, the shown throttle alone', () => {
+  assert.equal(machineThrottle(gadfly, { auto: true, throttle: 0, speed: 100 / 3.6, brake: 0.5, derailed: false }), 0);
+  assert.equal(machineThrottle(gadfly, { auto: true, throttle: 0, speed: 0, brake: 1, derailed: false }), 0);
+  assert.equal(machineThrottle(gadfly, { auto: true, throttle: 0.3, speed: 100 / 3.6, brake: 0, derailed: true }), 0.3);
+  // Braking, the machine falls to idle: it does not hold its share through the stop.
+  let m = { revs: 100 / 140, draught: MACHINE.stand };
+  for (let i = 0; i < 1800; i++)
+    m = stepMachine(m, gadfly, {
+      throttle: machineThrottle(gadfly, { auto: true, throttle: 0, speed: 100 / 3.6, brake: 0.5, derailed: false }),
+      derailed: false,
+    }, 1 / 60);
+  near(m.revs, MACHINE.idle, 1e-4);
+});
+
+test('an engine without a drive is fed exactly what it was fed before, and the player\'s hand is unchanged', () => {
+  const was = (machine, engine, s, dt) => stepMachine(machine, engine, { throttle: s.throttle, derailed: s.derailed }, dt);
+  for (const e of [pacific, null]) for (const throttle of [0, 0.2, 1]) {
+    let a = { revs: 0.4, draught: 0.3 }, b = { ...a };
+    for (let i = 0; i < 10; i++) {
+      const s = { auto: true, throttle, speed: 100 / 3.6, brake: 0, derailed: false };
+      a = stepMachine(a, e, { throttle: machineThrottle(e, s), derailed: s.derailed }, 1 / 60);
+      b = was(b, e, s, 1 / 60);
+    }
+    assert.deepEqual(a, b);
+  }
+  // Under the player's hand the rule is not used: the regulator shown is the regulator followed.
+  for (const throttle of [0, 0.2, 1]) for (const speed of [0, 100 / 3.6, -100 / 3.6])
+    assert.equal(machineThrottle(gadfly, { auto: false, throttle, speed, brake: 0, derailed: false }), throttle);
+});
+
+test('the roster: Gadfly is a prop, tips at 0.6, and its figures are inside RANGE', () => {  const entry = ROSTER['train-loco-prop'];
   assert.ok(entry, 'Gadfly is in the roster');
   assert.equal(entry.drive, 'prop');
   assert.equal(entry.tipsAt, 0.6);

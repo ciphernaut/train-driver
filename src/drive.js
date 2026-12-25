@@ -122,6 +122,21 @@ export function stepMachine(machine, engine, s, dt) {
 }
 
 /**
+ * The regulator the machine's state follows (fed to stepMachine): the one shown, except for an
+ * engine with a drive of its own under the auto-driver. The driver shows its hand as
+ * dv / (push * dt), which is 0 at a steady speed, so the machine would sit at idle while
+ * cruising: while it is neither braking nor derailed it follows the larger of that and the
+ * share of the engine's top speed the train is making — the regulator that would hold it there.
+ * Braking, or off the road, the shown throttle alone, so the machine falls to idle running in
+ * to a stop. s = { auto, throttle, speed, brake, derailed }; the speed's magnitude is read.
+ */
+export function machineThrottle(engine, s = {}) {
+  const throttle = clamp(s.throttle || 0, 0, 1);
+  if (!s.auto || !engine?.drive || s.brake > 0 || s.derailed) return throttle;
+  return Math.max(throttle, clamp(Math.abs(s.speed || 0) / topSpeed(engine, false), 0, 1));
+}
+
+/**
  * The machine state an engine has at rest — the starting state a new train is given on its
  * first frame. An engine put back on the rails after a wreck is given it back, rather than
  * the decayed state it lay derailed with.
