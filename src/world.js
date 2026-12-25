@@ -658,7 +658,14 @@ function rippleMap(N = 128) {
 // terrain mesh has a corner every 10 m and is held BANK_UNDER lower near the channel, so the
 // water meets these banks in a smooth line and not the mesh in a saw's edge. At their outer
 // edge the banks lie on the mesh.
+// A lake's shore is done the same way, in rings round its outline.
 const BANK_UNDER = 1.3, BANK_OUT = 20;
+const SHORE_W = 1.05;            // where a lake's bed meets the land, in the measure its outline is drawn by (see at())
+/** How far (m) a spot lies outside a lake's shore, along the line from the lake's middle; negative inside. */
+function beyondShore(lake, x, z, w) {
+  const d = Math.hypot(x - lake.cx, z - lake.cz);
+  return d - d / w * SHORE_W;
+}
 function riverBanks(ground, pos, wide, deep, segX, segZ, material) {
   const row = segX + 1, g = {};
   const meshY = (x, z) => {                      // the terrain mesh's own height: two flat triangles a cell
@@ -668,6 +675,21 @@ function riverBanks(ground, pos, wide, deep, segX, segZ, material) {
     return fu + fv <= 1 ? a + fu * (d - a) + fv * (b - a) : c + (1 - fu) * (b - c) + (1 - fv) * (d - c);
   };
   const P = [], UV = [], C = [], index = [];
+  const vertex = (x, z) => {
+    const y = Math.max(ground.at(x, z, g).y, meshY(x, z)) + 0.06;
+    P.push(x, y, z); UV.push(x / wide + 0.5, 0.5 - z / deep);
+    const shade = 0.86 + 1.6 * (0.07 * Math.sin(y * 0.11) + 0.05 * Math.sin(x * 0.05) * Math.cos(z * 0.06));
+    C.push(shade, shade, shade);
+  };
+  for (const lake of ground.lakes) {
+    const RING = 144, outs = [-6, -3, -1.5, 0, 1.5, 4, 8, 13, BANK_OUT], n = outs.length + 1, first = P.length / 3;
+    for (let i = 0; i < RING; i++) {
+      const th = i / RING * Math.PI * 2, c = Math.cos(th), sn = Math.sin(th), shore = SHORE_W / lake.w(lake.cx + c, lake.cz + sn);
+      for (const r of [shore * 0.7, ...outs.map(o => shore + o)]) vertex(lake.cx + c * r, lake.cz + sn * r);
+      const p = first + i * n, q = first + ((i + 1) % RING) * n;
+      for (let k = 0; k < n - 1; k++) index.push(p + k, p + k + 1, q + k, p + k + 1, q + k + 1, q + k);
+    }
+  }
   for (const rv of ground.rivers) {
     const radii = [0.5, 0.75, 0.9, 1].map(k => k * rv.hw).concat([1.5, 4, 8, 13, BANK_OUT].map(m => rv.hw + m)), n = radii.length;
     for (const side of [-1, 1]) {
@@ -679,11 +701,7 @@ function riverBanks(ground, pos, wide, deep, segX, segZ, material) {
         const tx = rv.P[b * 2] - rv.P[a * 2], tz = rv.P[b * 2 + 1] - rv.P[a * 2 + 1], tl = Math.hypot(tx, tz) || 1;
         const at = P.length / 3;
         for (const r of radii) {
-          const x = x0 - tz / tl * r * side, z = z0 + tx / tl * r * side;
-          const y = Math.max(ground.at(x, z, g).y, meshY(x, z)) + 0.06;
-          P.push(x, y, z); UV.push(x / wide + 0.5, 0.5 - z / deep);
-          const shade = 0.86 + 1.6 * (0.07 * Math.sin(y * 0.11) + 0.05 * Math.sin(x * 0.05) * Math.cos(z * 0.06));
-          C.push(shade, shade, shade);
+          vertex(x0 - tz / tl * r * side, z0 + tx / tl * r * side);
         }
         if (last >= 0) for (let k = 0; k < n - 1; k++) {
           const p = last + k, q = at + k;
@@ -771,7 +789,9 @@ export function buildTerrain(ground, { size = 2600, trees = true } = {}) {
     dist[i] = g.dist; clear[i] = g.open; patchy[i] = Math.min(g.lake, g.forest, g.town, g.dry, 9); stream[i] = Math.min(g.stream, 9);
     // Beside a river this coarse mesh is kept under the true ground, which the banks laid over
     // it below show instead (see riverBanks): a corner every 10 m cannot draw a water's edge.
-    pos.setY(i, g.stream < Infinity ? y - BANK_UNDER * (1 - THREE.MathUtils.smoothstep(g.flow.r, g.flow.hw + 8, g.flow.hw + BANK_OUT)) : y);
+    let under = g.stream < Infinity ? 1 - THREE.MathUtils.smoothstep(g.flow.r, g.flow.hw + 8, g.flow.hw + BANK_OUT) : 0;
+    if (g.lake < 1.8) under = Math.max(under, 1 - THREE.MathUtils.smoothstep(beyondShore(g.at, x, z, g.lake), 8, BANK_OUT));
+    pos.setY(i, y - BANK_UNDER * under);
     const shade = 0.07 * Math.sin(y * 0.11) + 0.05 * Math.sin(x * 0.05) * Math.cos(z * 0.06);
     if (painted) col.setScalar(0.86 + shade * 1.6);
     else col.setHSL(base.h + 0.04 * Math.sin(x * 0.02 + z * 0.013), base.s, base.l + shade);
@@ -836,7 +856,7 @@ export function buildTerrain(ground, { size = 2600, trees = true } = {}) {
   mesh.receiveShadow = true;
   const group = new THREE.Group();
   group.add(mesh);
-  if (ground.rivers.length) group.add(riverBanks(ground, pos, wide, deep, segX, segZ, material));
+  if (ground.rivers.length || ground.lakes.length) group.add(riverBanks(ground, pos, wide, deep, segX, segZ, material));
   if (ground.lakes.length || ground.rivers.length) group.add(buildWater(ground, group));
   if (!trees) return group;
 

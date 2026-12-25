@@ -580,7 +580,7 @@ seasons are wanted later.
   in the browser (six trains, 6,000 s, no clashes, 13 calls at the new depot). No still of a
   train on a bridge (the bridge itself seen in both track looks). A river follows the
   land up and down (the built-in hills have no valleys); its banks are now drawn finely over the coarse ground (`riverBanks` in `src/world.js`: the
-  10 m mesh is held 1.3 m low beside a river and a band of true ground laid over it, so the water's edge is smooth; seen in three stills; a lake's shore is still as coarse as the grid); dry ground is flat colour; the brick station and depot stand in the desert too;
+  10 m mesh is held 1.3 m low beside a river and a band of true ground laid over it, so the water's edge is smooth; seen in three stills; a lake's shore is drawn the same way in rings round its outline, seen in two stills at Thornfield); dry ground is flat colour; the brick station and depot stand in the desert too;
   not every seed gets a depot (it needs a straight of 84 pieces) or a river.
 - A grown world (`?world=`): seeds 1, 2 and 3 run headless (four and six trains, up to 8,000
   simulated seconds, no two trains on one piece of track, trains calling at the halts, yard
