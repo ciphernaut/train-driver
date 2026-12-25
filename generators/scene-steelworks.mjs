@@ -52,15 +52,25 @@ const stand = (name, hand) => (hand === 'R' ? `RS144L S16*24 S16:${name} S16*25 
   ['east', 'yard', 'west', 'north'].forEach((k, i) => { len[k] += fix.d[i]; });
 }
 
-// The works circuit: CL pieces between its two sets of points on its north side, G more out to
-// its east end (under the high line), M on each short side. Its far side is 38 + M pieces from
-// the outer line, and the high line's bunkers about 9 beyond that.
-const CL = 96, G = 50, M = 10, D = 47 + M;
+// The works circuit, run anticlockwise, is a wedge and not a rectangle (the user: "remember to
+// break up the straight lines and parallelism"): its near side (the slag bank) runs 11.25
+// degrees off the south side, closing on the outer line as it goes, its far side (cast house,
+// melting shop) parallel to the south side and the bunkers, a long slanting way between them at
+// one end and a hairpin at the other. CL pieces between its two sets of points; four straights
+// are the solver's. `D`, set once the circuit is closed: the bunkers are D + 2.6 pieces from the
+// outer line, 10.6 beyond the circuit's far side (the furnaces stand between).
+const CL = 77, A = SIDES.south[0];
+const circuit = { rise: 11 * U16, gather: 46 * U16, slant: 26 * U16, far: 50 * U16, hairpin: 32 };
+const worksRun = () => ({ from: 'worksIn.branch', pieces: `RS144R ${cornerL} ${straight(circuit.rise)} R144R*9 RS144R@b SW144L@branch:circuitJoin S16*20 S16:slagBank S16*${CL - 21} SW144R:circuitOut S16*8 R144L*9 ${straight(circuit.slant)} ${cornerL} S16*40 S16:castHouse S16*70 S16:steelShop ${straight(circuit.far)} R144L*4 ${straight(circuit.hairpin)} R144L*11 ${straight(circuit.gather).split(' ').reverse().join(' ')}` });
+// The way out of it, down to the outer line in two easy bends.
+const leave = { a: 0, b: 0, c: 32, d: 32 };
+const leaveRun = () => ({ from: 'circuitOut.branch', pieces: `RS144L ${straight(leave.a)} R144R*2 ${straight(leave.b)} R144R*2 ${straight(leave.c)} R144L*5 ${straight(leave.d)} RS144L@b` });
+let D = 57;
 // The high line: up the bank beside the north side's outer line, a turn of 78.75 degrees over
 // both running lines, then straight across the district (parallel to the east side) on
 // arches, over the south side and the works circuit, a turn to run level over the two bunkers
 // beside the works, down, and back to the outer line. Four straights are the solver's.
-const high = { diag: 4600, level: 16, skew: 0, back: (D - 19) * U16 };
+const high = { diag: 4600, level: 16, skew: 0, back: 0 };
 const highRun = () => ({ from: 'highIn.branch', pieces: `RS144R S16*70^26 S16*2 R144R*7 S16:highDiag ${straight(high.diag)} R144R*9 S16*14 S16:coalBunker S16*52 S16:oreBunkers S16*12 ${straight(high.level)} S16*70^0 S16*2 R144R*4 ${straight(high.skew)} R144R*4 ${straight(high.back)} ${cornerL} RS144L@b` });
 // The mines branch: off the north side, north up a valley through a tunnel, past both mines on
 // a line parallel to the north side, and back down at a slant.
@@ -70,7 +80,7 @@ const minesRun = () => ({ from: 'minesIn.branch', pieces: `RS144R R144L*3 ${stra
 // `P`: where the high line crosses the south side, in pieces from that side's start. The works
 // are set out from it. `works` false leaves the south side bare (to find P).
 function runs(P, works = true) {
-  const south = works ? [[P + 12, 'SW144L:worksIn', 3], [P + 40, loop('mills', 'L'), 62], [P + 69 + CL, 'SW144R@straight:worksOut', 3], [P + 190, 'SW144R@straight:highOut', 3], [P + 198, loop('wharf', 'L'), 62]] : [];
+  const south = works ? [[P + 12, 'SW144L:worksIn', 3], [P + 40, loop('mills', 'L'), 62], [P + 150, 'SW144R@straight:worksOut', 3], [P + 190, 'SW144R@straight:highOut', 3], [P + 198, loop('wharf', 'L'), 62]] : [];
   return [
     { pieces: [
       side(len.fast, [[0, 'S16:start', 1], [10, 'SW600L:fastIn', 7], [137, 'SW600R@straight:fastOut', 7]]), main('fast'),
@@ -104,9 +114,16 @@ let P;
   const o = [S.x + n[0] * 16 - H.x, S.y + n[1] * 16 - H.y], det = v[0] * u[1] - v[1] * u[0];      // H + s v = S + 16 n + t u
   const s = (o[0] * u[1] - o[1] * u[0]) / det, t = (o[0] * v[1] - o[1] * v[0]) / det;
   P = Math.round(100 + t / U16);
-  high.diag = Math.round(s) + (D - 9) * U16;
+  // 3. Close the works circuit and its way out; then the bunkers' line is known.
+  const fix = solve(gap([...runs(P), worksRun()], 'circuitJoin.straight', ['circuitOut.branch']), [{ deg: A - 11.25, lo: -400, hi: 800 }, { deg: A + 90, lo: -200, hi: 800 }, { deg: A + 180, lo: -48, hi: 48 }, { deg: A - 135, lo: -32, hi: 32 }]);
+  circuit.gather += fix.d[0]; circuit.slant += fix.d[1]; circuit.far += fix.d[2]; circuit.hairpin += fix.d[3];
+  const fix2 = solve(gap([...runs(P), worksRun(), leaveRun()], 'worksOut.branch'), [{ deg: A, lo: -32, hi: 900 }, { deg: A - 56.25, lo: -32, hi: 600 }, { deg: A - 33.75, lo: 0, hi: 64 }, { deg: A - 11.25, lo: 0, hi: 64 }]);
+  leave.d += fix2.d[0]; leave.c += fix2.d[1]; leave.b += fix2.d[2]; leave.a += fix2.d[3];
+  const C = compile({ runs: [...runs(P), worksRun()], stops: [] }, { scale: 1, centre: false }).labels.castHouse.at.seg;
+  D = Math.round(((C.x - S.x) * n[0] + (C.y - S.y) * n[1]) / U16 + 8.5);
+  high.diag = Math.round(s) + (D - 9) * U16; high.back = (D - 19) * U16;
 }
-// 3. Close the high line and the mines branch.
+// 4. Close the high line and the mines branch.
 {
   const fix = solve(gap([...runs(P), highRun()], 'highOut.branch'), [{ deg: -157.5, lo: -high.level, hi: 900 }, { deg: 112.5, lo: -400, hi: 900 }, { deg: -56.25, lo: -64, hi: 64 }, { deg: 157.5, lo: 0, hi: 24 }]);
   high.level += fix.d[0]; high.back += fix.d[1]; high.diag += fix.d[2]; high.skew += fix.d[3];
@@ -123,9 +140,8 @@ const layout = {
     { from: 'powerIn.branch', pieces: stand('powerStage', 'L') },
     minesRun(),
     highRun(),
-    // Into the works and round its circuit, anticlockwise, square to the south side.
-    { from: 'worksIn.branch', pieces: `RS144R ${cornerL} ${corner} RS144R@b SW144L@branch:circuitJoin S16*20 S16:slagBank S16*${CL - 21} SW144R:circuitOut S16*8 ${cornerL} S16*${M} ${cornerL} S16*58 S16:castHouse S16*${G + CL - 76} S16:steelShop S16*30 ${cornerL} S16*${M} ${cornerL} S16*${G}` },
-    { from: 'circuitOut.branch', pieces: `RS144L ${corner} ${cornerL} RS144L@b` },
+    worksRun(),
+    leaveRun(),
     // The exchange yard, set out as Ashby yard is: a reception road and a ladder of five sidings.
     { from: 'yardIn.branch', pieces: 'RS144R:yardStem S16*12 SW144L:yardFan S16*20 S16:exchange S16*25 RS144L@b' },
     { from: 'yardFan.branch', pieces: 'RS144R S16*12 SW144L:shunt1 S16*31 BUF' },
@@ -233,20 +249,27 @@ const terrain = {
 
 // --- the plant ------------------------------------------------------------------
 // Each is a pack of its own (generators/plant-*.mjs), stood from a label: `along` metres on,
-// `off` to the side (positive to the right of the way the track runs), its +Z along the track.
+// `off` to the side (positive to the right of the way the track runs), its +Z along the track
+// or `turn` degrees off it (what no track serves stands askew: the place is checked turned
+// both ways, so the engine's sense of the turn does not matter).
 // `size` is the most it may be, across and along (the brief it was made to); once the pack is
 // there its own size is used. Nothing may stand within 12 m of a track on the ground, or 4 m
 // of a raised one.
+// The furnaces stand midway between the cast house road and the bunkers' line above it.
+const between = (() => { const c = seg('castHouse'), b = seg('oreBunkers'); return Math.abs((b.x - c.x) * -Math.sin(c.th) + (b.y - c.y) * Math.cos(c.th)); })();
+assert(between > 46 && between < 53, 'the bunkers are ' + between.toFixed(1) + ' m from the cast house road');
 const PLANT = [
-  { pack: 'plant-blast-furnaces', near: 'castHouse', along: 60, off: 24.3, size: [22, 170] },
+  { pack: 'plant-blast-furnaces', near: 'castHouse', along: 60, off: Math.round(between * 5) / 10, size: [22, 170] },
   { pack: 'plant-coke-ovens', near: 'coalBunker', along: 0, off: -45, size: [50, 160] },
-  { pack: 'plant-melting-shop', near: 'steelShop', along: 0, off: -55, size: [80, 180] },
+  { pack: 'plant-melting-shop', near: 'steelShop', along: -50, off: -53, size: [80, 180] },
   { pack: 'plant-rolling-mills', near: 'mills', along: 0, off: -42, size: [60, 220] },
-  { pack: 'plant-power-station', near: 'powerStage', along: 0, off: -80, size: [130, 200] },
-  { pack: 'plant-substation', near: 'powerStage', along: 150, off: -40, size: [40, 60] },
+  { pack: 'plant-power-station', near: 'powerStage', along: 0, off: -98, turn: 13, size: [130, 200] },
+  { pack: 'plant-substation', near: 'powerStage', along: 165, off: -52, turn: -21, size: [40, 60] },
   { pack: 'plant-gas-holder', near: 'castHouse', along: -70, off: -62, size: [44, 44] },
 ];
-const packs = PLANT.map(({ pack, near, along, off, size }) => {
+// STEEL_DRAFT=1 writes the pack with plant out of place (to draw it while setting the works out).
+const check = (ok, why) => { if (process.env.STEEL_DRAFT) { if (!ok) console.warn(why); } else assert(ok, why); };
+const packs = PLANT.map(({ pack, near, along, off, size, turn = 0 }) => {
   let [across, length] = size;
   if (existsSync(new URL(`../packs/${pack}/manifest.json`, import.meta.url))) {
     const { prop } = JSON.parse(readFileSync(new URL(`../packs/${pack}/manifest.json`, import.meta.url), 'utf8'));
@@ -255,17 +278,18 @@ const packs = PLANT.map(({ pack, near, along, off, size }) => {
   }
   // Its four corners and sides, sampled, against every piece of track.
   const loc = locate(net, near, along), p = pose(loc.seg, loc.d, {}), th = p.th + (loc.dir < 0 ? Math.PI : 0);
-  const on = unit(th), right = unit(th - Math.PI / 2), mid = add([p.x, p.y], right, off);
-  for (let i = -4; i <= 4; i++) for (let j = -10; j <= 10; j++) {
+  const mid = add([p.x, p.y], unit(th - Math.PI / 2), off);
+  for (const way of turn ? [1, -1] : [1]) for (let i = -4; i <= 4; i++) for (let j = -10; j <= 10; j++) {
     if (Math.abs(i) < 4 && Math.abs(j) < 10) continue;                    // the rim is enough
+    const on = unit(th + way * turn * Math.PI / 180), right = unit(th + way * turn * Math.PI / 180 - Math.PI / 2);
     const q = add(add(mid, right, across / 2 * i / 4), on, length / 2 * j / 10);
     for (const g of net.segments) {
       if (Math.hypot(g.x - q[0], g.y - q[1]) > g.len + 14) continue;
-      for (let d = 0; d <= g.len; d += 1.5) { const t = pose(g, d, {}); assert(Math.hypot(t.x - q[0], t.y - q[1]) >= (t.h > 1 ? 4 : 12), `${pack} stands within ${t.h > 1 ? 4 : 12} m of ${g.piece} at ${t.x | 0}, ${t.y | 0}`); }
+      for (let d = 0; d <= g.len; d += 1.5) { const t = pose(g, d, {}); check(Math.hypot(t.x - q[0], t.y - q[1]) >= (t.h > 1 ? 4 : 12), `${pack} stands within ${t.h > 1 ? 4 : 12} m of ${g.piece} at ${t.x | 0}, ${t.y | 0}`); }
     }
-    assert(!course2.some(r => Math.hypot(r[0] - q[0], r[1] - q[1]) < 34), `${pack} stands in the river`);
+    check(!course2.some(r => Math.hypot(r[0] - q[0], r[1] - q[1]) < 34), `${pack} stands in the river`);
   }
-  return { pack, near, alongM: along, offsetM: off, turnDeg: 0 };
+  return { pack, near, alongM: along, offsetM: off, turnDeg: turn };
 });
 
 // --- the one prop ---------------------------------------------------------------

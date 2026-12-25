@@ -292,9 +292,10 @@ toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must 
 `scene-steelworks` ("Corvane Steelworks", `generators/scene-steelworks.mjs`; design in
 `docs/superpowers/specs/2026-12-25-steelworks-world-design.md`) is a second world: a steelworks
 and the district that feeds it, about 3 km by 2 km of line on 3.6 km by 2.5 km of land.
-**So far it is the railway only**: every stop but the town's station is the engine's plain
-stand-in, the wagons are Ashby's, and the one prop is a boundary post. The plant, stop packs,
-wagons and scenery are the next plan; then more shunters, fire and dusk, raised track over
+**So far it is the railway, the plant and the wagons**: seven plant packs (`plant-*`, placed by the
+`PLANT` table in the generator, which fails if one stands within 12 m of a track or in the
+river) and five wagons of its own, but every stop but the town's station is still the engine's
+plain stand-in and there is no small scenery. Stop packs and scenery are the rest of plan 2; then more shunters, fire and dusk, raised track over
 water, and electric locomotives (the user wants those last).
 
 The main line and its outer line run clockwise round a six-sided loop whose sides are at odd
@@ -308,7 +309,9 @@ the outside of the outer line: on the north side the mines branch (`minesIn`: a 
 the outer line, crosses both running lines, runs south across the middle on arches, over the
 south side and the works circuit, level over `coalBunker` and `oreBunkers` (raised stops),
 and comes down to `highOut`; on the south side the works (`worksIn` down to a circuit run
-anticlockwise through `slagBank`, `castHouse` and `steelShop`, back up at `worksOut`),
+anticlockwise through `slagBank`, `castHouse` and `steelShop`, back up at `worksOut`; the
+circuit is a wedge, its near side 11.25 degrees off its far side, and must keep three plain
+blocks or its two trains wait for each other for ever: no section ends within 60 m of the high line),
 `mills` and `wharf`; on the west side `craneRoad`, the exchange yard (`exchange`, set out as
 Ashby yard) and `powerStage`. `town` and `halt` are loops inside the main line. The river
 comes in from the east, crosses the east side (`eastBridge`) and the south side
@@ -319,7 +322,7 @@ house, melting shop), `slag` (cast house, slag bank), `steel` (mills, wharf, and
 exchange yard after every third call), `passenger`, and the crane. `ore`, `coal` and `steel`
 are `outerServices`; `ore` and `coal` take `highIn` every time. The layout names its eight
 trains. It names no `grow` places, so `?world=` leaves it as it is. `tests/steelworks.test.mjs`
-runs all eight for 8,000 s. The numbers that set it out (`SIDES`, `TURNS`, `P`, `CL`, `G`, `M`, `D`)
+runs all eight for 8,000 s. The numbers that set it out (`SIDES`, `TURNS`, `P`, `CL`, `circuit`, `leave`, `D`)
 are explained at the top of the generator: change them there, never the manifest.
 
 ## A grown world

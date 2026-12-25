@@ -21,13 +21,15 @@ const opens = runs => compile({ runs, stops: [] }, { scale: 1, centre: false }).
  * How far the end of the last run is from where it should join, in studs: [dx, dy].
  * `target` is 'label.straight' or 'label.branch' (a port of points laid by an earlier run), or
  * 'start' (the open end of the very first piece: a loop closing on itself). [0, 0] once they join.
+ * `ignore` names ports the last run leaves open on purpose (points for a run still to come).
  */
-export function gap(runs, target) {
+export function gap(runs, target, ignore = []) {
   const before = new Set(opens(runs.slice(0, -1)).map(key)), after = opens(runs);
   const fresh = after.filter(e => !before.has(key(e)));
   const [id, leg] = target.split('.');
   const want = target === 'start' ? after.filter(e => e.seg.i === 0 && e.end === 0) : after.filter(e => e.seg.sw?.id === id && e.seg.leg === leg && e.end === 1);
-  const end = fresh.filter(e => !want.includes(e));
+  const left = e => ignore.some(t => { const [i, l] = t.split('.'); return e.seg.sw?.id === i && e.seg.leg === l && e.end === 1; });
+  const end = fresh.filter(e => !want.includes(e) && !left(e));
   if (!want.length && !end.length) return [0, 0];             // already joined
   if (want.length !== 1 || end.length !== 1) throw new Error(`gap to ${target}: ${want.length} such ports open and ${end.length} new loose ends (one of each wanted)`);
   return [want[0].x - end[0].x, want[0].y - end[0].y];
