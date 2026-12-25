@@ -448,7 +448,7 @@ export function dronePlan(engine, variant, { big = 0, kind = 0, sampleRate = 441
  * are `harmonics` times it); noise's is the gain before its band.
  */
 export function droneNow(plan, machine) {
-  if (!plan || !Object.hasOwn(DRONES, plan.drive)) return [];
+  if (!plan || typeof plan.drive !== 'string' || !Object.hasOwn(DRONES, plan.drive)) return [];
   const revs = machine?.revs;
   const r = Number.isFinite(revs) ? clamp(revs, 0, 1) : 0;
   const thrust = clamp((r - 0.25) / 0.75, 0, 1);

@@ -60,6 +60,7 @@ test('a drive is a string, not anything that names one', () => {
   assert.equal(droneVariant(['prop'], 'rasp'), null);
   assert.equal(dronePlan({ ...gadfly, drive: ['prop'] }), null);
   assert.ok(!('drone' in voiceFor({ ...gadfly, drive: ['prop'] }, [twoCyl])));
+  assert.deepEqual(droneNow({ ...dronePlan(gadfly), drive: ['prop'] }, { revs: 1 }), []);   // nor a plan made by hand
 });
 
 test("each variant's shares are its figures over the root of their sum of squares", () => {
@@ -67,6 +68,7 @@ test("each variant's shares are its figures over the root of their sum of square
     const p = dronePlan(gadfly, variant), root = Math.hypot(...figures);
     assert.equal(p.variant, variant);
     p.layers.forEach((layer, i) => near(layer.share, figures[i] / root, 1e-12));
+    assert.equal(p.layers[2].kind, 'noise'); assert.equal(p.layers[2].q, 0.7);        // the wash's band, as the plan has it
   }
 });
 
