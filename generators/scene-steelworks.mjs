@@ -88,7 +88,14 @@ const highRun = () => ({ from: 'highIn.branch', pieces: `RS144R S16*70^26 S16*2 
 // ground kept round Corvane Town's station and the ore mine: a hill inside a stop's clearing is
 // flattened away, and the tunnel was once left standing in a meadow.
 const mines = { bend: 48, valley: 16 + 688, past: 30 * U16, down: 40 * U16 };
-const minesRun = () => ({ from: 'minesIn.branch', pieces: `RS144R R144L*3 ${straight(mines.bend)} R144L*3 S16*20 S16:valley ${straight(mines.valley)} R144R*6 S16*30 S16:oreMine S16*45 S16:coalMine ${straight(mines.past)} R144R*9 ${straight(mines.down)} R144L*9 RS144L@b` });
+const minesRun = () => ({ from: 'minesIn.branch', pieces: `RS144R R144L*3 ${straight(mines.bend)} R144L*3 S16*20 S16:valley ${straight(mines.valley)} R144R*6 S16*2 SW144L:minesFork S16*26 S16:oreMine S16*36 SW144R@straight:minesJoin ${straight(mines.past)} R144R*9 ${straight(mines.down)} R144L*9 RS144L@b` });
+
+// The pits have a road each (the user: "switchable bypass lanes for coal and ore terminals to
+// not have ops on one block the other"): the coal road leaves at `minesFork`, swings 78 m out to
+// the north on R104 curves (a low-speed place: memory/tight-radii-in-yards.md), passes the ore
+// mine, stands at the coal pit and comes back at `minesJoin`. It closes by counting: each pair
+// of quarter turns is 13 straights on and, with three straights between them, 256 studs out, each siding curve 3 on.
+const coalRoad = () => ({ from: 'minesFork.branch', pieces: 'RS144R R104L*8 S16*3 R104R*8 S16*16 S16:coalMine S16*14 R104R*8 S16*3 R104L*8 RS144L@b' });
 
 // The slag line (the user: "find somewhere further away to tip the slag ... even if a little
 // bit of a rise is needed"): off the west side beyond the crane's road, out across the open
@@ -153,7 +160,7 @@ let P;
   const fix = solve(gap([...runs(P), highRun()], 'highOut.branch'), [{ deg: -157.5, lo: -high.level, hi: 900 }, { deg: 112.5, lo: -400, hi: 900 }, { deg: -56.25, lo: -64, hi: 64 }, { deg: 157.5, lo: 0, hi: 24 }]);
   high.level += fix.d[0]; high.back += fix.d[1]; high.diag += fix.d[2]; high.skew += fix.d[3];
   const W = SIDES.west[0];
-  const fix2 = solve(gap([...runs(P), minesRun()], 'minesOut.branch'), [{ deg: 22.5, lo: -mines.past, hi: 1500 }, { deg: -78.75, lo: -mines.down + 64, hi: 1500 }, { deg: 90, lo: -48, hi: 48 }, { deg: 56.25, lo: -32, hi: 24 }]);
+  const fix2 = solve(gap([...runs(P), minesRun()], 'minesOut.branch', ['minesFork.branch', 'minesJoin.branch']), [{ deg: 22.5, lo: -mines.past, hi: 1500 }, { deg: -78.75, lo: -mines.down + 64, hi: 1500 }, { deg: 90, lo: -48, hi: 48 }, { deg: 56.25, lo: -32, hi: 24 }]);
   mines.past += fix2.d[0]; mines.down += fix2.d[1]; mines.valley += fix2.d[2]; mines.bend += fix2.d[3];
 }
 
@@ -171,6 +178,7 @@ const layout = {
     { from: 'craneIn.branch', pieces: stand('craneRoad', 'L') },
     { from: 'powerIn.branch', pieces: stand('powerStage', 'L') },
     minesRun(),
+    coalRoad(),
     highRun(),
     worksRun(),
     leaveRun(),

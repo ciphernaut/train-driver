@@ -505,10 +505,10 @@ export function rules(net){
     ['wharf',-9,-30,60],['coalBunker',-22,-30,60],['oreBunkers',14,-20,40],['powerStage',7,-30,40],['oreMine',7,-30,30],['coalMine',-7,-30,30]])
     for(let a=from;a<=to;a+=27,k++) put(gangs[k%gangs.length],near,a+(k*7)%9,side+(k*5)%4*Math.sign(side),(k*67)%360);
   place.push(...belts);
-  put('spoil_tip','oreMine',-10,-76,27);
-  put('spoil_tip','coalMine',-6,77,-32);
+  put('spoil_tip','oreMine',-10,78,27);
+  put('spoil_tip','coalMine',-6,-80,-32);
   put('farmstead','town',-290,150,43);
-  put('farmstead','coalMine',-290,75,-54);
+  put('farmstead','oreMine',-170,120,-54);
 
   const scatter=[];
   function strew(props,count,near,far,scale,on='works',clump=.3){
