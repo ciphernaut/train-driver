@@ -242,7 +242,7 @@ arches, and an iron girder span where a pier would stand on another track). Grad
 train (`_slope` in `src/train.js`). A scene can stand hills on the line (`terrain.hills`): the track stays level,
 the ground is dug into a cutting through the hill (`makeGround` in `src/world.js`), and where
 the hill is more than 9 m over the rails the cutting is roofed as a tunnel (`src/tunnel.js`);
-tracks abreast share a bore. No signal stands within 30 m of a tunnel. While the followed
+tracks abreast share a bore. A hill is pressed flat in the level ground kept round a stop (a stop's `clearM`, 70 m by default, and 60 m more of fade), and a tunnel is judged by the hill as the land has it: stand a hill clear of every stop (the steelworks' mines tunnel once stood in a meadow, its hill flattened by Corvane Town's station 150 m off). No signal stands within 30 m of a tunnel. While the followed
 engine is in a tunnel the views keep following from above the hill (the user's choice), except the cab, and the
 front and wheels views, which stand in the bore ahead of it. The default
 scene has one hill, 26 m high, just beyond Ashby yard: about 235 m of tunnel on both running lines. Points and signals are always on the level; a stop may also stand on raised track where it is level (`railHeightM` on the stop; the viaduct leaves a gap `lengthM` long and the stop's own model, or a plain trestle stand-in, carries the rails: `src/viaduct.js`, `src/stops.js`).

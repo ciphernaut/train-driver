@@ -84,7 +84,10 @@ const high = { diag: 4600, level: 16, skew: 0, back: 0 };
 const highRun = () => ({ from: 'highIn.branch', pieces: `RS144R S16*70^26 S16*2 R144R*7 S16:highDiag ${straight(high.diag)} R144R*9 S16*14 S16:coalBunker S16*52 S16:oreBunkers S16*12 ${straight(high.level)} S16*70^0 S16*2 R144R*4 ${straight(high.skew)} R144R*4 ${straight(high.back)} ${cornerL} RS144L@b` });
 // The mines branch: off the north side, north up a valley through a tunnel, past both mines on
 // a line parallel to the north side, and back down at a slant.
-const mines = { bend: 48, valley: 16, past: 30 * U16, down: 40 * U16 };
+// The valley is long (about 200 m beyond the label) so that its hill stands clear of the level
+// ground kept round Corvane Town's station and the ore mine: a hill inside a stop's clearing is
+// flattened away, and the tunnel was once left standing in a meadow.
+const mines = { bend: 48, valley: 16 + 688, past: 30 * U16, down: 40 * U16 };
 const minesRun = () => ({ from: 'minesIn.branch', pieces: `RS144R R144L*3 ${straight(mines.bend)} R144L*3 S16*20 S16:valley ${straight(mines.valley)} R144R*6 S16*30 S16:oreMine S16*45 S16:coalMine ${straight(mines.past)} R144R*9 ${straight(mines.down)} R144L*9 RS144L@b` });
 
 // The slag line (the user: "find somewhere further away to tip the slag ... even if a little
@@ -150,7 +153,7 @@ let P;
   const fix = solve(gap([...runs(P), highRun()], 'highOut.branch'), [{ deg: -157.5, lo: -high.level, hi: 900 }, { deg: 112.5, lo: -400, hi: 900 }, { deg: -56.25, lo: -64, hi: 64 }, { deg: 157.5, lo: 0, hi: 24 }]);
   high.level += fix.d[0]; high.back += fix.d[1]; high.diag += fix.d[2]; high.skew += fix.d[3];
   const W = SIDES.west[0];
-  const fix2 = solve(gap([...runs(P), minesRun()], 'minesOut.branch'), [{ deg: 22.5, lo: -mines.past, hi: 1500 }, { deg: -78.75, lo: -mines.down + 64, hi: 1500 }, { deg: 90, lo: 0, hi: 320 }, { deg: 56.25, lo: -32, hi: 24 }]);
+  const fix2 = solve(gap([...runs(P), minesRun()], 'minesOut.branch'), [{ deg: 22.5, lo: -mines.past, hi: 1500 }, { deg: -78.75, lo: -mines.down + 64, hi: 1500 }, { deg: 90, lo: -48, hi: 48 }, { deg: 56.25, lo: -32, hi: 24 }]);
   mines.past += fix2.d[0]; mines.down += fix2.d[1]; mines.valley += fix2.d[2]; mines.bend += fix2.d[3];
 }
 
@@ -295,7 +298,8 @@ const terrain = {
     .concat([{ kind: 'works', at: add(at('powerStage'), unit(seg('powerStage').th + Math.PI / 2), 90).map(Math.round), radiusM: 170, ground: ['#4a4744', '#5c564f'] }])
     // The wharf's own yard, from its road down to the quay wall: cinders, not meadow.
     .concat([{ kind: 'works', at: add(add(at('wharf'), unit(seg('wharf').th + Math.PI / 2), 24), unit(seg('wharf').th), 48).map(Math.round), radiusM: 74, ground: ['#4a4744', '#5c564f'] }]),
-  hills: [{ near: 'valley', alongM: 0, offsetM: 0, radiusM: 95, heightM: 24 }],
+  // The tunnel's hill: a ridge of three humps across the valley, the highest on the line.
+  hills: [{ near: 'valley', alongM: 118, offsetM: -12, radiusM: 112, heightM: 34 }, { near: 'valley', alongM: 150, offsetM: 95, radiusM: 90, heightM: 24 }, { near: 'valley', alongM: 96, offsetM: -120, radiusM: 84, heightM: 21 }],
 };
 
 // --- the plant ------------------------------------------------------------------

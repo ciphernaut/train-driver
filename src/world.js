@@ -360,7 +360,11 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
       const dx = b.x - a.x, dz = b.z - a.z, along = Math.abs(dx * a.tx + dz * a.tz), across = Math.abs(dx * a.tz - dz * a.tx);
       if (across > 2.5 && across < 6 && along < best) { best = along; x = (a.x + b.x) / 2; z = (a.z + b.z) / 2; }
     }
-    covered[a.i] = bump(x, z) > COVER ? 1 : 0;
+    // (As the land has it: a hill is pressed flat in the level ground round a stop, and a
+    // tunnel judged by the hill as asked for stood with its mouth in a meadow.)
+    let open = 1;
+    for (const c of clearings) open = Math.min(open, THREE.MathUtils.smoothstep(Math.hypot(c.pos.x - x, c.pos.z - z), c.radius, c.radius + 60));
+    covered[a.i] = bump(x, z) * open > COVER ? 1 : 0;
   }
   // The samples in buckets, so the nearest is found by looking round about and not through them all.
   const CELL = 64, cells = new Map(), cellOf = (i, j) => i * 65537 + j;
