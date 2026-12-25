@@ -142,14 +142,17 @@ listed and still checked against the rails.
 > **A jackshaft** is a shaft with cranks and no rail wheels, driven by gears and coupled to the
 > driving wheels by rods. List it among the wheelsets with `"jackshaft": true` and `"axleYM"`,
 > the height of its shaft: `{ "node": "wheelset_3", "zM": 5.9, "radiusM": 0.99,
-> "jackshaft": true, "axleYM": 0.99 }`. Its `radiusM` is the radius of the rail wheels it is
-> coupled to, so that the engine turns it exactly as it turns them (the engine sets
-> `rotation.x = distance / radiusM` for it too). It needs schema 1.3.0, as does a part moved by
-> `steam`. Its node stands at `[0, axleYM, zM]`; nothing of it comes below Y = 0.1 at any angle
-> and it touches no rail. It is in no truck and is not what the vehicle rests on. Its crank pins
-> are part of its mesh, at the same `crankRadiusM` and `phaseRad` as the pins of the wheels it is
-> coupled to; a coupling rod that reaches from it to the wheels is one node, names any one of
-> those wheelsets, and is carried round level by all the pins at once.
+> "jackshaft": true, "axleYM": 0.99 }`. `jackshaft`, if given, must be the boolean `true` or
+> `false`; only literal `true` makes a jackshaft. `radiusM` and `axleYM` must be finite and
+> positive, `radiusM` must match that of a rail wheelset on another node (no two wheelset entries
+> may name the same node), and the node must carry at least one mesh. Its `radiusM` is the radius
+> of the rail wheels it is coupled to, so that the engine turns it exactly as it turns them (the
+> engine sets `rotation.x = distance / radiusM` for it too). It needs schema 1.3.0, as does a
+> part moved by `steam`. Its node stands at `[0, axleYM, zM]`; nothing of it comes below Y = 0.1
+> at any angle and it touches no rail. It is in no truck and is not what the vehicle rests on.
+> Its crank pins are part of its mesh, at the same `crankRadiusM` and `phaseRad` as the pins of
+> the wheels it is coupled to; a coupling rod that reaches from it to the wheels is one node,
+> names any one of those wheelsets, and is carried round level by all the pins at once.
 
 ### Machine parts (propellers, fans, pulleys, levers)
 

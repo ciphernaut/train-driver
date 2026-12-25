@@ -103,6 +103,23 @@ test('a shaft clear as built but too low a quarter turn later is refused', () =>
     checkWheelsets(wheelScene(jackshaftMesh([[0.8, 0, 0.91]])), { wheelsets: wheelsets() }), /jackshaft/);
 });
 
+test('a jackshaft\'s clearance uses a nested mesh\'s world matrix', () => {
+  const shaft = new THREE.Group();
+  shaft.name = 'jackshaft';
+  shaft.position.set(0, 0.99, 0);
+  const mesh = new THREE.Mesh(
+    new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0.99, 0], 3)),
+    new THREE.MeshNormalMaterial());
+  // Nested and offset below the shaft's axis: its local vertex looks clear about (y 0.99, z 0),
+  // but in the world it stands at y = 0.08, below Y = 0.1.
+  mesh.position.set(0, -1.9, 0);
+  shaft.add(mesh);
+  assert.throws(() => checkWheelsets(wheelScene(shaft), { wheelsets: wheelsets({ zM: 0 }) }), /jackshaft/);
+  // Offset so the same vertex is at the shaft's height in the world, it is accepted.
+  mesh.position.set(0, -0.99, 0);
+  assert.doesNotThrow(() => checkWheelsets(wheelScene(shaft), { wheelsets: wheelsets({ zM: 0 }) }));
+});
+
 test('the flag must be boolean, the shaft nonempty and its radius finite and positive', () => {
   assert.throws(() => checkWheelsets(wheelScene(), { wheelsets: wheelsets({ jackshaft: 'yes' }) }), /true or false/);
   assert.throws(() => checkWheelsets(wheelScene(jackshaftMesh([])), { wheelsets: wheelsets() }), /no mesh/);
@@ -112,6 +129,29 @@ test('the flag must be boolean, the shaft nonempty and its radius finite and pos
 
 test('a jackshaft whose radiusM is no rail wheel\'s is refused', () => {
   assert.throws(() => checkWheelsets(wheelScene(), { wheelsets: wheelsets({ radiusM: 0.5 }) }), /radiusM/);
+});
+
+test('a jackshaft and its rail wheelset may not be the same node', () => {
+  // One node declared twice in wheelsets, once as a rail wheelset and once as a jackshaft: the
+  // nested mesh satisfies both the rail-contact and the clearance checks, so only the node
+  // rules catch it.
+  const scene = new THREE.Group();
+  const node = new THREE.Group();
+  node.name = 'shaft';
+  node.position.set(0, 0.99, 1.5);
+  const pts = [];
+  for (const s of [-1, 1]) for (const x of [.665, .77]) for (const z of [-0.3, 0.3]) pts.push(s * x, -0.99, z);
+  const mesh = new THREE.Mesh(
+    new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)),
+    new THREE.MeshNormalMaterial());
+  mesh.position.set(0, 0.99, 0);
+  node.add(mesh);
+  scene.add(node);
+  scene.updateMatrixWorld(true);
+  const rail = { node: 'shaft', zM: 1.5, radiusM: 0.99 };
+  assert.throws(() => checkWheelsets(scene, { wheelsets: [rail, { ...rail, jackshaft: true, axleYM: 0.99 }] }), /shaft.*listed twice/);
+  // A proper shaft whose matching rail wheelset is a distinct node still passes.
+  checkWheelsets(wheelScene(jackshaftMesh([[0.8, 0, 0]])), { wheelsets: wheelsets() });
 });
 
 test('a jackshaft without axleYM, or with one that is not a number, is refused', () => {
@@ -144,15 +184,28 @@ test('a jackshaft ahead of what the vehicle rests on is not an unassigned axle',
   ] }), /Unassigned axle jackshaft/);
 });
 
-test('a jackshaft may not be in a truck, nor be an end of restsOnZM', () => {
+test('a jackshaft listed in a truck is refused, even with valid rail axles at its ends', () => {
+  const scene = wheelScene(jackshaftMesh([[0.8, 0, 0]]));
+  assert.throws(() => checkTrucks(scene, {
+    restsOnZM: [1.5, -1.5],
+    trucks: [{ name: 'shaft truck', restsOnZM: [1.5, 1.5], nodes: ['wheelset_1', 'jackshaft'] }],
+    wheelsets: wheelsets(),
+  }), /jackshaft/);
+});
+
+test('a jackshaft at an end of a truck\'s span is refused', () => {
+  const scene = wheelScene(jackshaftMesh([[0.8, 0, 0]], 0.99, 1.5));
+  assert.throws(() => checkTrucks(scene, {
+    restsOnZM: [2, -1.5],
+    trucks: [{ name: 'shaft span truck', restsOnZM: [1.5, 1.5], nodes: ['wheelset_1'] }],
+    wheelsets: wheelsets({ zM: 1.5 }),
+  }), /jackshaft/);
+});
+
+test('a jackshaft at an end of restsOnZM is refused', () => {
   const scene = wheelScene(jackshaftMesh([[0.8, 0, 0]]));
   assert.throws(() =>
     checkTrucks(scene, { restsOnZM: [3.2, -1.5], wheelsets: wheelsets() }), /jackshaft/);
-  assert.throws(() => checkTrucks(scene, {
-    restsOnZM: [1.5, -1.5],
-    trucks: [{ name: 'shaft truck', restsOnZM: [3.2, 3.2], nodes: ['jackshaft'] }],
-    wheelsets: wheelsets(),
-  }), /jackshaft/);
 });
 
 test('schema 1.3.0 for a jackshaft, a steam-driven part, or both together', () => {

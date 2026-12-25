@@ -205,7 +205,11 @@ export function checkTrucks(scene,{restsOnZM,trucks=[],wheelsets}){
 // jackshaft (`jackshaft: true`) carries no rail wheels: it stands off the rails, clear of them
 // at any angle, and turns with the rail wheels it is coupled to (so it shares their radiusM).
 export function checkWheelsets(scene,meta){
-  const wheels=meta.wheelsets;
+  const wheels=meta.wheelsets,seen=new Set();
+  for(const w of wheels){
+    assert(!seen.has(w.node),'Wheelset node '+w.node+' is listed twice');
+    seen.add(w.node);
+  }
   for(const w of wheels)if(w.jackshaft!==undefined)
     assert(w.jackshaft===true||w.jackshaft===false,'Jackshaft flag must be true or false on '+w.node);
   for(const {node,zM,radiusM} of wheels.filter(w=>w.jackshaft!==true)){
@@ -222,7 +226,7 @@ export function checkWheelsets(scene,meta){
   const v=new T.Vector3();
   for(const w of wheels)if(w.jackshaft===true){
     assert(Number.isFinite(w.radiusM)&&w.radiusM>0,'Jackshaft radiusM must be finite and positive on '+w.node);
-    assert(wheels.some(r=>r.jackshaft!==true&&r.radiusM===w.radiusM),
+    assert(wheels.some(r=>r.jackshaft!==true&&r.node!==w.node&&r.radiusM===w.radiusM),
       'Jackshaft '+w.node+' must share a rail wheelset\'s radiusM');
     assert(Number.isFinite(w.axleYM),'Jackshaft axleYM must be a number on '+w.node);
     const child=scene.children.find(o=>o.name===w.node);

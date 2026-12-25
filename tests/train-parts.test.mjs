@@ -484,10 +484,17 @@ test('a jackshaft turns with the wheels it is coupled to, and carries its coupli
   t.engine = engineFor('train-loco-turbine');
   t.place(locate(track, 'start'));
   const s0 = t.s, rest = v.userData.rods[0].rest;
-  for (let i = 0; i < 4000 && t.s - s0 < 3; i++) t.update(0.05);   // 3 m, drag and all
-  assert.ok(t.s - s0 >= 3, `travelled only ${(t.s - s0).toFixed(2)} m`);
+  let steps = 0;
+  for (let i = 0; i < 4000 && t.s - s0 < 3; i++, steps++) t.update(0.05);   // 3 m, drag and all
+  const travelled = t.s - s0;
+  assert.ok(travelled >= 3, `travelled only ${travelled.toFixed(2)} m`);
+  assert.ok(steps > 1, `moved in ${steps} update(s)`);
   const [wheel, shaft] = v.userData.wheels.map(w => w.node);
+  const radiusM = 0.99;
+  near(wheel.rotation.x, travelled / radiusM, 1e-9);   // rotation.x = distance / radiusM
+  near(shaft.rotation.x, travelled / radiusM, 1e-9);
   near(shaft.rotation.x, wheel.rotation.x, 1e-12);     // the shaft turns exactly as the wheels do
+  assert.ok(wheel.rotation.x > 3, `turned only ${wheel.rotation.x.toFixed(3)} rad`);
   const R = 0.33, p0 = 0.4, a = wheel.rotation.x + p0;
   near(v.userData.rods[0].node.position.z, rest.z + R * (Math.cos(a) - Math.cos(p0)));
   near(v.userData.rods[0].node.position.y, rest.y - R * (Math.sin(a) - Math.sin(p0)));
