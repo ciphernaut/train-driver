@@ -1,9 +1,9 @@
 # Odd engines: a propeller trolley, a steam turbine engine and an atomic engine
 
-Status: draft for the user's approval, 2026-12-25. The user agreed the three sketches in
-conversation the same day ("lgtm"); everything marked **my call** below was filled in afterwards
-and is theirs to overrule. Read by a builder check (Astra); its four questions were settled as
-my calls and are marked "(builder check)".
+Status: approved by the user, 2026-12-25 ("proceed"). The user agreed the three sketches in
+conversation the same day; everything marked **my call** below was filled in afterwards, shown
+to them, and stands unless they overrule it. Read by a builder check (Astra); its four questions
+were settled as my calls and are marked "(builder check)".
 
 ## Intent
 
