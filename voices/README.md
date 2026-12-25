@@ -72,7 +72,9 @@ is one thing the engine does, measured from one stretch of one recording.
 | `hiss.lowHz`, `hiss.highHz` | the band the standing hiss fills, at −6 dB |
 
 The rhythm of the exhaust is not here: it follows from the cylinders. Two cylinders give four
-beats to a turn of the driving wheels, three give six.
+beats to a turn of the driving wheels, three give six. (At speed the game makes the beats of a
+turn unequal, a gallop. That pattern is the game's own invention, not a measurement: no entry
+holds one yet.)
 
 No part has a loudness: how loud a recording is says more about the microphone than the engine.
 (The game plays a measured exhaust with the same noise power as its plain one, and a measured

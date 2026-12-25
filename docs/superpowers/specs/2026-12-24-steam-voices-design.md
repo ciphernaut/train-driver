@@ -260,3 +260,18 @@ facts left out; it then matches nothing by facts, but can be pinned.
   measured and checked it, and where the facts come from. It counts the 60 numbers over the
   whole entry, and every figure must lie in a range (listed in `voices/README.md`).
 - `?voices=off` gives every engine the plain voice, so the two can be heard against each other.
+
+### After the user listened (2026-12-25)
+
+Heard on the Ashby Belle from the cab: great at low speed; at about 75 km/h (13 beats a second)
+it turned to noise, with measured voices on or off. Renders showed two things arriving there
+together: the wheel rumble, plain low noise, had come within 3 dB of the exhaust, and the four
+beats of a turn were alike and evenly spaced. A throwaway build let four changes be switched
+while running. Kept: the rumble at half its level, and a gallop (the beats of a turn unequal in
+strength and spacing, coming in between 4 and 8 beats a second). Rejected: shorter, sharper,
+brighter beats at speed, which sounded "clappy". Asked for later: more rail-joint clank.
+
+The gallop's figures are invented, not measured: the one departure from "every number comes
+from a recording", made because the ear needed it and no recording at speed has been measured.
+It applies to every voice, the plain one too. A measured pattern, when there is one, belongs in
+the entry, one place for each beat of a turn.

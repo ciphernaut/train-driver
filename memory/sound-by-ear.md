@@ -1,0 +1,22 @@
+---
+name: sound-by-ear
+description: what the user has heard and chosen in the engine sound; ask their ear before changing exhaust, rumble or beat shape
+metadata:
+  type: feedback
+---
+
+The user listens from the cab on the Ashby Belle and judges the sound by ear. On 2026-12-25:
+the measured voice is great at low speed; at about 75 km/h it turned to noise, with measured
+voices on or off. In a listening test they chose the wheel rumble at half its level and a
+"gallop" (the beats of a wheel turn unequal in strength and spacing at speed): "both great".
+Shorter, sharper, brighter beats at speed ("notched up") they disliked: "clappy and less
+pleasant". They want more rail-joint clank "at some stage".
+
+**Why:** no agent can hear. Measurements showed two possible causes and could not tell which
+mattered; a throwaway build with tick boxes to switch each change while running settled it in
+one go.
+
+**How to apply:** for any change to how the trains sound, give the user switchable variants to
+hear (a temporary `?try=` panel worked well) before building one properly, and say plainly that
+it was measured, not heard. Do not make beats shorter or brighter to "clarify" them. The
+figures they chose are `gallop` and `wheelRumble` in `src/voices.js`. See [[measured-voices]].

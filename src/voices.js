@@ -227,6 +227,38 @@ export function crossedAt(before, now, step) {
   return clamp((edge - before) / (now - before), 0, 1);
 }
 
+// The beats of one turn of the wheels at speed: [how strong, how late as a share of the gap between
+// beats], for four beats to a turn and for six. Invented, and chosen by the user's ear
+// (2026-12-25): identical beats coming faster than about a dozen a second blur into noise, and a
+// rhythm by the turn keeps them an engine. Not measured from any engine. The strengths keep the
+// power of even beats.
+const GALLOP = {
+  4: [[1.29, 0], [0.80, 0.14], [1.10, 0.02], [0.71, 0.10]],
+  6: [[1.30, 0], [0.78, 0.12], [1.05, 0.02], [0.72, 0.10], [1.17, 0], [0.84, 0.13]],
+};
+
+/**
+ * How one beat stands in its turn of the wheels at `rate` beats a second: { strength, lateS },
+ * what to multiply its level by and how many seconds late to play it. Even (1 and 0) up to 4
+ * beats a second, where every beat is heard for itself; the whole gallop from 8.
+ */
+export function gallop(rhythm, beat, rate) {
+  const n = rhythm.beatsPerTurn, pattern = GALLOP[n];
+  const much = clamp((rate - 4) / 4, 0, 1);
+  if (!pattern || much === 0) return { strength: 1, lateS: 0 };
+  const [strong, share] = pattern[((beat % n) + n) % n];
+  return { strength: 1 + much * (strong - 1), lateS: much * share / rate };
+}
+
+/**
+ * The rumble of the wheels: { gain, hz }, the level of low noise and the frequency it is cut off
+ * above. It grows with speed, and with `sliding` (m/s) when a wreck is grinding along the ground.
+ * Half what it first was: on the footplate it drowned the exhaust from about 75 km/h (the user's ear).
+ */
+export function wheelRumble(speed, sliding = 0) {
+  return { gain: Math.min(0.7, speed / 44) + sliding / 12, hz: 90 + speed * 5 + sliding * 30 };
+}
+
 /**
  * The bursts of noise that make one exhaust beat: [{ freq, q, gain, attack, decay | tau }], the
  * arguments of Sound._burst. `rate` is beats a second, `working` how hard the engine is working,

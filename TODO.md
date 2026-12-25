@@ -240,8 +240,14 @@ Design: `docs/superpowers/specs/2026-12-24-steam-voices-design.md`. Plan: `docs/
       matched to the nearest voice by facts; the game's own sound rendered offline and measured
       with the same tool (`tools/voice-render.sh`); the engine card says whose voice it is
 - [x] First entry: GWR 2251 No. 3205 (exhaust and whistle), from a CC-BY recording on Freesound
-- [ ] The user to listen: nothing here has been heard, only measured. `/?voices=off` gives the
-      plain voice, to hear one against the other
+- [x] The user listened (2026-12-25, Ashby Belle, cab): great slow; at about 75 km/h it turned to
+      noise with voices on or off. Kept after a listening test: the wheel rumble halved, and
+      the beats of a turn unequal at speed (a gallop, invented). Tried and disliked: shorter,
+      sharper beats at speed ("clappy")
+- [ ] More rail-joint clank: there is not much of it (the user, 2026-12-25: "at some stage")
+- [ ] The gallop from a real engine: measure how unequal the beats of a turn are, in strength
+      and spacing, from a recording of an engine running fast, and let an entry carry it (one
+      place for each beat of a turn, so only engines with as many cylinders can borrow it)
 - [ ] More entries. Tried and left out: Freesound 112379 "K183" (Victorian Railways K class,
       CC-BY 3.0): close-up valve-gear clatter, beats found in one stretch of three. Not yet tried:
       CC0 whistles 71778 (Bidone) and 9923 (Heigh-hoo), engines not named; the CC0 departure

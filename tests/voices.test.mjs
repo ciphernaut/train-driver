@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LIMITS, countNumbers, validateEntry, loadVoices, hash, rhythmFor, matchPart, voiceFor, voiceLine, exhaustBursts, whistlePlan, hissPlan, crossedAt } from '../src/voices.js';
+import { LIMITS, countNumbers, validateEntry, loadVoices, hash, rhythmFor, matchPart, voiceFor, voiceLine, exhaustBursts, whistlePlan, hissPlan, crossedAt, gallop, wheelRumble } from '../src/voices.js';
 import { ROSTER, engineFor } from '../src/roster.js';
 
 const fixture = name => JSON.parse(readFileSync(new URL(`./fixtures/voices/${name}.json`, import.meta.url), 'utf8'));
@@ -337,3 +337,42 @@ test('where in a frame a beat fell', () => {
   assert.equal(crossedAt(1, 1, 1), 0); assert.equal(crossedAt(0.2, 0.4, 1), 0);                                // nothing crossed
   for (const [a, b] of [[0.999, 1.001], [5, 9], [9, 5]]) { const f = crossedAt(a, b, 1); assert.ok(f >= 0 && f <= 1); }
 });
+
+// --- at speed: what the user's ear chose (2026-12-25) ----------------------------------
+const four = { beatsPerTurn: 4, units: 1 }, six = { beatsPerTurn: 6, units: 1 };
+test('slow beats are even: no gallop at 4 beats a second or under', () => {
+  for (const rate of [0.5, 2, 4]) for (let beat = -3; beat < 9; beat++) assert.deepEqual(gallop(four, beat, rate), { strength: 1, lateS: 0 });
+});
+test('at speed the beats of a turn are unequal in strength and in time: a gallop', () => {
+  const turn = [0, 1, 2, 3].map(beat => gallop(four, beat, 12));
+  assert.equal(new Set(turn.map(g => g.strength)).size, 4);                       // no two alike
+  assert.equal(Math.max(...turn.map(g => g.strength)), turn[0].strength);         // the first of the turn leads
+  assert.equal(turn[0].lateS, 0);
+  const db = turn.map(g => 20 * Math.log10(g.strength));
+  assert.ok(Math.max(...db) - Math.min(...db) > 4 && Math.max(...db) - Math.min(...db) < 7, `a spread of ${Math.max(...db) - Math.min(...db)} dB`);
+  for (const g of turn) assert.ok(g.lateS >= 0 && g.lateS <= 0.15 / 12);          // never more than 15% of the gap late
+  assert.ok(turn[1].lateS > 0.1 / 12 && turn[3].lateS > 0.05 / 12);               // and two of them plainly so
+});
+test('a gallop is no louder than even beats', () => {
+  for (const rhythm of [four, six]) {
+    const n = rhythm.beatsPerTurn, power = Array.from({ length: n }, (_, beat) => gallop(rhythm, beat, 20).strength ** 2).reduce((a, b) => a + b) / n;
+    near(power, 1, 0.01);
+  }
+});
+test('the gallop comes in between 4 and 8 beats a second, and is whole from there', () => {
+  const full = gallop(four, 1, 8), half = gallop(four, 1, 6);
+  near(half.strength, 1 + 0.5 * (full.strength - 1)); near(half.lateS * 6, 0.5 * full.lateS * 8);
+  near(gallop(four, 1, 30).strength, full.strength); near(gallop(four, 1, 30).lateS * 30, full.lateS * 8);   // late by the same share of the gap
+});
+test('the gallop goes by the place in the turn: every fourth beat alike, six places for three cylinders', () => {
+  assert.deepEqual(gallop(four, 5, 12), gallop(four, 1, 12)); assert.deepEqual(gallop(four, -4, 12), gallop(four, 0, 12)); assert.deepEqual(gallop(four, -1, 12), gallop(four, 3, 12));
+  assert.equal(new Set([0, 1, 2, 3, 4, 5].map(beat => gallop(six, beat, 12).strength)).size, 6);
+  assert.deepEqual(gallop(six, 7, 12), gallop(six, 1, 12));
+  assert.deepEqual(gallop({ beatsPerTurn: 8, units: 1 }, 3, 12), { strength: 1, lateS: 0 });   // a rhythm with no pattern stays even
+});
+test('the wheels rumble half as loud as they first did, growing with speed', () => {
+  near(wheelRumble(11).gain, 0.25); near(wheelRumble(22).gain, 0.5); near(wheelRumble(100).gain, 0.7); near(wheelRumble(0).gain, 0);
+  near(wheelRumble(20).hz, 190);
+  near(wheelRumble(0, 12).gain, 1); near(wheelRumble(0, 12).hz, 90 + 360);       // a wreck sliding grinds as it did
+});
+

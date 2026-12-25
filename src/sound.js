@@ -6,50 +6,10 @@
 // its real class (or the nearest one measured, voices/README.md), or else the plain voice.
 // The browser only lets sound start after the player has clicked, tapped or pressed a key.
 import * as THREE from 'three';
-import { hash, voiceFor, exhaustBursts, whistlePlan, hissPlan, crossedAt } from './voices.js';
+import { hash, voiceFor, exhaustBursts, whistlePlan, hissPlan, crossedAt, gallop, wheelRumble } from './voices.js';
 
 const JOINT_M = 18;           // rail length: wheels knock at every joint
 const SOUND_SPEED = 340;      // m/s, for the Doppler shift as a train comes past
-
-// --- LISTENING SPIKE (throwaway): ?try=... ---------------------------------------------------
-// Above about 75 km/h the exhaust was heard to turn to noise. These are four things to try by
-// ear, each alone or together, with a small panel of tick boxes so they can be switched while
-// running: ?try=1 shows the panel with nothing ticked, ?try=gallop,notch starts with those on.
-// Nothing here is measured or tested, and without ?try nothing changes. To be replaced by
-// whichever of them is kept, built properly, or removed.
-const TRIES = [
-  ['nowheels', 'Wheels silent (no rumble, no rail joints)'],
-  ['halfrumble', 'Rumble halved'],
-  ['gallop', 'Gallop: the beats of a turn unequal'],
-  ['notch', 'Notched up: shorter, sharper beats at speed'],
-];
-// The beats of one turn of the wheels: [how strong, how late as a share of the gap between beats].
-// Invented, to hear whether a rhythm by the turn helps; the strengths keep the same power overall.
-const GALLOP = {
-  4: [[1.29, 0], [0.80, 0.14], [1.10, 0.02], [0.71, 0.10]],
-  6: [[1.30, 0], [0.78, 0.12], [1.05, 0.02], [0.72, 0.10], [1.17, 0], [0.84, 0.13]],
-};
-function tryPanel() {
-  if (typeof location === 'undefined' || typeof document === 'undefined') return null;
-  const asked = new URLSearchParams(location.search).get('try');
-  if (asked === null) return null;
-  const on = new Set(asked.split(',')), state = {};
-  const box = document.createElement('div');
-  box.style.cssText = 'position:fixed;right:12px;top:50%;transform:translateY(-50%);z-index:50;padding:10px 12px;border-radius:8px;'
-    + 'background:rgba(20,26,24,.85);color:#fff;font:13px/1.7 system-ui,sans-serif;max-width:280px';
-  box.innerHTML = '<b>Listening test</b>';
-  for (const [id, label] of TRIES) {
-    state[id] = on.has(id);
-    const row = document.createElement('label'), tick = document.createElement('input');
-    row.style.cssText = 'display:block;cursor:pointer';
-    tick.type = 'checkbox'; tick.checked = state[id]; tick.style.marginRight = '6px';
-    tick.addEventListener('change', () => { state[id] = tick.checked; tick.blur(); });
-    row.append(tick, label); box.append(row);
-  }
-  const add = () => document.body.append(box);
-  if (document.body) add(); else addEventListener('DOMContentLoaded', add);
-  return state;
-}
 
 export class Sound {
   /**
@@ -64,42 +24,6 @@ export class Sound {
     this.ctx = null;
     this.voices = new Map();  // train -> its nodes and running state
     this._v = new THREE.Vector3(); this._q = new THREE.Quaternion();
-    this.trying = tryPanel() || {};   // listening spike, see TRIES
-  }
-
-  /** Listening spike: one beat's bursts, changed by whatever is ticked. `place` is which beat of the turn it is. */
-  _tried(bursts, rate, place, beatsPerTurn) {
-    const t = this.trying;
-    let late = 0;
-    if (t.gallop) {
-      // Not at all below 4 beats a second (where it was heard to sound right), in full from 8.
-      const much = Math.min(1, Math.max(0, (rate - 4) / 4)), [strong, share] = (GALLOP[beatsPerTurn] || GALLOP[4])[place];
-      late = much * share / rate;
-      bursts = bursts.map(b => ({ ...b, gain: b.gain * (1 + much * (strong - 1)) }));
-    }
-    if (t.notch) {
-      // A driver shortens the cut-off as speed rises: each beat a shorter, sharper puff with more
-      // of a gap after it. Not at all below 5 beats a second, in full from 15.
-      const n = Math.min(1, Math.max(0, (rate - 5) / 10)), out = [];
-      for (const b of bursts) {
-        const c = { ...b };
-        if (c.tau) {                                   // a measured voice
-          c.tau = Math.max(0.012, Math.min(c.tau * Math.LN10, 0.3 / rate)) / Math.LN10;
-          c.attack = Math.min(c.attack, 0.1 / rate);
-          const q = c.q * (1 - 0.6 * n);               // broader, so less of a hum
-          c.gain *= Math.sqrt(q / c.q); c.q = q;       // and no louder for it
-          // An edge well above the band, a quarter of its power at most: the "ch" of the puff.
-          const edge = { ...c, freq: c.freq * 6, q: 0.7 };
-          edge.gain = Math.sqrt(0.25 * n * (c.gain ** 2 * c.freq / c.q) * edge.q / edge.freq);
-          out.push(c); if (n > 0) out.push(edge);
-        } else {                                       // the plain voice is short and bright already
-          c.decay = Math.min(c.decay, 0.5 / rate);
-          out.push(c);
-        }
-      }
-      bursts = out;
-    }
-    return { bursts, late };
   }
 
   /** Begin (call from a click, tap or key press). Safe to call again. */
@@ -356,9 +280,8 @@ export class Sound {
             const rate = speed / (wheel.radius * step);                        // beats a second
             const share = working * (units > 1 ? 0.75 : 1);                    // each unit does part of the work
             const at = crossedAt(v.angles[k], angle, step) * Math.min(dt, 0.05);   // when in the frame it fell, so the rhythm is even
-            const plan = exhaustBursts(v.voice, { rate, working: share, beat, big: v.big, kind: v.kind });
-            const { bursts, late } = this._tried(plan, rate, ((beat % beatsPerTurn) + beatsPerTurn) % beatsPerTurn, beatsPerTurn);   // listening spike
-            for (const b of bursts) this._burst(v.bus, { ...b, at: at + late, pitch: v.pitch });
+            const { strength, lateS } = gallop(v.voice.rhythm, beat, rate);    // at speed the beats of a turn are unequal
+            for (const b of exhaustBursts(v.voice, { rate, working: share, beat, big: v.big, kind: v.kind })) this._burst(v.bus, { ...b, gain: b.gain * strength, at: at + lateS, pitch: v.pitch });
           }
           v.beats[k] = beat; v.angles[k] = angle;
         }
@@ -367,10 +290,10 @@ export class Sound {
       v.hiss.gain.gain.setTargetAtTime(!only('hiss') ? 0 : v.steam && !wreck ? 0.05 + 0.12 * Math.max(0, 1 - speed / 2) : wreck ? 0.2 : 0, now, 0.3);
 
       // Wheels: a rumble that grows with speed, and a knock at every rail joint from each bogie.
-      const wheels = this.trying.nowheels ? 0 : this.trying.halfrumble ? 0.5 : 1;                 // listening spike
-      v.rumble.gain.gain.setTargetAtTime(solo ? 0 : wheels * Math.min(1.4, speed / 22) + sliding / 12, now, 0.15);
-      v.rumble.filter.frequency.setTargetAtTime(90 + speed * 5 + sliding * 30, now, 0.15);
-      if (!wreck && speed > 0.5 && !solo && !this.trying.nowheels) {
+      const rumble = wheelRumble(speed, sliding);
+      v.rumble.gain.gain.setTargetAtTime(solo ? 0 : rumble.gain, now, 0.15);
+      v.rumble.filter.frequency.setTargetAtTime(rumble.hz, now, 0.15);
+      if (!wreck && speed > 0.5 && !solo) {
         v.joint += Math.abs(train.s - v.s);
         if (v.joint > JOINT_M) {
           v.joint -= JOINT_M;

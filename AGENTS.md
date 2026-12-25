@@ -264,7 +264,11 @@ borrowed exhaust retuned by the ratio of driving wheels and a borrowed whistle s
 if the nearest has drivers more than 40% different, or the engine has no facts, that part is the
 plain voice `sound.js` always had. `voice: '<entry id>'` on a roster entry pins one. The rhythm
 is always the engine's own: four beats to a turn for two cylinders, six for three, and a
-Garratt's two units each beating for itself. The engine card says whose voice it is. Adding an
+Garratt's two units each beating for itself. Above 4 beats a second the beats of a turn become
+unequal in strength and spacing (`gallop` in `src/voices.js`, whole from 8 a second): identical
+beats that fast blur into noise. The pattern is invented and was chosen by the user's ear, as
+was the level of the wheel rumble (`wheelRumble`); see `memory/sound-by-ear.md` before changing
+either. The engine card says whose voice it is. Adding an
 entry (see `voices/README.md`) changes the matches by itself; `node tools/check-voices.mjs`
 shows them. If `src/voices.js` and `voices/README.md` disagree, fix both in the same change.
 
@@ -338,6 +342,10 @@ download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thou
   reads the sharpness of a weak band on a stronger band's skirt up to half as sharp again as it
   is, cannot show a dip in a spectrum, and wants eight clear beats. The smoke still puffs four
   to a turn whatever the cylinders, and the Garratt's second unit's drift is invented, not measured.
+  So is the gallop at speed: no entry holds how unequal a real engine's beats are when running
+  fast, because no recording of one at speed has been measured. The user has heard the exhaust
+  on the Ashby Belle from the cab (2026-12-25): good slow, and good at 75 km/h with the gallop
+  and the rumble halved. Rail joints are still faint: the user wants more of them at some stage.
 
 - A locomotive and its tender are one pack; tender, bogies, trailing axles and a Garratt's
   engine units swing as "trucks".

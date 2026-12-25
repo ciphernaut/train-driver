@@ -7,3 +7,4 @@
 - [Accidents wanted](accidents-wanted.md) — a fast line for full throttle, and derailment risk; relaxing does not mean no danger
 - [Tight radii in yards](tight-radii-in-yards.md) — standard tight pieces are fine in sheds, yards and sidings; wide radii for running lines
 - [Measured voices](measured-voices.md) — recordings we may not use may be measured: numbers and their source only, in the CC0 catalogue `voices/`
+- [Sound by ear](sound-by-ear.md) — the user chose a halved rumble and a gallop at speed, dislikes sharper "clappy" beats, wants more rail clank; give switchable variants to hear
