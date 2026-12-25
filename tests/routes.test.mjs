@@ -36,6 +36,19 @@ test('a line laid the other way round carries its own trains, passing those on t
   assert.ok(run.calls.Down?.passenger >= 3 && run.calls.Up?.passenger >= 6, JSON.stringify(run.calls));
 });
 
+test('a train facing against the way its line is laid runs and calls; two that meet head-on wait, and do not clash', async () => {
+  const s = n => `S16*${n}`;
+  const layout = { runs: [{ pieces: `S16:start ${s(60)} S16:station ${s(138)} R144R*8 ${s(40)} R144R*8 ${s(200)} R144R*8 ${s(40)} R144R*8` }],
+    stops: [{ name: 'Station', type: 'station', serves: ['passenger'], at: 'station' }] };
+  const train = (name, alongM, facing) => ({ name, service: 'passenger', locos: ['train-loco-pacific'], rake: ['train-coach-teak'], label: 'start', alongM, facing });
+  const back = await runWorld({ layout, trains: [train('Back', 40, -1)], seconds: 1500 });
+  assert.equal(back.clashes, 0);
+  assert.ok(back.calls.Station?.passenger >= 4, JSON.stringify(back.calls));
+  const both = await runWorld({ layout, trains: [train('Back', 40, -1), train('Forth', 400, 1)], seconds: 1500 });
+  assert.equal(both.clashes, 0, both.clashed);
+  assert.ok(both.ends.every(t => t.kmh === 0 && t.status === 'waiting at a red signal'), JSON.stringify(both.ends));
+});
+
 test('each service keeps to its own lines and calls at its own stops', async () => {
   const run = await runWorld({ layout: TWO_LINES, trains: fleet(TWO_LINES), seconds: 4000 });
   assert.equal(run.clashes, 0, run.clashed);

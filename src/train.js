@@ -540,7 +540,10 @@ export class Train {
     }
     const mid = this.s - this.length / 2;
     let best = null;
-    for (let i = this._at(mid); i < this.path.length; i++) {
+    // (From the piece behind the train's middle: a stop's mark is at the start of its piece, which
+    // is that piece's far end to a train running against the way the line is laid, and "a touch
+    // past the mark" is then already on the next piece.)
+    for (let i = Math.max(0, this._at(mid) - 1); i < this.path.length; i++) {
       const e = this.path[i];
       if (best && e.s0 - mid > best.distance) break;
       for (const stop of e.seg.stops) {

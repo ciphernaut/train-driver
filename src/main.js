@@ -214,7 +214,7 @@ async function vehicle(ids, fallback) {
   }
   return weigh(fallback());
 }
-async function makeTrain({ locos, rake, service, at, along, label = 'start', name, lead = placeholderLoco }) {
+async function makeTrain({ locos, rake, service, at, along, label = 'start', name, lead = placeholderLoco, facing = 1 }) {
   const vehicles = [await vehicle(locos, lead)];
   // A vehicle whose pack says it does not couple runs alone, whatever the URL asks to be put
   // behind it; its service is its own (or 'light', which calls nowhere).
@@ -255,7 +255,7 @@ async function makeTrain({ locos, rake, service, at, along, label = 'start', nam
     };
   }
   // `along`: with its front that far round the main line from the label, whatever route its service would take.
-  t.place(locate(track, label, along || 0));
+  { const loc = locate(track, label, along || 0); t.place(facing < 0 ? { ...loc, dir: -loc.dir } : loc); }     // facing -1: against the way the line is laid
   t.s = along !== undefined ? 0 : at ?? t.length / 2;   // by default, standing with its middle at the label
   scene.add(t.group);
   return t;

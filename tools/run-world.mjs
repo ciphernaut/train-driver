@@ -71,7 +71,7 @@ export async function runWorld({ layout, trains: fleet, seconds, points = {} }) 
       for (const cut of CUTS) shunt.addCut(cut.map(i => vehicle([WAGONS[i]])));
     }
     const calls = {};
-    const trains = fleet.map(({ name, service, locos, rake, label = 'start', alongM = 0 }) => {
+    const trains = fleet.map(({ name, service, locos, rake, label = 'start', alongM = 0, facing = 1 }) => {
       const t = new Train(track, [locos, ...rake.map(id => [id, 'train-coach-teak'])].map(vehicle), stops);
       t.engine = engineFor(t.vehicles[0].userData.meta?.id || 'none');
       t.name = name || t.engine.name;
@@ -85,7 +85,7 @@ export async function runWorld({ layout, trains: fleet, seconds, points = {} }) 
         if (stop.type === 'yard') shunt.receive(t);
         else if (++trips % 3 === 0 && shunt.book(t)) t.service = 'trip';
       };
-      t.place(locate(track, label, alongM));
+      { const loc = locate(track, label, alongM); t.place(facing < 0 ? { ...loc, dir: -loc.dir } : loc); }      // facing -1: against the way the line is laid
       return t;
     });
     for (const t of trains) t.update(0);          // take up their blocks before anything moves
@@ -114,7 +114,7 @@ export async function runWorld({ layout, trains: fleet, seconds, points = {} }) 
       shunt?.update(STEP);
       if (n % 20 === 0 || n === steps) check(n * STEP);
     }
-    return { clashes, clashed, calls, derailed: [...derailed], visited: Object.fromEntries(Object.entries(visited).map(([k, v]) => [k, [...v]])) };
+    return { clashes, clashed, calls, ends: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6), status: t.status, red: t._red === Infinity ? null : Math.round(t._red), blocker: t._blocker?.name || null })), derailed: [...derailed], visited: Object.fromEntries(Object.entries(visited).map(([k, v]) => [k, [...v]])) };
   } finally { Math.random = random; }
 }
 
