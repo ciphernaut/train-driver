@@ -29,8 +29,12 @@ test('the district closes and has every place', () => {
     const stop = layout.stops.find(st => st.at === label);
     assert.deepEqual(stop?.serves, serves, label);
   }
-  // Only the town has its building yet: the rest are the engine's stand-ins.
-  assert.deepEqual(layout.stops.filter(st => st.id).map(st => st.at), ['town']);
+  // Every stop a train calls at has a pack that is there, and a raised one is as long as the gap left for it.
+  for (const st of layout.stops.filter(st => !['yard'].includes(st.type) && st.at !== 'craneRoad')) {
+    assert.ok(st.id, `${st.at} has no pack`);
+    const pack = JSON.parse(fs.readFileSync(new URL(`../packs/${st.id}/manifest.json`, import.meta.url), 'utf8')).stop;
+    if (st.lengthM) assert.equal(pack.lengthM, st.lengthM, st.at);
+  }
   for (const label of ['oreBunkers', 'coalBunker']) { const seg = locate(net, label, 0).seg; assert.ok(seg.h0 >= 7.4 && seg.h0 === seg.h1, `${label} is ${seg.h0} m up`); }
   assert.equal(layout.grow, undefined);
 });

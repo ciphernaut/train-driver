@@ -1,6 +1,6 @@
 import {Vector3} from 'three';
 import {axleTruck,beam,box,face,node,pi,prism,rod,save,sides} from './pack.mjs';
-import {bogie,bolt,dark,edge,headstock,iron,shaft,steel,wheelset} from './wagon-parts.mjs';
+import {bogie,chain,bolt,dark,edge,headstock,iron,shaft,steel,wheelset} from './works-wagon-parts.mjs';
 
 const input='Low 11 m bogie cradle wagon with three chained rolls of steel on timber chocks. Sooty British-flavoured steam-era works stock with worn paint and bare steel edges.';
 const lengthM=11,e=lengthM/2-.6,paint=0x545d56;
@@ -21,7 +21,7 @@ const boards=Math.round(2*e/.215),pitch=2*e/boards;
 for(let j=0;j<boards;j++){
   const z=(j+.5)*pitch-e;
   box(0,1.337,z,2.71,.07,pitch-.006,[0x675144,0x5d493c,0x735b46,0x624f41,0x79604c][j%5]);
-  for(const s of sides)rod([s*1.212,1.37,z],[s*1.212,1.378,z],.022,dark,1,6);
+  for(const s of sides)rod([s*1.212,1.37,z],[s*1.212,1.378,z],.022,dark,1,4);
 }
 
 const bays=[-2.94,0,2.94],y=2.55,r=1.06;
@@ -48,41 +48,6 @@ for(const z of bays)for(const s of sides){
   shaft(0,1.511,z+s*1.297,.324,.039,edge);
 }
 
-// Lay out alternating oval links by distance along the taut chain. The
-// path is planar, so its normal is one of the two link orientations.
-function chain(path,normal){
-  const points=path.map(p=>new Vector3(...p)),dist=[0];
-  for(let i=1;i<points.length;i++)dist.push(dist[i-1]+points[i].distanceTo(points[i-1]));
-  const n=Math.round(dist.at(-1)/.107),step=dist.at(-1)/n;
-  function at(d){
-    const j=dist.findIndex((v,i)=>i>0&&v>=d-1e-8);
-    return points[j-1].clone().lerp(points[j],(d-dist[j-1])/(dist[j]-dist[j-1]));
-  }
-  let top=0;
-  for(let i=0;i<n;i++){
-    const a=at(step*i),b=at(step*(i+1)),mid=a.clone().lerp(b,.5);
-    const u=b.sub(a).normalize(),v=i%2?normal:normal.clone().cross(u),w=u.clone().cross(v);
-    const ring=[];
-    for(const s of sides)for(let j=-2;j<=2;j++){
-      const theta=j*pi/4;
-      ring.push([[-1,-1],[1,-1],[1,1],[-1,1]].map(([dr,dw])=>{
-        const r=.035+dr*.009;
-        return mid.clone().addScaledVector(u,s*(step/2-.025+r*Math.cos(theta)))
-          .addScaledVector(v,s*r*Math.sin(theta)).addScaledVector(w,dw*.009).toArray();
-      }));
-    }
-    for(let j=0;j<ring.length;j++){
-      const p=ring[j],q=ring[(j+1)%ring.length];
-      for(const vertex of p)top=Math.max(top,vertex[1]);
-      for(let k=0;k<4;k++){
-        const l=(k+1)%4;
-        face([p[k],q[k],q[l],p[l]],k===1?edge:iron,1);
-      }
-    }
-  }
-  return top;
-}
-
 node('load');
 let height=0;
 for(const [i,z] of bays.entries()){
@@ -92,8 +57,8 @@ for(const [i,z] of bays.entries()){
   // Steel ribbon with a through bore. Slightly proud cut edges at each
   // end trace the spiral back to the first turn on the mandrel.
   function band(l,h,inner,outer,color,finish){
-    for(let j=0;j<56;j++){
-      const a=j*pi/28,b=(j+1)*pi/28;
+    for(let j=0;j<28;j++){
+      const a=j*pi/14,b=(j+1)*pi/14;
       face([p(l,outer,a),p(l,outer,b),p(h,outer,b),p(h,outer,a)],color,finish);
       face([p(l,inner,b),p(l,inner,a),p(h,inner,a),p(h,inner,b)],dark,1);
       for(const s of sides){
@@ -106,8 +71,8 @@ for(const [i,z] of bays.entries()){
   band(-half,half,bore,r,rolled,1);
   for(const s of sides){
     const x=s*(half+.002);
-    for(let j=0;j<560;j++){
-      const a=j*pi/28,b=(j+1)*pi/28,d=(r-bore-.015)/560;
+    for(let j=0;j<168;j++){
+      const a=j*pi/14,b=(j+1)*pi/14,d=(r-bore-.015)/168;
       const u=bore+j*d,v=u+d;
       const line=[p(x,u,a),p(x,u+.014,a),p(x,v+.014,b),p(x,v,b)];
       face(s>0?line:line.reverse(),0x505860,1);

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "stop-cast-house",
+  "kind": "stop",
+  "displayName": "Furnace cast house",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "stop": {
+    "type": "depot",
+    "serves": [
+      "hot",
+      "slag"
+    ],
+    "lengthM": 88,
+    "platformSide": "none",
+    "extentM": {
+      "min": [
+        -10.827,
+        -0.35,
+        -44
+      ],
+      "max": [
+        19.69,
+        20.66012,
+        44
+      ]
+    }
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/stop-cast-house.mjs",
+    "input": "An open-sided, ventilated cast house with refractory runners, glowing iron, fume hoods and a line of transfer ladles."
+  }
+}

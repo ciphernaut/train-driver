@@ -1,5 +1,5 @@
 import {axleTruck,beam,box,face,node,pi,prism,rod,save,sides} from './pack.mjs';
-import {bogie,bolt,dark,edge,headstock,iron,shaft,steel,wheelset} from './wagon-parts.mjs';
+import {bogie,bolt,dark,edge,headstock,iron,shaft,steel,wheelset} from './works-wagon-parts.mjs';
 
 const input='15 m steam-era torpedo ladle car for molten iron. Riveted cigar vessel slung on trunnions, slag-crusted round mouth and pouring lip, geared drive with case at one end, folded heat shields over the bogies. Molten iron in the mouth and a wisp of fumes. Weathered and sooty.';
 const lengthM=15,e=lengthM/2-.6,Y=2.64,R=1.365;
@@ -9,7 +9,7 @@ let seed=7917;
 const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
 const pick=colors=>colors[Math.floor(rand()*colors.length)];
 const shell=(r,a,z)=>[r*sin(a),Y+r*cos(a),z];
-const axis=(a,b,r,c,k=40)=>rod([0,Y,a],[0,Y,b],r,c,1,k);
+const axis=(a,b,r,c,k=16)=>rod([0,Y,a],[0,Y,b],r,c,1,k);
 const step=pi/32,half=1.08;
 const colors=[0x704534,0x754938,0x704131,0x664135,0x694236,0x6d4031];
 
@@ -32,17 +32,21 @@ for(const s of sides){
   // Lapped joints on the taper and the parallel barrel, staggered rivets.
   for(const [z,r,slope] of [[1.16,R,0],[2.08,R,0],[3.29,1.014,.42],[3.93,.694,.54]]){
     const point=(a,d,h)=>shell(r+h-d*slope,a,s*(z+d));
-    for(let i=0;i<64;i++){
-      const a=i*step,b=a+step;
+    for(let i=0;i<64;i+=2){
+      const a=i*step,b=a+2*step;
       const seam=[[-.09,-.02],[-.09,.033],[.09,.033],[.09,-.02]];
       for(let j=1;j<seam.length;j++){
         const p=seam[j-1],q=seam[j];
         const panel=[point(a,...p),point(a,...q),point(b,...q),point(b,...p)];
         face(s>0?panel:panel.reverse(),j===2?scale:slag,1);
       }
-      if(i%2)continue;
       const t=i%4?.041:-.041;
-      rod(point(a,t,.029),point(a,t,.067),.031,pick([rust,oxide,edge]),1,7,.66);
+      const color=pick([rust,oxide,edge]);
+      const rim=[point(a-.029,t,.03),point(a,t+.032,.03),point(a+.029,t,.03),point(a,t-.032,.03)];
+      for(let k=0;k<4;k++){
+        const tri=[rim[k],rim[(k+1)%4],point(a,t,.067)];
+        face(s>0?tri:tri.reverse(),color,1);
+      }
     }
   }
   box(s*1.367,Y,0,.043,.146,4.176,scale,1);

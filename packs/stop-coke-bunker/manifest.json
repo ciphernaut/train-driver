@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "stop-coke-bunker",
+  "kind": "stop",
+  "displayName": "Coke oven bunker",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "stop": {
+    "type": "depot",
+    "serves": [
+      "coal"
+    ],
+    "lengthM": 80,
+    "platformSide": "none",
+    "extentM": {
+      "min": [
+        -4.599,
+        -7.812,
+        -40
+      ],
+      "max": [
+        14.53592,
+        0.7505,
+        40
+      ]
+    }
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/stop-coke-bunker.mjs",
+    "input": "80 m elevated coal bunker in brick piers, with a collecting belt and enclosed inclined conveyor leaving to the left."
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "stop-ore-bunkers",
+  "kind": "stop",
+  "displayName": "High ore bunkers",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "stop": {
+    "type": "depot",
+    "serves": [
+      "ore"
+    ],
+    "lengthM": 80,
+    "platformSide": "none",
+    "extentM": {
+      "min": [
+        -9.74143,
+        -7.812,
+        -40
+      ],
+      "max": [
+        4.88,
+        0.7505,
+        40
+      ]
+    }
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/stop-ore-bunkers.mjs",
+    "input": "80 m raised rail deck on braced iron trestles with eight ore bins and gated discharge chutes on the right."
+  }
+}

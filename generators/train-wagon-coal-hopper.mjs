@@ -1,5 +1,5 @@
 import {beam,box,face,node,prism,rod,save,sides} from './pack.mjs';
-import {bolt,dark,edge,headstock,iron,runningGear,shaft,steel,wheelset} from './wagon-parts.mjs';
+import {bolt,dark,edge,headstock,iron,runningGear,shaft,steel,wheelset} from './works-wagon-parts.mjs';
 
 const input='A 9 m steam-era works coal hopper with a long, low timber body, hinged side doors, blank lettering panels and a heap of black coal. British-flavoured, weathered and sooty.';
 const lengthM=9,e=lengthM/2-.6,centres=[-2.35,2.35];

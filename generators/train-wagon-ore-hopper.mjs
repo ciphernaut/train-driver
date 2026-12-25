@@ -1,5 +1,5 @@
 import {axleTruck,beam,box,face,node,pi,prism,rod,save,sides} from './pack.mjs';
-import {bogie,bolt,dark,edge,headstock,iron,shaft,steel,wheelset} from './wagon-parts.mjs';
+import {bogie,bolt,dark,edge,headstock,iron,shaft,steel,wheelset} from './works-wagon-parts.mjs';
 
 const input='Short tall steel bogie hopper for iron ore, 9.5 m over buffers. Sloping ribbed hopper, geared bottom doors, a brake wheel on one end platform and a heaped rust-red ore load. Sooty British-flavoured steam-era works stock.';
 const lengthM=9.5,e=lengthM/2-.6;

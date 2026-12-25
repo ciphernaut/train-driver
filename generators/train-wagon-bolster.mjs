@@ -1,6 +1,6 @@
 import {Vector3} from 'three';
-import {axleTruck,beam,box,face,node,pi,prism,rod,save,sides} from './pack.mjs';
-import {bogie,bolt,dark,edge,headstock,iron,shaft,steel,wheelset} from './wagon-parts.mjs';
+import {axleTruck,beam,box,face,node,prism,rod,save,sides} from './pack.mjs';
+import {bogie,chain,bolt,dark,edge,headstock,iron,shaft,steel,wheelset} from './works-wagon-parts.mjs';
 
 const input='Long 14 m bogie bolster wagon with four transverse bolsters, tall stanchions and chained stacks of steel rails. British-flavoured steam-era works stock, sooty and weathered.';
 const lengthM=14,e=lengthM/2-.6,paint=0x664339,oxide=0x8d523b;
@@ -54,38 +54,6 @@ for(const z of stations){
   }
 }
 
-// Lay out alternating oval links by distance along the taut chain. The
-// path is planar, so its normal is one of the two link orientations.
-function chain(path,normal){
-  const points=path.map(p=>new Vector3(...p)),dist=[0];
-  for(let i=1;i<points.length;i++)dist.push(dist[i-1]+points[i].distanceTo(points[i-1]));
-  const n=Math.round(dist.at(-1)/.107),step=dist.at(-1)/n;
-  function at(d){
-    const j=dist.findIndex((v,i)=>i>0&&v>=d-1e-8);
-    return points[j-1].clone().lerp(points[j],(d-dist[j-1])/(dist[j]-dist[j-1]));
-  }
-  for(let i=0;i<n;i++){
-    const a=at(step*i),b=at(step*(i+1)),mid=a.clone().lerp(b,.5);
-    const u=b.sub(a).normalize(),v=i%2?normal:normal.clone().cross(u),w=u.clone().cross(v);
-    const ring=[];
-    for(const s of sides)for(let j=-2;j<=2;j++){
-      const theta=j*pi/4;
-      ring.push([[-1,-1],[1,-1],[1,1],[-1,1]].map(([dr,dw])=>{
-        const r=.035+dr*.009;
-        return mid.clone().addScaledVector(u,s*(step/2-.025+r*Math.cos(theta)))
-          .addScaledVector(v,s*r*Math.sin(theta)).addScaledVector(w,dw*.009).toArray();
-      }));
-    }
-    for(let j=0;j<ring.length;j++){
-      const p=ring[j],q=ring[(j+1)%ring.length];
-      for(let k=0;k<4;k++){
-        const l=(k+1)%4;
-        face([p[k],q[k],q[l],p[l]],k===1?edge:iron,1);
-      }
-    }
-  }
-}
-
 node('load');
 // Rolled flat-bottom profile. Build the ends as three convex sections and
 // run the mill scale, head and lower flange uninterrupted between them.
@@ -101,7 +69,7 @@ for(let k=0;k<3;k++){
     section([[-.014,.044],[.014,.044],[.014,.138],[-.014,.138]],0x443e3d);
     section([[-.014,.138],[.014,.138],[.041,.15],[.041,.18],[.033,.189],[-.033,.189],[-.041,.18],[-.041,.15]],0x777372);
     for(const s of sides)for(const d of [.105,.267])
-      shaft(x,y+.089,s*5.998+offset-s*d,.03,.019,dark,10);
+      shaft(x,y+.089,s*5.998+offset-s*d,.03,.019,dark,4);
   }
   if(k<2)for(const z of stations){
     box(0,y+.221,z,2.247,.064,.189,0x765439);

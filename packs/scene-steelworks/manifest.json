@@ -131,6 +131,7 @@
           "clearM": 150
         },
         {
+          "id": "stop-works-halt",
           "name": "Works Gate Halt",
           "type": "station",
           "serves": [
@@ -139,6 +140,7 @@
           "at": "halt"
         },
         {
+          "id": "stop-ore-mine",
           "name": "Drummock Ore Mine",
           "type": "depot",
           "serves": [
@@ -147,6 +149,7 @@
           "at": "oreMine"
         },
         {
+          "id": "stop-coal-pit",
           "name": "Tallow Pit",
           "type": "depot",
           "serves": [
@@ -155,6 +158,7 @@
           "at": "coalMine"
         },
         {
+          "id": "stop-ore-bunkers",
           "name": "Ore Bunkers",
           "type": "depot",
           "serves": [
@@ -165,6 +169,7 @@
           "clearM": 170
         },
         {
+          "id": "stop-coke-bunker",
           "name": "Coke Oven Bunker",
           "type": "depot",
           "serves": [
@@ -175,6 +180,7 @@
           "clearM": 170
         },
         {
+          "id": "stop-power-stage",
           "name": "Corvane Power Station",
           "type": "depot",
           "serves": [
@@ -184,6 +190,7 @@
           "clearM": 190
         },
         {
+          "id": "stop-cast-house",
           "name": "Cast House",
           "type": "depot",
           "serves": [
@@ -194,6 +201,7 @@
           "clearM": 200
         },
         {
+          "id": "stop-melting-shop",
           "name": "Melting Shop",
           "type": "depot",
           "serves": [
@@ -203,6 +211,7 @@
           "clearM": 200
         },
         {
+          "id": "stop-slag-bank",
           "name": "Slag Bank",
           "type": "depot",
           "serves": [
@@ -212,6 +221,7 @@
           "clearM": 200
         },
         {
+          "id": "stop-rolling-mills",
           "name": "Rolling Mills",
           "type": "depot",
           "serves": [
@@ -221,6 +231,7 @@
           "clearM": 150
         },
         {
+          "id": "stop-wharf",
           "name": "Corvane Wharf",
           "type": "depot",
           "serves": [
