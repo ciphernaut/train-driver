@@ -1,0 +1,132 @@
+// Runs a layout's trains with nothing drawn, to prove the railway: do any two stand on the same
+// track, and does every service call where it should?
+// Usage: node tools/run-world.mjs <scene pack id|default> <seconds> [trains]
+// Prints { clashes, clashed, calls, derailed } as JSON; exits 1 if there was a clash. `trains` is how many.
+//
+// Vehicles are empty groups with the length and weight of their packs, and stops have their
+// packs' length. The shunting yard works, as in the game. Left out: the breakdown crane (a
+// derailed train lies where it is), the engine shed, and the land, so signals may stand in a
+// tunnel or on a bridge where the game would keep them off.
+import fs from 'node:fs';
+import * as THREE from 'three';
+import { buildTrack } from '../src/world.js';
+import { locate } from '../src/layout.js';
+import { buildBlocks } from '../src/signals.js';
+import { buildStop } from '../src/stops.js';
+import { Train, placeholderLoco } from '../src/train.js';
+import { shuntNet, buildShunt } from '../src/shunt.js';
+import { engineFor, trailingT } from '../src/roster.js';
+import { sceneLayout } from './scene-layout.mjs';
+
+const STEP = 0.05;           // s, the step of the game's own ?warp=
+const CUTS = [['van', 'open', 'tank'], ['flat-timber', 'open'], ['van', 'tank', 'van'], ['open', 'van']];   // the yard's own wagons, as in src/main.js
+
+function manifest(id) {
+  try { return JSON.parse(fs.readFileSync(new URL(`../packs/${id}/manifest.json`, import.meta.url), 'utf8')); }
+  catch (e) { if (e.code === 'ENOENT') return null; throw e; }
+}
+
+/** A stand-in for the first of these packs there is: its length and weight, nothing to see. */
+function vehicle(ids) {
+  const meta = ids.map(manifest).find(Boolean), v = new THREE.Group();
+  const lengthM = meta?.train?.lengthM || 19.6;                // (the game's placeholder coach)
+  Object.assign(v.userData, { length: lengthM, meta, weightT: trailingT(meta?.id, lengthM) });
+  return v;
+}
+
+/** The same numbers every run, so that a clash can be found again. */
+function seeded(n) {
+  return () => { n = n + 0x6D2B79F5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+
+/**
+ * Run trains round a layout. `trains`: [{ name, service, locos, rake, label = 'start', alongM = 0 }]
+ * (packs by id; each starts with its front that far beyond the label). `points`: { [name]: 'straight'|'branch' }
+ * sets points by hand. Gives how many checks found two trains on one piece of track (one a
+ * second), who first, the calls at each stop by service, and the names of trains that came off.
+ */
+export async function runWorld({ layout, trains: fleet, seconds, points = {} }) {
+  const track = buildTrack(layout);
+  const stops = await Promise.all(layout.stops.map(async def => {
+    const pack = def.id && manifest(def.id), stop = await buildStop(track, { ...def, id: undefined });   // drawn as the plain stand-in
+    if (pack?.stop?.lengthM) stop.lengthM = pack.stop.lengthM;
+    return stop;
+  }));
+  const random = Math.random;
+  Math.random = seeded(7);
+  try {
+    for (const [name, mode] of Object.entries(points)) {
+      const sw = track.switches.find(x => x.id === name);
+      if (!sw || !['straight', 'branch'].includes(mode)) throw new Error(`cannot set points "${name}" to "${mode}"`);
+      sw.mode = mode;
+    }
+    buildBlocks(track, locate(track, 'start'), stops.map(st => ({ pos: st.pos, radius: st.lengthM / 2 + 20 })));
+    const shunt = layout.shunt ? buildShunt(shuntNet(track, layout.shunt)) : null;
+    if (shunt) {
+      shunt.addEngine(placeholderLoco());
+      for (const cut of CUTS) shunt.addCut(cut.map(w => vehicle([`train-wagon-${w}`])));
+    }
+    const calls = {};
+    const trains = fleet.map(({ name, service, locos, rake, label = 'start', alongM = 0 }) => {
+      const t = new Train(track, [locos, ...rake.map(id => [id, 'train-coach-teak'])].map(vehicle), stops);
+      t.engine = engineFor(t.vehicles[0].userData.meta?.id || 'none');
+      t.name = name || t.engine.name;
+      t.service = t.usual = service;
+      let trips = 0;
+      t.onCall = stop => {
+        const at = calls[stop.name] ||= {};
+        at[t.service] = (at[t.service] || 0) + 1;
+        // Goods trains exchange wagons in the yard after every third call, as in src/main.js.
+        if (service !== 'freight' || !shunt) return;
+        if (stop.type === 'yard') shunt.receive(t);
+        else if (++trips % 3 === 0 && shunt.book(t)) t.service = 'trip';
+      };
+      t.place(locate(track, label, alongM));
+      return t;
+    });
+    for (const t of trains) t.update(0);          // take up their blocks before anything moves
+    const under = t => { const on = new Set(); for (let i = t._at(t.s - t.length); i < t.path.length && t.path[i].s0 <= t.s; i++) on.add(t.path[i].seg); return on; };
+    const say = t => `${t.name} (${t.service}: ${t.status})`;
+    const derailed = new Set();
+    let clashes = 0, clashed = null;
+    const check = when => {
+      const on = trains.map(under);
+      for (let i = 0; i < trains.length; i++) for (let j = i + 1; j < trains.length; j++) {
+        const seg = [...on[i]].find(x => on[j].has(x));
+        if (!seg) continue;
+        if (!clashes++) clashed = `${say(trains[i])} and ${say(trains[j])} on ${seg.piece}${seg.sw ? ` ${seg.sw.id}` : ''}, block ${seg.block?.id}, after ${Math.round(when)} s`;
+      }
+      for (const t of trains) if (t.derailed) derailed.add(t.name);
+    };
+    check(0);
+    for (let n = 1, steps = Math.round(seconds / STEP); n <= steps; n++) {
+      for (const t of trains) t.update(STEP);
+      shunt?.meet(STEP, trains);
+      shunt?.update(STEP);
+      if (n % 20 === 0 || n === steps) check(n * STEP);
+    }
+    return { clashes, clashed, calls, derailed: [...derailed] };
+  } finally { Math.random = random; }
+}
+
+// Until a layout can name its trains: the first few the game runs on the default line.
+const WAGONS = ['van', 'open', 'tank', 'flat-timber', 'open', 'van', 'tank', 'van'].map(w => `train-wagon-${w}`);
+const COACHES = n => Array(n).fill('train-coach-teak');
+const BUILT_IN = [
+  { service: 'passenger', locos: ['train-loco-pacific'], rake: COACHES(4) },
+  { service: 'freight', locos: ['train-loco-saddle'], rake: ['slag', 'slag', 'schnabel', 'slag', 'slag'].map(w => `train-wagon-${w}`) },
+  { service: 'freight', locos: ['train-loco-garratt'], rake: WAGONS },
+  { service: 'passenger', locos: ['train-loco-steampunk'], rake: COACHES(3) },
+  { service: 'freight', locos: ['train-loco-steampunk'], rake: WAGONS.slice(0, 5) },
+  { service: 'passenger', locos: ['train-loco-garratt'], rake: COACHES(5) },
+];
+
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename) {
+  const [id, secs, count = 2] = process.argv.slice(2), seconds = Number(secs);
+  if (!id || !(seconds > 0)) { console.error('Usage: node tools/run-world.mjs <scene pack id|default> <seconds> [trains]'); process.exit(2); }
+  const layout = sceneLayout(id), lapM = buildTrack(layout).lapM;
+  const trains = BUILT_IN.slice(0, Number(count)).map((t, i, all) => ({ ...t, label: 'start', alongM: 60 + lapM * 0.93 * i / all.length }));
+  const run = await runWorld({ layout, trains, seconds });
+  console.log(JSON.stringify(run, null, 2));
+  if (run.clashes) process.exitCode = 1;
+}

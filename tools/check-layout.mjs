@@ -1,9 +1,10 @@
-// Usage: node tools/check-layout.mjs
-// Compiles the default layout and reports what a layout author needs to know: the piece count,
+// Usage: node tools/check-layout.mjs [scene pack id]
+// Compiles the default layout, or that scene's, and reports what a layout author needs to know: the piece count,
 // any ends left open, and any ends that nearly meet but do not (a loop that fails to close).
-import { compile, DEFAULT_LAYOUT, STUD_M } from '../src/layout.js';
+import { compile, STUD_M } from '../src/layout.js';
+import { sceneLayout } from './scene-layout.mjs';
 
-const net = compile(DEFAULT_LAYOUT);
+const net = compile(sceneLayout(process.argv[2]));
 console.log(`pieces: ${Object.entries(net.pieces).map(([id, n]) => `${id} x${n}`).join(', ')}`);
 console.log(`track: ${net.length.toFixed(0)} m (${(net.length / STUD_M).toFixed(0)} studs), ${net.segments.length} segments, ${net.switches.length} points`);
 for (const sw of net.switches) {

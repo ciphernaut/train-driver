@@ -132,9 +132,15 @@ checks the catalogue and prints whose voice each engine has; run it after changi
 the facts in `src/roster.js`.
 
 `node tools/check-layout.mjs` compiles the
-default layout and fails if any track end is left open or nearly meets another. Run it after
+default layout (or a scene's: `node tools/check-layout.mjs <scene pack id>`, and the same for
+the signals check below) and fails if any track end is left open or nearly meets another. Run it after
 changing `src/pieces.js` or a layout, together with `node tools/check-signals.mjs`, which fails
-if a signal post or gantry leg stands within 2.3 m of any track. Otherwise verify visually:
+if a signal post or gantry leg stands within 2.3 m of any track.
+
+`node tools/run-world.mjs <scene pack id|default> <seconds> [trains]` runs the trains with nothing
+drawn (hundreds of times as fast as life) and prints clashes, calls at each stop by service
+and derailments as JSON; it fails if two trains ever stood on one piece of track. It has no
+breakdown crane, engine shed or land. Otherwise verify visually:
 
 ```
 tools/shot.sh <name> 'cam=side&warp=30'     # needs the dev server on :8123
