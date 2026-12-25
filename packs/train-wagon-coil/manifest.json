@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "1.1.0",
+  "id": "train-wagon-coil",
+  "kind": "train",
+  "displayName": "Steel coil cradle wagon",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "wagon",
+    "service": "freight",
+    "gaugeM": 1.435,
+    "lengthM": 11,
+    "widthM": 2.98,
+    "heightM": 3.68361,
+    "railheadYM": 0,
+    "bogieCentresZM": [
+      -2.79,
+      2.79
+    ],
+    "restsOnZM": [
+      2.79,
+      -2.79
+    ],
+    "trucks": [
+      {
+        "name": "front bogie",
+        "restsOnZM": [
+          3.79,
+          1.79
+        ],
+        "nodes": [
+          "bogie_front",
+          "wheelset_1",
+          "wheelset_2"
+        ]
+      },
+      {
+        "name": "rear bogie",
+        "restsOnZM": [
+          -1.79,
+          -3.79
+        ],
+        "nodes": [
+          "bogie_rear",
+          "wheelset_3",
+          "wheelset_4"
+        ]
+      }
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": 3.79,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_2",
+        "zM": 1.79,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_3",
+        "zM": -1.79,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_4",
+        "zM": -3.79,
+        "radiusM": 0.45
+      }
+    ],
+    "load": "load",
+    "animation": "wheels",
+    "scaleSource": "authored"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-wagon-coil.mjs",
+    "input": "Low 11 m bogie cradle wagon with three chained rolls of steel on timber chocks. Sooty British-flavoured steam-era works stock with worn paint and bare steel edges."
+  }
+}

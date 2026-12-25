@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "plant-gas-holder",
+  "kind": "prop",
+  "displayName": "Corvane gas holder",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 42,
+    "widthM": 42,
+    "heightM": 35,
+    "extentM": {
+      "min": [
+        -21,
+        0,
+        -21
+      ],
+      "max": [
+        21,
+        35,
+        21
+      ]
+    },
+    "moving": [],
+    "smoke": [],
+    "vents": []
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/plant-gas-holder.mjs",
+    "input": "Three partly raised telescoping lifts inside sixteen lattice guides with cross ties."
+  }
+}

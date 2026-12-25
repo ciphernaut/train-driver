@@ -231,6 +231,8 @@ export async function save(id,displayName,input,details){
     assert.deepEqual(bounds(b),meta.extentM);
     assert.equal(round(b.max.z-b.min.z),meta.lengthM);
     assert.equal(round(b.min.y),-.35);
+  }else if(kind==='prop'){
+    assert.deepEqual(bounds(b),meta.extentM);
   }else{
     assert.equal(parser.json.nodes.length,meta.props.length);
     assert.deepEqual(scene.children.map(o=>o.name),meta.props.map(p=>p.node));

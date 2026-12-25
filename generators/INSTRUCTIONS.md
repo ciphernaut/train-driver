@@ -173,6 +173,15 @@ rails on them, so say which parts follow the track by themselves.
   or fall plate belongs to one of them and may overlap the other loosely).
 - These fields need `"schemaVersion": "1.1.0"`; a pack with none of them may stay on 1.0.0.
 
+### Load
+
+`"load": "<node>"` (optional, a wagon) names one node, a direct child of the root, that holds
+everything the wagon carries (ore, coils, the iron in a ladle) and nothing of the wagon itself.
+The engine draws it for now; later it may hide it for an empty wagon, so the wagon must be
+whole without it (a floor under the heap, an inside to the hopper). An exhaust that belongs
+to the load (fumes off hot iron) stays in `exhausts`. `saveWagon` in `wagon-parts.mjs`
+drops fields it does not know: such a wagon calls `save` in `pack.mjs` itself.
+
 ### Exhaust
 
 ```json
@@ -477,7 +486,10 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
     cannot be faked (a cased crank, a rod that rocks a little while its end is out of sight).
   - `smoke`: a chimney top, `at` in the prop's own coordinates (metres). `perSecond` puffs
     (2 or fewer), each starting `sizeM` across and drifting up and downwind; `shade` runs
-    from 0 (black) to 1 (white steam). Six chimneys in a scene at most.
+    from 0 (black) to 1 (white steam). Six chimneys among a scene's own props at most, and
+    three on a generated prop pack; a scene's `packs` may bring more (the steelworks has
+    six, on three plant packs: about 15,000 triangles of puffs in a frame of 2.9 million,
+    and no difference in drawing time that could be measured).
   - `"vents": [ { "at": [x, y, z], "dir": [x, y, z], "everyS": 30, "sizeM": 0.3 } ]`: a leak (a
     cracked pipe, a weeping joint, a safety valve). About every `everyS` seconds (15 or more;
     the engine varies it) it blows white steam for two seconds or so from `at`, along `dir`

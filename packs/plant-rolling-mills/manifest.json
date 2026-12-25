@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "plant-rolling-mills",
+  "kind": "prop",
+  "displayName": "Corvane long mills",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 218,
+    "widthM": 59,
+    "heightM": 27,
+    "extentM": {
+      "min": [
+        -29.5,
+        0,
+        -109
+      ],
+      "max": [
+        29.5,
+        27,
+        109
+      ]
+    },
+    "moving": [],
+    "smoke": [],
+    "vents": []
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/plant-rolling-mills.mjs",
+    "input": "Three lantern-roof mills, reheating furnaces, cooling rollers and a finishing crane."
+  }
+}

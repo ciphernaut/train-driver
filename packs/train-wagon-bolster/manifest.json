@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "1.1.0",
+  "id": "train-wagon-bolster",
+  "kind": "train",
+  "displayName": "Four-bolster rail wagon",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "wagon",
+    "service": "freight",
+    "gaugeM": 1.435,
+    "lengthM": 14,
+    "widthM": 2.98,
+    "heightM": 3.104,
+    "railheadYM": 0,
+    "bogieCentresZM": [
+      -4.2,
+      4.2
+    ],
+    "restsOnZM": [
+      4.2,
+      -4.2
+    ],
+    "trucks": [
+      {
+        "name": "front bogie",
+        "restsOnZM": [
+          5.2,
+          3.2
+        ],
+        "nodes": [
+          "bogie_front",
+          "wheelset_1",
+          "wheelset_2"
+        ]
+      },
+      {
+        "name": "rear bogie",
+        "restsOnZM": [
+          -3.2,
+          -5.2
+        ],
+        "nodes": [
+          "bogie_rear",
+          "wheelset_3",
+          "wheelset_4"
+        ]
+      }
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": 5.2,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_2",
+        "zM": 3.2,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_3",
+        "zM": -3.2,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_4",
+        "zM": -5.2,
+        "radiusM": 0.45
+      }
+    ],
+    "load": "load",
+    "animation": "wheels",
+    "scaleSource": "authored"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-wagon-bolster.mjs",
+    "input": "Long 14 m bogie bolster wagon with four transverse bolsters, tall stanchions and chained stacks of steel rails. British-flavoured steam-era works stock, sooty and weathered."
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "1.1.0",
+  "id": "train-wagon-coal-hopper",
+  "kind": "train",
+  "displayName": "Timber coal hopper",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "wagon",
+    "service": "freight",
+    "gaugeM": 1.435,
+    "lengthM": 9,
+    "widthM": 2.98,
+    "heightM": 3.64381,
+    "railheadYM": 0,
+    "bogieCentresZM": [
+      -2.35,
+      2.35
+    ],
+    "restsOnZM": [
+      2.35,
+      -2.35
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": -2.35,
+        "radiusM": 0.45
+      },
+      {
+        "node": "wheelset_2",
+        "zM": 2.35,
+        "radiusM": 0.45
+      }
+    ],
+    "load": "load",
+    "animation": "wheels",
+    "scaleSource": "authored"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-wagon-coal-hopper.mjs",
+    "input": "A 9 m steam-era works coal hopper with a long, low timber body, hinged side doors, blank lettering panels and a heap of black coal. British-flavoured, weathered and sooty."
+  }
+}
