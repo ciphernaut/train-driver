@@ -75,7 +75,8 @@ test('top speed is today\'s', () => {
   }
 });
 test('an engine with no drive, or an unknown one, is driven by the regulator times the piston law', () => {
-  for (const e of [pacific, null, { ...pacific, drive: 'nope' }]) for (const v of SPEEDS)
+  const unknown = ['nope', '__proto__', 'constructor', 'toString'].map(drive => ({ ...pacific, drive }));
+  for (const e of [pacific, null, ...unknown]) for (const v of SPEEDS)
     assert.equal(handPull(e, { v, throttle: 0.6, brake: 1, dir: 1, trailT: 160, overdrive: false, machine: null }), 0.6 * legacyPull(e, v, 160, false));
 });
 test('resistance is today\'s expression', () => assert.equal(resistance(-30, 0.5), 0.012 + 0.5 * 1.1 + 0.00004 * 30 * 30));
@@ -147,7 +148,7 @@ test('any figures the card allows give a finite pull, never negative, and none a
     for (const topKmh of RANGE.topKmh.slice(0, 2)) for (const weightT of RANGE.weightT.slice(0, 2))
       for (const od of [false, true]) {
         const e = { ...gadfly, powerKW, effortKN, topKmh, weightT }, top = topSpeed(e, od);
-        for (const v of SPEEDS) {
+        for (const v of [...SPEEDS, top]) {
           const pull = handPull(e, { v, throttle: 1, brake: 0, dir: 1, trailT: 0, overdrive: od, machine: { revs: 1, draught: 1 } });
           assert.ok(Number.isFinite(pull), `not finite: ${pull}`);
           assert.ok(pull >= 0, `negative: ${pull}`);
@@ -168,7 +169,7 @@ test('the line as planned: two R144 corners before the fast points', () => {
   near(before[1].fromM, 1672, 2); near(before[1].toM, 1737, 2); near(before[1].radiusStuds, 144, 1e-6);
 });
 test('from the default start, flat out, it gets to the fast line and stays on round it', () => {
-  const { curves } = routeCurves(net, { express: true, maxM: 16000 });
+  const { curves, points } = routeCurves(net, { express: true, maxM: 16000 });
   const trace = run(gadfly, { secs: 400 }).trace;
   for (const c of curves) {
     const tip = tipSpeed(gadfly, c.radiusM);
@@ -176,6 +177,11 @@ test('from the default start, flat out, it gets to the fast line and stays on ro
     assert.equal(bad, undefined, `over the limit at ${bad?.s.toFixed(1)} m on curve ${c.fromM.toFixed(1)}-${c.toM.toFixed(1)} m, R${Math.round(c.radiusStuds)}`);
   }
   const tip144 = tipSpeed(gadfly, 144 * 0.287);
+  const fast = points.find(p => p.id === 'fastIn');
+  assert.ok(fast, 'the route takes fastIn');
+  const crossing = trace.find(p => p.v >= tip144);
+  assert.ok(crossing, 'it reaches the tipping speed');
+  assert.ok(crossing.s > fast.atM, `first reached tipping speed at ${crossing.s.toFixed(1)} m, not beyond fastIn at ${fast.atM.toFixed(1)} m`);
   const clear = trace.find(p => p.s >= 1737 + LEN);
   assert.ok(clear, 'it reaches the end of the second corner');
   assert.ok((tip144 - clear.v) * 3.6 >= 0.8, `${((tip144 - clear.v) * 3.6).toFixed(2)} km/h under the tipping speed`);
@@ -196,7 +202,7 @@ test('in overdrive it comes off at the first corner, at 1,079 m', () => {
 });
 test('the same at the warp\'s step of 0.05 s', () => {
   const dt = 0.05;
-  const { curves } = routeCurves(net, { express: true, maxM: 16000 });
+  const { curves, points } = routeCurves(net, { express: true, maxM: 16000 });
   const trace = run(gadfly, { secs: 400, dt }).trace;
   for (const c of curves) {
     const tip = tipSpeed(gadfly, c.radiusM);
@@ -204,6 +210,11 @@ test('the same at the warp\'s step of 0.05 s', () => {
     assert.equal(bad, undefined, `over the limit at ${bad?.s.toFixed(1)} m on curve ${c.fromM.toFixed(1)}-${c.toM.toFixed(1)} m, R${Math.round(c.radiusStuds)}`);
   }
   const tip144 = tipSpeed(gadfly, 144 * 0.287);
+  const fast = points.find(p => p.id === 'fastIn');
+  assert.ok(fast, 'the route takes fastIn');
+  const crossing = trace.find(p => p.v >= tip144);
+  assert.ok(crossing, 'it reaches the tipping speed');
+  assert.ok(crossing.s > fast.atM, `first reached tipping speed at ${crossing.s.toFixed(1)} m, not beyond fastIn at ${fast.atM.toFixed(1)} m`);
   const clear = trace.find(p => p.s >= 1737 + LEN);
   assert.ok(clear, 'it reaches the end of the second corner');
   assert.ok((tip144 - clear.v) * 3.6 >= 0.8, `${((tip144 - clear.v) * 3.6).toFixed(2)} km/h under the tipping speed`);
@@ -261,6 +272,59 @@ test('how a part moves', () => {
   const slide = partPose({ kind: 'slide', perMin: 60, swing: 10 }, 0, 1, 0.25);
   near(slide.phase, Math.PI / 2); near(slide.shift, 10);
 });
+test('a frame of no time leaves every part and every machine state exactly where it was', () => {
+  const parts = [
+    [{ kind: 'spin', perMin: 900 }, 1.25, 0.8, p => p.turn, 1.25],
+    [{ kind: 'rock', perMin: 60, swing: 10, phase: 20 }, 2.5, 0.6, p => p.turn, 10 * Math.PI / 180 * Math.sin(2.5 + 20 * Math.PI / 180)],
+    [{ kind: 'slide', travelM: 0.6 }, 0.4, 0.5, p => p.shift, 0.3],
+    [{ kind: 'slide', perMin: 60, swing: 0.2, phase: 30 }, 3, 0.7, p => p.shift, 0.2 * Math.sin(3 + 30 * Math.PI / 180)],
+  ];
+  for (const [spec, phase, value, angleOf, expected] of parts) {
+    const pose = partPose(spec, phase, value, 0);
+    assert.equal(pose.phase, phase);
+    near(angleOf(pose), expected, 1e-12);
+  }
+  for (const engine of [gadfly, pacific]) {
+    let m = stepMachine(null, engine, { throttle: 0, derailed: false }, 0);
+    for (let i = 0; i < 20; i++) m = stepMachine(m, engine, { throttle: 0.7, derailed: false }, 1 / 60);
+    const before = { ...m };
+    const after = stepMachine(m, engine, { throttle: 1, derailed: true }, 0);
+    assert.equal(after.revs, before.revs);
+    assert.equal(after.draught, before.draught);
+    assert.deepEqual(after, before);
+  }
+});
+test('a frame of 0.1 s advances a spin by its rate times 0.1 s and never more', () => {
+  const spec = { kind: 'spin', perMin: 60 };
+  const rate = 2 * Math.PI * 60 / 60;                 // radians a second at state 1
+  const at1 = partPose(spec, 0, 1, 0.1);
+  near(at1.phase, rate * 0.1, 1e-12);
+  near(at1.turn, rate * 0.1, 1e-12);
+  const at0 = partPose(spec, 0.75, 0, 0.1);
+  assert.equal(at0.phase, 0.75);
+  assert.equal(at0.turn, 0.75);
+  for (const value of [0, 0.25, 0.5, 1]) for (const dt of [0, 0.05, 0.1]) {
+    const p = partPose(spec, 0, value, dt);
+    near(p.phase, rate * value * dt, 1e-12);
+    assert.ok(p.phase <= rate * dt + 1e-12, `${p.phase} exceeds ${rate * dt}`);
+  }
+});
+test('the mover never returns a non-finite value for anything checkMoving accepts', () => {
+  const specs = [
+    { node: 's1', kind: 'spin', axis: 'z', by: 'revs', perMin: 900 },
+    { node: 's2', kind: 'spin', axis: 'x', by: 'throttle', perMin: -120 },
+    { node: 'r1', kind: 'rock', axis: 'y', by: 'draught', perMin: 60, swing: 10 },
+    { node: 'r2', kind: 'rock', axis: 'y', by: 'revs', perMin: -30, swing: -5, phase: 45 },
+    { node: 'l1', kind: 'slide', axis: 'y', by: 'throttle', travelM: 0.6 },
+    { node: 'l2', kind: 'slide', axis: 'z', by: 'revs', perMin: 20, swing: 0.2, phase: -90 },
+  ];
+  assert.deepEqual(checkMoving(specs), []);
+  for (const spec of specs) for (const phase of [0, 0.5, 5.5]) for (const value of [0, 0.3, 1]) for (const dt of [0, 1 / 60, 0.1, 1]) {
+    const pose = partPose(spec, phase, value, dt);
+    assert.ok(Number.isFinite(pose.phase), `${spec.node} phase ${pose.phase}`);
+    assert.ok(Number.isFinite(pose.turn ?? pose.shift), `${spec.node} pose ${JSON.stringify(pose)}`);
+  }
+});
 test('what is wrong with a moving list is said in words; a good one has nothing wrong', () => {
   assert.deepEqual(checkMoving([{ node: 'propeller', kind: 'spin', axis: 'z', by: 'revs', perMin: 900 }, { node: 'rods', kind: 'slide', axis: 'y', by: 'throttle', travelM: 0.6 }]), []);
   assert.deepEqual(checkMoving([]), []);
@@ -279,6 +343,8 @@ test('what is wrong with a moving list is said in words; a good one has nothing 
   worth({ node: 'propeller', kind: 'spin', axis: 'z', by: 'revs', perMin: 900 });
   worth([{ node: 'emptyrock', kind: 'rock', axis: 'x', by: 'revs', perMin: 10 }], 'emptyrock');
   worth([{ node: 'emptyslide', kind: 'slide', axis: 'x', by: 'revs' }], 'emptyslide');
+  worth([{ node: 'badslide', kind: 'slide', axis: 'y', by: 'throttle', travelM: 'bad' }], 'badslide');
+  worth([{ node: 'badphase', kind: 'rock', axis: 'x', by: 'revs', perMin: 10, swing: 5, phase: 'bad' }], 'badphase');
 });
 test('the roster: Gadfly is a prop, tips at 0.6, and its figures are inside RANGE', () => {
   const entry = ROSTER['train-loco-prop'];

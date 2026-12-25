@@ -78,7 +78,8 @@ const LAWS = { prop: propPull };
  * s = { v, throttle, brake, dir, trailT, overdrive, machine }; v is |speed|.
  */
 export function handPull(engine, s) {
-  const law = engine?.drive && LAWS[engine.drive];
+  const drive = engine?.drive;
+  const law = typeof drive === 'string' && Object.hasOwn(LAWS, drive) ? LAWS[drive] : null;
   if (!law) return s.throttle * pistonPull(engine, s.v, s.trailT, s.overdrive);
   if (s.v === 0 && s.brake >= 1) return 0;
   return law(engine, s);
@@ -107,6 +108,11 @@ export function stepMachine(machine, engine, s, dt) {
 export function partPose(spec, phase, value, dt) {
   if (spec.kind === 'slide' && spec.travelM !== undefined) return { phase, shift: spec.travelM * value };
   const rate = TWO_PI * spec.perMin / 60 * value * dt;
+  if (rate === 0) {
+    if (spec.kind === 'spin') return { phase, turn: phase };
+    if (spec.kind === 'rock') return { phase, turn: rad(spec.swing) * Math.sin(phase + rad(spec.phase || 0)) };
+    if (spec.kind === 'slide') return { phase, shift: spec.swing * Math.sin(phase + rad(spec.phase || 0)) };
+  }
   if (spec.kind === 'spin') {
     const next = wrap(phase + rate);
     return { phase: next, turn: next };
@@ -139,9 +145,20 @@ export function checkMoving(list, taken = []) {
     if (!['spin', 'rock', 'slide'].includes(spec.kind)) say(`kind "${spec.kind}" is not spin, rock or slide`);
     if (!['x', 'y', 'z'].includes(spec.axis)) say(`axis "${spec.axis}" is not x, y or z`);
     if (![...STATES, 'throttle'].includes(spec.by)) say(`by "${spec.by}" is not one of ${[...STATES, 'throttle'].join(', ')}`);
-    if (spec.kind === 'spin' && !(Number.isFinite(spec.perMin) && spec.perMin !== 0)) say('a spin needs a finite perMin other than 0');
-    if (spec.kind === 'rock' && !(Number.isFinite(spec.perMin) && Number.isFinite(spec.swing))) say('a rock needs finite perMin and swing');
-    if (spec.kind === 'slide' && !Number.isFinite(spec.travelM) && !(Number.isFinite(spec.perMin) && Number.isFinite(spec.swing)))
+    const bad = new Set();
+    for (const field of ['perMin', 'travelM', 'swing', 'phase']) {
+      if (spec[field] !== undefined && !Number.isFinite(spec[field])) {
+        bad.add(field);
+        say(`${field} must be a finite number`);
+      }
+    }
+    if (spec.kind === 'spin' && !bad.has('perMin') && !(Number.isFinite(spec.perMin) && spec.perMin !== 0))
+      say('a spin needs a finite perMin other than 0');
+    if (spec.kind === 'rock' && !bad.has('perMin') && !bad.has('swing')
+        && !(Number.isFinite(spec.perMin) && Number.isFinite(spec.swing)))
+      say('a rock needs finite perMin and swing');
+    if (spec.kind === 'slide' && !bad.has('perMin') && !bad.has('swing') && !bad.has('travelM')
+        && !Number.isFinite(spec.travelM) && !(Number.isFinite(spec.perMin) && Number.isFinite(spec.swing)))
       say('a slide needs a finite travelM, or finite perMin and swing');
   });
   return problems;
