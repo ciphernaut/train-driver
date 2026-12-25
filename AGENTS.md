@@ -535,8 +535,7 @@ seasons are wanted later.
 
 - The steelworks (2026-12-25) has its plant, stops, wagons and small scenery (the town and
   the works' clutter seen in one still each; the quay wall and barges not seen at all; the
-  slag tip seen from both sides with a train on it; the slag line's return seen in three stills with no train on it (its two river bridges, the south one tall over a gully between hills, and the join under the high line's arches); its ramps sway and stand on an earth bank (`src/bank.js`, seen in one still from a
-  distance: one flat colour, its foot not blended into the land, scenery not kept off it, and
+  slag tip seen from both sides with a train on it; the slag line's return seen in three stills with no train on it (its two river bridges, the south one tall over a gully between hills, and the join under the high line's arches); its ramps sway and stand on an earth bank (`src/bank.js`, its slope eases out at the toe and is coloured from the land's own at the foot to cinders at the shoulder, seen in one still; scenery is not kept off it, and
   the ground beside it is still dead level, so there is no fall in the land itself), and
   `stop-slag-bank` is a pack no layout uses now): seen in
   about twenty stills (the railway alone earlier; then the furnace bank from two sides, the

@@ -32,20 +32,30 @@ export function buildBanks(net, ground) {
       gaps.push([Math.max(0, s - half), Math.min(chain.total, s + half)]);
     }
     gaps.sort((a, b) => a[0] - b[0]);
-    // One cross-section: [foot, shoulder, shoulder, foot] and the colour of each slope.
+    // One cross-section, as a ring of eight points from one toe over the top to the other:
+    // toe, foot, half way up, shoulder, and the same back down. The slope eases out at the toe and
+    // its colour goes from the land's own at the foot to trodden cinders at the shoulder, with a
+    // slow mottle along the bank, so it reads as tipped earth grown over, not a painted wedge.
     const section = s => {
-      const { pos: p, side } = frame(s), y = p.y + 0.02, out = { pts: [], cols: [] };
+      const { pos: p, side } = frame(s), y = p.y + 0.02, pts = [], cols = [];
       for (const sign of [-1, 1]) {
         let w = TOP, g = y;
         for (let i = 0; i < 3; i++) { g = ground.at(p.x + side.x * sign * w, p.z + side.z * sign * w, o).y; w = TOP + SLOPE * Math.max(0.05, y - g); }
-        const land = o.land && o.dry < 1 && o.land.ground ? c.set(o.land.ground[0]).clone() : grass;
-        const foot = new THREE.Vector3(p.x + side.x * sign * (w + SLOPE * BURY), g - BURY, p.z + side.z * sign * (w + SLOPE * BURY));
-        const shoulder = new THREE.Vector3(p.x + side.x * sign * TOP, y, p.z + side.z * sign * TOP);
-        if (sign < 0) { out.pts.push(foot, shoulder); out.cols.push(land); } else { out.pts.push(shoulder, foot); out.cols.push(land); }
+        const land = o.land && o.dry < 1 && o.land.ground ? c.set(o.land.ground[0]).clone() : grass.clone();
+        const mottle = 0.93 + 0.09 * Math.sin(s * 0.11 + sign) * Math.cos(s * 0.037 - sign * 2);
+        const at = (out, h) => new THREE.Vector3(p.x + side.x * sign * out, h, p.z + side.z * sign * out);
+        const toeOut = w + 0.9 * SLOPE + 2.2, toeY = ground.at(p.x + side.x * sign * toeOut, p.z + side.z * sign * toeOut, o).y - BURY;
+        const run = [
+          [at(toeOut, toeY), land],
+          [at(w - 0.5, g + 0.9), land.clone().multiplyScalar(mottle)],
+          [at(TOP + (w - TOP) * 0.4, y - (y - g) * 0.4), land.clone().lerp(top, 0.25).multiplyScalar(mottle * 0.94)],
+          [at(TOP, y), land.clone().lerp(top, 0.7)],
+        ];
+        for (const [q, k] of sign < 0 ? run : run.reverse()) { pts.push(q); cols.push(k); }
       }
-      return out;
+      return { pts, cols };
     };
-    const cap = a => quad(a.pts[0], a.cols[0], a.pts[1], a.cols[0], a.pts[2], a.cols[1], a.pts[3], a.cols[1]);
+    const cap = a => { for (let i = 0; i < 3; i++) quad(a.pts[i], a.cols[i], a.pts[i + 1], a.cols[i + 1], a.pts[6 - i], a.cols[6 - i], a.pts[7 - i], a.cols[7 - i]); };
     let from = 0;
     for (const [g0, g1] of [...gaps, [chain.total, chain.total]]) {
       if (g0 - from > 1) {
@@ -54,9 +64,10 @@ export function buildBanks(net, ground) {
         cap(a);
         for (let i = 1; i <= n; i++) {
           const b = section(from + (g0 - from) * i / n);
-          quad(a.pts[0], a.cols[0], b.pts[0], b.cols[0], b.pts[1], b.cols[0], a.pts[1], a.cols[0]);
-          quad(a.pts[1], top, b.pts[1], top, b.pts[2], top, a.pts[2], top);
-          quad(a.pts[2], a.cols[1], b.pts[2], b.cols[1], b.pts[3], b.cols[1], a.pts[3], a.cols[1]);
+          for (let k = 0; k < 7; k++) {
+            if (k === 3) quad(a.pts[3], top, b.pts[3], top, b.pts[4], top, a.pts[4], top);
+            else quad(a.pts[k], a.cols[k], b.pts[k], b.cols[k], b.pts[k + 1], b.cols[k + 1], a.pts[k + 1], a.cols[k + 1]);
+          }
           a = b;
         }
         cap(a);
