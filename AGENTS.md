@@ -109,6 +109,11 @@ When serving the network, other machines are read-only and get 403 for dot-files
 `tools/` and `generators/`. Keep it that way if you change `serve.mjs`. The host firewall (`ufw`)
 must allow the port; that needs root.
 
+A public demo goes on an external static host, never through a tunnel or port into this machine
+(`serve.mjs` takes tunnelled requests as local). `tools/make-demo.sh` builds the copy to upload
+from the last commit, with three.js moved out of `node_modules` (hosts drop that folder), and
+zips it into `scratch/`; the user uploads it.
+
 The world is picked on the settings panel (kept in the browser as the setting `world`; the page
 reloads without `scene`, `world`, `at`, `s` and `go`). `?scene=<pack>` wins over that and is not
 remembered. A chosen world that will not load is forgotten and Ashby Vale opens; a pack named in

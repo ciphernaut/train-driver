@@ -13,9 +13,7 @@ no port forwarding, no `serve.mjs` on a public address.
 that "exposes this host" while attacks are rife. Also `serve.mjs` treats tunnelled requests
 as local, so it would hand out `.env` (the Sketchfab token) and accept writes.
 
-**How to apply:** build the copy from `git archive HEAD index.html src packs assets voices`
-plus `node_modules/three` (build, examples, LICENSE) moved to `lib/three/` with the import map
-in the copy's `index.html` pointed there (hosts drop a folder named `node_modules` on upload:
-tmp.now did, and nothing loaded), leave out `train-br01` (29 MB, not a
-default), check it loads locally, zip it, and give it to the user to upload; publishing is
-theirs to do. Look at any folder before deleting it, even under `scratch/`.
+**How to apply:** build the copy with `tools/make-demo.sh` (committed work only; three.js
+moved to `lib/three/`, because hosts drop a folder named `node_modules` on upload: tmp.now
+did, and nothing loaded), check it loads locally, and give the zip to the user to upload;
+publishing is theirs to do. Look at any folder before deleting it, even under `scratch/`.
