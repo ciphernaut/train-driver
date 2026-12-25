@@ -4,7 +4,7 @@ import {Vector3,Box3} from 'three';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {resistance} from '../src/drive.js';
-import {CatmullRomCurve3, Matrix4, Line3, Triangle} from 'three';
+import {CatmullRomCurve3, Matrix4, Line3, Triangle, Ray} from 'three';
 import {buildPackVehicle,Train} from '../src/train.js';
 import {engineFor} from '../src/roster.js';
 import {DEFAULT_LAYOUT,locate} from '../src/layout.js';
@@ -96,7 +96,7 @@ for(const s of sides){
     box(s*.535,.46,z,.16,.26,.21,iron,1);
   }
   box(s*1.4,2.05,4.84,.074,.16,9.84,black,1);
-  box(s*1.44,2.11,4.84,.021,.029,9.84,nickel,3);
+  box(s*1.44,2.11,4.84,.021,.029,9.836,nickel,3);
   section(s,1.063,.74,[[2.13,9.75],[2.13,9.84],[1.39,10.58],[1.3,10.5]],iron);
   beam([s*1.42,2.1,9.78],[s*1.42,1.35,10.54],.055,.08,black,1);
   studs(s,1.44,2.03,.13,32,.304);
@@ -139,10 +139,16 @@ for(const s of sides){
 // Boiler courses, firebox, cladding seams and a recessed, barred smokebox.
 Z(0,3.04,-.16,8.27,.958,grey,1,48,.95);
 box(0,2.58,.69,1.93,1.05,1.67,grey,1);
+// Only the outside of the thin cladding bands is visible.
+function band(z0,z1,r,c){
+  const point=(i,z)=>[r*sin(i*pi/20),3.04-r*cos(i*pi/20),z];
+  for(let i=0;i<40;i++)
+    face([point(i,z0),point(i+1,z0),point(i+1,z1),point(i,z1)],c,1);
+}
 for(const z of [.16,1.55,3.03,4.51,5.99,7.47,8.24]){
   const r=.977-.048*z/8.27;
-  Z(0,3.04,z-.04,z+.04,r,rim,1,40);
-  Z(0,3.04,z+.029,z+.043,r+.004,pale,1,40);
+  band(z-.04,z+.04,r,rim);
+  band(z+.029,z+.043,r+.004,pale);
 }
 Z(0,3.04,8.23,10.12,.952,iron,1,48);
 Z(0,3.04,10.12,10.15,.9,soot,1,40);
@@ -203,7 +209,7 @@ for(const s of sides){
     box(s*1.382,3.307,z,.046,.886,1.016,black,1);
     box(s*1.409,3.307,z,.021,.804,.928,0x638595,2);
     box(s*1.427,3.307,z+.147,.035,.81,.036,rim,1);
-    box(s*1.412,2.85,z,.106,.059,1.06,brass,3);
+    box(s*1.414,2.85,z,.106,.059,1.06,brass,3);
     box(s*1.381,2.216,z,.039,.919,1.04,edge,1);
     box(s*1.402,2.216,z,.017,.851,.974,grey,1);
   }
@@ -215,8 +221,8 @@ for(const s of sides){
   Y(s*1.45,1.67,2.85,-2.525,.027,nickel,3,8);
   for(const y of [1.71,2.83])X(s*1.408,y,-2.525,.121,.028,rim);
   // The steps hang aft of the trailing springs.
-  for(const z of [-2.89,-2.63])box(s*1.1,1.086,z,.06,1.096,.05,iron,1);
-  for(let i=0;i<4;i++)box(s*1.139,.56+i*.338,-2.76,.344,.052,.34,rim,1);
+  for(const z of [-2.89,-2.72])box(s*1.1,1.086,z,.06,1.096,.05,iron,1);
+  for(let i=0;i<4;i++)box(s*1.139,.56+i*.338,-2.805,.344,.052,.25,rim,1);
   box(s*1.1,1.615,-2.72,.314,.078,.41,iron,1);
 }
 // End beams, sprung buffers, screw links and oil lamps.
@@ -310,12 +316,14 @@ for(const z of fans){
     [.791,4.044,edge],[.791,3.81,soot]],40);
   for(const s of sides)for(const t of sides)Y(s*.693,4.044,4.077,z+t*.693,.036,iron,1,6);
 }
-// Return header drops into the front corner, well outside the first fan.
-jacket([[-1.18,4.27,-3.51],[-1.18,4.27,-3.87],[-1.18,4.209,-4.17],[-1.18,3.92,-4.29]],.208,12,3);
-bellows(-3.31,-1);
 for(const x of [.94,1.32])Y(x,1.4,4.18,-10.562,.029,iron,1,10);
 for(const y of [1.49,3.83])for(const x of [.94,1.32])Z(x,y,-10.57,-10.29,.035,rim);
 for(let i=0;i<10;i++)X(1.13,1.548+.28*i,-10.568,.437,.027,nickel,1,8);
+// Return header drops into the front corner, well outside the first fan.
+// Keep it last in each tender finish for the independent surface test below.
+jacket([[-1.18,4.27,-3.51],[-1.18,4.27,-3.78],[-1.18,4.254,-4.04],
+  [-1.18,4.166,-4.19],[-1.18,4.04,-4.266],[-1.18,3.92,-4.29]],.208,12,3);
+bellows(-3.31,-1);
 
 node('drum',[0,2.6,-10.35]);
 Z(0,0,.69,.767,.173,oil,1,16);
@@ -490,7 +498,7 @@ assert.deepEqual(round(bounds.max),[meta.widthM/2,meta.heightM,meta.lengthM/2]);
 assert(scene.matrixWorld.equals(new Matrix4()));
 assert.equal(parser.json.buffers.length,1);
 assert(!parser.json.buffers[0].uri&&!parser.json.images);
-let triangles=0;
+let triangles=0,folded=0,coplanar=0;
 for(const part of scene.children){
   assert(!parts.has(part.name));
   parts.set(part.name,part);
@@ -511,7 +519,15 @@ for(const part of scene.children){
       vs.push(v.sub(part.position));
     }
     const at=i=>vs[start+g.index.getX(i)];
-    for(let i=0;i<g.index.count;i+=3)fs.push([at(i),at(i+1),at(i+2)]);
+    const normal=new Vector3(),geometric=new Vector3();
+    for(let i=0;i<g.index.count;i+=3){
+      const f=[at(i),at(i+1),at(i+2)];
+      Triangle.getNormal(...f,geometric);
+      if(f.some((_,k)=>geometric.dot(normal.fromBufferAttribute(g.attributes.normal,g.index.getX(i+k)))<0))
+        folded++;
+      f.finish=o.material.name;
+      fs.push(f);
+    }
   });
   triangles+=fs.length;
 }
@@ -623,6 +639,10 @@ function clearance(){
   return gap;
 }
 
+checkPlanes();
+console.log({folded,coplanar});
+assert.equal(folded,0);
+assert.equal(coplanar,0);
 scene.rotation.y=pi/2;
 const vehicle=buildPackVehicle(manifest,scene),track=buildTrack(DEFAULT_LAYOUT);
 const train=new Train(track,[vehicle],[]);
@@ -673,3 +693,202 @@ for(let i=0;i<=23*steps;i++){
 }
 assert(runs[0].maxYaw<1e-8&&fullCurve>steps&&Math.abs(tender.rotation.y)<1e-8);
 console.log({triangles,materials,bytes:raw.length,stepsPerTurn:steps,runs});
+
+// Static inspection in the as-built pose. A shared edge doesn't flicker:
+// require positive overlap on every in-plane separating axis of both faces.
+function overlaps(a,b){
+  const n=Triangle.getNormal(...a,new Vector3());
+  if(n.dot(Triangle.getNormal(...b,new Vector3()))<1-1e-9)return false;
+  if(b.some(p=>Math.abs(n.dot(p)-n.dot(a[0]))>1e-6))return false;
+  const axis=new Vector3();
+  for(const f of [a,b])for(let i=0;i<3;i++){
+    axis.subVectors(f[(i+1)%3],f[i]).cross(n).normalize();
+    const u=a.map(v=>axis.dot(v)),v=b.map(v=>axis.dot(v));
+    if(Math.min(Math.max(...u),Math.max(...v))-Math.max(Math.min(...u),Math.min(...v))<=1e-7)return false;
+  }
+  return true;
+}
+function checkPlanes(){
+  const all=[];
+  for(const [o,fs] of faces)for(const f of fs){
+    const t=f.map(v=>v.clone().add(o.position));
+    all.push({t,finish:f.finish,box:new Box3().setFromPoints(t)});
+  }
+  all.sort((a,b)=>a.box.min.z-b.box.min.z);
+  const active=new Map();
+  for(const a of all){
+    for(const [finish,list] of active){
+      if(finish===a.finish)continue;
+      for(let i=list.length-1;i>=0;i--){
+        const b=list[i];
+        if(b.box.max.z<a.box.min.z-1e-6){
+          list[i]=list.at(-1);list.pop();
+        }else if(a.box.intersectsBox(b.box)&&overlaps(a.t,b.t))coplanar++;
+      }
+    }
+    if(!active.has(a.finish))active.set(a.finish,[]);
+    active.get(a.finish).push(a);
+  }
+}
+
+// For two disjoint triangles the closest points are a vertex and a face,
+// or two interior edge points. A piercing edge must also give distance zero.
+const ray=new Ray(),hit=new Vector3(),u=new Vector3(),v=new Vector3(),w=new Vector3();
+const triangle=new Triangle();
+function triangleGapSq(a,b){
+  let best=Infinity;
+  for(const [f,g] of [[a,b],[b,a]]){
+    triangle.set(...g);
+    for(let i=0;i<3;i++){
+      const p=f[i],q=f[(i+1)%3];
+      best=Math.min(best,triangle.closestPointToPoint(p,hit).distanceToSquared(p));
+      ray.origin.copy(p);
+      ray.direction.subVectors(q,p).normalize();
+      if(ray.intersectTriangle(...g,false,hit)&&hit.distanceToSquared(p)<=p.distanceToSquared(q))return 0;
+    }
+  }
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+    u.subVectors(a[(i+1)%3],a[i]);
+    v.subVectors(b[(j+1)%3],b[j]);
+    w.subVectors(a[i],b[j]);
+    const uu=u.lengthSq(),vv=v.lengthSq(),uv=u.dot(v),uw=u.dot(w),vw=v.dot(w);
+    const det=uu*vv-uv*uv;
+    if(det<=0)continue;
+    const s=(uv*vw-vv*uw)/det,t=(uu*vw-uv*uw)/det;
+    if(s>0&&s<1&&t>0&&t<1)best=Math.min(best,w.addScaledVector(u,s).addScaledVector(v,-t).lengthSq());
+  }
+  return best;
+}
+
+// Spatial hierarchy per part. Matrices below are local to the pack root:
+// all moving and truck nodes are direct children. Transform bounds lazily
+// and visit only branches that might improve the running minimum.
+function splitFaces(fs,box){
+  // Prefer tight clusters over equal counts. A single long frame rail or
+  // deck face otherwise keeps many branches open right down to the leaves.
+  const cost=(b,n)=>{
+    const {x,y,z}=b.getSize(new Vector3());
+    return n*(x*y+y*z+z*x);
+  };
+  let best=Infinity,groups;
+  for(const axis of ['x','y','z']){
+    const mid=(box.min[axis]+box.max[axis])/2;
+    const l=[],r=[],a=new Box3(),b=new Box3();
+    for(const f of fs){
+      const left=f[0][axis]+f[1][axis]+f[2][axis]<3*mid;
+      (left?l:r).push(f);
+      const bounds=left?a:b;
+      for(const p of f)bounds.expandByPoint(p);
+    }
+    if(!l.length||!r.length)continue;
+    const score=cost(a,l.length)+cost(b,r.length);
+    if(score<best){best=score;groups=[l,r]}
+  }
+  const m=fs.length>>1;
+  return groups??[fs.slice(0,m),fs.slice(m)];
+}
+function tree(o,fs){
+  const box=new Box3();
+  for(const f of fs)for(const p of f)box.expandByPoint(p);
+  const branch={o,box,count:fs.length,bounds:new Box3(),radius:0};
+  if(fs.length===1){
+    branch.face=fs[0];
+    branch.placedFace=[new Vector3(),new Vector3(),new Vector3()];
+  }
+  else{
+    const [l,r]=splitFaces(fs,box);
+    branch.left=tree(o,l);
+    branch.right=tree(o,r);
+  }
+  if(wheels.includes(o))branch.radius=branch.face
+    ?Math.max(...branch.face.map(v=>Math.hypot(v.y,v.z)))
+    :Math.max(branch.left.radius,branch.right.radius);
+  return branch;
+}
+let frame=0;
+function placed(branch){
+  if(branch.frame!==frame){
+    const {bounds,box,o,face,placedFace}=branch;
+    if(face){
+      for(let i=0;i<3;i++)placedFace[i].copy(face[i]).applyMatrix4(o.matrix);
+      bounds.setFromPoints(placedFace);
+    }else bounds.copy(box).applyMatrix4(o.matrix);
+    // A spinning wheel's box tips up on a corner. Its swept cylinder
+    // bounds the height much more tightly, regardless of the truck yaw.
+    if(branch.radius&&!face){
+      const {y,z}=o.position,axleZ=o.matrix.elements[2];
+      const span=branch.radius*Math.hypot(o.matrix.elements[6],o.matrix.elements[10]);
+      bounds.max.y=Math.min(bounds.max.y,y+branch.radius);
+      bounds.min.y=Math.max(bounds.min.y,y-branch.radius);
+      bounds.max.z=Math.min(bounds.max.z,z+Math.max(axleZ*box.min.x,axleZ*box.max.x)+span);
+      bounds.min.z=Math.max(bounds.min.z,z+Math.min(axleZ*box.min.x,axleZ*box.max.x)-span);
+    }
+    branch.frame=frame;
+  }
+  return branch.bounds;
+}
+function nearest(a,b,best){
+  const A=placed(a),B=placed(b);
+  const dx=Math.max(0,A.min.x-B.max.x,B.min.x-A.max.x);
+  const dy=Math.max(0,A.min.y-B.max.y,B.min.y-A.max.y);
+  const dz=Math.max(0,A.min.z-B.max.z,B.min.z-A.max.z);
+  if(dx*dx+dy*dy+dz*dz>=best)return best;
+  if(a.count<b.count)return nearest(b,a,best);
+  if(a.face)return Math.min(best,triangleGapSq(a.placedFace,b.placedFace));
+  return nearest(a.right,b,nearest(a.left,b,best));
+}
+
+// Only the loose drawbar can enter the tender body. Identify its twelve
+// triangles in the finished mesh, retaining them for the other truck checks.
+const drawbar=new Box3(new Vector3(-.126,1.544,-3.706),new Vector3(.126,1.656,-2.534));
+const trees=new Map();
+for(const [o,fs] of faces)trees.set(o.name,tree(o,fs.slice()));
+// On the outside of a bend the opposite tender corner can project past
+// the bellows plane. Measure both actual trunk surfaces independently.
+const finishTail=(name,n)=>faces.get(tender).filter(f=>f.finish===name).slice(-n);
+const headerFaces=[...finishTail('Paint and masonry',12*16*2),...finishTail('Iron',3*16*4+6*32*4)];
+const headerBox=new Box3(new Vector3(-1.45,3.8,-4.55),new Vector3(-.91,4.54,-3.30));
+assert(headerFaces.every(f=>f.every(p=>headerBox.containsPoint(p))));
+const header=tree(tender,headerFaces);
+const noBar=faces.get(fixed).filter(f=>!f.every(p=>drawbar.containsPoint(p)));
+assert.equal(faces.get(fixed).length-noBar.length,12);
+const withoutDrawbar=tree(fixed,noBar);
+const groups=meta.trucks.map(t=>t.nodes.map(name=>trees.get(name)));
+const engine=[...trees.values()].filter(t=>!groups.some(g=>g.includes(t)));
+const [front,tail,tank,fore,aft]=groups;
+const pairs=[
+  [front,engine],[tail,engine],
+  [tank,engine.map(t=>t.o===fixed?withoutDrawbar:t).concat(front,tail)],
+  [fore,tank.concat(engine,front,tail)],[aft,tank.concat(engine,front,tail)]
+];
+function testBend(radius,hand,direction){
+  const bend='R'+radius+hand+'*16';
+  const line=buildTrack({runs:[{pieces:'S16:start S16*19 '+bend+' S16*20 '+bend}]});
+  const t=new Train(line,[vehicle],[]);
+  t.engine=engineFor(id);
+  t.auto=false;t.throttle=t.brake=0;t.dir=direction;
+  const straight=line.segments.slice(0,20).reduce((s,p)=>s+p.len,0);
+  const arc=line.lapM/2-straight;
+  const count=Math.ceil((arc+30)/ds);
+  t.place(locate(line,'start',straight-3+(direction<0?count*ds:0)));
+  const gaps=pairs.map(()=>Infinity);
+  let trunk=Infinity,yaw=0;
+  for(let i=0;i<=count;i++){
+    t.speed=direction*speed;
+    t.update(i?dt:0);
+    t.group.updateMatrixWorld(true);
+    assert(Math.abs(t.s-direction*i*ds)<1e-8);
+    frame++;
+    yaw=Math.max(yaw,Math.abs(tender.rotation.y));
+    trunk=nearest(trees.get(main.name),header,trunk);
+    for(const [j,[group,others]] of pairs.entries())
+      for(const a of group)for(const b of others)gaps[j]=nearest(a,b,gaps[j]);
+  }
+  assert(yaw>.2&&Math.abs(tender.rotation.y)<1e-8);
+  const gapsM=Object.fromEntries(meta.trucks.map((truck,j)=>[truck.name,Math.sqrt(gaps[j])]));
+  console.log({radius,hand,direction,trunkM:Math.sqrt(trunk),gapsM});
+  assert(Number.isFinite(trunk)&&trunk>=.15**2);
+  assert(gaps.every(g=>Number.isFinite(g)&&g>=.15**2));
+}
+for(const radius of [104,144])for(const hand of ['R','L'])for(const direction of [1,-1])
+  testBend(radius,hand,direction);
