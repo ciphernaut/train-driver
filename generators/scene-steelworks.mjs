@@ -4,11 +4,11 @@
 // come in a later change; the one prop here is a boundary post, so the pack has a model.
 // Every name is invented.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { once } from 'node:events';
 import { Worker, isMainThread } from 'node:worker_threads';
 import { node, box, save } from './pack.mjs';
-import { compile, pose, STUD_M } from '../src/layout.js';
+import { compile, pose, locate, STUD_M } from '../src/layout.js';
 import { straight, gap, solve } from './closing.mjs';
 import { fouling } from '../tools/scene-layout.mjs';
 
@@ -205,7 +205,7 @@ const E = at('eastBridge'), eOut = unit(seg('eastBridge').th + Math.PI / 2);
 const S = at('southBridge'), sOut = unit(seg('southBridge').th + Math.PI / 2), sOn = unit(seg('southBridge').th);
 const meet = (() => { const o = [S[0] - E[0], S[1] - E[1]], det = eOut[0] * sOut[1] - eOut[1] * sOut[0]; return add(E, eOut, (o[0] * sOut[1] - o[1] * sOut[0]) / det); })();
 const turn = (P + 200 - 100) * U;                              // 200 pieces on from where the high line crosses: clear of its last leg
-const river = course([add(E, eOut, 1100), meet, add(S, sOut, (D + 20) * U), add(add(S, sOut, (D + 20) * U), sOn, turn), add(add(S, sOut, 20.5 * U), sOn, turn), add(add(S, sOut, 20.5 * U), sOn, turn + 1500)]);
+const river = course([add(E, eOut, 1100), meet, add(S, sOut, (D + 30) * U), add(add(S, sOut, (D + 30) * U), sOn, turn), add(add(S, sOut, 20.5 * U), sOn, turn), add(add(S, sOut, 20.5 * U), sOn, turn + 1500)]);
 const far = (i, lim) => Math.max(...net.segments.map(g => Math.abs(i ? g.y : g.x)), ...river.slice(20, -30).map(p => Math.abs(p[i]))) + lim;
 const sizeM = [0, 1].map(i => Math.ceil(far(i, 260) / 50) * 100);
 const inside = p => Math.abs(p[0]) < sizeM[0] / 2 + 60 && Math.abs(p[1]) < sizeM[1] / 2 + 60;
@@ -231,12 +231,49 @@ const terrain = {
   hills: [{ near: 'valley', alongM: 0, offsetM: 0, radiusM: 95, heightM: 24 }],
 };
 
+// --- the plant ------------------------------------------------------------------
+// Each is a pack of its own (generators/plant-*.mjs), stood from a label: `along` metres on,
+// `off` to the side (positive to the right of the way the track runs), its +Z along the track.
+// `size` is the most it may be, across and along (the brief it was made to); once the pack is
+// there its own size is used. Nothing may stand within 12 m of a track on the ground, or 4 m
+// of a raised one.
+const PLANT = [
+  { pack: 'plant-blast-furnaces', near: 'castHouse', along: 60, off: 24.3, size: [22, 170] },
+  { pack: 'plant-coke-ovens', near: 'coalBunker', along: 0, off: -45, size: [50, 160] },
+  { pack: 'plant-melting-shop', near: 'steelShop', along: 0, off: -55, size: [80, 180] },
+  { pack: 'plant-rolling-mills', near: 'mills', along: 0, off: -42, size: [60, 220] },
+  { pack: 'plant-power-station', near: 'powerStage', along: 0, off: -80, size: [130, 200] },
+  { pack: 'plant-substation', near: 'powerStage', along: 150, off: -40, size: [40, 60] },
+  { pack: 'plant-gas-holder', near: 'castHouse', along: -70, off: -62, size: [44, 44] },
+];
+const packs = PLANT.map(({ pack, near, along, off, size }) => {
+  let [across, length] = size;
+  if (existsSync(new URL(`../packs/${pack}/manifest.json`, import.meta.url))) {
+    const { prop } = JSON.parse(readFileSync(new URL(`../packs/${pack}/manifest.json`, import.meta.url), 'utf8'));
+    assert(prop.widthM <= across + 0.01 && prop.lengthM <= length + 0.01, `${pack} is ${prop.widthM} by ${prop.lengthM} m: bigger than its place`);
+    [across, length] = [prop.widthM, prop.lengthM];
+  }
+  // Its four corners and sides, sampled, against every piece of track.
+  const loc = locate(net, near, along), p = pose(loc.seg, loc.d, {}), th = p.th + (loc.dir < 0 ? Math.PI : 0);
+  const on = unit(th), right = unit(th - Math.PI / 2), mid = add([p.x, p.y], right, off);
+  for (let i = -4; i <= 4; i++) for (let j = -10; j <= 10; j++) {
+    if (Math.abs(i) < 4 && Math.abs(j) < 10) continue;                    // the rim is enough
+    const q = add(add(mid, right, across / 2 * i / 4), on, length / 2 * j / 10);
+    for (const g of net.segments) {
+      if (Math.hypot(g.x - q[0], g.y - q[1]) > g.len + 14) continue;
+      for (let d = 0; d <= g.len; d += 1.5) { const t = pose(g, d, {}); assert(Math.hypot(t.x - q[0], t.y - q[1]) >= (t.h > 1 ? 4 : 12), `${pack} stands within ${t.h > 1 ? 4 : 12} m of ${g.piece} at ${t.x | 0}, ${t.y | 0}`); }
+    }
+    assert(!course2.some(r => Math.hypot(r[0] - q[0], r[1] - q[1]) < 34), `${pack} stands in the river`);
+  }
+  return { pack, near, alongM: along, offsetM: off, turnDeg: 0 };
+});
+
 // --- the one prop ---------------------------------------------------------------
 node('boundary_post');
 box(0, 0.4, 0, 0.16, 1.3, 0.16, '#d8d4c8');
 box(0, 1.0, 0, 0.18, 0.12, 0.18, '#2c2a28');
 
-await save(id, 'Corvane Steelworks', input, { layout, terrain, scatter: [], along: [{ prop: 'boundary_post', everyM: 60, offsetM: 6, side: 'left' }], place: [], packs: [] });
+await save(id, 'Corvane Steelworks', input, { layout, terrain, scatter: [], along: [{ prop: 'boundary_post', everyM: 60, offsetM: 6, side: 'left' }], place: [], packs });
 // Rebuild with independent module state, to prove the pack is made the same way every time.
 if (isMainThread) {
   const files = ['model.glb', 'manifest.json'].map(f => new URL('../packs/' + id + '/' + f, import.meta.url));
