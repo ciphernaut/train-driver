@@ -30,9 +30,9 @@ test('the default line: the URL describes the first train and how many there are
   assert.equal(plan('trains=1').length, 1);
   assert.equal(plan('trains=0').length, 1);
   // The spare pacific with coaches is left out when the first train is just that.
-  assert.equal(plan('trains=99').length, 6);
-  assert.equal(plan('trains=99&service=freight').length, 7);
-  assert.equal(plan('trains=99&loco=train-loco-saddle').length, 7);
+  assert.equal(plan('trains=99').length, 7);
+  assert.equal(plan('trains=99&service=freight').length, 8);
+  assert.equal(plan('trains=99&loco=train-loco-saddle').length, 8);
   const [first] = plan('loco=train-loco-saddle&consist=a,b&s=500');
   assert.deepEqual(first.locos, ['train-loco-saddle', 'train-loco-pacific', 'train-br01']);
   assert.deepEqual(first.rake, ['a', 'b']);

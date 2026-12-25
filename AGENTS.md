@@ -128,6 +128,14 @@ remembered. A chosen world that will not load is forgotten and Ashby Vale opens;
 the address that will not load gives the plain built-in world. A new world is one line in `src/worlds.js`.
 The second world is `scene-steelworks` (see "The steelworks").
 
+The panel also chooses, for the first world only, the engine on the first train, how many trains run
+(up to eight: the engine's own list ends with the imported "Red Marten" on a goods train; nine once
+started two in one block), and a bigger world's seed and length (settings `loco`, `trainCount`,
+`grow`, `growLong`; "Start again with these" reloads without `loco`, `trains`, `world` and
+`long`). `withChoices` in `src/worlds.js` puts them into the address's options where the address
+says nothing, so `?loco=`, `?trains=`, `?world=` and `?long=` still win. Worked by a script in
+headless Chrome (choices stored, the game opened again with them); not clicked by hand.
+
 Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=700` for longer still; `&kits=off` for no dry country; four trains by default, `&trains=6` at most), `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
 `train-loco-steampunk`, `train-loco-saddle`, and the imported `train-loco-soviet` and `train-loco-works-tank`),
@@ -555,13 +563,8 @@ seasons are wanted later.
   where a works would have levelled them, and the wharf's road is 80 m from the water (a cinder yard now lies between it and the quay wall, seen in one still). Ashby Vale and
   the lines a grown world lays are still square to the compass.
 
-- The bunkers on the steelworks' high line still share one road (2026-12-26): an ore train waits behind a
-  coal train unloading and the other way about. The user asked for bypass roads at the coal and ore
-  terminals; the pits have them, the bunkers do not. A road beside each bunker needs about 110 m more
-  level track than the high line has (116 m either side of a stop for a train's length and the points;
-  there are 64 m before the coal bunker and about 55 m after the ore bunkers), the bunkers' models reach
-  4.6 to 14.5 m from their track on both sides, and the works (furnaces, coke ovens, conveyors, the slag
-  line's way under the high line) are set out from the bunkers: ask the user before moving them.
+- The bunkers on the steelworks' high line share one road, and stay so: the user said they unload
+  quickly enough (2026-12-26). The pits have a road each.
 
 - Choosing a world (2026-12-25): the panel seen in stills, and its buttons clicked by a script in
   headless Chrome (the choice stored, the page reloaded, a world that will not load forgotten). Only

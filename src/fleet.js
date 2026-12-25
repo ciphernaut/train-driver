@@ -35,6 +35,9 @@ export function planFleet(layout, params, lapM) {
     { locos: ['train-loco-pacific'], rake: COACHES(4), service: 'passenger' },
     { locos: ['train-loco-steampunk', 'train-loco-garratt'], rake: WAGONS.slice(0, 5), service: 'freight' },
     { locos: ['train-loco-garratt', 'train-loco-pacific'], rake: COACHES(5), service: 'passenger' },
+    // An imported engine, last, so that fewer trains run as they always did. (No more: with nine
+    // trains two started in one block of the default line and stood on each other's track.)
+    { locos: ['train-loco-soviet', 'train-loco-garratt'], rake: WAGONS.slice(0, 6), service: 'freight' },
   ].filter(o => o.service !== (freight ? 'freight' : 'passenger') || o.locos[0] !== (params.get('loco') || 'train-loco-pacific'));
   const count = clamp(Number(params.get('trains') || (params.get('world') ? 4 : 2)), 1, others.length + 1);
   const first = Number(params.get('s') || 60);

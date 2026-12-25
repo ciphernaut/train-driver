@@ -18,12 +18,12 @@ import { daylight, advance, clock } from './daylight.js';
 import { buildConsole } from './console.js';
 import { Sound } from './sound.js';
 import { loadVoices, voiceFor, voiceLine } from './voices.js';
-import { engineFor, trailingT } from './roster.js';
+import { engineFor, trailingT, ROSTER } from './roster.js';
 import { voiceChoice } from './settings.js';
 import { buildCard } from './card.js';
 import { buildUi } from './ui.js';
 import { settings, setSetting } from './settings.js';
-import { WORLDS, chosenWorld, plainAddress } from './worlds.js';
+import { WORLDS, chosenWorld, plainAddress, withChoices } from './worlds.js';
 import { buildMap } from './map.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
 import { buildYard, yardPlace, YARD_CLEAR } from './yard.js';
@@ -142,6 +142,7 @@ async function stage(share, name) {
 // --- the line and what stands on it ------------------------------------------
 await stage(0.03, 'Fetching the scenery');
 const wanted = chosenWorld(params, settings.world);
+withChoices(params, settings, wanted);      // the panel's engine, number of trains and bigger world, where the address says nothing
 let scenePack = wanted === 'none' ? null : await loadScene(wanted);
 // A world chosen before that will not load is forgotten, and the game opens in the usual one.
 if (!scenePack && !params.get('scene') && wanted !== WORLDS[0].id) {
@@ -483,8 +484,10 @@ const card = buildCard(engine => { for (const t of trains) if (t.engine === engi
   engine => engine.drive || voicesOn ? voiceLine(voiceFor(engine, voices, { variant: voiceChoice(engine.drive) })) : 'Voice: plain. Measured voices are switched off (?voices=off)');
 document.body.append(card.node);
 const ui = buildUi({ camera: id => rig.setMode(id), train: i => actions.followTrain(i),
-    world: id => { setSetting('world', id); history.replaceState(null, '', plainAddress(location.href)); location.reload(); } },
-  { modes: MODES, mode: () => rig.mode, trains: () => trains, train: () => train, worlds: WORLDS, world: scenePack?.id });
+    world: id => { setSetting('world', id); history.replaceState(null, '', plainAddress(location.href)); location.reload(); },
+    again: () => { history.replaceState(null, '', plainAddress(location.href, ['loco', 'trains', 'long'])); location.reload(); } },
+  { modes: MODES, mode: () => rig.mode, trains: () => trains, train: () => train, worlds: WORLDS, world: scenePack?.id,
+    engines: Object.entries(ROSTER).filter(([id]) => id.startsWith('train-loco-')).map(([id, e]) => ({ id, name: `${e.name} (${e.wheels})` })) });
 // The map (L): a click stands the free camera over that spot, or beside a named place looking at it.
 const map = buildMap({ track, ground, stops: stops.filter(st => st.name), land,
     extra: yardDef ? [{ name: 'Engine shed', kind: 'shed', x: yardPlace(track, yardDef).pos.x, z: yardPlace(track, yardDef).pos.z }] : [] }, {

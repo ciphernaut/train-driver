@@ -60,7 +60,8 @@
   .panel label b { text-align: right; font-weight: 400; font-variant-numeric: tabular-nums; }
   .panel label.tick { display: flex; min-height: 36px; }
   .panel label.pick { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .panel label.pick select { font: inherit; color: #fff; background: #1c2a33; border: 1px solid #ffffff55;
+  .panel label.pick input[type=text] { font: inherit; color: #fff; background: #1c2a33; border: 1px solid #ffffff55; border-radius: 6px; padding: 4px 8px; width: 55%; }
+  .panel label.pick select { max-width: 62%; font: inherit; color: #fff; background: #1c2a33; border: 1px solid #ffffff55;
                              border-radius: 10px; min-height: 26px; padding: 3px 8px; color-scheme: dark; }
   .panel input[type=range] { width: 100%; accent-color: #7cc4ea; }
   .panel input[type=checkbox] { width: 20px; height: 20px; accent-color: #7cc4ea; }
@@ -160,6 +161,14 @@
   <h4>World</h4>
   <div id="worlds" class="grid"></div>
   <p class="hint">The game starts again in the world you pick, and opens there next time.</p>
+  <h4>Ashby Vale's trains and size</h4>
+  <label class="pick">Your engine <select id="pick-loco"></select></label>
+  <label class="pick">Trains running <select id="pick-trains"></select></label>
+  <label class="pick">Bigger world <input id="pick-seed" type="text" maxlength="24" placeholder="none: the line as built"></label>
+  <div class="grid"><button id="pick-new">A new world</button><button id="pick-none">The line as built</button></div>
+  <label class="pick">How much bigger <select id="pick-long"></select></label>
+  <div class="grid"><button id="pick-go">Start again with these</button></div>
+  <p class="hint">Any word or number grows a world of its own, the same one every time. These are kept for next time; they change Ashby Vale only.</p>
   <h4>Switches</h4>
   <div class="grid">
     <button id="snd" data-act="sound">Sound on</button>
