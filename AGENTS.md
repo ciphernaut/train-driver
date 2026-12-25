@@ -122,6 +122,12 @@ A public demo goes on an external static host, never through a tunnel or port in
 from the last commit, with three.js moved out of `node_modules` (hosts drop that folder), and
 zips it into `scratch/`; the user uploads it.
 
+GitHub's `main` (the user pushes, never an agent) also deploys to Vercel at
+https://train-driver-demo.vercel.app/: `vercel.json` has Vercel run `npm ci` and
+`tools/build-site.sh dist` (the same copy `make-demo.sh` makes: the game only, three.js in
+`lib/three/`) and serve `dist/`. Without that step it served the bare repo, where three.js is not
+reachable and nothing loads. Check a change to either script by serving the built copy alone.
+
 The world is picked on the settings panel (kept in the browser as the setting `world`; the page
 reloads without `scene`, `world`, `at`, `s` and `go`). `?scene=<pack>` wins over that and is not
 remembered. A chosen world that will not load is forgotten and Ashby Vale opens; a pack named in

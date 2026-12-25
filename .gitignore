@@ -6,3 +6,4 @@ packs/train-br01/model.glb
 .superpowers/
 __pycache__/
 .pytest_cache/
+dist/
