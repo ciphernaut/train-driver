@@ -124,6 +124,38 @@ test('an engine that waits: it stands until taken, backs out when the line is cl
   assert.ok(run.calls.Station.passenger >= 8);
 });
 
+test('a turntable the player works turns the engine standing on it end for end', async () => {
+  const plan = planFleet(PARK_LINE, new URLSearchParams(), 2000), seen = {};
+  const at = (t, s) => { const p = t.frameAt(s).pos; return [p.x, p.z]; };
+  plan[1].hand = (t, s) => {
+    if (s < 60) return;
+    if (s < 400) {                                   // out and round, as in the test above
+      t.auto = false; t.brake = 0;
+      if (!t.out && t.s > -150) { t.dir = -1; t.throttle = 0.5; } else { t.out = true; t.dir = 1; t.throttle = Math.abs(t.speed) < 20 ? 0.8 : 0.2; }
+    } else if (!seen.home) {                         // home by itself: it stands on the table, head to the buffers
+      t.auto = true;
+      if (!t.parked) return;
+      Object.assign(seen, { home: true, moving: t.turnTable.call({ ...t, speed: 3, onTable: () => true }), table: !!t.onTable(), front: at(t, t.s), mid: at(t, t.s - t.length / 2), why: t.turnTable() });
+    } else if (t.turning) seen.turned = (seen.turned || 0) + 1;
+    else if (!seen.after) Object.assign(seen, { after: at(t, t.s), midAfter: at(t, t.s - t.length / 2), still: !!t.onTable(), from: s });
+    else if (s < seen.from + 25) { t.auto = false; t.dir = 1; t.brake = 0; t.throttle = 0.5; seen.ran = t.s; seen.away = at(t, t.s); }
+    else { t.throttle = 0; t.brake = 1; }
+  };
+  const run = await runWorld({ layout: PARK_LINE, trains: plan, seconds: 1500 });
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  assert.equal(run.clashes, 0, run.clashed);
+  assert.deepEqual([seen.table, seen.why, seen.still], [true, '', true]);
+  assert.match(seen.moving, /stop before/);
+  assert.ok(seen.turned > 100, 'it takes its time');
+  // Half a turn about the table's middle: every point of the train goes to the far side of it.
+  const sum = (a, b) => [a[0] + b[0], a[1] + b[1]];
+  assert.ok(far(seen.mid, seen.midAfter) < 1, 'its middle stays near the middle of the table');
+  assert.ok(far(sum(seen.front, seen.after), sum(seen.mid, seen.midAfter)) < 0.05, 'front and middle turned about one point');
+  assert.ok(far(seen.front, seen.after) > 15, 'its front is at the other end');
+  assert.ok(seen.ran > 20 && far(seen.away, seen.mid) > far(seen.after, seen.mid) + 15, 'and forward is now out of the siding');
+  assert.deepEqual(run.derailed, []);
+});
+
 test('each service keeps to its own lines and calls at its own stops', async () => {
   const run = await runWorld({ layout: TWO_LINES, trains: fleet(TWO_LINES), seconds: 4000 });
   assert.equal(run.clashes, 0, run.clashed);

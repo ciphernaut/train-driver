@@ -145,6 +145,11 @@ for (const [r, long] of [[144, 48], [600, 112]]) {
 // which is the one end in a layout that need not join anything. (`BUF@b` begins a run with one.)
 add('BUF', { kind: 'buffer', invented: true, paths: [{ to: 'b', prims: [{ len: 4 }] }] });
 
+// Invented: a turntable the player works, 96 studs of track that turns end for end with the
+// engine standing on it (src/table.js draws it, `Train.turnTable` turns it). Its ends join as
+// any straight's do, so far only in line: a siding runs on to it, and buffers or more siding beyond.
+add('TT96', { kind: 'table', invented: true, paths: [{ to: 'b', prims: [{ len: 96 }] }] });
+
 // Where a road meets a turntable: 4 studs of track whose far end stands at the edge of the pit
 // and joins nothing in the layout (the table itself moves: see src/yard.js). Invented, like the
 // turntable: 96 studs long, with shed roads of 112 studs set 15 degrees apart.

@@ -147,7 +147,8 @@ export const layout = {
   runs: [...loops(), stand('ashby'), stand('ashbyUp'), trunkRun(), flyRun(), lowRun(),
     { from: 'worksIn.branch', pieces: 'RS144R S16*24 S16:works S16*25 RS144L@b' },
     { from: 'millIn.branch', pieces: 'RS144L R144R*8 R144L*8 S16*20 S16:millbrook S16*20 R144L*8 R144R*8 RS144R@b' },
-    { from: 'parkIn.branch', pieces: 'RS144L R144R*3 S16*14 S16:park S16*9 BUF' },
+    // (It stands on a turntable the player works: an engine that came home head first can be turned.)
+    { from: 'parkIn.branch', pieces: 'RS144L R144R*3 S16*16 TT96:park S16*2 BUF' },
     // Sedgeby yard and the engine shed, as Ashby yard and the shed are laid in the first world.
     { from: 'yardIn.branch', pieces: 'RS144R:yardStem S16*12 SW144L:yardFan S16*20 S16:yardRoad S16*25 RS144L@b' },
     { from: 'yardFan.branch', pieces: 'RS144R S16*12 SW144L:shunt1 S16*31 BUF' },
@@ -175,14 +176,14 @@ export const layout = {
     { id: 'stop-goods-depot', name: 'Sedgeby Goods', type: 'depot', serves: ['freight'], at: 'sedgeby' },
     { id: 'stop-engine-works', name: 'Sedgeby Works', type: 'depot', serves: ['breakdown'], at: 'works' },
     { name: 'Sedgeby Yard', type: 'yard', serves: ['trip'], at: 'yardRoad', clearM: 40 },
-    { name: 'Thornfield Park', type: 'park', serves: ['park'], at: 'park', lengthM: 30, clearM: 40 },
+    { name: 'Thornfield Park', type: 'park', serves: ['park'], at: 'park', offsetM: 13.8, lengthM: 30, clearM: 40 },
   ],
   trains: [
     { name: 'Down passenger', service: 'passenger', locos: ['train-loco-pacific'], rake: coaches(4), at: 'start', alongM: 60 },
     { name: 'Up passenger', service: 'passenger', locos: ['train-loco-pacific'], rake: coaches(4), at: 'ashbyUp' },
     { name: 'Down passenger', service: 'passenger', locos: ['train-loco-saddle'], rake: coaches(3), at: 'thornfield' },
     { name: 'Up passenger', service: 'passenger', locos: ['train-loco-garratt'], rake: coaches(5), at: 'thornfieldUp' },
-    { name: 'In the park', service: 'park', locos: ['train-loco-steampunk'], rake: [], at: 'park', facing: -1, waits: true },
+    { name: 'In the park', service: 'park', locos: ['train-loco-steampunk'], rake: [], at: 'park', alongM: 3, facing: -1, waits: true },
     { name: 'Goods', service: 'freight', locos: ['train-loco-saddle'], rake: ['train-wagon-van', 'train-wagon-open', 'train-wagon-tank', 'train-wagon-flat-timber', 'train-wagon-van'], at: 'sedgeby' },
     { name: 'Goods', service: 'freight', locos: ['train-loco-soviet', 'train-loco-garratt'], rake: ['train-wagon-open', 'train-wagon-van', 'train-wagon-tank', 'train-wagon-open', 'train-wagon-van', 'train-wagon-tank'], at: 'millbrook' },
   ],

@@ -88,6 +88,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `voices/` | The catalogue of measured voices of real engines (CC0): one JSON entry per class or engine, `index.json`, and `README.md`, which is the format |
 | `src/console.js` | The driver's desk: levers, speedometer, signal repeater (DOM and SVG, styled in `index.html`) |
 | `src/levers.js` | Trackside point levers the player clicks or taps to throw the points |
+| `src/table.js` | Draws the turntables the player works (`TT96` pieces): pit, deck and its rails; the turning itself is `Train.turnTable` |
 | `src/signals.js` | Block sections, and the signals and gantries that guard them |
 | `src/scene.js` | Scene packs: loads the world's layout, terrain settings and scenery props, and places the props |
 | `src/stops.js` | Stations and depots placed on the line |
@@ -324,8 +325,13 @@ line, the up line and the line across the middle, the crane out to each in 340 t
 again). Seen on the map and in seven stills (the Kestrel on its siding, Ashby Vale's two loops
 with the flyover behind, Thornfield from the east with the high line, its market place, a train
 in the country; 2,500 s in the browser with the scenery, no clash). Nobody has driven anything
-there. Still to come: wyes, turntables the player works, an up platform at Thornfield (a plain
-stand-in now), scenery of its own (the yard, Sedgeby Goods, the works and the shed stand in open
+there. Its siding ends on a turntable the player works (`TT96`, `src/table.js`: J or
+the Turn button when the whole of a train under the player's hand stands on one and is at rest;
+it rides round about the table's middle in 14 s and stands the other way on the same track; a
+waiting engine left at its own buffers counts as home): turned by script headless and in the
+browser, seen at rest in one still, never watched turning. Still to come: wyes (on a line worked
+one way a wye turns nothing: one needs the lines drawn apart round it), a table with more than
+one road, an up platform at Thornfield (a plain stand-in now), scenery of its own (the yard, Sedgeby Goods, the works and the shed stand in open
 fields; nothing but the first world's village, farm, lake and two woods is placed by hand), hills
 and a river, and the park itself: the siding ends in a meadow 30 m from the lake.
 

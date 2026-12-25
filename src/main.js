@@ -26,6 +26,7 @@ import { settings, setSetting } from './settings.js';
 import { WORLDS, chosenWorld, plainAddress, withChoices } from './worlds.js';
 import { buildMap } from './map.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
+import { buildTables } from './table.js';
 import { buildYard, yardPlace, YARD_CLEAR } from './yard.js';
 import { shuntNet, buildShunt } from './shunt.js';
 import { planFleet, WAGONS } from './fleet.js';
@@ -183,6 +184,8 @@ let trackStyle = TRACK_STYLES.includes(params.get('track')) ? params.get('track'
 let trackMesh = buildTrackMesh(track, trackStyle);
 let levers = buildLevers(track, trackStyle);
 scene.add(levers);
+const tables = buildTables(track);          // turntables the player works (TT96 pieces)
+scene.add(tables.group);
 await stage(0.34, 'Painting the fields');
 const terrain = buildTerrain(ground, { trees: !scenePack, size: land });
 let tunnels = buildTunnels(track, ground, trackStyle);       // where a scene's hill stands over the line
@@ -383,6 +386,7 @@ const actions = {
   steam: () => { if (scenery) scenery.userData.steam = !scenery.userData.steam; },
   // Set down the wagons the train has coupled to in the yard (only in an empty siding).
   uncouple: () => { const why = shunt?.setDown(train); if (why) { note = why; noteFor = 4; } },
+  turn: () => { const why = train.turnTable(); if (why) { note = why; noteFor = 4; } },
   // Overdrive: the engine gives far more than it was built for, as long as the player is driving.
   overdrive: () => { train.overdrive = !train.overdrive; if (train.overdrive) { train.auto = false; train.brake = 0; } },
   card: () => (card.open ? card.hide() : card.show(train.engine)),
@@ -458,6 +462,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyU') actions.sound();
   else if (e.code === 'KeyV') actions.steam();
   else if (e.code === 'KeyY') actions.uncouple();
+  else if (e.code === 'KeyJ') actions.turn();
   else if (e.code === 'KeyH') actions.scenery();
   else if (e.code === 'KeyX') actions.sprint();
   else if (e.code === 'KeyL') actions.map();
@@ -551,6 +556,7 @@ function hud() {
   $('drive').textContent = noteFor > 0 ? note : train.status;
   const inTow = shunt?.towed(train).reduce((n, c) => n + c.vehicles.length, 0) || 0;
   $('uncouple').hidden = !inTow;
+  $('turn').hidden = !train.onTable() || !!train.turning;
   $('uncouple').textContent = `Set down ${inTow} wagon${inTow === 1 ? '' : 's'}`;
   const pts = train.nextPoints();
   $('points').hidden = !pts;
@@ -637,6 +643,7 @@ renderer.setAnimationLoop(() => {
   for (const t of trains) t.update(dt);
   breakdown(dt);
   yard?.update(dt);
+  tables.update();
   shunt?.meet(dt, trains);
   shunt?.update(dt);
   noteFor -= dt;

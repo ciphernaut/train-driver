@@ -171,6 +171,7 @@ export function buildTrackMesh(net, style = 'real') {
   // wherever the camera stood. `tiles` is what each patch holds.
   const TILE = 400, tiles = new Map();
   for (const seg of net.segments) {
+    if (seg.piece === 'TT96') continue;          // a turntable the player works carries its own track (src/table.js)
     const k = `${Math.floor(seg.x / TILE)},${Math.floor(seg.y / TILE)}`;
     if (!tiles.has(k)) tiles.set(k, { segs: [], far: [], near: [] });
     tiles.get(k).segs.push(seg);

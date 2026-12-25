@@ -65,7 +65,7 @@
         },
         {
           "from": "parkIn.branch",
-          "pieces": "RS144L R144R*3 S16*14 S16:park S16*9 BUF"
+          "pieces": "RS144L R144R*3 S16*16 TT96:park S16*2 BUF"
         },
         {
           "from": "yardIn.branch",
@@ -287,6 +287,7 @@
             "park"
           ],
           "at": "park",
+          "offsetM": 13.8,
           "lengthM": 30,
           "clearM": 40
         }
@@ -357,6 +358,7 @@
           ],
           "rake": [],
           "at": "park",
+          "alongM": 3,
           "facing": -1,
           "waits": true
         },
