@@ -63,6 +63,16 @@ export const ROSTER = {
     powerKW: 1648, effortKN: 162, topKmh: 130, weightT: 186,
     kinId: 'drg-01', facts: { arrangement: '4-6-2', cylinders: 2, layout: 'outside', driverMm: 2000, gaugeMm: 1435, units: 1 },
   },
+  'train-loco-soviet': {
+    name: 'Red Marten', wheels: '2-8-8',
+    kin: 'no real engine; figures of the Soviet class IS, passenger 2-8-4 of 1932',
+    // Published (English Wikipedia, "Soviet locomotive class IS", read 2026-12-25): 233.5 kN,
+    // 115 km/h, 133 t engine (the model has no tender). Power is not in the article: estimated.
+    // Facts published: "Two, outside" cylinders; drivers 1,850 mm; gauge 1,524 mm. The wheel
+    // arrangement is the model's own (one leading axle, four coupled, four trailing).
+    powerKW: 2000, effortKN: 234, topKmh: 115, weightT: 133,
+    kinId: 'soviet-is', facts: { arrangement: '2-8-4', cylinders: 2, layout: 'outside', driverMm: 1850, gaugeMm: 1524, units: 1 },
+  },
 };
 const PLAIN = { name: 'Engine', wheels: '', kin: 'no real engine; middling figures, estimated', powerKW: 1000, effortKN: 120, topKmh: 100, weightT: 100 };
 

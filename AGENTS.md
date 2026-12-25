@@ -81,7 +81,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
 | `packs/<id>/` | Asset packs: `manifest.json` + `model.glb` |
 | `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack |
-| `tools/` | Dev tools: screenshots, importing third-party models, measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), checks |
+| `tools/` | Dev tools: screenshots, importing and slimming third-party models, measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), checks |
 | `tests/`, `tools/tests/` | Automated tests: `src/voices.js` (Node), `tools/measure_voice.py` (Python) |
 | `assets/` | Shared third-party assets and `CREDITS.md` |
 | `memory/` | Shared agent memory (see above) |
@@ -101,7 +101,7 @@ must allow the port; that needs root.
 
 Useful URLs: `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
 `/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
-`train-loco-steampunk`, `train-loco-saddle`),
+`train-loco-steampunk`, `train-loco-saddle`, and the imported `train-loco-soviet`),
 `/?loco=train-loco-saddle&consist=train-wagon-slag,train-wagon-schnabel&service=freight` (works train),
 `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,
 `/?trains=1..4` (one to four trains; default two), `/?steam=off` (no chimney smoke or leaking
@@ -308,6 +308,12 @@ keyframes and writes a GLB the engine loops. Vehicles go through the tool below.
 model, sits it on the rails and writes `packs/<id>/model.glb`; write the manifest by hand and add
 the credit. Downloads are untrusted: keep them under `scratch/research/`.
 
+A heavy model goes through `tools/slim-glb.py` first (usage at its top; Blender through `uv`):
+it thins each mesh to a number of triangles that goes with its size, shrinks the textures and
+writes them as JPEG, and can narrow running gear drawn to a wider gauge than ours. Record the
+options used in the manifest's `provenance.changes`, so the pack can be made again from the
+download (`train-loco-soviet`: 2.7 million triangles and 235 MB down to 220 thousand and 19 MB).
+
 ## Known gaps
 
 - Landform: one hill with a cutting and a tunnel, seen in stills only (mouth, inside from the
@@ -364,6 +370,9 @@ the credit. Downloads are untrusted: keep them under `scratch/research/`.
   driven backwards.
 - Full-size 20 m coaches still swing noticeably on the R144 corners (41 m radius at game scale).
 - `train-br01` and `train-cc0-transit-01` are rigid imports with no trucks or exhaust.
+- `train-loco-soviet` (CC-BY, 19 MB, 220 thousand triangles) is a rigid import too: it smokes
+  from its chimney, but its wheels and rods do not turn and nothing swings on curves. Its
+  wheels, rods and cylinders are narrowed to 72% across to stand on our gauge. Seen in stills only.
 - The slag pot does not tip.
 - The saddle tank runs at the same cruising speed as the express engines (no per-locomotive top speed).
 - The user ran it on a tablet on 2026-12-24 and said it looks good; no frame rate was measured.

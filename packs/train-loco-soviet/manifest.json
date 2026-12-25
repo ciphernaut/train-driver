@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "1.1.0",
+  "id": "train-loco-soviet",
+  "kind": "train",
+  "displayName": "Soviet steam locomotive",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "locomotive",
+    "service": "passenger",
+    "gaugeM": 1.435,
+    "lengthM": 13.75,
+    "widthM": 2.945,
+    "heightM": 4.589,
+    "railheadYM": 0,
+    "animation": "rigid",
+    "scaleSource": "estimated",
+    "exhausts": [
+      { "type": "steam", "positionM": [0, 3.63, 3.65] },
+      { "type": "safety", "positionM": [0, 3.49, -1.66] }
+    ]
+  },
+  "provenance": {
+    "sourceType": "third-party",
+    "licence": "CC-BY-4.0",
+    "author": "AJAY.K",
+    "source": "https://sketchfab.com/3d-models/soviet-train-3d-model-by-ajay-high-poly-train-6a4518dd6bd4472083834bac4d905c70",
+    "changes": "tools/slim-glb.py --base 2500 --per-m 1500 --tex-other 512 --quality 75 --ratio 'bolts=0.02' --narrow '^(wheel|p[123]|sIde guns|Cylinder\\.(128|001|005|006|007))=0.72', then tools/import-model.sh <slim.glb> train-loco-soviet 13.75 noflip"
+  }
+}
