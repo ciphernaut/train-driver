@@ -276,7 +276,8 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     while (todo.length) {
       const [seg, end] = todo.pop();
       for (const c of seg.ends[end]) {
-        if (c.seg.yard || (c.seg.sw && c.end === 1)) continue;      // points met heel first are the line again
+        // Points met heel first are the line again, unless they are the yard's own far ladder (`far`).
+        if (c.seg.yard || (c.seg.sw && c.end === 1 && !(layout.shunt.far || []).includes(c.seg.sw.id))) continue;
         c.seg.yard = true; if (c.seg.sw) c.seg.sw.yard = true; todo.push([c.seg, 1 - c.end]);
       }
     }

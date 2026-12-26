@@ -151,16 +151,19 @@ export const layout = {
     { from: 'parkIn.branch', pieces: 'RS144L R144R*3 S16*16 TT96:park S16*2 BUF' },
     // Sedgeby yard and the engine shed, as Ashby yard and the shed are laid in the first world.
     { from: 'yardIn.branch', pieces: 'RS144R:yardStem S16*12 SW144L:yardFan S16*20 S16:yardRoad S16*25 RS144L@b' },
-    { from: 'yardFan.branch', pieces: 'RS144R S16*12 SW144L:shunt1 S16*31 BUF' },
-    { from: 'shunt1.branch', pieces: 'SW144R:shunt2 SW144R:shunt3 SW144R:shunt4 RS144R S16*19 BUF' },
-    { from: 'shunt2.branch', pieces: 'S16*28 BUF' },
-    { from: 'shunt3.branch', pieces: 'S16*25 BUF' },
-    { from: 'shunt4.branch', pieces: 'S16*22 BUF' },
+    // Its sidings are open at both ends: a second ladder (the first one's mirror image) gathers
+    // them into a headshunt, so an engine that runs through the empty road can come back on to
+    // wagons from the far side. The sidings between the ladders are cut to measure (SX pieces).
+    { from: 'yardFan.branch', pieces: 'RS144R S16*12 SW144L:shunt1 S16*37 SW144R@straight:far1 S16*12 BUF' },
+    { from: 'shunt1.branch', pieces: 'SW144R:shunt2 SW144R:shunt3 SW144R:shunt4 RS144R S16*14 RS144L@b SW144L@straight:far4 SW144L@straight:far3 SW144L@straight:far2' },
+    { from: 'shunt2.branch', pieces: 'S16*15 SX7 S16*16' },
+    { from: 'shunt3.branch', pieces: 'S16*12 SX541 S16*13' },
+    { from: 'shunt4.branch', pieces: 'S16*9 SX1074 S16*10' },
     { from: 'shedIn.branch', pieces: 'R104AL R104L S16*3 S8 S2 S1 TTE:shedArr' },
     { from: 'shedOut.branch', pieces: 'R104AR R104R S16*3 S8 S2 S1 TTE:shedDep' }],
   fast, rejoin, trail, escape, lines: 'each-way',
   yard: { arrive: 'shedArr', depart: 'shedDep', stalls: 6, spares: 'all' },
-  shunt: { root: 'yardStem' },
+  shunt: { root: 'yardStem', far: ['far1', 'far2', 'far3', 'far4'] },
   // Goods trains go round by the line across the middle, the high line and the up line, and
   // back over the flyover; the crane comes home by whichever way in it meets first.
   // An engine off shed comes back over the flyover, and so does the engine from the park, which

@@ -793,6 +793,15 @@ seasons are wanted later.
   signals, the shed (not the player) drives an engine while it is on them, only single
   engines that fit the 27.6 m table use it, and the pit is painted on level ground. Run
   headless (16 trips) and seen in stills only.
+- Sedgeby yard's sidings are open at both ends (2026-12-26; `shunt.far` names the points of a
+  second ladder, the first one's mirror image, gathering them into a headshunt 55 m long; the
+  sidings between are cut to measure with `SX<hundredths of a stud>` straights, invented in
+  `src/pieces.js`). A road is then the siding as far as 16 m short of the far points (`open`),
+  the pilot works from the near end as before, and a driven engine that runs through the empty
+  road can come back on to wagons from the far side: with the reverser back, P sets the points
+  behind the tail (`nextPoints`). By script in the browser: through the empty road, back on to
+  a cut, coupled, drawn out, propelled into the empty road and set down; headless 8,000 s with
+  six exchanges, no clash. Seen in one still; never driven by hand. Ashby yard is as it was.
 - Ashby yard: the exchange with goods trains has been run headless (two goods trains, 14,000
   simulated seconds, four runs, 11 exchanges each, nothing overlapping) and seen in two stills;
   a driven train coupling, setting down and crashing there has been run headless only, never

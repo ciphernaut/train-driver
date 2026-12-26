@@ -73,23 +73,23 @@
         },
         {
           "from": "yardFan.branch",
-          "pieces": "RS144R S16*12 SW144L:shunt1 S16*31 BUF"
+          "pieces": "RS144R S16*12 SW144L:shunt1 S16*37 SW144R@straight:far1 S16*12 BUF"
         },
         {
           "from": "shunt1.branch",
-          "pieces": "SW144R:shunt2 SW144R:shunt3 SW144R:shunt4 RS144R S16*19 BUF"
+          "pieces": "SW144R:shunt2 SW144R:shunt3 SW144R:shunt4 RS144R S16*14 RS144L@b SW144L@straight:far4 SW144L@straight:far3 SW144L@straight:far2"
         },
         {
           "from": "shunt2.branch",
-          "pieces": "S16*28 BUF"
+          "pieces": "S16*15 SX7 S16*16"
         },
         {
           "from": "shunt3.branch",
-          "pieces": "S16*25 BUF"
+          "pieces": "S16*12 SX541 S16*13"
         },
         {
           "from": "shunt4.branch",
-          "pieces": "S16*22 BUF"
+          "pieces": "S16*9 SX1074 S16*10"
         },
         {
           "from": "shedIn.branch",
@@ -166,7 +166,13 @@
         "spares": "all"
       },
       "shunt": {
-        "root": "yardStem"
+        "root": "yardStem",
+        "far": [
+          "far1",
+          "far2",
+          "far3",
+          "far4"
+        ]
       },
       "high": [
         {

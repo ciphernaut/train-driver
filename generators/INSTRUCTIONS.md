@@ -457,7 +457,12 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   back there with a 37 m cut, and must stay clear of the line). A stop with no `id`, `type`
   `"yard"` and `serves: ["trip"]` on the reception road, 30 m or more beyond those points and
   with 120 m of road beyond it, is where goods trains stand to exchange wagons. Yard track
-  carries no blocks or signals; the engine supplies the pilot and wagons. The trains that go there,
+  carries no blocks or signals; the engine supplies the pilot and wagons. The sidings may be
+  open at both ends: gather them through a second ladder of points, met heel first, into a
+  headshunt ending in `BUF`, and name those points (`shunt: { "root", "far": [<labels>] }`);
+  wagons then stand no nearer than 16 m to them. Sidings between two ladders seldom come out
+  at whole studs: `SX<n>` is a straight n hundredths of a stud long (`SX541`), put in the
+  middle of the siding, not next to the points. The trains that go there,
   after every third call at a stop of theirs, are those of service `freight`; `shunt` may name
   another (`"service": "steel"`).
   `trains: [{ "name", "service", "locos": [pack ids], "rake": [pack ids], "at": <label>, "alongM" }]`

@@ -551,6 +551,14 @@ export class Train {
 
   /** The next points the train will meet toe-first, and how far ahead they are. */
   nextPoints() {
+    // With the reverser back under the player's hand, they are the points behind the tail.
+    if (!this.auto && this.dir < 0) {
+      for (let i = this._at(this.s - this.length); i >= 0; i--) {
+        const e = this.path[i], conns = e.seg.ends[e.dir > 0 ? 0 : 1];
+        if (conns.length > 1) return { sw: conns[0].seg.sw, distance: this.s - this.length - e.s0, leg: this.path[i - 1]?.seg.leg || conns[0].seg.sw.state };
+      }
+      return null;
+    }
     for (let i = this._at(this.s); i < this.path.length; i++) {
       const e = this.path[i], conns = e.seg.ends[e.dir > 0 ? 1 : 0];
       if (conns.length > 1) return { sw: conns[0].seg.sw, distance: e.s0 + e.seg.len - this.s, leg: this.path[i + 1]?.seg.leg || conns[0].seg.sw.state };

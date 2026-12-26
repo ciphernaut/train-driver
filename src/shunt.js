@@ -6,7 +6,8 @@
 // the signalling nor the trains out on the line.
 //
 // A layout asks for one with  shunt: { root: 'label' }: the labelled piece is where the yard
-// begins. Every way on from there through facing points is a road: a siding if it ends at
+// begins (and `far: [labels]` names the points of a second ladder at the sidings' far end, if
+// they have one). Every way on from there through facing points is a road: a siding if it ends at
 // buffers, the reception road if it ends at points trailing back into the line. Where anything
 // stands is its distance `u` from the root (the yard is a tree, so one number does).
 //
@@ -26,6 +27,7 @@ const LIGHT = 8.5;           // m/s: the pilot running by itself
 const GAP = 0.6;           // buffers to buffers
 const CUT_MAX = 37;        // the longest cut the pilot handles, m: it and the engine must fit the neck
 const BUMP = 4;            // m/s: meeting faster than this is an accident, as at the buffers
+const FAR_CLEAR = 16;       // m: a siding with a ladder at its far end is clear of it this far short of the points (a siding curve is 13.8 m)
 const RIGHTED = 90;        // seconds a wreck in the yard lies before it is put back on
 
 /** Find the yard in the track network: its roads, and how to set the points for one. */
@@ -44,19 +46,22 @@ export function shuntNet(track, def) {
   }
   // The roads: every way through the points, the straight way first.
   net.roads = [];
-  const walk = (seg, end, segs, set) => {
+  // (A siding may run on through a second ladder, met heel first, to a headshunt: then the
+  // road is the siding as far as those points, `open` says so, and nothing is stood beyond.)
+  const walk = (seg, end, segs, set, far = null) => {
     for (;;) {
       const on = seg.ends[end].filter(c => c.seg.yard);
       if (!on.length) {
         const through = seg.ends[end].length > 0;          // it runs on into the line
         if (!through && seg.piece !== 'BUF') throw new Error('shunt: a road ends neither at buffers nor in the line');
-        net.roads.push({ set, segs, end: Math.max(...seg.u), through, cut: null });
+        net.roads.push({ set, segs: far ? far.segs : segs, end: far ? far.end : Math.max(...seg.u), through, open: !!far, cut: null });
         return;
       }
+      if (on.length === 1 && on[0].seg.sw && on[0].seg.sw !== seg.sw && !far) far = { segs: [...segs], end: Math.max(...seg.u) - FAR_CLEAR };
       if (on.length > 1) {
         for (const leg of ['straight', 'branch']) {
           const c = on.find(x => x.seg.leg === leg);
-          walk(c.seg, 1 - c.end, [...segs, c.seg], [...set, [c.seg.sw, leg]]);
+          walk(c.seg, 1 - c.end, [...segs, c.seg], [...set, [c.seg.sw, leg]], far);
         }
         return;
       }
@@ -256,7 +261,7 @@ export function buildShunt(net) {
     if (Math.abs(train.speed) > 0.3) return 'stop first';
     const into = mine.map(c => {
       const a = c.path[c._at(c.s)].seg, b = c.path[c._at(c.s - c.length)].seg;
-      return S.find(r => !net.roads[r].cut && net.roads[r].segs.includes(a) && net.roads[r].segs.includes(b) && rear(c) >= beyond(r));
+      return S.find(r => !net.roads[r].cut && net.roads[r].segs.includes(a) && net.roads[r].segs.includes(b) && rear(c) >= beyond(r) && front(c) <= net.roads[r].end + 0.5);
     });
     if (into.includes(undefined) || new Set(into).size !== into.length) return 'wagons can only be set down in an empty siding, clear of its points';
     if (into.some(r => net.roads[r].segs.includes(engine.path[engine._at(engine.s)].seg) && front(engine) > beyond(r))) return 'the pilot is standing in that siding';
