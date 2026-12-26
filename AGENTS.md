@@ -317,16 +317,28 @@ past Sedgeby yard (`shunt`, set out as Ashby yard), Sedgeby Goods, Sedgeby Works
 crane's home, a loop on the left) and the engine shed's roads (`yard`), all on its left, and at
 `lowOut` either out on the level to the down line west of Thornfield (`lowRun`, `lowJoin`) or
 up the high line, through Thornfield's village as in the first world but the other way round,
-over all three lines and down into the up line (`highJoin`). A way north (the user, 2026-12-26; `northRun`, closed
-by `solve`): beyond the shed's roads a single line leaves the line across the middle on the left
-(`northOut`), turns back round the east of the shed and runs north by east over the fields to the
-down line east of Ashby Vale (`northJoin`); the crane takes it when that is the shorter way to a
-wreck, and an engine off shed leaves north and south by turns (`high`: `northOut` for `light`
-every 2, counted by trips off shed) and comes home by the chord or the flyover. A train under the
-player's hand that calls nowhere is a light engine too, and is sent the same way where the points
-are left on auto. Run headless (8,000 s, no clash) and in the browser by script (three trips off
-shed, the first seen going north, all home; a train put off at Ashby Vale and back on in 610 s; no
-clash); seen on the map only. Millbrook Goods is on a road of
+over all three lines and down into the up line (`highJoin`). A north line (the user, 2026-12-26: "a north line parallel to the
+south line through the centre"; `northRun`, fitted by `fitNorth`, its straights cut to measure with
+`SX` pieces): beyond the shed's roads a single line leaves the south line (the line across the
+middle) on the left (`northOut`), turns back round the east of the shed and runs north beside the
+south line, 37 m east of it past the works and 33 m past the depot and the yard, which lies between
+the two (`EAST`), then due north beside the foot of the flyover and round into the down line just
+west of Ashby Vale (`northJoin`: its trains go on east). The crane takes it when that is the shorter
+way to a wreck, an engine off shed leaves north and south by turns (`high`: `northOut` for `light`
+every 2, counted by trips off shed) and comes home by the chord or the flyover, and a goods train
+goes north one round in three (`every: 5` of its calls), right round the down line and in by the
+chord, missing Millbrook that round. A train under the player's hand that calls nowhere is a light
+engine too, and is sent the same way where the points are left on auto. The yard's south end is
+joined to both lines: its headshunt runs out into the south line (`yardSouth` branch,
+`yardRejoin`) and on round to the north line, where a northbound train under the player's hand can
+turn in (`northIn`, set by its lever or P; `trail`, so nothing running by itself does, and
+`yardFan` likewise). Run headless (8,000 s, no clash, twelve calls at Millbrook to twenty at
+Sedgeby Goods) and in the browser by script (an engine off the north line into the yard's south
+end, on to a cut of wagons from that side, coupled, and backed out with them into the south line;
+three trips off shed, all home; a train put off and back on in 310 s; no clash); seen on the map and
+in two stills. Still to come there: a way off the north line to the west at its north end (to the
+up line, over a flat crossing of the south line north of the yard and a flyover: the user's
+choices) and ways on to it at its south end from the down and up lines. Millbrook Goods is on a road of
 its own 83 m outside the up line. Goods trains go round by the line across the middle, the high
 line, the up line and the flyover. Each of the three is closed by `solve` (`closed`;
 `LINE_DRAFT=low` prints where the fork and joins are when one will not close). The Copper Kestrel waits on a siding
@@ -816,6 +828,11 @@ seasons are wanted later.
   behind the tail (`nextPoints`). By script in the browser: through the empty road, back on to
   a cut, coupled, drawn out, propelled into the empty road and set down; headless 8,000 s with
   six exchanges, no clash. Seen in one still; never driven by hand. Ashby yard is as it was.
+  The headshunt no longer ends at buffers: it runs on through points of its own into the south
+  line and the north line (see "Track"), and a road is a siding all the same. Wagons coupled
+  from the far side face the other way from the engine (`way` on a cut in `src/shunt.js`): they
+  went the wrong way until that was added, found by script. A cut the pilot has in hand will
+  not couple to a driven engine, which stands buffered up to it; the player is told nothing.
 - Ashby yard: the exchange with goods trains has been run headless (two goods trains, 14,000
   simulated seconds, four runs, 11 exchanges each, nothing overlapping) and seen in two stills;
   a driven train coupling, setting down and crashing there has been run headless only, never

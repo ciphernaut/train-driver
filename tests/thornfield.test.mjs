@@ -33,11 +33,12 @@ test('trains run both ways for 5,000 s, call at both stations and keep off the m
   assert.equal(run.clashes, 0, run.clashed);
   assert.deepEqual(run.derailed, []);
   assert.ok(run.calls['Ashby Vale'].passenger >= 20 && run.calls.Thornfield.passenger >= 20, JSON.stringify(run.calls));
-  // Goods go round by the line across the middle, the high line, the up line and the flyover.
-  assert.ok(run.calls['Sedgeby Goods'].freight >= 10 && run.calls['Millbrook Goods'].freight >= 10, JSON.stringify(run.calls));
-  for (const way of ['flyIn.branch', 'flyJoin.branch', 'lowOut.straight', 'highJoin.branch', 'millIn.branch']) assert.ok(run.visited.Goods.includes(way), way);
-  for (const [name, way] of Object.entries(run.visited)) if (name !== 'Goods') assert.ok(!way.some(x => /^(chordIn|flyIn|millIn)\.branch$/.test(x)), String(way));
-  const turnouts = new Set([...layout.fast, ...layout.rejoin, ...layout.trail]);
+  // Goods go round by the south line, the high line, the up line and the flyover, and one round
+  // in three by the north line, the down line and the chord.
+  assert.ok(run.calls['Sedgeby Goods'].freight >= 10 && run.calls['Millbrook Goods'].freight >= 7, JSON.stringify(run.calls));
+  for (const way of ['flyIn.branch', 'flyJoin.branch', 'lowOut.straight', 'highJoin.branch', 'millIn.branch', 'northOut.branch', 'northJoin.branch', 'chordIn.branch']) assert.ok(run.visited.Goods.includes(way), way);
+  for (const [name, way] of Object.entries(run.visited)) if (name !== 'Goods') assert.ok(!way.some(x => /^(chordIn|flyIn|millIn|northOut)\.branch$/.test(x)), String(way));
+  const turnouts = new Set([...layout.fast, ...layout.rejoin, ...layout.trail].filter(x => x !== 'northJoin'));   // (the north line comes in by its branch)
   for (const way of Object.values(run.visited)) assert.ok(!way.some(x => x.endsWith('.branch') && turnouts.has(x.split('.')[0])), String(way));
 });
 
@@ -77,12 +78,34 @@ test('the engine in the park, driven off forwards, is let on to the middle line;
   assert.equal(run.ends[k].status, 'waiting to be taken out');
 });
 
-test('the way north: a light engine leaves the line across the middle beyond the shed, joins the down line east of Ashby Vale and comes round by the chord', async () => {
+test('the north line: a light engine leaves the south line beyond the shed, comes back up beside it past the yard, joins the down line west of Ashby Vale and comes round by the chord', async () => {
   const plan = [...fleet().filter(t => !t.waits), { name: 'Light', service: 'light', locos: ['train-loco-saddle'], rake: [], label: 'works' }];
   const run = await runWorld({ layout, trains: plan, seconds: 2500 });
   const way = run.visited.Light;
   assert.equal(run.clashes, 0, run.clashed);
   assert.deepEqual(run.derailed, []);
-  for (const x of ['northOut.branch', 'northJoin.branch', 'chordIn.branch']) assert.ok(way.includes(x), `${x}: ${way}`);
+  for (const x of ['northOut.branch', 'northIn.straight', 'northJoin.branch', 'chordIn.branch']) assert.ok(way.includes(x), `${x}: ${way}`);
   assert.ok(way.indexOf('northOut.branch') < way.indexOf('northJoin.branch') && way.indexOf('northJoin.branch') < way.indexOf('chordIn.branch'), String(way));
+});
+
+test('the yard is open at its south end: six roads, and a driven engine turns in from the north line', async () => {
+  const net = compile(layout), yard = net.segments.filter(g => g.yard);
+  for (const id of ['yardSouth', 'far1', 'far4']) assert.ok(net.switches.find(x => x.id === id).yard, id);
+  for (const id of ['northIn', 'yardRejoin']) assert.ok(!net.switches.find(x => x.id === id).yard, id);
+  assert.ok(yard.length > 30);
+  for (const id of ['yardFan', 'northIn']) assert.ok(layout.trail.includes(id), id);
+  let seen = false, set = false;
+  const light = { name: 'Light', service: 'light', locos: ['train-loco-saddle'], rake: [], label: 'works',
+    hand: (t, s) => {
+      t.auto = false;
+      if (!set) { for (const sw of t.track.switches) if (sw.id === 'northOut' || sw.id === 'northIn') sw.mode = 'branch'; t.reroute(); set = true; }
+      seen ||= t.path.some(e => e.seg.sw?.id === 'yardSouth' && t.s - t.length > e.s0);       // all of it in the headshunt
+      t.dir = 1; t.throttle = seen || Math.abs(t.speed) > 9 ? 0 : 0.6; t.brake = seen ? 1 : 0; } };
+  const run = await runWorld({ layout, trains: [light], seconds: 700 });
+  const way = run.visited.Light;
+  assert.equal(run.clashes, 0, run.clashed);
+  assert.deepEqual(run.derailed, []);
+  for (const x of ['northOut.branch', 'northIn.branch', 'yardSouth.straight']) assert.ok(way.includes(x), `${x}: ${way}`);
+  assert.ok(!way.includes('northJoin.branch'), String(way));
+  assert.ok(seen, 'it came to a stand in the yard');
 });

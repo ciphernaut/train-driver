@@ -47,16 +47,19 @@ export function shuntNet(track, def) {
   // The roads: every way through the points, the straight way first.
   net.roads = [];
   // (A siding may run on through a second ladder, met heel first, to a headshunt: then the
-  // road is the siding as far as those points, `open` says so, and nothing is stood beyond.)
+  // road is the siding as far as those points, `open` says so, and nothing is stood beyond. The
+  // headshunt may end at buffers or run on, through points of its own or none, into the line:
+  // the road is a siding all the same.)
   const walk = (seg, end, segs, set, far = null) => {
     for (;;) {
       const on = seg.ends[end].filter(c => c.seg.yard);
       if (!on.length) {
         const through = seg.ends[end].length > 0;          // it runs on into the line
         if (!through && seg.piece !== 'BUF') throw new Error('shunt: a road ends neither at buffers nor in the line');
-        net.roads.push({ set, segs: far ? far.segs : segs, end: far ? far.end : Math.max(...seg.u), through, open: !!far, cut: null });
+        net.roads.push({ set, segs: far ? far.segs : segs, end: far ? far.end : Math.max(...seg.u), through: through && !far, open: !!far, cut: null });
         return;
       }
+      if (on.length > 1 && far) { net.roads.push({ set, segs: far.segs, end: far.end, through: false, open: true, cut: null }); return; }
       if (on.length === 1 && on[0].seg.sw && on[0].seg.sw !== seg.sw && !far) far = { segs: [...segs], end: Math.max(...seg.u) - FAR_CLEAR };
       if (on.length > 1) {
         for (const leg of ['straight', 'branch']) {
@@ -217,16 +220,17 @@ export function buildShunt(net) {
     guest = false;
     for (const P of trains) {
       const mine = tow.get(P) || [];
-      for (const c of mine) { c.dir = P.speed < 0 ? -1 : 1; c.speed = P.derailed ? 0 : P.speed; c.throttle = 0; c.update(dt); c.speed = 0; }
+      // (A cut coupled from the far end of its siding faces the other way from the train: `way`.)
+      for (const c of mine) { const v = P.derailed ? 0 : P.speed * c.way; c.dir = v < 0 ? -1 : 1; c.speed = v; c.throttle = 0; c.update(dt); c.speed = 0; }
       if (mine.length || (inYard(P) && (!P.auto || P !== booked))) guest = true;   // (the goods train the yard expects is no guest)
       if (P.auto || P.derailed || !(inYard(P) || mine.some(inYard)) || Math.abs(P.speed) < 0.02) continue;
       const group = [P, ...mine], towed = [...tow.values()].flat();
       const rest = [...stock, ...trains.filter(o => inYard(o))].filter(o => !group.includes(o) && !towed.includes(o) && o.vehicles.length);
       const reach = GAP + 0.3 + Math.abs(P.speed) * dt;
-      let hit = null, apart = 0;
+      let hit = null, apart = 0, way = 1;
       for (const g of group) for (const e of endsOf(g)) for (const o of rest) for (const q of endsOf(o)) {
         const dx = q.pos.x - e.pos.x, dz = q.pos.z - e.pos.z;
-        if (!hit && Math.hypot(dx, dz) < reach && (dx * e.tan.x + dz * e.tan.z) * P.speed > 0) { hit = o; apart = Math.hypot(dx, dz); }   // close, and closing
+        if (!hit && Math.hypot(dx, dz) < reach && (dx * e.tan.x + dz * e.tan.z) * P.speed > 0) { hit = o; apart = Math.hypot(dx, dz); way = (g === P ? 1 : g.way) * (e.tan.x * q.tan.x + e.tan.z * q.tan.z < 0 ? -1 : 1); }   // close, and closing
       }
       if (!hit) continue;
       if (Math.abs(P.speed) > BUMP && P.accidents) {
@@ -237,13 +241,13 @@ export function buildShunt(net) {
       } else {
         // Buffers meet: the train (and what it has in tow) closes up to a coupling's length.
         const close = THREE.MathUtils.clamp(apart - GAP, -0.5, 0.5) * Math.sign(P.speed);
-        for (const g of group) { g.s += close; g.speed = 0; g.update(0); }
+        for (const g of group) { g.s += close * (g === P ? 1 : g.way); g.speed = 0; g.update(0); }
         P.speed = 0; P.throttle = 0;
         const cut = cuts.includes(hit) && job?.cut !== hit && !hit.derailed && P.couples;
         if (cut) {                                 // buffered up to a cut of wagons: it couples
           net.roads[hit.road].cut = null; hit.road = null;
           cuts.splice(cuts.indexOf(hit), 1);
-          hit.status = `coupled to ${P.name}`;
+          hit.status = `coupled to ${P.name}`; hit.way = way;
           tow.set(P, [...mine, hit]);
         }
       }

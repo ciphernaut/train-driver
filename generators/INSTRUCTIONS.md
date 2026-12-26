@@ -459,7 +459,9 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   with 120 m of road beyond it, is where goods trains stand to exchange wagons. Yard track
   carries no blocks or signals; the engine supplies the pilot and wagons. The sidings may be
   open at both ends: gather them through a second ladder of points, met heel first, into a
-  headshunt ending in `BUF`, and name those points (`shunt: { "root", "far": [<labels>] }`);
+  headshunt, and name those points (`shunt: { "root", "far": [<labels>] }`); the headshunt
+  ends in `BUF`, or runs on into the line, through points of its own if there are two ways out
+  (list in `trail` any points on the line that lead in to it against its traffic);
   wagons then stand no nearer than 16 m to them. Sidings between two ladders seldom come out
   at whole studs: `SX<n>` is a straight n hundredths of a stud long (`SX541`), put in the
   middle of the siding, not next to the points. The trains that go there,

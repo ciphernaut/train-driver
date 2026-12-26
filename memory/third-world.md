@@ -35,3 +35,14 @@ the way north on the yard's side, so it needs the user's word on what the loop s
 
 The user chose (2026-12-26): "new line north. then the engine shed egress can be north or south
 too". Built as `northRun` in `generators/thornfield-line.mjs`.
+
+The user saw that line (over the fields to the east of Ashby Vale) and said it was "a much larger
+loop than requested": it "should have added a north line parallel to the south line through the
+centre", round the shed, then on north; with east and west exits at the north end ("use extra fly
+overs if needed"), ways on to it from east and west at the southern end, and the yard's far end
+(it "terminated behind a platform") joined to both lines. Their choices: flat crossings where
+traffic is slow, flyovers only over the three main lines; the northbound crossing of the south
+line north of the shunting yard; the crane, shed engines and some goods rounds use the north line.
+**Why:** the lines through the middle are the heart of the world; a loop out over the fields was not.
+**How to apply:** keep the two lines side by side through the centre; build the west exit and the
+southern ways in on that plan (the north line beside the south line and the east exit are built).
