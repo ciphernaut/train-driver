@@ -17,7 +17,7 @@
     "layout": {
       "runs": [
         {
-          "pieces": "S16:start S16*7 SW144L:aOut S16*11 SW144R:chordIn S16*41 SW144L@straight:northJoin S16*3 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*15 SW144R@straight:bJoin S16*38 R144R*3 S16*22 R1632L*2 S16*12 R1600R*2 S16*9 R1600R*2 S16*12 R1632L*2 S16*16 R144R*2 S16*10 SW144L:cOut S16*100 SW144R@straight:dJoin S16*14 R144R*4 S16*16 R1600R*2 S16*8 R1632L*2 S16*6 R1632L*2 S16*8 R1600R*2 S16*42 S4 R144R*2 S16*70 SW144L:eOut S16*67 R144R*3 S16*12 R1632L*2 S16*6 R1600R*2 S16*4 R1600R*2 S16*6 R1632L*2 S16*11 SW144R:southIn S16*9 R144R*1 S16*17 SW144R@straight:fJoin S16*8 S4 S2 S1 SW144R:parkIn S16*53 S8 S1 S16:thornfield S16*78 SW144L@straight:lowJoin S16*13 SW144L:gOut S16*13 S1 R144R*4 S16*83 SW144R@straight:hJoin S16*25 R144R*3 S16*100 SW144L:iOut S16*47 R144R*2 S16*14 R1600R*2 S16*9 R1632L*2 S16*7 R1632L*2 S16*9 R1600R*2 S16*22 R144R*3 S16*93 SW144R@straight:jJoin S16*34 S8 S1 R144R*2 S16*30 R1632L*2 S16*14 R1600R*2 S16*10 R1600R*2 S16*14 R1632L*2 S16*13 R144R*3"
+          "pieces": "S16:start S16*7 SW144L:aOut S16*11 SW144R:chordIn S16*44 SW144L@straight:northJoin SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*15 SW144R@straight:bJoin S16*38 R144R*3 S16*22 R1632L*2 S16*12 R1600R*2 S16*9 R1600R*2 S16*12 R1632L*2 S16*16 R144R*2 S16*10 SW144L:cOut S16*100 SW144R@straight:dJoin S16*14 R144R*4 S16*16 R1600R*2 S16*8 R1632L*2 S16*6 R1632L*2 S16*8 R1600R*2 S16*42 S4 R144R*2 S16*70 SW144L:eOut S16*67 R144R*3 S16*12 R1632L*2 S16*6 R1600R*2 S16*4 R1600R*2 S16*6 R1632L*2 S16*11 SW144R:southIn S16*9 R144R*1 S16*17 SW144R@straight:fJoin S16*8 S4 S2 S1 SW144R:parkIn S16*53 S8 S1 S16:thornfield S16*72 SW144L@straight:lowJoin S16*19 SW144L:gOut S16*13 S1 R144R*4 S16*83 SW144R@straight:hJoin S16*25 R144R*3 S16*100 SW144L:iOut S16*47 R144R*2 S16*14 R1600R*2 S16*9 R1632L*2 S16*7 R1632L*2 S16*9 R1600R*2 S16*22 R144R*3 S16*93 SW144R@straight:jJoin S16*34 S8 S1 R144R*2 S16*30 R1632L*2 S16*14 R1600R*2 S16*10 R1600R*2 S16*14 R1632L*2 S16*13 R144R*3"
         },
         {
           "at": [
@@ -36,40 +36,36 @@
           "pieces": "R176L*3 S16*13 R1600R*2 S16*14 R1632L*2 S16*10 R1632L*2 S16*14 R1600R*2 S16*10 SW144L@straight:westJoin S16*5 SW144L:vOut S16*9 R176L*2 S1 S8 S16*97 SW144R@straight:uJoin S16*30 R176L*3 S16*22 R1632L*2 S16*9 R1600R*2 S16*7 R1600R*2 S16*9 R1632L*2 S16*14 R176L*2 S16*124 SW144L:tOut S16*23 R176L*3 S16*68 SW144R@straight:sJoin S16*40 R176L*4 S1 S16*18 SW144L:rOut S16*56 EASE600R S16*20 S16:thornfieldUp S16*19 EASE600L S16*36 SX1667 SW144L@straight:highJoin SX1533 S16*10 R176L*1 S16*5 SW144R:southFly S16*15 R1600R*2 S16*6 R1632L*2 S16*4 R1632L*2 S16*6 R1600R*2 S16*12 R176L*3 S16*17 SW144R@straight:qJoin S16*100 SW144L:pOut S16*17 R176L*2 S4 S16*42 R1632L*2 S16*8 R1600R*2 S16*6 R1600R*2 S16*8 R1632L*2 S16*16 R176L*4 S16*17 SW144R:millIn S16*71 SW144L@straight:millOut S16*17 SW144R@straight:oJoin S16*16 R176L*2 S16*16 R1600R*2 S16*12 R1632L*2 S16*9 R1632L*2 S16*12 R1600R*2 S16*22 R176L*3 S16*31 SW144R:flyIn S16*12 SW144L:nOut S16*7 SW144R:ashbyUpIn S16*56 SW144L@straight:ashbyUpOut S16*47 SW144R@straight:mJoin S16*22"
         },
         {
-          "from": "ashbyIn.branch",
-          "pieces": "RS144L S16*24 S16:ashby S16*25 RS144R@b"
-        },
-        {
           "from": "ashbyUpIn.branch",
           "pieces": "RS144L S16*24 S16:ashbyUp S16*25 RS144R@b"
         },
         {
           "from": "chordIn.branch",
-          "pieces": "RO144R R144R*5 S16*101 SW144R@straight:flyJoin S16*8 S16:crossSouth S16*9 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*16 SW144R@straight:yardRejoin S16*17 S16:sedgeby S16*14 R144R SX2300 R144R SX800 R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*4 SX2832 S16*5 R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*2 SW144L:northOut S16*1 SX2279 S16*1 SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*6 RO144R"
+          "pieces": "RO144R R144R*5 S16*99 SX3200 SW600R@straight:flyJoin S16*4 S16:crossSouth S16*9 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*16 SW144R@straight:yardRejoin S16*17 S16:sedgeby S16*14 R144R SX2300 R144R SX800 R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*4 SX2832 S16*5 R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*2 SW144L:northOut SX2279 SW600R:lowOut SX3200 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*6 RO144R"
         },
         {
           "from": "flyIn.branch",
-          "pieces": "RO144R R144R*6 R144L*4 SX1100 R144L*4 S16*70^26 S16*4 SX3052 S16*5 R144L*8 S16*24 S16*70^0 S16*8 SX2770 S16*8 R144L SX1900 RS144L@b"
+          "pieces": "RO144R R144R*6 R144L*4 SX1100 R144L*4 S16*70^26 S16*4 SX2285 S16*5 R144L*8 S16*24 S16*70^0 S16*9 SX2335 S16*10 SX3200 RO600L"
         },
         {
           "from": "lowOut.branch",
-          "pieces": "RS144L SX2200 R144R S16*38 SX2040 S16*39 R144R*3 S16*17 SX1838 S16*17 R144R*4 SX1400 RS144R@b"
+          "pieces": "RO600R SX3200 S16*39 SX1965 S16*40 R144R*3 S16*16 SX2772 S16*17 R144R*2 SX1400 RO144R"
         },
         {
           "from": "northOut.branch",
-          "pieces": "RS144R R144L*8 S16*4 R144L*8 S16*9 SX1841 S16*10 SW144L@straight:southJoin S16*18 R144R*4 S16*26 SX2801 S16*27 R144L*4 S16*20 SW144L:northIn S16*29 SX2866 S16*29 SW144R@straight:yardNorth S16*20 SX2424 S16*20 SW144L:westOut S16*23 SX3000 S16*23 R144R S16*34 SX2815 S16*34 R144R*8 SX2298 RS144R@b"
+          "pieces": "RO144L R144L*6 S16*4 R144L*8 S16*6 SX1908 S16*6 SW144L@straight:southJoin S16*18 R144R*4 S16*27 SX1863 S16*28 R144L*4 S16*20 SW144L:northIn S16*29 SX2866 S16*29 SW144R@straight:yardNorth S16*22 SX2290 S16*23 SW144L:westOut S16*19 SX2400 S16*20 R144R S16*35 SX1874 S16*36 R144R*8 S16*1 SX3131 S16*1 SW144L:northCross S16*6 SW144R@straight:ashbyMeet S16*24 S16:ashby S16*25 RS144R@b"
         },
         {
           "from": "westOut.branch",
-          "pieces": "RS144R R144L*4 S16*2 S16:crossWest S16*9 SX3122 S16*10 R144R*4 S16*10 SX3134 S16*10 S16*70^26 S16*24 R144L*10 S16*2 S16*70^0 S16*7 SX2491 S16*8 R144L*4 S16*4 SX2659 S16*5 R144R*4 S16*1 RS144R@b"
+          "pieces": "RO144L R144L*2 SX5463 S16:crossWest S16*9 SX3121 S16*10 R144R*4 S16*10 SX1602 S16*11 S16*70^26 S16*24 R144L*10 S16*2 S16*70^0 S16*10 SX3158 S16*10 R144L*4 S16*5 SX2456 S16*5 R144R*2 S16*1 RO144R"
         },
         {
           "from": "southIn.branch",
-          "pieces": "RO144R R144R*5 S16*27 SX2000 S16*28 R144L*2 S16*7 SW144L@straight:southMerge S16*39 SX2434 S16*39 R144R*4 S16*1 SX1813 S16*2 RS144R@b"
+          "pieces": "RO144R R144R*5 S16*27 SX2000 S16*28 R144L*2 S16*1 SX3200 SW600L@straight:southMerge S16*37 SX2014 S16*37 R144R*2 S16*6 SX1764 S16*6 RO144R"
         },
         {
           "from": "southFly.branch",
-          "pieces": "RO144R R144R*6 R144L*4 S16*2 SX2960 S16*3 R144L*4 S16*70^26 R144L*13 S16*24 S16*70^0 S16*18 SX2626 S16*18 R144R*2 SX2789 S16*1 RS144R@b"
+          "pieces": "RO144R R144R*6 R144L*4 S16*2 SX2960 S16*3 R144L*4 S16*70^26 R144L*13 S16*24 S16*70^0 S16*18 SX2607 S16*18 R144R SX548 SX3200 RO600R"
         },
         {
           "from": "worksIn.branch",
@@ -113,7 +109,7 @@
         },
         {
           "from": "yardSouth.straight",
-          "pieces": "S16*5 SX1848 S16*5 R144L*2 S16*2 SX2820 S16*3 R144R*2 RS144R@b"
+          "pieces": "S16*6 SX2720 S16*7 R144L*2 S16*4 SX2200 S16*4 RO144R"
         },
         {
           "from": "shedIn.branch",
@@ -151,6 +147,7 @@
       ],
       "trail": [
         "northJoin",
+        "ashbyMeet",
         "aJoin",
         "mJoin",
         "nJoin",
@@ -289,6 +286,41 @@
           "points": [
             "flyIn",
             "lowOut"
+          ],
+          "service": "park",
+          "every": 1
+        },
+        {
+          "points": [
+            "northCross"
+          ],
+          "service": "freight",
+          "every": 1
+        },
+        {
+          "points": [
+            "northCross"
+          ],
+          "service": "light",
+          "every": 1
+        },
+        {
+          "points": [
+            "northCross"
+          ],
+          "service": "breakdown",
+          "every": 1
+        },
+        {
+          "points": [
+            "northCross"
+          ],
+          "service": "trip",
+          "every": 1
+        },
+        {
+          "points": [
+            "northCross"
           ],
           "service": "park",
           "every": 1

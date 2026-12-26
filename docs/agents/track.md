@@ -59,7 +59,15 @@ that goes on turning the way its points sent it leaves by a running-on curve (`R
 degrees more of the same radius, then plain curves), not by a siding curve back to parallel and
 a curve away (the user, 2026-12-26: "just curve out"); the siding curve (`RS144`) is for a
 track that does run beside the line: a loop, a crossover, a yard road. Such a branch ends at no
-whole number of studs, so its run is closed by two straights cut to measure (`exact`). A line across
+whole number of studs, so its run is closed by two straights cut to measure (`exact`). Where a
+branch turns less than its points would (11.25 degrees: the level way out `lowOut`, the
+flyover's end `flyJoin`, the south flyover's `southMerge`) the points are the long `SW600` and
+its running-on curve `RO600`, with one 32-stud straight (`SX3200`) beyond the heel on each
+leg: `fouling` in `tools/scene-layout.mjs` takes pieces within six joints as one junction,
+and shorter pieces there count as fouling. West of Ashby Vale four lines run through (the user,
+2026-12-26): the north line runs on as the platform road, with two crossovers one after the
+other to the down line (`northCross`/`northJoin`, which everything but a passenger train takes
+by `high` entries, then `ashbyIn`/`ashbyMeet`); not a scissors, which would need a diamond. A line across
 the middle, laid and worked north to south (`trunkRun`): in from the down line on the level
 (`chordIn`) and from the up line over a flyover (`flyIn`, `flyRun`, joining at `flyJoin`),
 past Sedgeby yard (`shunt`, set out as Ashby yard), Sedgeby Goods, Sedgeby Works on a dogleg (the

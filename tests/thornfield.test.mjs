@@ -38,7 +38,7 @@ test('trains run both ways for 5,000 s, call at both stations and keep off the m
   assert.ok(run.calls['Sedgeby Goods'].freight >= 10 && run.calls['Millbrook Goods'].freight >= 7, JSON.stringify(run.calls));
   for (const way of ['flyIn.branch', 'flyJoin.branch', 'lowOut.straight', 'highJoin.branch', 'millIn.branch', 'northOut.branch', 'northJoin.branch', 'chordIn.branch']) assert.ok(run.visited.Goods.includes(way), way);
   for (const [name, way] of Object.entries(run.visited)) if (name !== 'Goods') assert.ok(!way.some(x => /^(chordIn|flyIn|millIn|northOut|westOut)\.branch$/.test(x)), String(way));
-  const turnouts = new Set([...layout.fast, ...layout.rejoin, ...layout.trail].filter(x => !['northJoin', 'westJoin', 'southJoin', 'southMerge'].includes(x)));   // (the north line comes in by their branches)
+  const turnouts = new Set([...layout.fast, ...layout.rejoin, ...layout.trail].filter(x => !['northJoin', 'westJoin', 'southJoin', 'southMerge', 'ashbyMeet'].includes(x)));   // (the north line comes in by their branches; the down line's trains reach Ashby Vale's platform road by `ashbyMeet`)
   for (const way of Object.values(run.visited)) assert.ok(!way.some(x => x.endsWith('.branch') && turnouts.has(x.split('.')[0])), String(way));
 });
 
