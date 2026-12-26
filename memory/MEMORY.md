@@ -7,10 +7,11 @@
 - [Accidents wanted](accidents-wanted.md) — a fast line for full throttle, and derailment risk; relaxing does not mean no danger
 - [Tight radii in yards](tight-radii-in-yards.md) — standard tight pieces are fine in sheds, yards and sidings; wide radii for running lines
 - [Measured voices](measured-voices.md) — recordings we may not use may be measured: numbers and their source only, in the CC0 catalogue `voices/`
-- [Sound by ear](sound-by-ear.md) — the user chose a halved rumble and a gallop at speed, dislikes sharper "clappy" beats, wants more rail clank; give switchable variants to hear
+- [Sound by ear](sound-by-ear.md) — the user chose a halved rumble and a gallop at speed, dislikes sharper "clappy" beats, wants more rail clank; give switchable variants to hear; a voice must carry on laptop speakers
 - [Asset sourcing](asset-sourcing.md) — read assets/SOURCING.md before fetching anything third-party: licences, sources, steps, when to stop and ask
 - [Public demo on an external host](public-demo-external-host.md) — upload a clean copy to a static host; never tunnel or expose this machine
 - [Odd angles](odd-angles.md) — lay track at odd headings and skews, not square to the compass; break up symmetry
 - [Third world](third-world.md) — leave the first world alone; what the user asked for in "Thornfield Main Line" (three lines, park engine, wyes, turntables)
 - [New players open in Thornfield](new-players-open-thornfield.md) — the third world is the default; tools add scene=scene-ashby-vale to stay on the first
 - [Standalone engine](standalone-engine.md) — the user leans towards a real 3D engine after this cut, for many imported assets and industrial decay; not decided
+- [Process scaled to the change](process-scaled-to-change.md) — land when merged and green; one-setting and small doc changes are done directly, without a full check round

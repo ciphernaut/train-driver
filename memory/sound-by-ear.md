@@ -26,3 +26,10 @@ one go.
 hear (a temporary `?try=` panel worked well, or, for a level, a slider on the settings panel) before building one properly, and say plainly that
 it was measured, not heard. Do not make beats shorter or brighter to "clarify" them. The
 figures they chose are `gallop` and `wheelRumble` in `src/voices.js`. See [[measured-voices]].
+
+**Small speakers (2026-12-26).** The user listens on a laptop. Radium Queen's three pile hums
+(55, 43 and 68 Hz, nothing over 400 Hz: 72 to 91% of the energy under 100 Hz) could not be
+perceived there at all; a trial an octave up (110 and 113 Hz) could, and the user wanted it as
+the default ("it will come down to the acoustics of the player's setup"). A continuous voice
+must have energy where small speakers can sound it: check the bands of a render (most of the
+energy above about 200 Hz) before offering it to be heard.
