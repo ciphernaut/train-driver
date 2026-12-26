@@ -244,3 +244,98 @@ test('the older schema rules stand: plain machine parts 1.2.0, rods, trucks and 
   assert.equal(pickSchemaVersion(true, {}), '1.0.0');
   assert.equal(pickSchemaVersion(false, { moving: [spin], wheelsets: wheelsets() }), '1.0.0');
 });
+
+// --- Task 4: glows, a pack's own machine-lit materials and optional halos ------------------------
+
+// A model with real meshes under named root groups: the engine lights the groups listed in
+// `glows` and must leave every other mesh alone.
+const glowMaterial = (name = 'Paint and masonry') =>
+  new THREE.MeshStandardMaterial({ name, color: 0xffffff, emissive: 0x000000, emissiveIntensity: 0 });
+const glowMesh = material => new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), material);
+const glowModel = () => {
+  const s = new THREE.Group();
+  for (const n of ['fixed', 'propeller', 'wheelset_1', 'empty']) {
+    const o = new THREE.Group(); o.name = n; s.add(o);
+  }
+  s.getObjectByName('propeller').add(glowMesh(glowMaterial()));
+  for (const n of ['port', 'fins', 'nestedGlow']) {
+    const o = new THREE.Group(); o.name = n; s.add(o);
+  }
+  s.getObjectByName('port').add(glowMesh(glowMaterial()));
+  s.getObjectByName('fins').add(glowMesh(glowMaterial()));
+  s.getObjectByName('fixed').add(s.getObjectByName('nestedGlow'));
+  s.getObjectByName('nestedGlow').add(glowMesh(glowMaterial()));
+  const basic = new THREE.Group(); basic.name = 'basic'; basic.add(glowMesh(new THREE.MeshBasicMaterial())); s.add(basic);
+  const mixed = new THREE.Group(); mixed.name = 'mixed';
+  mixed.add(glowMesh([glowMaterial(), new THREE.MeshBasicMaterial()])); s.add(mixed);
+  return s;
+};
+const glow = (patch = {}) => ({ node: 'port', by: 'pile', colour: '#62e4ce', ...patch });
+
+test('glows: a real mesh under a named root group is accepted, halo omitted or 0.9', () => {
+  checkExtras(glowModel(), meta({ glows: [glow()] }));
+  checkExtras(glowModel(), meta({ glows: [glow({ halo: 0.9 })] }));
+  checkExtras(glowModel(), meta({ glows: [glow({ above: 0.6 })] }));
+  for (const by of ['revs', 'draught', 'steam', 'pile', 'rods', 'throttle'])
+    checkExtras(glowModel(), meta({ glows: [glow({ by })] }));
+  checkExtras(glowModel(), meta({ glows: [glow({ by: 'rods' }), glow({ node: 'fins', by: 'throttle', colour: '#902411', above: 0.6 })] }));
+  checkExtras(glowModel(), meta({ glows: [] }));
+  checkExtras(glowModel(), meta({}));
+  // A node may also move: a glow leaves its transform alone.
+  checkExtras(glowModel(), meta({ moving: [spin], glows: [glow({ node: 'propeller' })] }));
+});
+
+test('glows: halo must be a finite positive number, not coerced or treated as absent', () => {
+  for (const halo of [0, -0.9, NaN, Infinity, -Infinity, null, true, false, '0.9', '']) {
+    assert.throws(() => checkExtras(glowModel(), meta({ glows: [glow({ halo })] })),
+      /port[^\n]*halo/, `halo ${String(halo)}`);
+  }
+});
+
+test('glows: the list and its entries must be shaped, and faults name the index', () => {
+  for (const glows of [null, false, true, 0, 'glow', { node: 'port' }]) {
+    assert.throws(() => checkExtras(glowModel(), meta({ glows })), /glows is not a list/);
+  }
+  for (const bad of [null, 'port', 4, []]) {
+    assert.throws(() => checkExtras(glowModel(), meta({ glows: [bad] })), /#0/);
+  }
+  assert.throws(() => checkExtras(glowModel(), meta({ glows: [glow(), null] })), /#1/);
+});
+
+test('glows: a missing, empty or non-string node name and a duplicate are refused by name or index', () => {
+  assert.throws(() => checkExtras(glowModel(), meta({ glows: [glow({ node: undefined })] })), /#0/);
+  assert.throws(() => checkExtras(glowModel(), meta({ glows: [glow({ node: '' })] })), /#0/);
+  assert.throws(() => checkExtras(glowModel(), meta({ glows: [glow({ node: 5 })] })), /#0/);
+  assert.throws(() => checkExtras(glowModel(), meta({ glows: [glow(), glow({ colour: '#902411' })] })), /port/);
+});
+
+test('glows: missing, nested-only or empty targets and non-emissive materials are refused by name', () => {
+  assert.throws(() => checkExtras(glowModel(), meta({ glows: [glow({ node: 'ghost' })] })), /ghost/);
+  assert.throws(() => checkExtras(glowModel(), meta({ glows: [glow({ node: 'nestedGlow' })] })), /nestedGlow/);
+  assert.throws(() => checkExtras(glowModel(), meta({ glows: [glow({ node: 'empty' })] })), /empty/);
+  assert.throws(() => checkExtras(glowModel(), meta({ glows: [glow({ node: 'basic' })] })), /basic/);
+  assert.throws(() => checkExtras(glowModel(), meta({ glows: [glow({ node: 'mixed' })] })), /mixed/);
+});
+
+test('glows: state, colour and above are validated, naming the node', () => {
+  for (const by of ['pilee', '', null, undefined, 4, 'revs ']) {
+    assert.throws(() => checkExtras(glowModel(), meta({ glows: [glow({ by })] })), /port/);
+  }
+  for (const colour of ['#62e4c', '62e4ce', '#gggggg', '#62e4ceff', 'teal', '', null, 0x62e4ce]) {
+    assert.throws(() => checkExtras(glowModel(), meta({ glows: [glow({ colour })] })), /port/);
+  }
+  for (const above of [-0.01, 1, 1.2, NaN, Infinity, -Infinity, '0.5', null, true]) {
+    assert.throws(() => checkExtras(glowModel(), meta({ glows: [glow({ above })] })), /port[^\n]*above/);
+  }
+});
+
+test('schema 1.4.0 for glows alone or present but empty, mixed with steam or jackshaft', () => {
+  assert.equal(pickSchemaVersion(true, { glows: [glow()] }), '1.4.0');
+  assert.equal(pickSchemaVersion(true, { glows: [] }), '1.4.0');
+  assert.equal(pickSchemaVersion(true, { glows: [glow()], moving: [{ ...spin, by: 'steam' }] }), '1.4.0');
+  assert.equal(pickSchemaVersion(true, { glows: [glow()], wheelsets: wheelsets() }), '1.4.0');
+  assert.equal(pickSchemaVersion(true, { glows: [], moving: [spin] }), '1.4.0');
+  assert.equal(pickSchemaVersion(true, { moving: [{ ...spin, by: 'steam' }] }), '1.3.0');
+  assert.equal(pickSchemaVersion(true, { moving: [spin] }), '1.2.0');
+  assert.equal(pickSchemaVersion(false, { glows: [glow()] }), '1.0.0');
+});

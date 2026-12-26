@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GAUGE, RAIL_TOP, segFrame } from './world.js';
-import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, machineThrottle, partPose, takeMoving, derailPush, brakeHolds, restMachine, dropStored, atomicSafety, atomicPileTarget, hasDrive } from './drive.js';
+import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, machineThrottle, partPose, takeMoving, takeGlows, derailPush, brakeHolds, restMachine, dropStored, atomicSafety, atomicPileTarget, hasDrive } from './drive.js';
+import { glowTarget } from './glows.js';
 import { lighter } from './scene.js';
 
 const COUPLING_GAP = 0.6;
@@ -201,6 +202,33 @@ export function buildPackVehicle(meta, model, far) {
       const node = model.getObjectByName(p.node);
       if (!node) { console.warn(`${meta.id}: machine part ${p.node} left out: its node is not in the model`); return []; }
       return [{ ...p, node, rest: node.position.clone(), run: 0, at: 0 }];
+    });
+  }
+  // Machine-lit materials (see "Materials that glow with the machine" in the instructions): a
+  // glow names a direct child of the model root; the engine clones its meshes' materials once per
+  // target and vehicle, clears the clones' names so Sky does not turn them up by name, sets their
+  // emissive colour once, and drives emissiveIntensity each frame from the named state. A faulty
+  // entry warns and is left out; valid siblings still load and run, and nothing throws.
+  {
+    const { glows, problems } = takeGlows(t.glows);
+    if (problems.length) console.warn(`${meta.id}: glows left out: ${problems.join('; ')}`);
+    v.userData.glows = glows.flatMap(g => {
+      const { meshes, problem } = glowTarget(model, g);
+      if (problem) { console.warn(`${meta.id}: glow ${g.node} left out: ${problem}`); return []; }
+      const hex = parseInt(g.colour.slice(1), 16), clones = new Map();
+      const copy = m => {
+        if (!clones.has(m)) {
+          const c = m.clone();
+          c.name = '';
+          c.emissive.setHex(hex);
+          c.emissiveIntensity = 0;
+          clones.set(m, c);
+        }
+        return clones.get(m);
+      };
+      for (const mesh of meshes)
+        mesh.material = Array.isArray(mesh.material) ? mesh.material.map(copy) : copy(mesh.material);
+      return [{ ...g, meshes, level: 0 }];
     });
   }
   v.userData.exhausts = (t.exhausts || []).map(e => ({ type: e.type || 'steam', at: new THREE.Vector3(...e.positionM), beat: [], idle: 0 }));
@@ -1121,6 +1149,14 @@ export class Train {
       if (u.trucks) for (const tr of u.trucks) for (const n of tr.nodes) n.node.position.copy(n.rest);
       if (u.rods) for (const r of u.rods) moveRod(r);
       if (u.tip) this._tip(u, pot++, dt);
+      if (u.glows) for (const gl of u.glows) {
+        const raw = gl.by === 'throttle' ? this.throttle : this.machine?.[gl.by];
+        const value = Number.isFinite(raw) ? raw : 0;
+        const above = gl.above ?? 0;
+        const level = Math.max(0, Math.min(1, (value - above) / (1 - above)));
+        gl.level = level;
+        for (const mesh of gl.meshes) for (const m of [].concat(mesh.material)) m.emissiveIntensity = level;
+      }
       // Machine parts: after the rods are moved and before the trucks swing, so a part in a
       // swinging truck turns with the machine and then swings with the truck. The part's own
       // motion is always applied on top of whatever its truck last gave it, so a part keeps

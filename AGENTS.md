@@ -78,11 +78,12 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/fleet.js` | Which trains run: the ones a layout names (`trains`), or the engine's own list, as the URL would have them. Pure: no three.js, no DOM |
 | `src/shunt.js` | The shunting yard: the pilot sorting cuts of wagons over a ladder of sidings, exchanging wagons with goods trains on the reception road, and what happens when a driven train comes in |
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse; engines going off shed for a lap of the line and coming back |
-| `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
+| `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks, and a pack's `glows` (cloned machine-lit materials, ramped each frame beside its moving parts) |
+| `src/glows.js` | Model checks for a pack's `glows` (the named root child, its meshes and their emissive materials), shared by the strict pack check and the tolerant loader. Pure: no three.js, no DOM |
 | `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind), and the in-game card that changes them |
-| `src/drive.js` | Driving laws (piston, propeller, turbine, atomic), the machine state every law, moving part and voice reads, the stored states a law keeps through a change of hands (the turbine's steam, the atomic pile; lowered to the regulator when the train changes hands or the reverser moves: what is above the regulator is dropped, what is at or below it stays), the safety-valve decision and pile target (`atomicSafety`, `atomicPileTarget`, `AUTO_PILE_MODE`), and how a machine part moves. Pure: no three.js, no DOM |
+| `src/drive.js` | Driving laws (piston, propeller, turbine, atomic), the machine state every law, moving part and voice reads, the stored states a law keeps through a change of hands (the turbine's steam, the atomic pile; lowered to the regulator when the train changes hands or the reverser moves: what is above the regulator is dropped, what is at or below it stays), the safety-valve decision and pile target (`atomicSafety`, `atomicPileTarget`, `AUTO_PILE_MODE`), how a machine part moves and how a pack's `moving` and `glows` lists are checked (`takeGlows`). Pure: no three.js, no DOM |
 | `src/smoke.js` | Exhaust puffs |
-| `src/daylight.js`, `src/sky.js` | The time of day: the sun's path, the light and colours for each hour and the clock (pure); and the drawing of it: sky dome, sun or moon, haze, lamps, lit windows and fire at dark |
+| `src/daylight.js`, `src/sky.js` | The time of day: the sun's path, the light and colours for each hour and the clock (pure); and the drawing of it: sky dome, sun or moon, haze, lamps, lit windows, fire and a pack glow's optional halo at dark |
 | `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, the dull clank of a coupling rod at low speed, brakes, whistle, crash, and the continuous drone an engine with a drive makes (tones and noise that follow its machine, and a soft hum for wheelsets on tyres); volume by distance and Doppler shift from the camera |
 | `src/voices.js` | Voices: checks and loads the catalogue, matches each engine to the nearest measured voice, and plans what `sound.js` plays for exhaust, whistle and hiss; plans a drive's drone too (`DRONES`, one per drive, each with variants) and what line it sounds at, and how dully an engine's rods knock (`rodClank`). Pure: no three.js, no DOM |
 | `voices/` | The catalogue of measured voices of real engines (CC0): one JSON entry per class or engine, `index.json`, and `README.md`, which is the format |
@@ -579,7 +580,7 @@ instead of the rumble and makes no knock at the rail joints.
 Kinds so far: `kit` (the scenery of one kind of country for a grown world: props, scatter by the square kilometre and a hamlet; `kit-drylands`), `prop` (one third-party model with its own animation, stood about by a scene's
 `packs` list; not generated), `scene` (a whole world: layout, stops, terrain and scenery props with placement
 rules; default `scene-ashby-vale`, `?scene=none` for the plain built-in world), `train` (one vehicle, optional spinning wheelsets, a jackshaft: a wheelset marked so carries no rail wheels and turns with the wheels it is coupled to, steam rods, trucks that swing on
-curves, exhaust outlets, and machine parts: nodes that spin, rock or slide with the engine's machine state rather than with the wheels) and `stop`
+curves, exhaust outlets, machine parts: nodes that spin, rock or slide with the engine's machine state rather than with the wheels, and `glows`: root groups whose materials the engine clones per target and vehicle, lights from a machine state between an optional `above` threshold and 1, and may give an optional `halo` radius in metres for one soft nighttime sprite per mesh; schema 1.4.0) and `stop`
 (station or depot). An exhaust outlet's `type` is one of `steam` (puffs in time with the
 wheels), `diesel`, `wisp`, `safety` (the safety valves: boiler blowing off, pile lift or vented pile steam), `plume` (a steady stream whose
 strength follows the machine's draught: a turbine's chimney) or `gush` (a low white cloud at
@@ -636,8 +637,14 @@ in the dark. As it gets dark, materials that glow are turned up by name (`TURN_U
 writer's `Lamp glass` and `Molten`), plain `Glass` is lit from inside (every window of every
 generated building and coach alike), each mesh of `Molten` gets a soft glow that rides with it,
 and three point lamps stand at the fires that count for most from the camera. A material with
-no name is left alone (signal and point lamps set their own). Each train shows a white lamp at
-its head and a red one at its tail (`trainLamps`: glows that light nothing). Weather and
+no name is left alone (signal and point lamps set their own, and a train pack's `glows` clone
+their materials and clear the clones' names so Sky leaves their face emission to the machine).
+Each train shows a white lamp at its head and a red one at its tail (`trainLamps`: glows that
+light nothing). A pack glow with an optional `halo` radius gets one private soft additive sprite
+on each of its meshes, centred on the mesh's local bounding-sphere centre and twice the radius
+across, at opacity `level × dark`; `trainLamps` visits them before its daylight early return so
+noon still hides them, they ride inside the full model (out of Sky's `glowing` and `fires` lists,
+the three fire lamps and the far stand-in) and fade by day while the face stays lit. Weather and
 seasons are wanted later.
 
 ## Known gaps

@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { buildPackVehicle, Train } from '../src/train.js';
 import { DEFAULT_LAYOUT, locate } from '../src/layout.js';
 import { buildTrack } from '../src/world.js';
+import { Sky } from '../src/sky.js';
 
 const near = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${a} is not within ${tol} of ${b}`);
 // A model with one moving node in it, as a pack's model would be.
@@ -511,4 +512,367 @@ test('a jackshaft turns with the wheels it is coupled to, and carries its coupli
   const R = 0.33, p0 = 0.4, a = wheel.rotation.x + p0;
   near(v.userData.rods[0].node.position.z, rest.z + R * (Math.cos(a) - Math.cos(p0)));
   near(v.userData.rods[0].node.position.y, rest.y - R * (Math.sin(a) - Math.sin(p0)));
+});
+
+// --- Task 4: machine-lit materials and night halos ------------------------------------------------
+
+const glowStd = (name = 'Paint and masonry', emissive = 0x000000, emissiveIntensity = 0) =>
+  new THREE.MeshStandardMaterial({ name, color: 0xffffff, emissive, emissiveIntensity });
+const glowBox = (material, centre = [0, 0, 0], size = [0.4, 0.4, 0.2]) => {
+  const geo = new THREE.BoxGeometry(...size);
+  geo.translate(...centre);
+  return new THREE.Mesh(geo, material);
+};
+// A source model whose meshes share materials: a multi-material port (two meshes under one root
+// group), fins and an unlisted body all sharing one material, plus ordinary Glass and Lamp glass.
+const glowRoot = () => {
+  const shared = glowStd('Paint and masonry');
+  const second = glowStd('Bright metal');
+  const glass = glowStd('Glass');
+  const lamp = glowStd('Lamp glass', 0x42261a, 1);
+  const scene = new THREE.Group();
+  const group = (name, ...meshes) => {
+    const g = new THREE.Group(); g.name = name;
+    for (const m of meshes) g.add(m);
+    scene.add(g);
+    return g;
+  };
+  const body = glowBox(shared, [0, 1, 0]);
+  const portA = glowBox(shared, [0.2, 0.1, -0.3]);
+  portA.material = [shared, second];
+  portA.position.set(0.5, 0.5, 0.5);
+  const portB = glowBox(shared, [-0.15, 0.25, 0.4]);
+  portB.position.set(-0.5, 0.5, 0.5);
+  const fins = glowBox(shared, [0, 0, 0]);
+  const cab = glowBox(glass, [0, 0, 0]);
+  const headlamp = glowBox(lamp, [0, 0, 0]);
+  group('body', body);
+  const port = group('port', portA, portB);
+  group('fins', fins);
+  group('cab', cab);
+  group('lamp', headlamp);
+  return { scene, shared, second, glass, lamp, body, portA, portB, port, fins, cab, headlamp };
+};
+const atomicSpec = { drive: 'atomic', powerKW: 3000, effortKN: 400, weightT: 326.5, topKmh: 150 };
+const glowTrain = (v) => {
+  const track = buildTrack(DEFAULT_LAYOUT);
+  const t = new Train(track, [v], []);
+  t.engine = atomicSpec;
+  t.place(locate(track, 'start'));
+  t.s = 60; t.auto = false; t.throttle = 0; t.brake = 1;
+  t.update(0);
+  return t;
+};
+const matsOfGlow = g => [...new Set(g.meshes.flatMap(m => [].concat(m.material)))];
+const spritesIn = root => {
+  const out = [];
+  root.traverse(o => { if (o.isSprite) out.push(o); });
+  return out;
+};
+const haloReceiver = dark => ({
+  dark,
+  headLook: new THREE.SpriteMaterial({ opacity: 0 }),
+  tailLook: new THREE.SpriteMaterial({ opacity: 0 }),
+  fireLook: new THREE.SpriteMaterial({ map: new THREE.Texture(), color: 0xff7a28,
+    blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, fog: false, toneMapped: false, opacity: 0.37 }),
+  fires: [], lamps: [],
+});
+const haloVehicle = (glows = [
+  { node: 'port', by: 'pile', colour: '#62e4ce', halo: 0.9 },
+  { node: 'fins', by: 'pile', colour: '#902411', above: 0.6 },
+]) => buildPackVehicle({ id: 'halo-test', kind: 'train', train: { lengthM: 6, glows } }, glowRoot().scene);
+
+test('glows: materials are cloned per target and vehicle, leaving originals, neighbours and unlisted meshes alone', () => {
+  const src = glowRoot();
+  const meta = { id: 'glow-test', kind: 'train', train: { lengthM: 6, glows: [
+    { node: 'port', by: 'pile', colour: '#62e4ce', halo: 0.9 },
+    { node: 'fins', by: 'pile', colour: '#902411', above: 0.6 },
+  ] } };
+  const vA = buildPackVehicle(meta, src.scene.clone(true));
+  const vB = buildPackVehicle(meta, src.scene.clone(true));
+  assert.equal(vA.userData.glows.length, 2);
+  assert.equal(vB.userData.glows.length, 2);
+  const portA = vA.userData.glows.find(g => g.node === 'port');
+  const finsA = vA.userData.glows.find(g => g.node === 'fins');
+  const portB = vB.userData.glows.find(g => g.node === 'port');
+  const finsB = vB.userData.glows.find(g => g.node === 'fins');
+  assert.equal(portA.meshes.length, 2);
+  assert.ok(Array.isArray(portA.meshes[0].material));    // the multi-material port mesh
+  assert.equal(portA.meshes[0].material.length, 2);
+  const matsA = [...matsOfGlow(portA), ...matsOfGlow(finsA)];
+  const matsB = [...matsOfGlow(portB), ...matsOfGlow(finsB)];
+  for (const m of [...matsA, ...matsB]) {
+    assert.equal(m.name, '');
+    assert.notEqual(m, src.shared);
+    assert.notEqual(m, src.second);
+    assert.notEqual(m, src.glass);
+    assert.notEqual(m, src.lamp);
+  }
+  // Per target and per vehicle: no clone is shared between port and fins or between the vehicles.
+  assert.equal(new Set(matsA).size, matsA.length);
+  assert.equal(new Set(matsB).size, matsB.length);
+  for (const m of matsA) assert.ok(!matsB.includes(m));
+  for (const m of matsOfGlow(portA)) assert.equal(m.emissive.getHex(), 0x62e4ce);
+  for (const m of matsOfGlow(finsA)) assert.equal(m.emissive.getHex(), 0x902411);
+  // Originals and unlisted meshes unchanged.
+  assert.equal(src.shared.name, 'Paint and masonry');
+  assert.equal(src.shared.emissive.getHex(), 0x000000);
+  assert.equal(src.shared.emissiveIntensity, 0);
+  assert.equal(src.second.name, 'Bright metal');
+  assert.equal(src.glass.name, 'Glass');
+  assert.equal(src.lamp.name, 'Lamp glass');
+  assert.equal(vA.userData.model.getObjectByName('body').children[0].material, src.shared);
+  assert.equal(vA.userData.model.getObjectByName('cab').children[0].material, src.glass);
+  assert.equal(vA.userData.model.getObjectByName('lamp').children[0].material, src.lamp);
+  // Real trains at different pile levels: neighbours and originals never move.
+  const tA = glowTrain(vA), tB = glowTrain(vB);
+  tB.machine.pile = 1; tB.update(0);
+  for (const m of matsA) near(m.emissiveIntensity, 0, 1e-12);
+  assert.equal(src.shared.emissiveIntensity, 0);
+  for (const m of matsOfGlow(portB)) near(m.emissiveIntensity, 1, 1e-12);
+  for (const m of matsOfGlow(finsB)) near(m.emissiveIntensity, 1, 1e-12);
+  const beforeB = matsB.map(m => m.emissiveIntensity);
+  tA.machine.pile = 0.5; tA.update(0);
+  for (const m of matsOfGlow(portA)) near(m.emissiveIntensity, 0.5, 1e-12);
+  for (const m of matsOfGlow(finsA)) near(m.emissiveIntensity, 0, 1e-12);
+  assert.deepEqual(matsB.map(m => m.emissiveIntensity), beforeB);
+});
+
+test('glows: pile ramps, the above threshold, cooling, throttle and an absent state', () => {
+  const v = haloVehicle();
+  const t = glowTrain(v);
+  const port = v.userData.glows.find(g => g.node === 'port');
+  const fins = v.userData.glows.find(g => g.node === 'fins');
+  const portMats = matsOfGlow(port), finMats = matsOfGlow(fins);
+  const check = (g, mats, pile, expected) => {
+    t.machine.pile = pile; t.update(0);
+    near(g.level, expected, 1e-12);
+    for (const m of mats) near(m.emissiveIntensity, expected, 1e-12);
+  };
+  // Port: 0, half, full, and back to dark on cooling.
+  check(port, portMats, 0, 0);
+  check(port, portMats, 0.5, 0.5);
+  check(port, portMats, 1, 1);
+  check(port, portMats, 0, 0);
+  // Fins above 0.6: dark at 0.6, half at 0.8, full at 1.
+  check(fins, finMats, 0.6, 0);
+  check(fins, finMats, 0.8, 0.5);
+  check(fins, finMats, 1, 1);
+  check(fins, finMats, 0.6, 0);
+  check(fins, finMats, 0, 0);
+  for (const m of portMats) assert.equal(m.emissive.getHex(), 0x62e4ce);
+  for (const m of finMats) assert.equal(m.emissive.getHex(), 0x902411);
+  // Real advances with time passing keep the ramp matched to the machine's pile.
+  t.throttle = 1; t.brake = 0;
+  for (let i = 0; i < 4; i++) {
+    t.update(0.05);
+    const wantPort = Math.max(0, Math.min(1, t.machine.pile));
+    const wantFins = Math.max(0, Math.min(1, (t.machine.pile - 0.6) / 0.4));
+    near(port.level, wantPort, 1e-12);
+    near(fins.level, wantFins, 1e-12);
+    for (const m of portMats) near(m.emissiveIntensity, wantPort, 1e-12);
+    for (const m of finMats) near(m.emissiveIntensity, wantFins, 1e-12);
+  }
+  // Throttle is the regulator itself; a state absent from the machine is dark.
+  const src2 = glowRoot();
+  const v2 = buildPackVehicle({ id: 'glow-throttle', kind: 'train', train: { lengthM: 6, glows: [
+    { node: 'port', by: 'throttle', colour: '#62e4ce' },
+    { node: 'fins', by: 'steam', colour: '#902411' },
+  ] } }, src2.scene);
+  const t2 = glowTrain(v2);
+  const gThrottle = v2.userData.glows.find(g => g.node === 'port');
+  const gAbsent = v2.userData.glows.find(g => g.node === 'fins');
+  t2.throttle = 0.5; t2.update(0);
+  near(gThrottle.level, 0.5, 1e-12);
+  for (const m of matsOfGlow(gThrottle)) near(m.emissiveIntensity, 0.5, 1e-12);
+  near(gAbsent.level, 0, 1e-12);
+  for (const m of matsOfGlow(gAbsent)) near(m.emissiveIntensity, 0, 1e-12);
+});
+
+test('glows: Sky.collect leaves glow clones alone and still collects cab Glass and Lamp glass', () => {
+  const molten = glowStd('Molten', 0xff7a28, 1);
+  const glass = glowStd('Glass');
+  const lamp = glowStd('Lamp glass', 0x42261a, 1);
+  const scene = new THREE.Group();
+  const add = (name, mesh) => { const g = new THREE.Group(); g.name = name; g.add(mesh); scene.add(g); return g; };
+  add('hot', glowBox(molten));
+  add('cab', glowBox(glass));
+  add('lamp', glowBox(lamp));
+  const v = buildPackVehicle({ id: 'collect-test', kind: 'train', train: { lengthM: 6, glows: [
+    { node: 'hot', by: 'pile', colour: '#62e4ce' },
+  ] } }, scene);
+  const t = glowTrain(v);
+  const recv = { glowing: [], fires: [], fresh: false, _fire(o) { throw new Error('Sky fired glow-only Molten ' + o.name); } };
+  Sky.prototype.collect.call(recv, v.userData.model);
+  const collected = recv.glowing.map(g => g.material);
+  assert.equal(recv.glowing.length, 2);
+  assert.ok(collected.includes(glass));
+  assert.ok(collected.includes(lamp));
+  assert.equal(glass.emissive.getHex(), 0xffc070);
+  assert.equal(lamp.emissive.getHex(), 0x42261a);
+  const hotMat = v.userData.model.getObjectByName('hot').children[0].material;
+  assert.equal(hotMat.name, '');
+  assert.ok(!collected.includes(hotMat));
+  t.machine.pile = 1; t.update(0);
+  near(hotMat.emissiveIntensity, 1, 1e-12);
+  Sky.prototype.collect.call(recv, v.userData.model);
+  assert.equal(recv.glowing.length, 2);
+  assert.ok(!recv.glowing.some(g => g.material === hotMat));
+  assert.equal(recv.fires.length, 0);
+});
+
+test('glows: a faulty entry warns and leaves a valid sibling working', () => {
+  const warns = [], was = console.warn;
+  console.warn = m => warns.push(m);
+  let v;
+  try {
+    const src = glowRoot();
+    v = buildPackVehicle({ id: 'warn-test', kind: 'train', train: { lengthM: 6, glows: [
+      { node: 'port', by: 'pile', colour: '#62e4ce' },
+      { node: 'ghost', by: 'pile', colour: '#62e4ce' },
+      { node: 'port', by: 'pile', colour: '#902411' },
+      null,
+    ] } }, src.scene);
+    assert.equal(v.userData.glows.length, 1);
+    assert.equal(v.userData.glows[0].node, 'port');
+    const bad = buildPackVehicle({ id: 'warn-test2', kind: 'train', train: { lengthM: 6, glows: 'nope' } }, glowRoot().scene);
+    assert.deepEqual(bad.userData.glows, []);
+  } finally { console.warn = was; }
+  assert.ok(warns.some(w => /ghost/.test(w)), warns.join('\n'));
+  assert.ok(warns.some(w => /port/.test(w) && /twice/.test(w)), warns.join('\n'));
+  assert.ok(warns.some(w => /#3/.test(w)), warns.join('\n'));
+  assert.ok(warns.some(w => /not a list/.test(w)), warns.join('\n'));
+  const t = glowTrain(v);
+  t.machine.pile = 1; t.update(0);
+  for (const m of matsOfGlow(v.userData.glows[0])) near(m.emissiveIntensity, 1, 1e-12);
+});
+
+test('glows: a halo adds one sprite per mesh, at its centre, twice the radius, teal, from the fire map', () => {
+  const v = haloVehicle();
+  const t = glowTrain(v);
+  t.machine.pile = 1; t.update(0);
+  const recv = haloReceiver(1);
+  const call = () => Sky.prototype.trainLamps.call(recv, [t]);
+  call();
+  const model = v.userData.model;
+  const portGlow = v.userData.glows.find(g => g.node === 'port');
+  assert.equal(portGlow.meshes.length, 2);
+  const all = spritesIn(model);
+  assert.equal(all.length, 2);                     // one per port mesh; no others
+  const portSprites = portGlow.meshes.map(mesh => spritesIn(mesh));
+  for (let i = 0; i < 2; i++) {
+    const mesh = portGlow.meshes[i], ss = portSprites[i];
+    assert.equal(ss.length, 1);
+    const s = ss[0];
+    if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+    const c = mesh.geometry.boundingSphere.center;
+    near(s.position.x, c.x, 1e-9); near(s.position.y, c.y, 1e-9); near(s.position.z, c.z, 1e-9);
+    near(s.scale.x, 1.8, 1e-9); near(s.scale.y, 1.8, 1e-9);
+    assert.equal(s.scale.z, 1);
+    assert.equal(s.material.color.getHex(), 0x62e4ce);
+    assert.equal(s.material.map, recv.fireLook.map);
+    assert.equal(s.material.blending, THREE.AdditiveBlending);
+    assert.equal(s.material.depthWrite, false);
+    assert.equal(s.material.depthTest, true);
+    assert.notEqual(s.material, recv.fireLook);
+    assert.equal(s.raycast(), undefined);
+  }
+  assert.equal(portSprites[0][0].material, portSprites[1][0].material);  // once per vehicle entry
+  // No sprite on a hot unmarked mesh or a glow without a halo.
+  for (const name of ['fins', 'body', 'cab', 'lamp']) {
+    assert.equal(spritesIn(model.getObjectByName(name)).length, 0, name);
+  }
+  call(); call(); call();
+  assert.equal(spritesIn(model).length, 2);
+  assert.equal(spritesIn(portGlow.meshes[0])[0], portSprites[0][0]);
+  assert.equal(portGlow.meshes[0].children.filter(o => o.isSprite).length, 1);
+  assert.equal(recv.fireLook.opacity, 0.37);
+  assert.equal(recv.fireLook.color.getHex(), 0xff7a28);
+  assert.equal(recv.fires.length, 0);
+});
+
+test('glows: halo opacity follows level times darkness before the daylight early return', () => {
+  const v = haloVehicle([
+    { node: 'port', by: 'pile', colour: '#62e4ce', halo: 0.9 },
+    { node: 'fins', by: 'pile', colour: '#902411', above: 0.6, halo: 0.9 },
+  ]);
+  const coldV = haloVehicle();
+  const t = glowTrain(v), cold = glowTrain(coldV);
+  const recv = haloReceiver(1);
+  const call = () => Sky.prototype.trainLamps.call(recv, [t, cold]);
+  const port = v.userData.glows.find(g => g.node === 'port');
+  const fins = v.userData.glows.find(g => g.node === 'fins');
+  const portSprite = () => spritesIn(port.meshes[0])[0];
+  const coldSprite = () => spritesIn(coldV.userData.glows.find(g => g.node === 'port').meshes[0])[0];
+  const setPile = p => { t.machine.pile = p; t.update(0); call(); };
+  setPile(0);
+  near(portSprite().material.opacity, 0, 1e-12);
+  assert.equal(portSprite().visible, false);
+  setPile(0.5);
+  near(portSprite().material.opacity, 0.5, 1e-12);
+  assert.equal(portSprite().visible, true);
+  near(coldSprite().material.opacity, 0, 1e-12);
+  setPile(1);
+  near(portSprite().material.opacity, 1, 1e-12);
+  near(coldSprite().material.opacity, 0, 1e-12);
+  assert.notEqual(portSprite().material, coldSprite().material);
+  setPile(0);
+  near(portSprite().material.opacity, 0, 1e-12);
+  assert.equal(portSprite().visible, false);
+  // The above-0.6 halo at pile 0.8 is half strength in full dark.
+  setPile(0.8);
+  const finSprite = spritesIn(fins.meshes[0])[0];
+  near(fins.level, 0.5, 1e-12);
+  near(finSprite.material.opacity, 0.5, 1e-12);
+  near(matsOfGlow(fins)[0].emissiveIntensity, 0.5, 1e-12);
+  // Full pile: dark 1 -> 0.4 -> noon 0, while the face emission stays 1.
+  setPile(1);
+  near(portSprite().material.opacity, 1, 1e-12);
+  recv.dark = 0.4; call();
+  near(portSprite().material.opacity, 0.4, 1e-12);
+  near(finSprite.material.opacity, 0.4, 1e-12);
+  recv.dark = 0; call();
+  near(portSprite().material.opacity, 0, 1e-12);
+  assert.equal(portSprite().visible, false);
+  near(finSprite.material.opacity, 0, 1e-12);
+  assert.equal(finSprite.visible, false);
+  near(port.level, 1, 1e-12);
+  for (const m of matsOfGlow(port)) near(m.emissiveIntensity, 1, 1e-12);
+  for (const m of matsOfGlow(fins)) near(m.emissiveIntensity, 1, 1e-12);
+});
+
+test('glows: halos stay with the full model, vanish when hidden or removed, and never touch Sky fires or lamps', () => {
+  const vA = haloVehicle(), vB = haloVehicle();
+  const tA = glowTrain(vA), tB = glowTrain(vB);
+  const scene = new THREE.Group();
+  scene.add(tA.group, tB.group);
+  tA.machine.pile = 1; tA.update(0);
+  tB.machine.pile = 1; tB.update(0);
+  const recv = haloReceiver(1);
+  Sky.prototype.trainLamps.call(recv, [tA, tB]);
+  const spritesB = spritesIn(vB.userData.model);
+  assert.equal(spritesB.length, 2);
+  const visible = s => {
+    for (let o = s; o; o = o.parent) if (!o.visible) return false;
+    return true;
+  };
+  vB.userData.model.visible = false;
+  Sky.prototype.trainLamps.call(recv, [tA, tB]);
+  for (const s of spritesB) assert.equal(visible(s), false);
+  // Remove the second vehicle from the scene and call with the remaining train only.
+  tB.group.remove(vB);
+  Sky.prototype.trainLamps.call(recv, [tA]);
+  const endLamp = s => s.material === recv.headLook || s.material === recv.tailLook;
+  const sceneHaloSprites = spritesIn(scene).filter(s => !endLamp(s));
+  const inA = new Set(spritesIn(vA.userData.model));
+  assert.equal(sceneHaloSprites.length, 2);
+  for (const s of sceneHaloSprites) assert.ok(inA.has(s), 'a detached sprite is still in the scene');
+  const inB = new Set(spritesB);
+  assert.ok(sceneHaloSprites.every(s => !inB.has(s)));
+  assert.equal(scene.children.filter(o => o.isSprite).length, 0);
+  assert.deepEqual(recv.fires, []);
+  assert.deepEqual(recv.lamps, []);
+  assert.equal(recv.fireLook.opacity, 0.37);
+  assert.equal(recv.fireLook.color.getHex(), 0xff7a28);
+  for (const s of spritesIn(vA.userData.model)) assert.notEqual(s.material, recv.fireLook);
 });

@@ -147,6 +147,40 @@ export class Sky {
     const on = this.dark > 0.08, shine = Math.min(1, this.dark * 1.6);
     this.headLook.opacity = shine; this.tailLook.opacity = shine * 0.9;
     for (const t of trains) t.vehicles.forEach((v, i) => {
+      // A pack's machine-lit glow may carry a halo: one private soft sprite on each of the
+      // glow's meshes, turned down by the clock and hidden with the full model. Visited before
+      // the head and tail lamps' daylight early return so noon still quiets them.
+      for (const g of v.userData.glows || []) {
+        if (!(g.halo > 0)) continue;
+        if (!g.sprites) {
+          const look = this.fireLook.clone();
+          look.map = this.fireLook.map;
+          look.color.setHex(parseInt(g.colour.slice(1), 16));
+          look.blending = THREE.AdditiveBlending;
+          look.depthWrite = false;
+          look.depthTest = true;
+          look.opacity = 0;
+          g.haloLook = look;
+          g.sprites = g.meshes.map(mesh => {
+            const geo = mesh.geometry;
+            if (!geo.boundingSphere) geo.computeBoundingSphere();
+            const at = geo.boundingSphere?.center || new THREE.Vector3();
+            const sprite = new THREE.Sprite(look);
+            sprite.position.copy(at);
+            sprite.scale.set(2 * g.halo, 2 * g.halo, 1);
+            sprite.raycast = () => {};
+            mesh.add(sprite);
+            return sprite;
+          });
+        }
+        const opacity = g.level * this.dark;
+        for (const s of g.sprites) {
+          s.material.opacity = opacity;
+          let shown = opacity > 0;
+          if (shown) for (let o = s.parent; o; o = o.parent) if (!o.visible) { shown = false; break; }
+          s.visible = shown;
+        }
+      }
       let l = v.userData.lamps;
       if (!l) {
         if (!on) return;

@@ -3,7 +3,8 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import { checkMoving } from '../src/drive.js';
+import { checkMoving, takeGlows } from '../src/drive.js';
+import { glowTarget } from '../src/glows.js';
 
 export const sides=[-1,1], pi=Math.PI;
 const finishes=[
@@ -131,7 +132,9 @@ export function axleTruck(name,frame,...wheels){
 // Machine parts: nodes that spin, rock or slide with the engine's machine state (revs, draught
 // or throttle) rather than with the wheels. Whatever checkMoving refuses, the pack check
 // refuses, and `moving`, when the manifest has it, is a list; a moving node must also be a
-// direct child of the root, unturned and unscaled.
+// direct child of the root, unturned and unscaled. Glows are checked the same way: whatever
+// takeGlows refuses is refused, and each entry must name a direct child of the root carrying
+// meshes whose materials have an emissive property (glowTarget in src/glows.js).
 export function checkExtras(scene, meta) {
   const wrong = checkMoving(meta.moving === undefined ? [] : meta.moving, packTaken(meta));
   assert(!wrong.length, wrong.join('; '));
@@ -140,6 +143,12 @@ export function checkExtras(scene, meta) {
     if (!child) assert(false, 'Moving node ' + p.node + ' is not a direct child of the root');
     assert.deepEqual(child.quaternion.toArray(), [0, 0, 0, 1], 'Moving node ' + p.node + ' is turned');
     assert.deepEqual(child.scale.toArray(), [1, 1, 1], 'Moving node ' + p.node + ' is scaled');
+  }
+  const checked = takeGlows(meta.glows === undefined ? [] : meta.glows);
+  assert(!checked.problems.length, checked.problems.join('; '));
+  for (const g of checked.glows) {
+    const { problem } = glowTarget(scene, g);
+    assert(!problem, problem);
   }
   for (const key of ['couples', 'tyres']) {
     assert(meta[key] === undefined || meta[key] === true || meta[key] === false, key + ' must be true or false');
@@ -253,12 +262,12 @@ export function checkWheelsets(scene,meta){
   }
 }
 
-// The schema version a manifest gets: 1.4.0 a machine part moved by the pile or the rods;
-// 1.3.0 adds a jackshaft or a machine part moved by steam; 1.2.0 the other machine parts;
-// 1.1.0 rods, trucks and exhausts; 1.0.0 the rest.
+// The schema version a manifest gets: 1.4.0 a machine part moved by the pile or the rods, or
+// glows (present even if empty); 1.3.0 adds a jackshaft or a machine part moved by steam;
+// 1.2.0 the other machine parts; 1.1.0 rods, trucks and exhausts; 1.0.0 the rest.
 export function pickSchemaVersion(train,details){
   const wheelsets=details.wheelsets||[],moving=details.moving||[];
-  if(train&&moving.some(p=>p.by==='pile'||p.by==='rods'))return '1.4.0';
+  if(train&&(details.glows!==undefined||moving.some(p=>p.by==='pile'||p.by==='rods')))return '1.4.0';
   if(train&&(wheelsets.some(w=>w.jackshaft===true)||moving.some(p=>p.by==='steam')))return '1.3.0';
   return train&&(details.moving!==undefined||details.couples!==undefined||details.tyres!==undefined)
     ?'1.2.0':details.restsOnZM||details.trucks||details.exhausts?'1.1.0':'1.0.0';

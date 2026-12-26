@@ -354,3 +354,44 @@ export function takeMoving(list, taken = []) {
   });
   return { parts, problems };
 }
+
+/**
+ * A pack's `glows` list checked as a whole: the entries the engine keeps (`glows`) and what is
+ * wrong with the list (`problems`, each naming the item's node or `#index`). An entry names a
+ * direct child of the scene root, a machine state (or `throttle`) that drives it, an sRGB
+ * `#rrggbb` colour, an optional `above` threshold in [0, 1) and an optional finite positive
+ * `halo` radius in metres. Each entry is kept unless something is wrong with it; a repeated
+ * node name is refused. A list that is not a list has no glows at all. Pure: the model check is
+ * glowTarget in src/glows.js.
+ */
+export function takeGlows(list) {
+  if (list === undefined) return { glows: [], problems: [] };
+  if (!Array.isArray(list)) return { glows: [], problems: ['glows is not a list'] };
+  const glows = [], problems = [], seen = new Set(), states = [...STATES, 'throttle'];
+  list.forEach((item, i) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      problems.push(`#${i}: glow must be an object`);
+      return;
+    }
+    const named = typeof item.node === 'string' && item.node !== '' ? item.node : `#${i}`;
+    const say = msg => problems.push(`${named}: ${msg}`);
+    let good = true;
+    if (typeof item.node !== 'string' || item.node === '') { say('node must be a non-empty string'); good = false; }
+    else {
+      if (seen.has(item.node)) { say(`node "${item.node}" is listed twice`); good = false; }
+      seen.add(item.node);
+    }
+    if (!states.includes(item.by)) { say(`by "${String(item.by)}" is not one of ${states.join(', ')}`); good = false; }
+    if (typeof item.colour !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(item.colour)) {
+      say(`colour "${String(item.colour)}" is not #rrggbb`); good = false;
+    }
+    if (item.above !== undefined && !(typeof item.above === 'number' && Number.isFinite(item.above) && item.above >= 0 && item.above < 1)) {
+      say('above must be a finite number in [0, 1)'); good = false;
+    }
+    if (item.halo !== undefined && !(typeof item.halo === 'number' && Number.isFinite(item.halo) && item.halo > 0)) {
+      say('halo must be a finite positive number'); good = false;
+    }
+    if (good) glows.push(item);
+  });
+  return { glows, problems };
+}

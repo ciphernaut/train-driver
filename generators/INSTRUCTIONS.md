@@ -196,10 +196,51 @@ listed in the `moving` array of the `train` block:
 - The model's bounding box is taken as built, so build a propeller with a blade upright and keep
   the whole swept circle inside the loading gauge; a still part must not cross the swept circle.
 - These fields need `"schemaVersion": "1.2.0"`.
-- A part moved `by` `"pile"` or `"rods"` needs `"1.4.0"`. A part moved `by` `"steam"` needs
+- A part moved `by` `"pile"` or `"rods"` needs `"1.4.0"`. A `glows` list (below) also needs
+  `"1.4.0"`, even when the list is empty. A part moved `by` `"steam"` needs
   `"1.3.0"`, which also covers a jackshaft (see "Wheels and rods"). Where several rules could
   apply, the newest wins: 1.4.0 over 1.3.0 over 1.2.0 over 1.1.0 over 1.0.0, and each says
   nothing about the fields below it.
+
+### Materials that glow with the machine (ports, cooling fins)
+
+A root group whose materials should light with the engine's machine state — a port face, the hot
+edge of a bank of cooling fins — is listed in the `glows` array of the `train` block:
+
+```json
+"glows": [
+  { "node": "port_1", "by": "pile", "colour": "#62e4ce", "halo": 0.9 },
+  { "node": "fins", "by": "pile", "colour": "#902411", "above": 0.6 }
+]
+```
+
+- `node` names a **direct child of the scene root**, unique in the list, carrying at least one
+  mesh (descendants included). Everything under it is lit. It may also be a `moving` node: a
+  glow leaves the node's transform alone, so the two coexist. Every material on its meshes must
+  have an emissive property (a PBR finish, not a plain unlit basic material). Batch nothing you
+  do not want lit together: a glow lights every mesh under its node.
+- `by` is the machine state (or `"throttle"`) that drives it: `"revs"`, `"draught"`, `"steam"`,
+  `"pile"`, `"rods"` or `"throttle"` (see "Machine parts" above).
+- `colour` is the sRGB colour to emit, written `#rrggbb`.
+- With state `x`, the brightness is a linear ramp from `above` to 1: `level = clamp((x - above) /
+  (1 - above), 0, 1)`. `above` is optional, default 0, and must be a finite number in [0, 1):
+  0.6 keeps fins dark until the pile is past 0.6 and full at 1.
+- `halo` is optional, absent by default: a finite positive radius in metres. A glow with a halo
+  adds one soft additive sprite per mesh of the node at night, centred on the mesh's local
+  bounding-sphere centre and twice the radius across, fading to nothing by day. It is one halo
+  per mesh (a multi-material mesh still has one), not per material or per group; it lights
+  nothing and is drawn only with the full model, not on the distant stand-in.
+- The engine **owns** the glow materials: for every listed node, on each vehicle, it clones the
+  materials on the meshes under that node (per target and per vehicle), so other meshes sharing
+  the original material, another vehicle of the same pack and the pack's source material are
+  untouched. It clears the clones' names, sets their emissive colour once and sets
+  emissiveIntensity every frame to `level`. Because the clones have no name, Sky's dusk rules
+  do not also turn them up as `Glass`, `Lamp glass` or `Molten`; keep using those finishes
+  (2 for cab windows, 4 for headlamps, 5 for fire and hot metal) where the clock should light
+  them. A glow's face emission is independent of the clock; only its optional halo follows
+  darkness.
+- `glows` needs `"schemaVersion": "1.4.0"`, even when it is an empty list (see the precedence
+  under "Machine parts").
 
 ### Parts that swing on curves (bogies, pony trucks, tenders)
 
