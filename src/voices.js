@@ -10,7 +10,7 @@ export const LIMITS = { numbers: 60, array: 12 };
 export const PARTS = ['exhaust', 'whistle', 'hiss'];
 
 // The drone follows the machine state (src/drive.js), which owns the idle figure.
-import { MACHINE, STATES } from './drive.js';
+import { MACHINE, STATES, hasDrive } from './drive.js';
 
 /** How many numbers a value holds, at any depth. */
 export function countNumbers(value) {
@@ -271,6 +271,19 @@ export function voiceLine(voice, { off = false } = {}) {
   const bits = [...sources].map(([entry, { parts, m }]) => `${parts.length === PARTS.length ? '' : list(parts) + ' from '}${naming(entry)} (${how(m)}${worked(entry, parts)})`);
   if (generic.length) bits.push(`${list(generic)} generic`);
   return `Voice: ${bits.join('; ')}`;
+}
+
+/**
+ * The engine card's voice line: the whole choice the card makes, in one pure place so the test
+ * of the card line exercises the same call the game makes. An engine with a drive the table
+ * knows (src/drive.js hasDrive) speaks with its synthesised voice, saying `?voices=off` when the
+ * measured voices are off; one with no drive (or a drive the table does not know) has its
+ * measured or generic line when they are on, and the old plain-off line, character for
+ * character, when they are off.
+ */
+export function cardVoiceLine(voice, engine, voicesOn) {
+  if (hasDrive(engine)) return voiceLine(voice, { off: !voicesOn });
+  return voicesOn ? voiceLine(voice) : 'Voice: plain. Measured voices are switched off (?voices=off)';
 }
 
 // --- what the synthesiser plays ------------------------------------------------------------

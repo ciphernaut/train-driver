@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DRONES, droneVariant, plainRms, dronePlan, droneNow, droneLines, rodClank, tyreHum, voiceFor, voiceLine, exhaustBursts, wheelRumble } from '../src/voices.js';
+import { DRONES, droneVariant, plainRms, dronePlan, droneNow, droneLines, rodClank, tyreHum, voiceFor, voiceLine, cardVoiceLine, exhaustBursts, wheelRumble } from '../src/voices.js';
 import { ROSTER } from '../src/roster.js';
 import { STATES } from '../src/drive.js';
 
@@ -565,4 +565,39 @@ test('the atomic card line names the pile hum, its variant and the muffled beats
     'Voice: petrol engine and propeller, synthesised ("putter"); measured from no machine');
   assert.equal(voiceLine(voiceFor(spindle, []), { off: true }),
     'Voice: steam turbine and fans, synthesised ("whine"); measured from no machine');
+});
+
+test('the card\'s own call decides when measured voices are off', () => {
+  const real = JSON.parse(readFileSync(new URL('../voices/gwr-2251-3205.json', import.meta.url), 'utf8'));
+  const facts = { arrangement: '6-8-6', cylinders: 2, layout: 'outside', driverMm: 1800, gaugeMm: 1435, units: 1 };
+  const atomic = { id: 'test-atomic-1800', drive: 'atomic', facts };
+  assert.equal(cardVoiceLine(voiceFor(atomic, [real], { variant: 'pulse' }), atomic, true),
+    'Voice: pile hum, synthesised ("pulse"). Muffled beats from GWR 2251 class No. 3205.');
+  const empty = cardVoiceLine(voiceFor(atomic, [], { variant: 'bell' }), atomic, true);
+  assert.equal(empty, 'Voice: pile hum, synthesised ("bell"). Plain muffled beats.');
+  const off = cardVoiceLine(voiceFor(atomic, [real], { variant: 'low' }), atomic, false);
+  assert.equal(off, 'Voice: pile hum, synthesised ("low"). Plain muffled beats (?voices=off).');
+  assert.ok(!off.includes('3205') && !off.includes('GWR'), 'no measured attribution when voices are off');
+  // A non-drive engine with voices off keeps the old plain line, character for character.
+  const saddle = { id: 'e-saddle', facts: { cylinders: 2, layout: 'inside', driverMm: 1300, gaugeMm: 1435, units: 1 } };
+  assert.equal(cardVoiceLine(voiceFor(saddle, [real]), saddle, false),
+    'Voice: plain. Measured voices are switched off (?voices=off)');
+  assert.equal(cardVoiceLine(voiceFor(saddle, []), saddle, true), 'Voice: generic, nothing measured yet');
+  // The trolley and the turbine keep their earlier lines whether voices are on or off.
+  for (const voicesOn of [true, false]) {
+    assert.equal(cardVoiceLine(voiceFor(gadfly, [real]), gadfly, voicesOn),
+      'Voice: petrol engine and propeller, synthesised ("putter"); measured from no machine');
+    assert.equal(cardVoiceLine(voiceFor(spindle, [real]), spindle, voicesOn),
+      'Voice: steam turbine and fans, synthesised ("whine"); measured from no machine');
+  }
+});
+
+test('src/main.js card callback uses cardVoiceLine, never voiceLine directly', () => {
+  // Calling voiceLine directly in the test bypassed main.js's { off: !voicesOn } choice: forcing
+  // off false there left every voice and sound test green while the Queen's card lost its label.
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.ok(main.includes('cardVoiceLine('), 'src/main.js calls the card choice');
+  assert.ok(!main.includes('voiceLine('), 'src/main.js must not call voiceLine directly for the card');
+  const call = (main.match(/cardVoiceLine\([^;]*\);/) || [''])[0];
+  assert.ok(call.includes('voicesOn'), 'src/main.js passes its own voicesOn to the card choice');
 });

@@ -24,11 +24,11 @@ const { tyreHum, wheelRumble } = await import('../src/voices.js');
 // what has been done to it (started, stopped, cut loose from the graph), so a test can tell that
 // a voice torn down (a train leaving the game) took its nodes with it.
 const context = () => {
-  const counts = { made: 0, stopped: 0 };
+  const counts = { made: 0, stopped: 0 }, gains = [];
   const node = () => {
     const n = {
-      started: false, stopped: false, cut: false,
-      connect: x => { n.started ||= true; return x; },
+      started: false, stopped: false, cut: false, links: [],
+      connect: x => { n.started ||= true; n.links.push(x); return x; },
       disconnect() { n.cut = true; },
       start() { n.started = true; },
       stop() { n.stopped = true; },
@@ -42,9 +42,10 @@ const context = () => {
       }])));
   };
   return {
-    counts,
+    counts, gains,
     sampleRate: 44100, currentTime: 0, state: 'running', destination: {},
-    createGain: node, createStereoPanner: node, createDynamicsCompressor: node,
+    createGain: () => { const g = node(); gains.push(g); return g; },
+    createStereoPanner: node, createDynamicsCompressor: node,
     createBiquadFilter: node, createBufferSource: node,
     createAnalyser: () => ({ fftSize: 2048, getFloatTimeDomainData() {}, connect: x => x }),
     createBuffer: (ch, len, rate) => ({ getChannelData: () => new Float32Array(len) }),
@@ -453,14 +454,19 @@ const turnBeats = (sound, train, { angle = 0, frames = 170, speed = 2 } = {}) =>
   const camera = new THREE.PerspectiveCamera();
   const wasBurst = sound._burst.bind(sound);
   const bursts = [];
+  let bus;
   sound._burst = (to, b) => {
-    bursts.push({ ...b, time: sound.ctx.currentTime + (b.at || 0) });
-    return wasBurst(to, b);
+    const before = sound.ctx.gains.length;
+    const out = wasBurst(to, b);
+    const env = sound.ctx.gains.length > before ? sound.ctx.gains.at(-1) : null;   // the burst's own envelope
+    bursts.push({ ...b, time: sound.ctx.currentTime + (b.at || 0), env, bus });
+    return out;
   };
   const driven = train.lead.userData.rods[0].wheel;
   train.speed = 0; driven.angle = angle;
   sound.ctx.currentTime += 1 / 60;
   sound.update(1 / 60, [train], camera);             // prime at zero
+  bus = sound._voice(train).bus;
   for (let i = 0; i < frames; i++) {
     sound.ctx.currentTime += 1 / 60;
     const ds = speed / 60;
@@ -503,6 +509,10 @@ test('atomic beats: four a turn off the rods\' 0.9 m driver, from safety and wis
   for (let i = 0; i < 8; i++) {
     assert.ok(Math.abs(plain[i].freq - plainCtl[i].freq * 0.8) < 1e-9, `plain burst ${i} freq`);
     assert.ok(Math.abs(plain[i].gain - plainCtl[i].gain * 0.35) < 1e-9, `plain burst ${i} gain`);
+  }
+  for (const b of [...got, ...ctl, ...plain, ...plainCtl]) {
+    assert.ok(b.env, 'each beat has its own envelope gain');
+    assert.ok(b.env.links.includes(b.bus), 'each beat envelope is connected to the train\'s bus');
   }
 });
 
