@@ -168,7 +168,7 @@ an engine with a `drive` keeps its synthesised voice, which never came from the 
 
 ## Checking your work
 
-Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: closing, check-drone, daylight, drive, fleet, grow, pack, props, routes, run-world, settings, sound-drone, steelworks, thornfield, train-parts, voices-drone, voices and worlds)
+Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: closing, check-drone, daylight, drive, fleet, grow, pack, props, routes, run-world, settings, signals, sound-drone, steelworks, thornfield, train-parts, voices-drone, voices and worlds)
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
 the facts in `src/roster.js`. `tools/voice-render.sh <engine> drone` renders a drive's continuous
@@ -344,7 +344,17 @@ plain line is cut into sections of about 450 m, and a train must claim a block b
 it; points are claimed together with the section beyond, so a train never stops across them.
 A train claims no further than its next station call. No plain section ends, so no signal
 stands, within half a stop's length plus 20 m of it (stations may roof the track). Signals show red, yellow or green, and
-stand on a gantry where two roads run side by side. N or the Train button changes which train
+stand on a gantry where two roads run side by side. Each line is signalled for the way it is
+laid (a run with `at` is followed from its first piece; the branch of `trail` points met toe
+first is no route), and track a route comes on to against that (the middle line of three:
+`seg.both`) has signals facing each way. No signal stands between two sets of points less than
+80 m apart (a crossover's two, or two crossovers close together: the plain line between goes
+with the points ahead as one block), and a signal within 45 m along the line of a neighbouring
+track's is drawn back abreast of it, on one gantry (`back`: trains stop that much sooner). A
+signal before facing points is a junction signal: an arm of five white lamps for each way off
+before the next section (slanting towards the branch; a second to the same side lies level),
+lit when the signal is clear and the points lie that way; a plain signal has none
+(`tests/signals.test.mjs`; seen in one still, unlit). N or the Train button changes which train
 the cameras follow.
 
 The default line has a high line for goods trains (layout key `high`): it leaves the outer line

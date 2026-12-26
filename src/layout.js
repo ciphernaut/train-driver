@@ -180,6 +180,7 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     else if (n > 0) throw new Error(`run ${n} needs a "from" or an "at"`);
     const first = segments.length;
     for (const tok of parseRun(run.pieces)) turtle = place(tok, turtle);
+    if (run.at && segments[first]) segments[first].own = true;   // where a line of its own begins: traffic runs the way it is laid (src/signals.js)
     if (run.bank) for (let i = first; i < segments.length; i++) segments[i].bank = true;   // on an earth bank where raised (src/bank.js)
   });
 
