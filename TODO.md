@@ -244,7 +244,8 @@ Added by the user on 2026-12-24 (their wording kept; the notes after each are an
         interior, and no whistle, gauges for boiler pressure or water, or sound
   - [ ] The reverser is forward/reverse only (no cut-off)
 
-- [ ] Semaphore signals in place of colour lights, and speed limits to match (the user,
+- [x] (2026-12-27: British upper-quadrant, chosen by the user; `docs/agents/track.md`, "Semaphores, colour lights and speed boards". Left: white sighting boards, a signal box)
+      Semaphore signals in place of colour lights, and speed limits to match (the user,
       2026-12-26: "convert signals to semaphores (need to figure out which standard to use)
       instead of modern lights, and speed limits (matching that earlier standard)"). Not started.
       First settle the standard with the user: which country's practice and period (arms that

@@ -251,3 +251,34 @@ after five minutes. `?accidents=off` disables derailing. A driven engine tops ou
 The track is drawn in one of two looks, `real` (ballast, timber sleepers) or `brick` (studded
 toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must keep working.
 
+
+## Semaphores, colour lights and speed boards
+
+A world's signals are drawn as semaphores or as colour lights (`signalStyle` in `src/worlds.js`:
+`?signals=semaphore|lights`, else the player's setting `signals`, else the world's own: semaphores
+in Thornfield and any world not listed, colour lights in the steelworks and Ashby Vale; the user,
+2026-12-27). The blocks, aspects and what trains do are the same either way: only
+`buildSignals(net, ground, others, style)` differs, and the panel's choice rebuilds it in place.
+
+Semaphores (`src/semaphore.js`) follow British upper-quadrant practice, chosen by the user: a red
+stop arm with a white stripe, level for danger and raised 45 degrees for clear, pointing left of
+its post with the lamp to the right; a yellow fishtail distant arm with a black chevron under a
+stop arm that can show caution (one into plain line with a signal beyond); a lamp by each arm
+showing red, yellow or green. A junction signal is a bracket: the tallest doll is the way
+straight on, and a lower doll stands on the side each branch leaves by (`LEFT` in
+`src/signals.js`; the colour lights' route arms slanted the wrong way until this was checked),
+and only the arm of the road that is set clears. Signals abreast stand as dolls on one bridge
+(boom 5.5 m up, not hung under it). A signal on a road that only joins the line (`seg.spur`,
+`sig.ground`: off shed, out of a siding) is a ground disc, white with a red bar, turned 45
+degrees for clear. Arms move with a small bounce (`showSemaphore`, by the frame's `dt`; with
+none, a long one or `?step=0` they are simply where they belong). Checked against Wikipedia's
+"Railway semaphore signal" and "Railway signals in the United Kingdom" (read 2026-12-27): arms,
+colours, discs and lamps as there; which doll is tallest varied by railway.
+
+Speed boards (`src/limits.js`, pure: `curveLimit`, `boardMph`, `speedBoards`) stand only with
+semaphores: cut-out numerals on a post, miles an hour in fives, at the way on to each curve slower
+than the line, unless a curve as slow lies within 250 m behind. Nothing marks where a limit ends.
+The limits are the auto-driver's own curve speeds (R144: 20; R600: 40; the line: 45), so nothing
+about running changed. The desk shows both units: the dial's inner ring and a figure in mph, a
+yellow mark for the line's limit here (`Train.lineLimit()`) under the red one for what is
+permitted, and a line of text with the next lower limit and how far off it is.

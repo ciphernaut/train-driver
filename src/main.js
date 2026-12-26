@@ -25,7 +25,7 @@ import { buildCard } from './card.js';
 import { buildUi } from './ui.js';
 import { settings, setSetting, firstVisit } from './settings.js';
 import { LATEST, news } from './changelog.js';
-import { WORLDS, FIRST_OPENED, chosenWorld, plainAddress, withChoices } from './worlds.js';
+import { WORLDS, FIRST_OPENED, chosenWorld, plainAddress, withChoices, signalStyle } from './worlds.js';
 import { buildMap } from './map.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
 import { buildTables } from './table.js';
@@ -33,6 +33,7 @@ import { buildYard, yardPlace, YARD_CLEAR } from './yard.js';
 import { shuntNet, buildShunt } from './shunt.js';
 import { planFleet, WAGONS } from './fleet.js';
 import { buildBlocks, buildSignals, updateSignals } from './signals.js';
+import { bothUnits } from './limits.js';
 
 // URL options:
 //   ?scene=<pack id>          the world: layout, stops, terrain and scenery (default: the one last chosen on
@@ -354,7 +355,10 @@ if (params.get('drive')) Object.assign(train, { auto: false, throttle: THREE.Mat
 if (params.get('od')) train.overdrive = true;   // ?od=1: in overdrive from the start (it only tells with ?drive=)
 fact(`${trains.length} trains`);
 await stage(0.92, 'Setting the signals');
-const signals = buildSignals(track, ground, yard ? yard.roads.map(r => r.seg) : []);
+// Semaphores or colour lights: the address, the player's setting, or the world's own (src/worlds.js).
+const signalsAs = () => signalStyle(scenePack?.id, settings.signals, params.get('signals'));
+let signalsStyle = signalsAs();
+let signals = buildSignals(track, ground, yard ? yard.roads.map(r => r.seg) : [], signalsStyle);
 fact(`${track.signals.length} signals`);
 scene.add(signals);
 const smoke = new Smoke(1100);
@@ -597,7 +601,7 @@ function hud() {
   $('look').textContent = `Track: ${trackStyle}`;
   ui.tick(performance.now());
   map.tick(performance.now());
-  $('speed').textContent = `${Math.abs(train.speed * 3.6).toFixed(0)} km/h`;
+  $('speed').textContent = bothUnits(train.speed);
   $('auto').textContent = train.auto ? 'Auto' : 'Manual';
   $('snd').textContent = sound.on ? 'Sound on' : 'Sound off';
   $('steam').hidden = !scenery?.userData.tick;
@@ -711,7 +715,14 @@ renderer.setAnimationLoop(() => {
   { const s = shunt?.said; if (s) { note = s; noteFor = 5; } }
   updateLevers(track, dt);
   sound.update(dt, trains, camera);
-  updateSignals(track);
+  if (signalsAs() !== signalsStyle) {             // the player chose the other kind on the panel
+    const shown = signals.visible;
+    scene.remove(signals);
+    signals = buildSignals(track, ground, yard ? yard.roads.map(r => r.seg) : [], signalsStyle = signalsAs());
+    signals.visible = shown;
+    scene.add(signals);
+  }
+  updateSignals(track, dt);
   rig.update(dt);
   if (view === 'console') desk.update(train, { name: train.name, points: pointsText, several: trains.length > 1 }, dt);
   smoke.update(dt, renderer);

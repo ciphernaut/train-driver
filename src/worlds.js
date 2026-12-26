@@ -1,10 +1,25 @@
 // The worlds the player can choose from on the settings panel, and which one to open. Pure: no
 // three.js, no DOM. Any other scene pack still opens with ?scene=<pack id>.
 export const WORLDS = [
-  { id: 'scene-ashby-vale', name: 'Ashby Vale' },
-  { id: 'scene-steelworks', name: 'Corvane Steelworks' },
-  { id: 'scene-thornfield', name: 'Thornfield Main Line' },
+  { id: 'scene-ashby-vale', name: 'Ashby Vale', signals: 'lights', old: true },
+  { id: 'scene-steelworks', name: 'Corvane Steelworks', signals: 'lights' },
+  { id: 'scene-thornfield', name: 'Thornfield Main Line', signals: 'semaphore' },
 ];
+// (`old`: a world no longer worked on, shown greyer on the panel: the user, 2026-12-27, of
+// Ashby Vale, "to hint at a deprecating feature". `signals`: what its signals are unless the
+// player says otherwise.)
+
+export const SIGNAL_STYLES = ['semaphore', 'lights'];
+/**
+ * How a world's signals are drawn: what the address says (`?signals=`), else the player's
+ * setting (`signals`; 'auto' leaves it to the world), else the world's own: colour lights in
+ * the steelworks and Ashby Vale, semaphores in Thornfield and anywhere not listed.
+ */
+export function signalStyle(worldId, setting = 'auto', asked = null) {
+  if (SIGNAL_STYLES.includes(asked)) return asked;
+  if (SIGNAL_STYLES.includes(setting)) return setting;
+  return WORLDS.find(w => w.id === worldId)?.signals || (worldId ? 'semaphore' : 'lights');
+}
 
 /** The world a player who has chosen none opens in (the user, 2026-12-26: the newest one). */
 export const FIRST_OPENED = 'scene-thornfield';

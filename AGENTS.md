@@ -106,7 +106,7 @@ Keep this file under 32,768 bytes: Codex loads no more of it, and `tests/agents-
 | `src/console.js` | The driver's desk: levers, speedometer, signal repeater (DOM and SVG, styled in `index.html`) |
 | `src/levers.js` | Trackside point levers the player clicks or taps to throw the points |
 | `src/table.js` | Draws the turntables the player works (`TT96` pieces): pit, deck and its rails; the turning itself is `Train.turnTable` |
-| `src/signals.js` | Block sections, and the signals and gantries that guard them |
+| `src/signals.js`, `src/semaphore.js`, `src/limits.js` | Block sections, and the signals and gantries that guard them; semaphore arms, brackets, ground discs and speed boards drawn; curve limits and where the boards stand (pure) |
 | `src/scene.js` | Scene packs: loads the world's layout, terrain settings and scenery props, and places the props |
 | `src/stops.js` | Stations and depots placed on the line |
 | `src/cameras.js`, `src/input.js`, `src/touch.js` | Camera modes; keyboard, gamepad and 3D-mouse input; what two and three fingers do to the Free view (pure) |
@@ -119,7 +119,7 @@ Keep this file under 32,768 bytes: Codex loads no more of it, and `tests/agents-
 | `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack; `closing.mjs` closes a line that is not square; `thornfield-line.mjs` is the third world's line |
 | `tools/` | Dev tools: screenshots, importing and slimming third-party models (`import-prop.mjs` makes a slimmed GLB into a prop pack's model: scaled, turned, stood on the ground), measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), checks |
 | `tools/route-curves.mjs` | Lists the curves and points a train meets from the start on the main or flat-out route, in the default line or a grown world; pure, used by the tests |
-| `tests/`, `tools/tests/` | Automated tests (Node, under `tests/`): voices and drone plans, world grower, driving laws, atomic engine, pack checks, props, routes, signals, worlds, fleet, settings, sound drone, train parts, daylight, closing, run-world, steelworks, thornfield, changelog, touch; and `tools/measure_voice.py` (Python, under `tools/tests/`) |
+| `tests/`, `tools/tests/` | Automated tests (Node, under `tests/`): voices and drone plans, world grower, driving laws, atomic engine, pack checks, props, routes, signals, worlds, fleet, settings, sound drone, train parts, daylight, closing, run-world, steelworks, thornfield, changelog, touch, limits; and `tools/measure_voice.py` (Python, under `tools/tests/`) |
 | `assets/` | Shared third-party assets, `CREDITS.md`, and `SOURCING.md` (how to find and bring in a third-party asset) |
 | `memory/` | Shared agent memory (see above) |
 | `docs/agents/` | Agent reference files split out of this one: track, the steelworks, grown worlds, engines, daylight, known gaps, useful URLs and checking |

@@ -16,3 +16,4 @@
 - [New players open in Thornfield](new-players-open-thornfield.md) — the third world is the default; tools add scene=scene-ashby-vale to stay on the first
 - [Standalone engine](standalone-engine.md) — the user leans towards a real 3D engine after this cut, for many imported assets and industrial decay; not decided
 - [Process scaled to the change](process-scaled-to-change.md) — land when merged and green; one-setting and small doc changes are done directly, without a full check round
+- [Semaphores and units](semaphores-and-units.md) — British upper-quadrant semaphores by default, km/h and mph together, Ashby Vale being retired

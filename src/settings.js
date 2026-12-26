@@ -26,6 +26,7 @@ export const DEFAULTS = {
   sndHiss: 0.4,     // an engine's steady hiss of steam while it runs (its sigh on stopping is not turned down)
   voiceProp: 'putter',   // the variant of the continuous voice for the propeller drive (src/voices.js, DRONES)
   voiceTurbine: 'whine', // the variant of the continuous voice for the steam turbine drive (src/voices.js, DRONES)
+  signals: 'auto',  // how signals are drawn: 'semaphore', 'lights', or 'auto' for the world's own (src/worlds.js, signalStyle)
   seen: 0,          // the newest entry of the list of changes this player has been shown (src/changelog.js)
   voiceAtomic: 'mid',  // the variant of the continuous voice for the atomic drive (src/voices.js, DRONES)
 };

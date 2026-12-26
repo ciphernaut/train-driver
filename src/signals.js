@@ -1,6 +1,6 @@
 // Block signalling. The line is divided into block sections: each set of points is one, and
 // the plain track between them is cut into sections of a few hundred metres. A block holds at
-// most one train. A colour-light signal stands at the way into each block; a train may pass it
+// most one train. A signal (a semaphore, or a colour light: `style`) stands at the way into each block; a train may pass it
 // only once the block is its own. Points are interlocked: a train takes the points and the
 // section beyond them together, so it never stops across them, and the points are set for it
 // as the signal clears.
@@ -10,6 +10,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { segFrame } from './world.js';
+import { semaphoreHead, showSemaphore, speedBoard } from './semaphore.js';
+import { speedBoards } from './limits.js';
 
 const SIGNAL_BACK = 4;        // a signal stands this far before the block it protects
 const SHORT = 60;             // plain line shorter than this between two sets of points is no section of its own
@@ -65,7 +67,7 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
   const known = net.segments.filter(seg => seg.fwd);
   while (known.length) {
     const seg = known.pop();
-    for (const c of seg.ends[seg.fwd > 0 ? 0 : 1]) if (!c.seg.fwd) { c.seg.fwd = c.end === 1 ? 1 : -1; known.push(c.seg); }
+    for (const c of seg.ends[seg.fwd > 0 ? 0 : 1]) if (!c.seg.fwd) { c.seg.fwd = c.end === 1 ? 1 : -1; c.seg.spur = true; known.push(c.seg); }
   }
   for (const seg of net.segments) seg.fwd ||= 1;
   const ahead = seg => seg.ends[seg.fwd > 0 ? 1 : 0], behind = seg => seg.ends[seg.fwd > 0 ? 0 : 1];
@@ -121,7 +123,7 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
     const on = seg.ends[dir > 0 ? 1 : 0];
     if (!on.length || !seg.block || !on[0].seg.block || on[0].seg.block === seg.block || seg.block.kind === 'points') return;
     const d = dir > 0 ? Math.max(seg.len - SIGNAL_BACK, 0) : Math.min(SIGNAL_BACK, seg.len);
-    const sig = { seg, d, dir, last: seg, back: 0, protects: on[0].seg.block, clear: false, aspect: 'red', rev: dir !== seg.fwd };
+    const sig = { seg, d, dir, last: seg, back: 0, protects: on[0].seg.block, clear: false, aspect: 'red', rev: dir !== seg.fwd, ground: !!seg.spur };   // (ground: off a road that only joins the line, a disc in semaphores)
     // Facing points with a way on down each leg make it a junction signal, with a route
     // indicator: an arm for each set met before the next section, keeping straight on at each
     // (two crossovers close together are one block). Arms to one side stand at 45 and 90 degrees.
@@ -183,6 +185,7 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
   return blocks;
 }
 
+const LEFT = -1;              // which way along a head's X a junction arm's side of +1 lies (a head's +X is the driver's left, a frame's `side` his right)
 const LAMPS = { red: 0xff2a1a, yellow: 0xffb300, green: 0x2cff6a };
 const DARK = 0x16181a;
 
@@ -213,7 +216,7 @@ function head(arms = []) {
       arm.add(lamp);
     }
     arm.position.set(0, 0.9, 0);
-    arm.rotation.z = -side * (n + 1) * Math.PI / 4;   // seen from the train, the head's +X is on its left
+    arm.rotation.z = -LEFT * side * (n + 1) * Math.PI / 4;   // seen from the train, the head's +X is on its left (and it slanted the wrong way until 2026-12-27)
     g.add(arm);
     g.userData.routes.push(white);
   }
@@ -221,24 +224,37 @@ function head(arms = []) {
   return g;
 }
 
-/** Draw the signals: a post beside the track, or one gantry over tracks whose signals stand side by side. */
-export function buildSignals(net, ground, others = []) {
+/**
+ * Draw the signals: a post beside the track, or one gantry over tracks whose signals stand side
+ * by side. `style` is 'lights' (colour lights, hung under the gantry) or 'semaphore' (arms on
+ * posts, on dolls standing on the gantry, and ground discs: src/semaphore.js), which also
+ * stands a board at the start of each speed restriction (src/limits.js).
+ */
+export function buildSignals(net, ground, others = [], style = 'lights') {
+  const sem = style === 'semaphore';
   const group = new THREE.Group();
   const steel = new THREE.MeshStandardMaterial({ color: 0x3a4147, roughness: 0.6, metalness: 0.5 });
   const f = {}, g = {};
-  const uprights = [];                           // where every post and leg stands, for tools/check-signals.mjs
+  const uprights = [], boards = [];              // where every post and leg stands, for tools/check-signals.mjs; the speed boards stood
   const bars = [], bm = new THREE.Matrix4(), bq = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
   const bar = (a, b, w = 0.16) => {              // all the steelwork is gathered into one mesh at the end
     bq.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, b.clone().sub(a).normalize());
     if (b.y - a.y > 5 && Math.hypot(b.x - a.x, b.z - a.z) < 0.05) uprights.push(a.clone());   // a post or a gantry leg
     bars.push(new THREE.BoxGeometry(w, a.distanceTo(b), w).applyMatrix4(bm.compose(a.clone().lerp(b, 0.5), bq, one)));
   };
+  // A signal's head: lights, or (once it is known what it stands on) a semaphore. A distant arm
+  // goes under a stop arm that can show caution: one into plain line with a signal beyond it.
+  const make = (sig, base) => {
+    sig.head = sem ? semaphoreHead({ base, junction: sig.junction, distant: !sig.junction && sig.protects.kind === 'plain' && !!(sig.rev ? sig.protects.exitBack : sig.protects.exit), left: LEFT }) : head(sig.junction);
+    sig.head.quaternion.copy(sig.turn);
+    group.add(sig.head);
+  };
   for (const sig of net.signals) {
     segFrame(sig.seg, sig.d, sig.dir, f);
     sig.pos = f.pos.clone(); sig.tan = f.tan.clone(); sig.side = f.side.clone();
-    sig.head = head(sig.junction);
-    sig.head.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.side.clone().negate(), THREE.Object3D.DEFAULT_UP, f.tan.clone()));
-    group.add(sig.head);
+    sig.turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.side.clone().negate(), THREE.Object3D.DEFAULT_UP, f.tan.clone()));
+    sig.shown = sig.routeShown = undefined;
+    if (!sem) make(sig);
   }
   // Where a leg or post may stand: far enough from every track, not only the signal's own.
   const pts = [];
@@ -255,8 +271,17 @@ export function buildSignals(net, ground, others = []) {
     for (let x = from; Math.abs(x - from) <= 16; x += step) if (clear(sig.pos.clone().addScaledVector(sig.side, x))) return x;
     return null;
   };
-  const TOP = 7.2;
+  const TOP = sem ? 5.5 : 7.2;
   const done = new Set();
+  // A ground disc stands low beside its own road, wherever there is room nearest it.
+  if (sem) for (const sig of net.signals) {
+    if (!sig.ground) continue;
+    const l = stand(sig, -2.9, -0.5), r = stand(sig, 2.9, 0.5);
+    if (l === null && r === null) continue;                // no room: it gets a post or a place on a bridge like any other
+    make(sig, 'ground');
+    sig.head.position.copy(sig.pos).addScaledVector(sig.side, l !== null && (r === null || -l <= r) ? l : r);
+    done.add(sig);
+  }
   for (const sig of net.signals) {
     if (done.has(sig)) continue;
     // Signals abreast of each other share a structure: gather them track by track across the line.
@@ -272,8 +297,9 @@ export function buildSignals(net, ground, others = []) {
     const off = all.map(o => o.pos.clone().sub(sig.pos).dot(sig.side));
     const left = stand(sig, Math.min(...off) - 3.3, -0.5), right = stand(sig, Math.max(...off) + 3.3, 0.5);
     // (The boom stands higher where a head under it has route arms, which reach above the head.)
-    const top = all.some(o => o.junction) ? TOP + 1.5 : TOP;
-    const hang = () => all.forEach((o, i) => {          // a head under the boom over each track
+    const top = !sem && all.some(o => o.junction) ? TOP + 1.5 : TOP;
+    const hang = () => all.forEach((o, i) => {          // a head under the boom over each track (a semaphore's dolls stand on it)
+      if (sem) { make(o, 'boom'); o.head.position.copy(at(off[i], top + 0.1)); done.add(o); return; }
       o.head.position.copy(at(off[i], TOP - 1.75)).addScaledVector(sig.tan, -0.3);
       bar(at(off[i] + (o.junction ? 0.2 : 0), top - 0.7), at(off[i] + (o.junction ? 0.2 : 0), TOP - 0.9), 0.1);
       done.add(o);
@@ -286,8 +312,11 @@ export function buildSignals(net, ground, others = []) {
     if (all.length === 1 && (left === -3.3 || right === 3.3)) {
       // A post beside the track, on the left for choice.
       const side = left === -3.3 ? -1 : 1, foot = at(side * 3.3, 0);
-      bar(foot, foot.clone().setY(foot.y + 5.6), 0.2);
-      sig.head.position.copy(foot).setY(foot.y + 5.1).addScaledVector(sig.tan, -0.22);
+      if (sem) { make(sig, 'post'); sig.head.position.copy(foot); uprights.push(foot.clone()); }      // the post is the head's own
+      else {
+        bar(foot, foot.clone().setY(foot.y + 5.6), 0.2);
+        sig.head.position.copy(foot).setY(foot.y + 5.1).addScaledVector(sig.tan, -0.22);
+      }
       done.add(sig);
     } else if (left !== null && right !== null && right - left < 34) {
       // A gantry: a leg clear of the tracks on each side and a boom across.
@@ -302,6 +331,21 @@ export function buildSignals(net, ground, others = []) {
       hang();                                            // nowhere to stand: heads only
     }
   }
+  // Speed boards, on the left for choice, facing the trains they are for.
+  if (sem) for (const b of speedBoards(net)) {
+    segFrame(b.seg, b.d, b.dir, f);
+    // Not up against a signal: the first clear place of left, right, and further out on each side.
+    const here = { pos: f.pos.clone(), side: f.side.clone() }, spot = x => here.pos.clone().addScaledVector(here.side, x);
+    const near = x => net.signals.some(s => s.head && Math.hypot(s.head.position.x - spot(x).x, s.head.position.z - spot(x).z) < 2.4);
+    const x = [stand(here, -3.1, -0.5), stand(here, 3.1, 0.5), stand(here, -5.6, -0.5), stand(here, 5.6, 0.5)].find(v => v !== null && Math.abs(v) < 9 && !near(v));
+    if (x === undefined) continue;
+    const board = speedBoard(b.mph);
+    board.position.copy(spot(x));
+    board.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.side.clone().negate(), THREE.Object3D.DEFAULT_UP, f.tan.clone()));
+    group.add(board);
+    boards.push(b);
+  }
+  group.userData.boards = boards;
   if (bars.length) {
     const all = new THREE.Mesh(mergeGeometries(bars), steel);
     all.castShadow = true;
@@ -312,8 +356,8 @@ export function buildSignals(net, ground, others = []) {
   return group;
 }
 
-/** Work out and show every signal's aspect from who holds the blocks. */
-export function updateSignals(net) {
+/** Work out and show every signal's aspect from who holds the blocks. (`dt`: seconds gone by, for a semaphore's arms.) */
+export function updateSignals(net, dt) {
   for (const sig of net.signals) {
     const b = sig.protects, taken = b.owner && b.owner.claims.has(b);       // set for a train that has yet to pass
     // Points show clear only for the train they are set for; plain track shows clear whenever it is empty.
@@ -325,6 +369,7 @@ export function updateSignals(net) {
     // The arm of the first points set for their branch, when the signal is clear.
     const route = sig.junction && sig.clear ? sig.junction.findIndex(a => a.sw.state === 'branch') : -1;
     sig.route = route;
+    if (sig.head?.userData.arms) { sig.aspect = aspect; showSemaphore(sig, dt); continue; }
     if (sig.head && sig.junction && route !== sig.routeShown) {
       sig.routeShown = route;
       sig.head.userData.routes.forEach((m, i) => {

@@ -7,6 +7,7 @@ import { GAUGE, RAIL_TOP, segFrame } from './world.js';
 import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, machineThrottle, partPose, takeMoving, takeGlows, derailPush, brakeHolds, restMachine, dropStored, atomicSafety, atomicPileTarget, hasDrive } from './drive.js';
 import { glowTarget } from './glows.js';
 import { lighter } from './scene.js';
+import { curveLimit } from './limits.js';
 
 const COUPLING_GAP = 0.6;
 
@@ -355,11 +356,9 @@ const RUN_HOT = new THREE.Color(0xffa53a), RUN_COLD = new THREE.Color(0x4a1206),
 const SERVICE_BRAKE = 0.45;
 const AHEAD = 1500;       // how far ahead of the engine the route is worked out, metres
 const BEHIND = 60;        // and how far behind the last vehicle
-const CURVE_PUSH = 2.0;   // sideways acceleration the auto-driver allows on a curve, m/s^2
 const ease = x => x * x * (3 - 2 * x);
 const hash = i => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
 const ABEAM = 7.5;        // two tracks side by side are closer than this, m
-const curveLimit = seg => (seg.k ? Math.sqrt(CURVE_PUSH / Math.abs(seg.k)) : Infinity);
 
 export class Train {
   constructor(track, vehicles, stops = []) {
@@ -803,6 +802,23 @@ export class Train {
       cur = b;
     }
     return Infinity;
+  }
+
+  /**
+   * The limit of the line here, for the desk: `now` (m/s) is the slowest curve under the train,
+   * or the line's own speed; `next` the first slower one ahead and `nextM` how far off it
+   * begins (null when there is none within a kilometre and a half).
+   */
+  lineLimit() {
+    let now = CRUISE, next = null, nextM = 0;
+    for (let i = this._at(this.s - this.length); i < this.path.length; i++) {
+      const e = this.path[i], d = e.s0 - this.s;
+      if (d > AHEAD) break;
+      const v = curveLimit(e.seg);
+      if (d <= 0) now = Math.min(now, v);
+      else if (v < now - 0.3) { next = v; nextM = d; break; }
+    }
+    return { now, next, nextM };
   }
 
   /** The fastest the auto-driver may go now so as to be slow enough for every curve ahead. */

@@ -52,7 +52,7 @@ export function buildUi(on, get) {
   addEventListener('pointerdown', e => { if (showing && !e.target.closest('#menu, #cam, #train')) close(); }, { capture: true });
 
   $('worlds').replaceChildren(...get.worlds.map(w => {
-    const b = el('button', { className: w.id === get.world ? 'on' : '', textContent: w.name });
+    const b = el('button', { className: (w.id === get.world ? 'on' : '') + (w.old ? ' old' : ''), textContent: w.name, title: w.old ? 'An older world: no longer worked on' : '' });
     b.addEventListener('click', () => on.world(w.id));
     return b;
   }));
@@ -106,7 +106,7 @@ export function buildUi(on, get) {
     }
   };
   for (const box of inputs) box.addEventListener('input', () => {
-    setSetting(box.dataset.set, box.dataset.drive ? box.value : box.type === 'checkbox' ? box.checked : Number(box.value));
+    setSetting(box.dataset.set, box.dataset.drive || box.dataset.text ? box.value : box.type === 'checkbox' ? box.checked : Number(box.value));
     if (box.tagName === 'SELECT') box.blur();     // after a choice, the driving keys are the driving keys again
     show();
   });

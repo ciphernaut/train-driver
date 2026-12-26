@@ -1,0 +1,48 @@
+// Speed limits: how fast a curve may be taken, what a lineside board says about it, and where
+// the boards stand. Pure: no three.js, no DOM.
+//
+// The boards follow British steam-age practice: a permanent restriction is marked where it
+// begins by cut-out numerals on a post, in miles an hour, in fives. Nothing marks where it
+// ends (the driver knows the road); the desk shows the limit in both units.
+
+export const CURVE_PUSH = 2.0;   // sideways acceleration the auto-driver allows on a curve, m/s^2
+export const MPH = 2.2369363;    // miles an hour in a metre a second
+const SAME = 250;                // a curve this near behind, as slow or slower, has said it already
+
+/** The speed a piece of track may be taken at, m/s (no limit of its own on the straight). */
+export const curveLimit = seg => (seg.k ? Math.sqrt(CURVE_PUSH / Math.abs(seg.k)) : Infinity);
+
+/** What a board says for a limit in m/s: miles an hour, in fives, never more than the limit (5 at least). */
+export const boardMph = v => Math.max(5, Math.floor(v * MPH / 5 + 1e-6) * 5);
+
+/** A speed in both units, for the desk: "48 km/h · 30 mph". */
+export const bothUnits = v => `${(Math.abs(v) * 3.6).toFixed(0)} km/h · ${(Math.abs(v) * MPH).toFixed(0)} mph`;
+
+/**
+ * Where the boards stand: one at the way on to each curve slower than `line` m/s, unless a
+ * curve as slow or slower lies within 250 m behind (a run of curves has one board, at its
+ * start). Wants `seg.fwd` (src/signals.js, `buildBlocks`); track worked both ways has boards
+ * facing each way, and yard track has none. Gives [{ seg, d, dir, mph }].
+ */
+export function speedBoards(net, line = 22) {
+  const out = [];
+  const board = (seg, dir) => {
+    const mph = boardMph(curveLimit(seg));
+    for (let at = seg, way = dir, gone = 0; gone < SAME;) {
+      const prev = at.ends[way > 0 ? 0 : 1];
+      if (!prev.length) break;
+      const c = prev.find(x => x.seg.leg !== 'branch') || prev[0];
+      at = c.seg; way = c.end === 1 ? 1 : -1;
+      if (at === seg) break;
+      if (at.k && boardMph(curveLimit(at)) <= mph) return;
+      gone += at.len;
+    }
+    out.push({ seg, d: dir > 0 ? 0 : seg.len, dir, mph });
+  };
+  for (const seg of net.segments) {
+    if (!seg.k || seg.yard || curveLimit(seg) >= line) continue;
+    board(seg, seg.fwd || 1);
+    if (seg.both) board(seg, -(seg.fwd || 1));
+  }
+  return out;
+}

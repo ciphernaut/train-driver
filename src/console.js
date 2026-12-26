@@ -3,8 +3,11 @@
 // and a plate for the next call. Plain DOM and SVG over the 3D view; styled in index.html.
 // The design is this project's own and copies no real or game cab.
 
+import { MPH, boardMph } from './limits.js';
+
 const MAX_KMH = 280, SWEEP = 270;                 // the dial runs from -135 to +135 degrees
 const angle = kmh => -SWEEP / 2 + Math.min(Math.max(kmh, 0), MAX_KMH) / MAX_KMH * SWEEP;
+const both = v => `${(v * 3.6).toFixed(0)} km/h · ${(v * MPH).toFixed(0)} mph`;
 const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 
 function dial() {
@@ -17,11 +20,18 @@ function dial() {
       marks += `<text class="num" x="${(100 + 60 * Math.cos(a)).toFixed(1)}" y="${(100 + 60 * Math.sin(a) + 4).toFixed(1)}">${k}</text>`;
     }
   }
+  // Miles an hour on a ring inside: the lineside boards are in them.
+  for (let m = 0; m * 1.609344 <= MAX_KMH; m += 10) {
+    const a = angle(m * 1.609344), r = (a - 90) * Math.PI / 180;
+    marks += `<line class="tick mph" x1="100" y1="${m % 20 === 0 ? 37 : 39}" x2="100" y2="42" transform="rotate(${a.toFixed(2)} 100 100)"/>`;
+    if (m % 40 === 0 && m) marks += `<text class="num mph" x="${(100 + 42 * Math.cos(r)).toFixed(1)}" y="${(100 + 42 * Math.sin(r) + 3).toFixed(1)}">${m}</text>`;
+  }
   return `<svg class="dial" viewBox="0 0 200 200" aria-hidden="true">
     <circle class="bezel" cx="100" cy="100" r="96"/><circle class="face" cx="100" cy="100" r="88"/>
     ${marks}
+    <path class="board" d="M100 12 l-5 0 l5 11 l5 -11 z"/>
     <path class="limit" d="M100 6 l-7 -1 l7 15 l7 -15 z"/>
-    <text class="unit" x="100" y="132">km/h</text><text class="digits" x="100" y="160">0</text>
+    <text class="unit" x="100" y="130">km/h</text><text class="digits" x="100" y="152">0</text><text class="unit miles" x="100" y="166">0 mph</text>
     <g class="needle"><path d="M97 108 L100 24 L103 108 z"/></g>
     <circle class="hub" cx="100" cy="100" r="9"/>
   </svg>`;
@@ -69,7 +79,7 @@ export function buildConsole(drive) {
       <i class="red"></i><i class="yellow"></i><i class="green"></i><span class="dist"></span>
     </div>
     <div class="plate">
-      <b class="name"></b><span class="call"></span><span class="state"></span>
+      <b class="name"></b><span class="call"></span><span class="state"></span><span class="line"></span>
       <button data-act="points" class="pts"></button>
     </div>
     <div class="side">
@@ -94,6 +104,11 @@ export function buildConsole(drive) {
       q('.needle').setAttribute('transform', `rotate(${angle(needle).toFixed(2)} 100 100)`);
       q('.limit').setAttribute('transform', `rotate(${angle((train.permitted ?? 0) * 3.6).toFixed(1)} 100 100)`);
       q('.digits').textContent = kmh.toFixed(0);
+      q('.miles').textContent = `${(kmh / 1.609344).toFixed(0)} mph`;
+      // The line's own limit here (what the boards say), marked in yellow under the red mark of what is permitted now.
+      const line = train.lineLimit(), per = v => `${boardMph(v)} mph (${(v * 3.6).toFixed(0)} km/h)`;
+      q('.board').setAttribute('transform', `rotate(${angle(line.now * 3.6).toFixed(1)} 100 100)`);
+      q('.line').textContent = `Line ${per(line.now)}${line.next ? ` · ${per(line.next)} in ${Math.max(0, line.nextM).toFixed(0)} m` : ''}`;
       q('.dial').classList.toggle('over', train.speed > (train.permitted ?? Infinity) + 1.5);
       q('.auto').textContent = train.auto ? 'Auto-driver' : 'Driving';
       q('.auto').classList.toggle('on', train.auto);
@@ -111,7 +126,7 @@ export function buildConsole(drive) {
       q('.name').textContent = info.name;
       const call = train.nextStop();
       q('.call').textContent = train.dwell > 0 ? `At ${train.served.name}` : call ? `Next: ${call.stop.name}, ${Math.max(0, call.distance).toFixed(0)} m` : 'No call ahead';
-      q('.state').textContent = train.derailed ? 'Off the rails: too fast for the curve' : train.express ? `Fast line · permitted ${((train.permitted ?? 0) * 3.6).toFixed(0)} km/h` : train.dwell > 0 ? `Leaving in ${Math.ceil(train.dwell)} s` : train.waiting ? 'Held at a red signal' : `Permitted ${((train.permitted ?? 0) * 3.6).toFixed(0)} km/h`;
+      q('.state').textContent = train.derailed ? 'Off the rails: too fast for the curve' : train.express ? `Fast line · permitted ${both(train.permitted ?? 0)}` : train.dwell > 0 ? `Leaving in ${Math.ceil(train.dwell)} s` : train.waiting ? 'Held at a red signal' : `Permitted ${both(train.permitted ?? 0)}`;
       q('.pts').hidden = !info.points;
       q('.pts').textContent = info.points || '';
       q('.next').hidden = !info.several;

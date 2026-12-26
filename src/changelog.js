@@ -6,6 +6,13 @@
 
 /** Newest first. `v` rises by one with each entry; an item is one short line. */
 export const CHANGES = [
+  { v: 2, date: '2026-12-27', items: [
+    'Semaphore signals in Thornfield: a level arm is stop, a raised arm clear',
+    'At a junction the tallest post is straight on; the lower one stands on the branch side',
+    'Ground discs off shed and out of sidings',
+    'Speed boards in mph at slow curves; the desk shows km/h and mph and the limit ahead',
+    'Settings: Signals chooses semaphores or colour lights',
+  ] },
   { v: 1, date: '2026-12-26', items: [
     'This list of what is new, shown once',
     'Tablet, Free view: two fingers slide, a pinch flies, a twist turns, three go up and down',

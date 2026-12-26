@@ -61,6 +61,7 @@
   .panel h4 { margin: 14px 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
   .panel .x { min-width: 36px; min-height: 36px; padding: 0; }
   .panel .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .panel .grid button.old { color: #9aa39f; border-style: dashed; opacity: 0.75; }
   .panel .grid button { display: flex; justify-content: space-between; align-items: center; gap: 6px; text-align: left; padding: 0 10px; }
   .panel .list { display: flex; flex-direction: column; gap: 8px; }
   .panel .list button { text-align: left; padding: 7px 10px; }
@@ -126,6 +127,8 @@
   .dial text { text-anchor: middle; fill: #26302c; font: 600 12px system-ui, sans-serif; }
   .dial .unit { font-size: 9px; font-weight: 400; } .dial .digits { font-size: 20px; font-variant-numeric: tabular-nums; }
   .dial .needle path { fill: #b3261a; } .dial .hub { fill: #26302c; }
+  .dial .tick.mph { stroke: #7a6a3c; stroke-width: 1; } .dial .num.mph { font-size: 8px; font-weight: 400; fill: #7a6a3c; }
+  .dial .board { fill: #e6b012; stroke: #26302c; stroke-width: 0.8; }
   .dial .limit { fill: #b3261a; stroke: #f3ecd8; stroke-width: 1; }
   .dial.over .digits { fill: #b3261a; }
   #desk .repeater { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 9px 6px; border-radius: 10px; background: #0c1412; border: 2px solid #b08d4a; }
@@ -195,6 +198,9 @@
     <button data-act="keys">Keys <kbd>?</kbd></button>
     <button data-act="credits">Credits</button>
   </div>
+  <h4>Signals</h4>
+  <label class="pick">Kind <select data-set="signals" data-text="1"><option value="auto">as the world has them</option><option value="semaphore">semaphores</option><option value="lights">colour lights</option></select></label>
+  <p class="hint">Semaphores: a level arm is stop, a raised one clear; the yellow fishtail arm tells of the next signal. At a junction the tallest post is the main line.</p>
   <h4>Daylight</h4>
   <label>Time <input type="range" data-set="hour" min="0" max="23.75" step="0.25"><b></b></label>
   <label>Day lasts <input type="range" data-set="dayMin" min="0" max="120" step="4"><b></b></label>
