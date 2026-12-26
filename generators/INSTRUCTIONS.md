@@ -308,9 +308,9 @@ diesel's exhaust stack). The engine draws the smoke; never model it. The types a
   under the auto-driver only with the brake clear before and after driving, and then for at
   least one second from opening); or steam dropped from the pile on a change of hands or of the
   reverser is still going up (half a second plus two seconds for every unit of pile lost,
-  overlapping losses keeping the later expiry). One source never latches another, and a wreck
-  closes the pile and vent sources at once. Model the valves; a steam locomotive should have
-  this entry.
+  overlapping losses keeping the later expiry). One source never latches another; a wreck
+  closes the pile and vent sources at once, and a change of hands on a wreck drops the pile
+  silently (no vent). Model the valves; a steam locomotive should have this entry.
 - `plume`: the steady stream of an engine whose machine has a draught (a turbine's chimney, say):
   its strength follows the machine's draught state, and it drifts with the vehicle. Below a
   draught of 0.02 it emits nothing. A turbine has a chimney `plume` and no `steam` entry.

@@ -80,7 +80,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse; engines going off shed for a lap of the line and coming back |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind), and the in-game card that changes them |
-| `src/drive.js` | Driving laws (piston, propeller, turbine, atomic), the machine state every law, moving part and voice reads, the stored states a law keeps through a change of hands (the turbine's steam, the atomic pile; lowered to the regulator when the train changes hands or the reverser moves: what is above the regulator is dropped, what is at or below it stays), the safety-valve decision (`atomicSafety`, `AUTO_PILE_MODE`), and how a machine part moves. Pure: no three.js, no DOM |
+| `src/drive.js` | Driving laws (piston, propeller, turbine, atomic), the machine state every law, moving part and voice reads, the stored states a law keeps through a change of hands (the turbine's steam, the atomic pile; lowered to the regulator when the train changes hands or the reverser moves: what is above the regulator is dropped, what is at or below it stays), the safety-valve decision and pile target (`atomicSafety`, `atomicPileTarget`, `AUTO_PILE_MODE`), and how a machine part moves. Pure: no three.js, no DOM |
 | `src/smoke.js` | Exhaust puffs |
 | `src/daylight.js`, `src/sky.js` | The time of day: the sun's path, the light and colours for each hour and the clock (pure); and the drawing of it: sky dome, sun or moon, haze, lamps, lit windows and fire at dark |
 | `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, the dull clank of a coupling rod at low speed, brakes, whistle, crash, and the continuous drone an engine with a drive makes (tones and noise that follow its machine, and a soft hum for wheelsets on tyres); volume by distance and Doppler shift from the camera |
@@ -515,9 +515,16 @@ by more than 0.3 (`atomicSafety` in `src/drive.js`, its timing kept on `Train` o
 machine as `_safety`, exposed as `pileLift`): by hand strictly that excess alone at once, even
 braking; under the auto-driver only with the brake clear both before and after `_drive`, and
 then for at least one second of simulation time from the opening, never restarted while open
-and cleared on a change of hand or a wreck. The dome is open (`safetyOpen`) for ordinary
-boiler blowing, live pile lift or a vent, each independent: the boiler's old pressure latch
-stays its own. Under the auto-driver the machine follows the regulator that would
+and cleared on a change of hand or a wreck; the strict excess is `pile > target + 0.3` with
+1e-12 for binary rounding. Three named pile modes (`AUTO_PILE_MODE` in `src/drive.js`) select
+both the pile's target (`atomicPileTarget`) and `atomicSafety`'s opening rule: `'b'` is the
+release policy above, `'a'` is the rule by hand under auto (shown regulator as target, no
+brake guard or minimum), `'c'` is speed over top speed alone as target and never lifts under
+auto. `Train` passes no mode, so the constant decides; only an engine with the atomic drive
+works out a pile safety at all. A wreck clears `ventS`, `pileLift`, the timer and `safetyOpen`
+in the same call and a handover on a wreck vents nothing. The dome is open (`safetyOpen`) for
+ordinary boiler blowing, live pile lift or a vent, each independent: the boiler's old pressure
+latch stays its own. Under the auto-driver the machine follows the regulator that would
 hold the speed, not the one shown (`machineThrottle` in `src/drive.js`): the shown throttle is
 dv / (push·dt), 0 at a steady speed, so without the rule a driven machine idles while cruising. An entry may set `tipsAt` (default 1): the sideways acceleration
 that derails is times it. The player changes the figures on

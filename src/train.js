@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GAUGE, RAIL_TOP, segFrame } from './world.js';
-import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, machineThrottle, partPose, takeMoving, derailPush, brakeHolds, restMachine, dropStored, atomicSafety } from './drive.js';
+import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, machineThrottle, partPose, takeMoving, derailPush, brakeHolds, restMachine, dropStored, atomicSafety, atomicPileTarget, hasDrive } from './drive.js';
 import { lighter } from './scene.js';
 
 const COUPLING_GAP = 0.6;
@@ -753,7 +753,12 @@ export class Train {
   derail(out) {
     if (this.derailed) return;
     this.derailed = { t: 0, p: 0, out, v: this.speed, slide: 0, lift: false, back: 1, drag: Math.max(9, this.speed * this.speed / 90) };   // it ploughs on 45 m at most
-    this.ventS = 0;      // a wreck stops the vent at once; the machine itself is left alone
+    // A wreck closes the pile's lift and vent at once, in the same call; the ordinary boiler may
+    // still be blowing on its own. The machine itself is left alone.
+    this.ventS = 0;
+    this.pileLift = false;
+    this._safety = { open: false, remainingS: 0 };
+    this.safetyOpen = this.blowing;
     this.speed = 0;
   }
 
@@ -1013,19 +1018,22 @@ export class Train {
     // when the train changes hands or the reverser moves: the incoming regulator is what counts.
     if (this._hand !== undefined && (this._hand !== this.auto || this._way !== this.dir)) {
       this.machine = dropStored(this.machine, this.engine, this.throttle, (state, amount) => {
-        if (state === 'pile') this.ventS = Math.max(this.ventS, 0.5 + 2 * amount);   // it is vented
+        if (state === 'pile' && !this.derailed) this.ventS = Math.max(this.ventS, 0.5 + 2 * amount);   // it is vented
       });
     }
     this._hand = this.auto; this._way = this.dir;
     // The engine's machine state follows the regulator (or a derailment) towards what it asks.
     // Under the auto-driver an engine with a drive of its own follows the regulator that would
     // hold its speed, not the one shown, which is 0 at a steady speed (src/drive.js).
-    const pileTarget = machineThrottle(this.engine, {
+    const throttleState = {
       auto: this.auto, throttle: this.throttle, speed: this.speed, brake: this.brake, derailed: !!this.derailed,
-    });
+    };
+    const machineFeed = machineThrottle(this.engine, throttleState);
+    const atomic = hasDrive(this.engine) && this.engine.drive === 'atomic';
+    const pileTarget = atomic ? atomicPileTarget(this.engine, throttleState) : machineFeed;
     this.machine = stepMachine(this.machine, this.engine, {
-      throttle: pileTarget, derailed: !!this.derailed, speed: this.speed,
-    }, dt);
+      throttle: machineFeed, derailed: !!this.derailed, speed: this.speed,
+    }, dt, atomic ? pileTarget : undefined);
     const brakeIn = this.brake;
     this._drive(dt);
     const brakeOut = this.brake;
@@ -1060,10 +1068,13 @@ export class Train {
     }
     // The pile lifts the safety valves while it outruns the regulator (the named policy and the
     // timing's shape are src/drive.js's; the timing itself is kept here, outside the machine).
-    this._safety = atomicSafety(this._safety, {
-      pile: this.machine?.pile, target: pileTarget, auto: this.auto, brakeIn, brakeOut, derailed: !!this.derailed,
-    }, dt);
-    this.pileLift = this._safety.open;
+    // Only an atomic engine has a pile safety to work out: every other engine leaves it alone.
+    if (atomic) {
+      this._safety = atomicSafety(this._safety, {
+        pile: this.machine?.pile, target: pileTarget, auto: this.auto, brakeIn, brakeOut, derailed: !!this.derailed,
+      }, dt);
+      this.pileLift = this._safety.open;
+    } else this.pileLift = false;
     const pull = dt > 0 ? (Math.abs(this.speed) - Math.abs(this._was)) / dt : 0;
     this._was = this.speed;
     // The boiler: worked hard, the fire stays hot after the regulator is shut, the pressure climbs

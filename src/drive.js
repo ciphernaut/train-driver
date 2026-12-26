@@ -167,12 +167,16 @@ export function brakeHolds(engine, s) {
  * dt seconds. machine null starts a new one: every state at its target, except a state marked
  * `stored`, which starts at 0 (no stored pull at the start). s = { throttle, derailed, speed }.
  */
-export function stepMachine(machine, engine, s, dt) {
+export function stepMachine(machine, engine, s, dt, pileThrottle) {
   const row = TABLE[hasDrive(engine) ? engine.drive : ''];
   const t = { ...s, throttle: clamp(s.throttle || 0, 0, 1) };
   if (!machine) return Object.fromEntries(row.machine.map(m => [m.state, m.stored || s.derailed ? 0 : m.target(t, engine)]));
   for (const m of row.machine) {
-    const target = s.derailed ? 0 : m.target(t, engine);
+    // An atomic pile may be given its own target (the alternate pile modes) without changing the
+    // rods' or draught's feed (machineThrottle's throttle).
+    const target = s.derailed ? 0 : (m.state === 'pile' && pileThrottle !== undefined
+      ? clamp(Number.isFinite(pileThrottle) ? pileThrottle : 0, 0, 1)
+      : m.target(t, engine));
     // A state may fall more slowly than it rises: `fallSeconds` is used only when the target is
     // below where the state stands, so a rise keeps its own, quicker time constant.
     const seconds = m.fallSeconds !== undefined && target < machine[m.state] ? m.fallSeconds : m.seconds;
@@ -218,11 +222,28 @@ export function machineThrottle(engine, s = {}) {
   return Math.max(throttle, clamp(Math.abs(s.speed || 0) / top, 0, 1));
 }
 
-// How the reactor's safety valves are opened on auto, as one word the release policy and the
-// tests can name: 'b' is what the game runs. 'a' is the raw excess on auto too (no brake
-// guard, no minimum); 'c' has the caller supply the speed share as the pile row's target, so
-// the target no longer collapses under braking and the guard is dropped with it.
+// How the reactor's safety valves and pile target behave on auto, as one word the release
+// policy and the tests can name: 'b' is what the game runs. 'a' is the rule by hand under auto
+// too (the shown regulator as target, no brake guard, no minimum); 'c' has the pile follow
+// speed over top speed alone throughout, so it never lifts under auto.
 export const AUTO_PILE_MODE = 'b';
+
+/**
+ * The target an atomic engine's pile follows, under the named pile mode (the constant by
+ * default; Train passes no mode, so the constant decides). By hand, for an engine without the
+ * atomic drive, or under 'b', this is machineThrottle (unchanged). Under the auto-driver 'a'
+ * follows the shown regulator alone (the rule by hand) and 'c' follows speed over top speed
+ * alone, including while braking. Pure.
+ */
+export function atomicPileTarget(engine, s = {}, mode = AUTO_PILE_MODE) {
+  if (!s.auto || !hasDrive(engine) || engine.drive !== 'atomic') return machineThrottle(engine, s);
+  if (mode === 'a') return clamp(s.throttle || 0, 0, 1);
+  if (mode === 'c') {
+    const top = topSpeed(engine, false);
+    return top > 0 ? clamp(Math.abs(s.speed || 0) / top, 0, 1) : 0;
+  }
+  return machineThrottle(engine, s);
+}
 
 /**
  * Whether the reactor's pile is lifting the safety valves, one frame at a time. `previous` is
@@ -239,13 +260,19 @@ export const AUTO_PILE_MODE = 'b';
 export function atomicSafety(previous, sample, dt, mode = AUTO_PILE_MODE) {
   const prev = previous && Number.isFinite(previous.remainingS) ? previous : { open: false, remainingS: 0 };
   const s = sample || {};
-  const pile = Number.isFinite(s.pile) ? clamp(s.pile, 0, 1) : 0;
+  // Pile above the nominal full counts as still hotter (so 1 + 1e-9 is above 0.7 + 0.3); the
+  // strict boundary is the plan's pile > target + 0.3 with 1e-12 for binary rounding, because
+  // 0.9 > 0.6 + 0.3 is true by one bit (1.11e-16) even though the difference is exactly 0.3.
+  const pile = Number.isFinite(s.pile) ? Math.max(0, s.pile) : 0;
   const target = Number.isFinite(s.target) ? clamp(s.target, 0, 1) : 0;
-  const excess = pile - target > 0.3;
+  const excess = pile > target + 0.3 + 1e-12;
   if (s.derailed) return { open: false, remainingS: 0 };
-  const guard = mode === AUTO_PILE_MODE && !!s.auto;
-  const admit = excess && !(guard && ((s.brakeIn || 0) > 0 || (s.brakeOut || 0) > 0));
-  if (!s.auto && mode === AUTO_PILE_MODE) return { open: admit, remainingS: 0 };
+  // By hand, and under auto in mode 'a', it is the strict excess alone, at every step: no brake
+  // guard and no minimum. Under auto in mode 'c' the pile follows speed/top only: never lifts.
+  if (!s.auto || mode === 'a') return { open: excess, remainingS: 0 };
+  if (mode === 'c') return { open: false, remainingS: 0 };
+  // Mode 'b': under auto a new lift needs both brake readings zero, then completes a second.
+  const admit = excess && !((s.brakeIn || 0) > 0 || (s.brakeOut || 0) > 0);
   let { open, remainingS } = prev;
   if (admit && !open) remainingS = 1;                 // a fresh lift wins its second, once
   open = admit || remainingS > 1e-9;                  // the minimum outlives a lost eligibility

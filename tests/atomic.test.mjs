@@ -7,7 +7,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   MACHINE, STATES, DRIVES, topSpeed, pistonPull, handPull, brakeHolds, stepMachine,
-  machineThrottle, restMachine, dropStored, hasDrive, resistance, atomicSafety, AUTO_PILE_MODE,
+  machineThrottle, restMachine, dropStored, hasDrive, resistance, atomicSafety, atomicPileTarget,
+  AUTO_PILE_MODE,
 } from '../src/drive.js';
 import { RANGE } from '../src/roster.js';
 
@@ -261,6 +262,14 @@ test('the safety valves lift only while the pile outruns the regulator, by a ful
   assert.deepEqual(atomicSafety({ open: true, remainingS: 0.4 }, sample({ auto: true }), 0), { open: true, remainingS: 0.4 });
 });
 
+test('the strict 0.3 boundary holds for the awkward float pairs at equality and 1e-9 above', () => {
+  for (const [pile, target] of [[0.3, 0], [0.8, 0.5], [0.9, 0.6], [1, 0.7]]) for (const auto of [false, true]) {
+    const at = sample({ pile, target, auto });
+    assert.equal(atomicSafety(null, at, 0.05).open, false, `equality ${pile}/${target}, auto ${auto}`);
+    assert.equal(atomicSafety(null, { ...at, pile: pile + 1e-9 }, 0.05).open, true, `+1e-9 ${pile}/${target}, auto ${auto}`);
+  }
+});
+
 test('on auto a new lift needs both brake readings zero, then completes its first second', () => {
   const admit = sample({ auto: true });
   assert.equal(AUTO_PILE_MODE, 'b');
@@ -295,14 +304,76 @@ test('on auto a new lift needs both brake readings zero, then completes its firs
   assert.deepEqual(atomicSafety(again, { ...admit, derailed: true }, 0.05), { open: false, remainingS: 0 });
 });
 
-test('the alternate policies differ on a single braking sample at half top', () => {
-  // Half top, shown regulator zero, pile 0.9, braking: (a) raw excess on auto opens despite the
-  // brake, (b) the release policy blocks the new opening, (c) the speed share supplied as the
-  // target leaves a real excess against it (the plan's check that the selector is not cosmetic).
-  const braking = sample({ auto: true, brakeIn: 0.4, brakeOut: 0 });
-  assert.equal(atomicSafety(null, braking, 0.05, 'a').open, true);
-  assert.equal(atomicSafety(null, { ...braking, brakeOut: 0.4 }, 0.05, 'b').open, false);
-  assert.equal(atomicSafety(null, { ...braking, target: 0.5 }, 0.05, 'c').open, true);
+test('the three pile modes select the target and the opening rule on the same samples', () => {
+  const half = topSpeed(queen, false) / 2;
+  // Half top, shown regulator zero, pile 0.9, braking: (a) raw throttle target 0, no guard ->
+  // open; (b) ordinary target 0, brake guard -> shut; (c) speed/top target 0.5, never lifts
+  // under auto -> shut. Three different stated pairs.
+  const braking = { auto: true, throttle: 0, speed: half, brake: 0.4, derailed: false };
+  const bt = { a: atomicPileTarget(queen, braking, 'a'), b: atomicPileTarget(queen, braking, 'b'),
+    c: atomicPileTarget(queen, braking, 'c') };
+  assert.deepEqual(bt, { a: 0, b: 0, c: 0.5 });
+  const opens = {};
+  for (const mode of ['a', 'b', 'c']) {
+    const s = sample({ auto: true, pile: 0.9, target: bt[mode], brakeIn: 0.4, brakeOut: 0 });
+    opens[mode] = atomicSafety(null, s, 0.05, mode).open;
+  }
+  assert.deepEqual(opens, { a: true, b: false, c: false });
+  // The same at half top with the brake clear: (a) raw target 0 opens; (b) target 0.5 opens;
+  // (c) target 0.5 still never lifts under auto.
+  const clear = { auto: true, throttle: 0, speed: half, brake: 0, derailed: false };
+  const ct = { a: atomicPileTarget(queen, clear, 'a'), b: atomicPileTarget(queen, clear, 'b'),
+    c: atomicPileTarget(queen, clear, 'c') };
+  assert.deepEqual(ct, { a: 0, b: 0.5, c: 0.5 });
+  const clearOpens = {};
+  for (const mode of ['a', 'b', 'c']) {
+    const s = sample({ auto: true, pile: 0.9, target: ct[mode], brakeIn: 0, brakeOut: 0 });
+    clearOpens[mode] = atomicSafety(null, s, 0.05, mode).open;
+  }
+  assert.deepEqual(clearOpens, { a: true, b: true, c: false });
+  // By hand every mode keeps the manual rule: shown throttle as target, strict excess, no guard
+  // or minimum; mode a under auto has the same no-minimum rule (an early loss shuts at once).
+  for (const mode of ['a', 'b', 'c']) {
+    assert.equal(atomicPileTarget(queen, { auto: false, throttle: 0.3, speed: half, brake: 0, derailed: false }, mode), 0.3);
+    assert.equal(atomicSafety(null, sample({ auto: false, pile: 0.9, target: 0.3, brakeIn: 1, brakeOut: 1 }), 0.05, mode).open, true);
+  }
+  const aLost = atomicSafety({ open: true, remainingS: 1 }, sample({ auto: true, pile: 0.5, target: 0.5 }), 0.05, 'a');
+  assert.equal(aLost.open, false);
+  assert.equal(aLost.remainingS, 0);
+  // Other engines' target is untouched by the modes.
+  const tState = { auto: true, throttle: 0, speed: 20, brake: 0, derailed: false };
+  for (const mode of ['a', 'c']) assert.equal(atomicPileTarget(turbine, tState, mode), machineThrottle(turbine, tState));
+});
+
+test('a real Train under the default follows pure mode b frame by frame through a hot lift and braking', () => {
+  const dt = 0.05;
+  const t = radium(); primeAuto(t);
+  t.s = 2000; t._extend();
+  t.speed = topSpeed(t.engine, false) / 2; t.throttle = 0; t.brake = 0;
+  t.pressure = 0; t.blowing = false; t.heat = 0; t.ventS = 0;
+  t.machine = { pile: 0.9, rods: 0.2, draught: 0.15 };
+  t._safety = { open: false, remainingS: 0 };
+  let prev = { open: false, remainingS: 0 }, sawOpen = false, sawBrake = false, sawClosed = false;
+  for (let i = 0; i < 26; i++) {
+    if (i === 3) { t.s = 1477.85; t._extend(); t.speed = 20; t.throttle = 0; }   // into the curve's brake
+    const pre = { auto: t.auto, throttle: t.throttle, speed: t.speed, brake: t.brake, derailed: !!t.derailed };
+    const target = atomicPileTarget(t.engine, pre, 'b');
+    const m = stepMachine({ ...t.machine }, t.engine, { throttle: target, derailed: !!t.derailed, speed: t.speed }, dt);
+    const brakeIn = t.brake;
+    t.update(dt);
+    const brakeOut = t.brake;
+    const expect = atomicSafety(prev, { pile: m.pile, target, auto: pre.auto, brakeIn, brakeOut, derailed: !!t.derailed }, dt, 'b');
+    near(t.machine.pile, m.pile, 1e-12);
+    assert.equal(t.pileLift, expect.open, `frame ${i} open`);
+    near(t._safety.remainingS, expect.remainingS, 1e-12);
+    prev = expect;
+    if (expect.open) sawOpen = true;
+    if (t.brake > 0) sawBrake = true;
+    if (sawOpen && !expect.open) sawClosed = true;
+  }
+  assert.ok(sawOpen, 'the run included an open lift');
+  assert.ok(sawBrake, 'the run included braking');
+  assert.ok(sawClosed, 'the lift closed after its second');
 });
 
 // --- Task 3, through a real Train: the vent and the lift -----------------------------------------
@@ -487,6 +558,38 @@ test('the hot extreme in the real Train: the first 0.05 s step moves it by 90 / 
     t.update(0.05);
     near(t.speed * 3.6, kmh, 0.1);
   }
+});
+
+test('the first full-regulator step from a hot primed machine uses the stepped pile, not the previous one', () => {
+  const t = radium();
+  t.pressure = 0; t.throttle = 1; t.brake = 0; t.speed = 0;
+  t.machine = { pile: 0.5, rods: 0.5, draught: 0.15 };
+  t.update(0.05);
+  const stepped = 0.5 + (1 - 0.5) * (1 - Math.exp(-0.05 / 12));
+  near(t.machine.pile, stepped, 1e-12);
+  near(t.speed, 0.020040451319678104, 1e-12);        // stepped pile 0.502079 gives this speed
+  const previousPileSpeed = 0.019954984583761565;   // what stepping the machine after traction gives
+  assert.ok(t.speed - previousPileSpeed > 5e-5, `machine step must precede traction (${t.speed})`);
+});
+
+test('an automatic pile lift leaves the boiler pressure history exactly as without it', () => {
+  const run = pile => {
+    const t = radium();
+    t.pressure = 0.4; t.blowing = false; t.heat = 0.8;
+    t.auto = false; t.throttle = 0; t.brake = 0; t.dir = 1; t.speed = 15;
+    t.machine = { pile, rods: 0.5, draught: 0.15 };
+    t._safety = { open: false, remainingS: 0 };
+    t.ventS = 0;
+    const pressures = [];
+    for (let i = 0; i < 100; i++) { t.update(0.05); pressures.push(t.pressure); }
+    return { t, pressures };
+  };
+  const lifted = run(0.9);
+  const quiet = run(0.2);
+  assert.equal(lifted.t.pileLift, true, 'the hot run keeps the pile lift on for 5 s');
+  assert.equal(quiet.t.pileLift, false, 'the cool run has no pile lift');
+  assert.deepEqual(lifted.pressures, quiet.pressures, 'pressure history is independent of pile lift');
+  assert.notEqual(lifted.pressures.at(-1), lifted.pressures[0], 'the pressure really changed');
 });
 
 // A smoke pool that records each emission as a plain copy (as tests/train-parts.test.mjs does).
@@ -682,6 +785,23 @@ test('by hand the same excess lifts at once even with full brake, and cuts at eq
   assert.equal(t._safety.remainingS, 0);
 });
 
+test('an engine without the atomic drive leaves the pile safety untouched each update', () => {
+  const t = radium();
+  t.engine = { ...engineFor('train-loco-pacific') };   // no drive of its own: no pile safety
+  t.machine = null;
+  t.pressure = 0; t.blowing = false; t.heat = 0;
+  primeAuto(t);
+  const sentinel = { open: true, remainingS: 0.5 };
+  t._safety = sentinel;
+  t.speed = 10; t.throttle = 0; t.brake = 0;
+  t.update(0.05);
+  assert.equal(t._safety, sentinel, 'no safety object is allocated or replaced');
+  assert.equal(sentinel.open, true, 'the old safety state is not touched');
+  assert.equal(sentinel.remainingS, 0.5);
+  assert.equal(t.pileLift, false);
+  assert.equal(t.safetyOpen, false);
+});
+
 test('the auto-driver still pulls and runs by the cold piston law, not the pile', () => {
   const control = { ...queen }; delete control.drive;      // equal figures, ordinary piston engine
   for (const v of [0, 2, 10, 20, 35, 38]) for (const trailT of [0, 160]) {
@@ -712,7 +832,7 @@ test('a rejected pre-brake frame starts no timer; the next genuine opening holds
   const schedules = [
     { name: '0.05', dts: () => 0.05 },
     { name: '1/60', dts: () => 1 / 60 },
-    { name: 'uneven with pauses', dts: (i) => [0, 0.04, 0.01, 0, 0.013, 0.037, 0.006, 0.02][i % 8] },
+    { name: 'uneven with true pauses', dts: (i) => [0.04, 0, 0.01, 0, 0.013, 0.037, 0.006, 0.02][i % 8] },
   ];
   for (const { name, dts } of schedules) {
     const preBrake = sample({ auto: true, brakeIn: 0, brakeOut: 0.4 });
@@ -720,21 +840,30 @@ test('a rejected pre-brake frame starts no timer; the next genuine opening holds
     assert.equal(s.open, false, `${name}: the transition into braking opens nothing`);
     assert.equal(s.remainingS, 0, `${name}: rejected frame starts no minimum`);
     // Two brake-free screens of the genuine excess; the first opens it.
-    const d0 = dts(0) || 0.05;
+    let pauses = 0;
+    const d0 = dts(0);
     s = atomicSafety(s, AUTO_EXCESS, d0);
     assert.equal(s.open, true, `${name}: the first genuine brake-free sample opens`);
     let openTime = d0, maxDt = Math.max(0.05, d0), lastDt = d0;
-    const d1 = dts(1) || 0.05;
+    const d1 = dts(1);
+    const before1 = { open: s.open, remainingS: s.remainingS };
     s = atomicSafety(s, AUTO_EXCESS, d1);
     assert.equal(s.open, true, `${name}: still open on the second`);
+    if (d1 === 0) { pauses++; assert.deepEqual(s, before1, `${name}: zero dt leaves remaining unchanged`); }
     openTime += d1; lastDt = d1; maxDt = Math.max(maxDt, d1);
     // An early loss of excess does not close it before its full second.
     for (let i = 2; s.open; i++) {
-      const dt = dts(i) || 0.05;
+      const dt = dts(i);
+      const before = { open: s.open, remainingS: s.remainingS };
       s = atomicSafety(s, AUTO_LOSS, dt);
+      if (dt === 0) {
+        pauses++;
+        assert.deepEqual(s, before, `${name}: zero dt leaves remaining unchanged on loss`);
+      }
       if (s.open) { openTime += dt; lastDt = dt; maxDt = Math.max(maxDt, dt); }
       assert.ok(i < 500, `${name}: closed eventually`);
     }
+    if (name.includes('pauses')) assert.ok(pauses >= 2, `${name}: real dt=0 frames were exercised (${pauses})`);
     assert.ok(openTime >= 1 - 1e-9, `${name}: held at least 1 s (${openTime})`);
     assert.ok(openTime < 1 + maxDt + 1e-9, `${name}: closed within one dt of 1 s (${openTime}, dt ${maxDt})`);
     assert.equal(s.remainingS, 0, `${name}: timer spent on closing`);
@@ -742,6 +871,29 @@ test('a rejected pre-brake frame starts no timer; the next genuine opening holds
     assert.equal(after.open, false, `${name}: stays closed`);
     assert.equal(after.remainingS, 0);
   }
+});
+
+test('a paused dt=0 frame advances neither the lift timer, vent, pile nor rods', () => {
+  const t = radium(); primeAuto(t);
+  t.s = 2000; t._extend();
+  t.speed = topSpeed(t.engine, false) / 2; t.throttle = 0; t.brake = 0;
+  t.pressure = 0; t.blowing = false; t.heat = 0; t.ventS = 0;
+  t.machine = { pile: 0.9, rods: 0.5, draught: 0.15 };
+  t._safety = { open: false, remainingS: 0 };
+  t.update(0.05);                                    // auto lift opens, timer in hand
+  t.throttle = 0; t.dir = -1;
+  t.update(0);                                       // a change of reverser on a paused frame: vent
+  t.machine.pile = 0.4; t.machine.rods = 0.3;        // pile and rods part-way to their targets
+  const before = {
+    remainingS: t._safety.remainingS, ventS: t.ventS, pile: t.machine.pile, rods: t.machine.rods,
+  };
+  assert.ok(before.remainingS > 0, 'a live lift timer');
+  assert.ok(before.ventS > 0, 'a live vent');
+  t.update(0);
+  assert.equal(t._safety.remainingS, before.remainingS, 'the lift timer did not age');
+  assert.equal(t.ventS, before.ventS, 'the vent did not age');
+  assert.equal(t.machine.pile, before.pile, 'the pile did not move');
+  assert.equal(t.machine.rods, before.rods, 'the rods did not move');
 });
 
 test('2 s of continuous excess ending at equality closes immediately, not a second later', () => {
@@ -813,6 +965,54 @@ test('a handover, and a wreck, clear the auto timer at once', () => {
   assert.equal(w.pileLift, false, 'wreck closes the pile lift');
   assert.equal(w.safetyOpen, false, 'wreck closes the dome');
   assert.equal(w._safety.remainingS, 0, 'wreck cleared the timer');
+});
+
+test('a wreck clears the dome and timer in the same call, keeping only ordinary boiler steam', () => {
+  const hot = () => {
+    const t = radium();
+    t.pressure = 0; t.blowing = false; t.heat = 0;
+    t.throttle = 0; t.brake = 0; t.speed = 0;
+    t.machine = { pile: 0.9, rods: 0, draught: 0.15 };
+    t._safety = { open: false, remainingS: 0 };
+    t.update(0.05);
+    assert.equal(t.pileLift, true, 'pile lift open before the wreck');
+    t.ventS = 1.2;
+    return t;
+  };
+  const t = hot();
+  t.derail(1);                                     // no further update
+  assert.equal(t.ventS, 0, 'derail clears the vent at once');
+  assert.equal(t.pileLift, false, 'derail clears pileLift at once');
+  assert.equal(t._safety.open, false, 'derail clears the lift state at once');
+  assert.equal(t._safety.remainingS, 0, 'derail clears the timer at once');
+  assert.equal(t.safetyOpen, false, 'dome shut at once when the boiler is not blowing');
+  // With the ordinary boiler blowing, only the dome's own boiler reason remains open.
+  const b = hot();
+  b.blowing = true; b.pressure = 1;
+  b.derail(1);
+  assert.equal(b.pileLift, false, 'pile lift still cleared at once');
+  assert.equal(b._safety.remainingS, 0);
+  assert.equal(b.safetyOpen, true, 'ordinary boiler blowing keeps the dome open');
+});
+
+test('a handover on a wreck drops the pile silently: no vent and no safety jet', () => {
+  const t = radium({ exhausts: [{ type: 'safety', positionM: [0, 4, 3] }] });
+  const { rec, pool } = smokeRecorder();
+  t.smoke = pool;
+  t.pressure = 0; t.blowing = false; t.heat = 0;
+  t.throttle = 0; t.brake = 0; t.speed = 10;
+  t.machine = { pile: 0.9, rods: 0.5, draught: 0.15 };
+  t._safety = { open: false, remainingS: 0 };
+  t.ventS = 0;
+  t.derail(1);
+  t.auto = true; t.throttle = 0; t.brake = 0;      // a change of hands while derailed
+  t.update(0.05);
+  assert.ok(t.derailed, 'still wrecked');
+  assert.equal(t.machine.pile, 0, 'the pile is dropped to the incoming regulator');
+  assert.equal(t.ventS, 0, 'no vent is accepted while derailed');
+  assert.equal(t.pileLift, false);
+  assert.equal(t.safetyOpen, false, 'nothing is open');
+  assert.equal(rec.filter(jet).length, 0, 'no safety jet from the wrecked handover');
 });
 
 const radiumSlide = () => {
@@ -1144,11 +1344,19 @@ const windows = frames => {
     startS: key => within(key).map(l => l.startS),
     openAtEnd: key => within(key).filter(l => l.open).length,
     peakPile: w.reduce((m, f) => Math.max(m, f.pile), 0),
+    // Cruising uses the controls before the step (frames[k-1]) and the upper median of the
+    // ensuing pile samples (frames[k]), as the plan says.
     cruisePile: () => {
-      const p = w.filter(f => f.v > 0.25 && f.throttle === 0 && f.brake === 0).map(f => f.pile).sort((a, b) => a - b);
-      return p[p.length >> 1];                  // the upper median, as the plan takes it
+      const p = [];
+      for (let k = 1; k <= SHARE_FRAMES; k++) {
+        const pre = frames[k - 1], post = frames[k];
+        if (pre.v > 0.25 && pre.throttle === 0 && pre.brake === 0) p.push(post.pile);
+      }
+      p.sort((a, b) => a - b);
+      return p[p.length >> 1];
     },
     overFinsS: () => w.filter(f => f.pile > 0.6).length * 0.05,
+    openAtCutoff: key => w.at(-1)[key],
   };
 };
 
@@ -1178,6 +1386,10 @@ test('the traffic table: the Queen in passenger service, beside the works train'
   for (const len of s.lengths('blow')) between(len, 4.00, 4.10, 'an ordinary boiler lift');
   between(s.share('union'), 0.0713, 0.0718, 'union share');
   assert.equal(s.starts('union'), 44, 'union starts');
+  // The last lift is open at the 3,000 s cutoff with the plan's observed 8.05 s there.
+  const lastStart = s.startS('lift').at(-1);
+  assert.equal(s.openAtCutoff('lift'), true, 'the last lift is open at the 3,000 s cutoff');
+  between(3000 - lastStart, 8.00, 8.10, 'observed length of the last lift at the 3,000 s cutoff');
   console.log('queen-passenger', JSON.stringify({
     pile: { s: +(s.share('lift') * 3000).toFixed(2), peak: +s.peakPile.toFixed(4), cruise: +s.cruisePile().toFixed(4), overFins: +s.overFinsS().toFixed(1), lens: lens.map(l => +l.toFixed(2)) },
     boiler: { s: +(s.share('blow') * 3000).toFixed(2), lens: s.lengths('blow').map(l => +l.toFixed(2)) },
