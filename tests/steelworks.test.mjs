@@ -57,11 +57,11 @@ test('asked to grow, the district stays as it is', async () => {
 test('the river crosses plain level straight track four times, square on, and keeps 75 m from the rest', () => {
   const net = compile(layout), river = scene.terrain.rivers[0].points;
   const near = net.segments.filter(g => river.some(p => Math.hypot(p[0] - g.x, p[1] - g.y) < 75));
-  assert.ok(near.every(g => g.piece === 'S16' && !g.h0 && !g.h1 && !g.sw && !g.yard), 'only plain level straights near the river');
+  assert.ok(near.every(g => /^(S16|SX\d+)$/.test(g.piece) && !g.h0 && !g.h1 && !g.sw && !g.yard), 'only plain level straights near the river');
   // Four crossings (the running lines twice, the slag line out and back): the pieces near it lie
   // along straights at three headings (the slag line's two are parallel), a fair number on each.
   const by = {};
-  for (const g of near) { const k = Math.round(((g.th * 180 / Math.PI) % 180 + 180) % 180); (by[k] ||= []).push(g); }
+  for (const g of near) { const k = Math.round(((g.th * 180 / Math.PI) % 180 + 180) % 180 * 4) / 4; (by[k] ||= []).push(g); }   // (to a quarter of a degree: two of the headings are at a half)
   assert.equal(Object.keys(by).length, 3, Object.keys(by).join());
   for (const group of Object.values(by)) assert.ok(group.length >= 20, `${group.length}`);
   // And it crosses each square on: the river there runs at right angles to the track.

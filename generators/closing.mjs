@@ -64,3 +64,21 @@ export function solve(g, vars, tol = 0.025) {
   if (!best) throw new Error(`no whole-stud lengths close a gap of ${g.map(x => x.toFixed(2))} studs`);
   return best;
 }
+
+/** Pieces for a straight of any length, to a hundredth of a stud: S16s, with one piece cut to measure (SX) among them. */
+export function cut(len) {
+  const h = Math.round(len * 100);
+  if (!(h >= 0)) throw new Error(`a straight of ${len} studs`);
+  const n = Math.floor(h / 1600), r = h - n * 1600;
+  if (!r) return n ? `S16*${n}` : '';
+  if (n < 2) return `SX${h}`;                 // (the odd length goes in the middle, away from any points)
+  const a = Math.floor((n - 1) / 2), b = n - 1 - a;
+  return [a ? `S16*${a}` : '', `SX${1600 + r}`, b ? `S16*${b}` : ''].filter(Boolean).join(' ');
+}
+
+const rad = d => d * Math.PI / 180;
+// Two straights at two headings, cut to measure, close a run exactly (its points' diverging
+// routes and running-on curves end at no whole number of studs).
+export function exact(obj, [[a, da], [b, db]], runs, target, ignore) { const w = gap(runs(), target, ignore), ua = [Math.cos(rad(da)), Math.sin(rad(da))], ub = [Math.cos(rad(db)), Math.sin(rad(db))], det = ua[0] * ub[1] - ua[1] * ub[0];
+  obj[a] += (w[0] * ub[1] - w[1] * ub[0]) / det; obj[b] += (ua[0] * w[1] - ua[1] * w[0]) / det; return { ...obj, err: Math.hypot(...gap(runs(), target, ignore)) };
+}

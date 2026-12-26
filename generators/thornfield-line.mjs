@@ -4,7 +4,7 @@
 // them a middle line worked either way, which a train under the player's hand takes flat out and
 // leaves at the next turn off once it is given back to the auto-driver. Pure: no files written.
 // Every name is invented (Ashby Vale, Thornfield and Millbrook are the first world's own).
-import { straight, gap, solve } from './closing.mjs';
+import { straight, gap, solve, cut, exact } from './closing.mjs';
 import { compile } from '../src/layout.js';
 const compileStuds = runs => compile({ runs, stops: [] }, { scale: 1, centre: false });
 
@@ -156,15 +156,6 @@ const lowRun = () => ({ from: 'lowOut.branch', pieces: `RO600R SX3200 ${cut(L.a)
 // way in to the yard's south end (`northIn`), `n` the run beside the foot of the flyover and `c`
 // the last of it beside the down line.
 const N = { e: 64, f: 500, k: 800, a1: 320, a2: 1800, n: 600, c: 32, w: 640, s: 336, y: 400 };   // (`y`: how far short of the way west the crossover into the yard's north-east corner stands)   // (`w`: how far short of the end of `a2` the way west leaves)
-const cut = len => {
-  const h = Math.round(len * 100);
-  if (!(h >= 0)) throw new Error(`a straight of ${len} studs`);
-  const n = Math.floor(h / 1600), r = h - n * 1600;
-  if (!r) return n ? `S16*${n}` : '';
-  if (n < 2) return `SX${h}`;                 // (the odd length goes in the middle, away from any points)
-  const a = Math.floor((n - 1) / 2), b = n - 1 - a;
-  return [a ? `S16*${a}` : '', `SX${1600 + r}`, b ? `S16*${b}` : ''].filter(Boolean).join(' ');
-};
 const NORTH = () => [['', 'RO144L R144L*6'], ['e', cut(N.e)], ['', 'R144L*8'], ['', cut(N.f - N.s)], ['', 'SW144L@straight:southJoin'], ['', cut(N.s - 48)], ['f', 'R144R*4'], ['', cut(N.k)], ['k', 'R144L*4'], ['', cut(N.a1)], ['', 'SW144L:northIn'], ['y0', cut(N.a2 - N.w - N.y)], ['', 'SW144R@straight:yardNorth'], ['a2', cut(N.y - 48)], ['', 'SW144L:westOut'], ['', cut(N.w - 48)], ['turn', 'R144R'], ['', cut(N.n)], ['', 'R144R*8'], ['', cut(N.c)], ['x', 'SW144L:northCross'], ['', 'S16*6 SW144R@straight:ashbyMeet S16*24 S16:ashby S16*25 RS144R@b']];
 // (`upto`: as far as the part of that name, for fitting.)
 const northRun = upto => { const P = NORTH(); return { from: 'northOut.branch', pieces: P.slice(0, upto ? P.findIndex(p => p[0] === upto) + 1 : P.length).map(p => p[1]).filter(Boolean).join(' ') }; };
@@ -200,10 +191,6 @@ const yardRuns = () => [
 const loops = () => [downRun(false), midRun(), upRun()];
 const vars = (obj, list) => list.map(([k, deg, small]) => ({ deg, lo: small ? 0 : -obj[k], hi: small ? 40 : 4000 }));
 const settle = (obj, list, g) => { const fix = solve(g, vars(obj, list)); list.forEach(([k], i) => { obj[k] += fix.d[i]; }); return fix; };
-// Two straights at two headings, cut to measure, close a run exactly (its points' diverging
-// routes and running-on curves end at no whole number of studs).
-const exact = (obj, [[a, da], [b, db]], runs, target, ignore) => { const w = gap(runs(), target, ignore), ua = [Math.cos(rad(da)), Math.sin(rad(da))], ub = [Math.cos(rad(db)), Math.sin(rad(db))], det = ua[0] * ub[1] - ua[1] * ub[0];
-  obj[a] += (w[0] * ub[1] - w[1] * ub[0]) / det; obj[b] += (ua[0] * w[1] - ua[1] * w[0]) / det; return { ...obj, err: Math.hypot(...gap(runs(), target, ignore)) }; };
 const H = HEADING.thorn;
 // Where the end of the last run is, and how far east of the south line (or of any piece of it
 // that is named by the points on it) a place is.

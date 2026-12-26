@@ -9,7 +9,7 @@ import { Worker, isMainThread } from 'node:worker_threads';
 import { save } from './pack.mjs';
 import { buildProps, rules } from './steelworks-scenery.mjs';
 import { compile, pose, locate, STUD_M } from '../src/layout.js';
-import { straight, gap, solve } from './closing.mjs';
+import { straight, gap, solve, cut, exact } from './closing.mjs';
 import { fouling } from '../tools/scene-layout.mjs';
 
 const id = 'scene-steelworks';
@@ -72,25 +72,30 @@ const stand = (name, hand) => (hand === 'R' ? `RS144L S16*24 S16:${name} S16*25 
 // are the solver's. `D`, set once the circuit is closed: the bunkers are D + 2.6 pieces from the
 // outer line, 10.6 beyond the circuit's far side (the furnaces stand between).
 const CL = 77, A = SIDES.south[0];
-const circuit = { rise: 11 * U16, gather: 46 * U16, slant: 26 * U16, far: 36 * U16, hairpin: 32 };
-const worksRun = () => ({ from: 'worksIn.branch', pieces: `RS144R ${cornerL} ${straight(circuit.rise)} R144R*9 RS144R@b SW144L@branch:circuitJoin S16*20 S16:slagRoad S16*${CL - 21} SW144R:circuitOut S16*8 R144L*9 ${straight(circuit.slant)} ${cornerL} S16*40 S16:castHouse S16*56 SW144L@straight:slagBack S16*25 S16:steelShop ${straight(circuit.far)} R144L*4 ${straight(circuit.hairpin)} R144L*11 ${straight(circuit.gather).split(' ').reverse().join(' ')}` });
+const circuit = { rise: 11 * U16 + 13.09, gather: 46 * U16, slant: 26 * U16, far: 36 * U16, hairpin: 32 };
+const worksRun = () => ({ from: 'worksIn.branch', pieces: `RO144L R144L*6 ${cut(circuit.rise)} R144R*7 RO144R SW144L@branch:circuitJoin S16*20 S16:slagRoad S16*${CL - 21} SW144R:circuitOut S16*8 R144L*9 ${straight(circuit.slant)} ${cornerL} S16*40 S16:castHouse S16*50 SW144L@straight:slagBack S16*31 S16:steelShop ${straight(circuit.far)} R144L*4 ${straight(circuit.hairpin)} R144L*11 ${straight(circuit.gather).split(' ').reverse().join(' ')}` });
 // The way out of it, down to the outer line in two easy bends.
-const leave = { a: 0, b: 0, c: 32, d: 32 };
-const leaveRun = () => ({ from: 'circuitOut.branch', pieces: `RS144L ${straight(leave.a)} R144R*2 ${straight(leave.b)} R144R*2 ${straight(leave.c)} R144L*5 ${straight(leave.d)} RS144L@b` });
+// (Every branch here that goes on turning the way its points sent it leaves, and joins, by a
+// running-on curve RO144 and plain curves: no siding curve back to parallel first (the user,
+// 2026-12-26). The points stand further along their line for it, so what the branch leads to
+// stands where it did; such a run ends at no whole number of studs and is closed by two
+// straights cut to measure, `exact`. The coal road at the mines keeps its siding curves.)
+const leave = { b: 22, c: 41, d: 39 };   // (`c` and `d` are cut to measure below)
+const leaveRun = () => ({ from: 'circuitOut.branch', pieces: `RO144R ${cut(leave.b)} R144R*2 ${cut(leave.c)} R144L*3 ${cut(leave.d)} RO144L` });
 let D = 57;
 // The high line: up the bank beside the north side's outer line, a turn of 78.75 degrees over
 // both running lines, then straight across the district (parallel to the east side) on
 // arches, over the south side and the works circuit, a turn to run level over the two bunkers
 // beside the works, down, and back to the outer line. Four straights are the solver's.
 const high = { diag: 4600, level: 16, skew: 0, back: 0 };
-const highRun = () => ({ from: 'highIn.branch', pieces: `RS144R S16*70^26 S16*2 R144R*7 S16:highDiag ${straight(high.diag)} R144R*9 S16*14 S16:coalBunker S16*52 S16:oreBunkers S16*12 ${straight(high.level)} S16*70^0 S16*2 R144R*4 ${straight(high.skew)} R144R*4 ${straight(high.back)} ${cornerL} RS144L@b` });
+const highRun = () => ({ from: 'highIn.branch', pieces: `RS144R S16*70^26 S16*2 R144R*7 S16:highDiag ${cut(high.diag)} R144R*9 S16*14 S16:coalBunker S16*52 S16:oreBunkers S16*12 ${cut(high.level)} S16*70^0 S16*2 R144R*4 ${cut(high.skew)} R144R*4 ${cut(high.back)} R144L*6 RO144L` });
 // The mines branch: off the north side, north up a valley through a tunnel, past both mines on
 // a line parallel to the north side, and back down at a slant.
 // The valley is long (about 200 m beyond the label) so that its hill stands clear of the level
 // ground kept round Corvane Town's station and the ore mine: a hill inside a stop's clearing is
 // flattened away, and the tunnel was once left standing in a meadow.
-const mines = { bend: 48, valley: 16 + 688, past: 30 * U16, down: 40 * U16 };
-const minesRun = () => ({ from: 'minesIn.branch', pieces: `RS144R R144L*3 ${straight(mines.bend)} R144L*3 S16*20 S16:valley ${straight(mines.valley)} R144R*6 S16*2 SW144L:minesFork S16*26 S16:oreMine S16*36 SW144R@straight:minesJoin ${straight(mines.past)} R144R*9 ${straight(mines.down)} R144L*9 RS144L@b` });
+const mines = { bend: 17 + 28.8, valley: 680, past: 362, down: 797 };   // (`past` and `down` are cut to measure below)
+const minesRun = () => ({ from: 'minesIn.branch', pieces: `RO144L R144L ${cut(mines.bend)} R144L*3 S16*20 S16:valley ${cut(mines.valley)} R144R*6 S16*2 SW144L:minesFork S16*26 S16:oreMine S16*36 SW144R@straight:minesJoin ${cut(mines.past)} R144R*9 ${cut(mines.down)} R144L*7 RO144L` });
 
 // The pits have a road each (the user: "switchable bypass lanes for coal and ore terminals to
 // not have ops on one block the other"): the coal road leaves at `minesFork`, swings 78 m out to
@@ -108,13 +113,13 @@ const coalRoad = () => ({ from: 'minesFork.branch', pieces: 'RS144R R104L*8 S16*
 // the river on a bridge of its own, east along the far bank (swaying, and stepping south where
 // the river does), north over the river again, under the high line between its two bunkers
 // and into the cast house road. Two straights are solved, two searched.
-const slag = { out: 22 * U16, south: 70 * U16, e1: 0, west: 200 * U16, e2: 0, jog: 50 * U16, east: 120 * U16, north: 44 * U16 };
-const slagRun = () => ({ from: 'slagIn.branch', bank: true, pieces: `RS144R R144L*4 ${straight(slag.out)} S16*16^5.94 R1600L*4^13.23 S16*12^17.69 R1600R*4^24.98 S16*3^26 S16*12 S16:slagBank S16*12 S16*3^24.98 R1600L*4^17.69 S16*12^13.23 R1600R*4^5.94 S16*16^0 S16*6 R144L*8 ${straight(slag.south)} S16:slagSouth S16*26 R144L*3 ${straight(slag.e1)} R144L*5 S16*20 R1600R*2 S16*30 R1600L*2 S16*40 R1600L*2 S16*30 R1600R*2 ${straight(slag.west)} R144R*4 ${straight(slag.e2)} R144R*4 ${straight(slag.jog)} R144L*8 S16*20 R1600R*2 S16*18 R1600L*2 S16*12 R1600L*2 S16*18 R1600R*2 ${straight(slag.east)} R144L*8 S16*14 S16:slagNorth ${straight(slag.north)} R144R*8 RS144R@b` });
+const slag = { out: 22 * U16 + 16 * Math.SQRT2, south: 70 * U16, e1: 10, west: 200 * U16, e2: 20, jog: 50 * U16, east: 731, north: 484 };   // (`east` and `north` are cut to measure below)
+const slagRun = () => ({ from: 'slagIn.branch', bank: true, pieces: `RO144L R144L*2 ${cut(slag.out)} S16*16^5.94 R1600L*4^13.23 S16*12^17.69 R1600R*4^24.98 S16*3^26 S16*12 S16:slagBank S16*12 S16*3^24.98 R1600L*4^17.69 S16*12^13.23 R1600R*4^5.94 S16*16^0 S16*6 R144L*8 ${cut(slag.south)} S16:slagSouth S16*26 R144L*3 ${cut(slag.e1)} R144L*5 S16*20 R1600R*2 S16*30 R1600L*2 S16*40 R1600L*2 S16*30 R1600R*2 ${cut(slag.west)} R144R*4 ${cut(slag.e2)} R144R*4 ${cut(slag.jog)} R144L*8 S16*20 R1600R*2 S16*18 R1600L*2 S16*12 R1600L*2 S16*18 R1600R*2 ${cut(slag.east)} R144L*8 S16*14 S16:slagNorth ${cut(slag.north)} R144R*6 RO144R` });
 
 // `P`: where the high line crosses the south side, in pieces from that side's start. The works
 // are set out from it. `works` false leaves the south side bare (to find P).
 function runs(P, works = true) {
-  const south = works ? [[P + 12, 'SW144L:worksIn', 3], [P + 40, loop('mills', 'L'), 62], [P + 150, 'SW144R@straight:worksOut', 3], [P + 190, 'SW144R@straight:highOut', 3], [P + 198, loop('wharf', 'L'), 62]] : [];
+  const south = works ? [[P + 24, 'SW144L:worksIn', 3], [P + 40, loop('mills', 'L'), 62], [P + 142, 'SW144R@straight:worksOut', 3], [P + 184, 'SW144R@straight:highOut', 3], [P + 198, loop('wharf', 'L'), 62]] : [];
   return [
     { pieces: [
       side(len.fast, [[0, 'S16:start', 1], [10, 'SW600L:fastIn', 7], swayOn('fast', 0), [137, 'SW600R@straight:fastOut', 7]]), main('fast'),
@@ -132,9 +137,11 @@ function runs(P, works = true) {
       side(len.fast, [[17, 'SW600L@straight:fastJoin', 7], swayOn('fast', 1), [130, 'SW600R:fastLeave', 7]]), outer('fast'),
       side(len.east, [swayOn('east1', 1), swayOn('east2', 1)]), outer('east'),
       side(len.south, [swayOn('south', 1), ...south]), outer('south'),
-      side(len.west, [[20, loop('crane', 'L'), 62], [86, 'SW144L:slagIn', 3]]), outer('west'),
+      side(len.west, [[20, loop('crane', 'L'), 62], [86 + 79 / 16, 'SW144L:slagIn', 3]]), outer('west'),
       side(len.yard, [swayOn('yard', 1), [45, 'SW144L:yardIn S16*67 SW144R@straight:yardOut', 73], [135, loop('power', 'L'), 62]]), outer('yard'),
-      side(115 * U16, [[20, 'SW144L:minesIn', 3]]),
+      // (The mines' points stand 71.38 studs further on than a siding curve would have them, so the
+      // branch lies where it did; the odd lengths are cut in the middle of each straight.)
+      `${cut(20 * U16 + 71.38)} SW144L:minesIn ${cut(92 * U16 - 71.38)}`,
     ].join(' ') },
   ];
 }
@@ -151,27 +158,26 @@ let P;
   // 3. Close the works circuit and its way out; then the bunkers' line is known.
   const fix = solve(gap([...runs(P), worksRun()], 'circuitJoin.straight', ['circuitOut.branch', 'slagBack.branch']), [{ deg: A - 11.25, lo: -400, hi: 800 }, { deg: A + 90, lo: -200, hi: 800 }, { deg: A + 180, lo: -48, hi: 48 }, { deg: A - 135, lo: -32, hi: 32 }]);
   circuit.gather += fix.d[0]; circuit.slant += fix.d[1]; circuit.far += fix.d[2]; circuit.hairpin += fix.d[3];
-  const fix2 = solve(gap([...runs(P), worksRun(), leaveRun()], 'worksOut.branch'), [{ deg: A, lo: -32, hi: 900 }, { deg: A - 56.25, lo: -32, hi: 600 }, { deg: A - 33.75, lo: 0, hi: 64 }, { deg: A - 11.25, lo: 0, hi: 64 }]);
-  leave.d += fix2.d[0]; leave.c += fix2.d[1]; leave.b += fix2.d[2]; leave.a += fix2.d[3];
+  exact(leave, [['c', A - 56.25], ['d', A - 22.5]], () => [...runs(P), worksRun(), leaveRun()], 'worksOut.branch');
   const C = compile({ runs: [...runs(P), worksRun()], stops: [] }, { scale: 1, centre: false }).labels.castHouse.at.seg;
   D = Math.round(((C.x - S.x) * n[0] + (C.y - S.y) * n[1]) / U16 + 8.5);
   high.diag = Math.round(s) + (D - 9) * U16; high.back = (D - 19) * U16;
 }
 // 4. Close the high line, the mines branch and (below, once the circuit's points for it are laid) the slag line.
 {
-  const fix = solve(gap([...runs(P), highRun()], 'highOut.branch'), [{ deg: -157.5, lo: -high.level, hi: 900 }, { deg: 112.5, lo: -400, hi: 900 }, { deg: -56.25, lo: -64, hi: 64 }, { deg: 157.5, lo: 0, hi: 24 }]);
-  high.level += fix.d[0]; high.back += fix.d[1]; high.diag += fix.d[2]; high.skew += fix.d[3];
+  // (What the whole-stud solver once chose for the slant and the skew, kept; the level stretch and the way back are cut to measure.)
+  high.diag -= 2; high.skew = 16; high.level += 295; high.back += 27;
+  exact(high, [['level', -157.5], ['back', 112.5]], () => [...runs(P), highRun()], 'highOut.branch');
   const W = SIDES.west[0];
-  const fix2 = solve(gap([...runs(P), minesRun()], 'minesOut.branch', ['minesFork.branch', 'minesJoin.branch']), [{ deg: 22.5, lo: -mines.past, hi: 1500 }, { deg: -78.75, lo: -mines.down + 64, hi: 1500 }, { deg: 90, lo: -48, hi: 48 }, { deg: 56.25, lo: -32, hi: 24 }]);
-  mines.past += fix2.d[0]; mines.down += fix2.d[1]; mines.valley += fix2.d[2]; mines.bend += fix2.d[3];
+  exact(mines, [['past', 22.5], ['down', -78.75]], () => [...runs(P), minesRun()], 'minesOut.branch', ['minesFork.branch', 'minesJoin.branch']);
 }
 
 {
   const all = [...runs(P), worksRun()];
   if (process.env.STEEL_DRAFT) console.warn('slag gap', gap([...all, slagRun()], 'slagBack.branch', ['circuitOut.branch']));
-  const fix = solve(gap([...all, slagRun()], 'slagBack.branch', ['circuitOut.branch']), [{ deg: A + 180, lo: -slag.east, hi: 3000 }, { deg: A - 90, lo: -slag.north, hi: 1500 }, { deg: A + 123.75, lo: 0, hi: 60 }, { deg: A + 135, lo: 0, hi: 60 }], 0.025);
-  slag.east += fix.d[0]; slag.north += fix.d[1]; slag.e1 += fix.d[2]; slag.e2 += fix.d[3];
+  exact(slag, [['east', A + 180], ['north', A - 90]], () => [...all, slagRun()], 'slagBack.branch', ['circuitOut.branch']);
 }
+if (process.env.STEEL_DRAFT) console.warn(JSON.stringify({ P, D, circuit, leave, high, mines, slag }));
 const layout = {
   runs: [
     ...runs(P),
@@ -292,7 +298,7 @@ const course2 = river.filter(inside);
   let crossings = 0;
   for (const g of net.segments) {
     const near = course2.some(p => Math.hypot(p[0] - g.x, p[1] - g.y) < 75);
-    if (near) { crossings++; assert(g.piece === 'S16' && !g.h0 && !g.sw, `the river is too close to ${g.piece} at ${g.x | 0}, ${g.y | 0}`); }
+    if (near) { crossings++; assert(/^(S16|SX\d+)$/.test(g.piece) && !g.h0 && !g.sw, `the river is too close to ${g.piece} at ${g.x | 0}, ${g.y | 0}`); }
   }
   assert(crossings > 20 && crossings < 400, 'the river should cross the line twice: ' + crossings);
 }
