@@ -348,8 +348,15 @@ within 4 m of the other line is one block, taken like points with the section be
 at each way in; the rails just cross (no crossing piece is drawn) and the fouling check lets the
 pair be. Run headless (8,000 s, no clash, a goods train west) and in the browser by script (three
 trips off shed, home; the crane out and back); the crossing and the bank seen in two stills, the
-flyover on the map only; nobody has watched a train held at the crossing. Still to come there: ways
-on to the north line at its south end from the down and up lines. Millbrook Goods is on a road of
+flyover on the map only; nobody has watched a train held at the crossing. Two ways on to the north
+line at its south end (`southRun`, `southFlyRun`): from the down line on the `bend` side east of
+Thornfield (`southIn`), north-west on the level round the north-east of the lake to the north line
+east of the shed (`southJoin`); and from the up line a little west of that (`southFly`), up a bank
+outside it, over all three lines at the corner beyond, and down a long bank into the level way
+(`southMerge`). Nothing running by itself takes either except the crane on its way to a wreck (an
+engine off shed would go round and round: its turns are counted by trips, not by where it is), so
+they are the player's: set `southIn` or `southFly` by its lever. Under test (an engine sent each
+way with the points set, to the north line and on) and seen on the map and in three stills. Millbrook Goods is on a road of
 its own 83 m outside the up line. Goods trains go round by the line across the middle, the high
 line, the up line and the flyover. Each of the three is closed by `solve` (`closed`;
 `LINE_DRAFT=low` prints where the fork and joins are when one will not close). The Copper Kestrel waits on a siding

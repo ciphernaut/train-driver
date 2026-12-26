@@ -46,3 +46,8 @@ line north of the shunting yard; the crane, shed engines and some goods rounds u
 **Why:** the lines through the middle are the heart of the world; a loop out over the fields was not.
 **How to apply:** keep the two lines side by side through the centre; build the west exit and the
 southern ways in on that plan (the north line beside the south line and the east exit are built).
+
+Built since (2026-12-26): the way west (a level crossing of the south line north of the yard, then
+a flyover to the up line) and two ways on to the north line at the south end, from the down line
+on the level and from the up line by a flyover, both east of Thornfield's lake (the land west of
+the station is shut in by the high line and the level way out).

@@ -38,7 +38,7 @@ test('trains run both ways for 5,000 s, call at both stations and keep off the m
   assert.ok(run.calls['Sedgeby Goods'].freight >= 10 && run.calls['Millbrook Goods'].freight >= 7, JSON.stringify(run.calls));
   for (const way of ['flyIn.branch', 'flyJoin.branch', 'lowOut.straight', 'highJoin.branch', 'millIn.branch', 'northOut.branch', 'northJoin.branch', 'chordIn.branch']) assert.ok(run.visited.Goods.includes(way), way);
   for (const [name, way] of Object.entries(run.visited)) if (name !== 'Goods') assert.ok(!way.some(x => /^(chordIn|flyIn|millIn|northOut|westOut)\.branch$/.test(x)), String(way));
-  const turnouts = new Set([...layout.fast, ...layout.rejoin, ...layout.trail].filter(x => x !== 'northJoin' && x !== 'westJoin'));   // (the north line comes in by their branches)
+  const turnouts = new Set([...layout.fast, ...layout.rejoin, ...layout.trail].filter(x => !['northJoin', 'westJoin', 'southJoin', 'southMerge'].includes(x)));   // (the north line comes in by their branches)
   for (const way of Object.values(run.visited)) assert.ok(!way.some(x => x.endsWith('.branch') && turnouts.has(x.split('.')[0])), String(way));
 });
 
@@ -126,4 +126,19 @@ test('the way west: off the north line, over the south line on the level (one bl
   const order = ['northOut.branch', 'northIn.straight', 'westOut.branch', 'crossWest', 'westJoin.branch', 'flyIn.branch', 'flyJoin.branch', 'crossSouth'];
   for (const p of order) assert.ok(way.includes(p), `${p}: ${way}`);
   assert.ok(order.every((p, i) => !i || way.indexOf(order[i - 1]) < way.indexOf(p)), String(way));
+});
+
+test('the ways on to the north line at its south end: on the level from the down line, and over all three lines from the up line', async () => {
+  for (const [label, points, way] of [['ashby', 'southIn', ['southIn.branch', 'southMerge.straight', 'southJoin.branch', 'northIn.straight']],
+    ['thornfieldUp', 'southFly', ['southFly.branch', 'southMerge.branch', 'southJoin.branch', 'northIn.straight']]]) {
+    let set = false;
+    const light = { name: 'Light', service: 'light', locos: ['train-loco-saddle'], rake: [], label,
+      hand: t => { if (!set) { t.track.switches.find(x => x.id === points).mode = 'branch'; t.reroute(); set = true; } } };
+    const run = await runWorld({ layout, trains: [light], seconds: 1500 });
+    assert.equal(run.clashes, 0, run.clashed);
+    assert.deepEqual(run.derailed, []);
+    const went = run.visited.Light;
+    for (const p of way) assert.ok(went.includes(p), `${p}: ${went}`);
+    assert.ok(way.every((p, i) => !i || went.indexOf(way[i - 1]) < went.indexOf(p)), String(went));
+  }
 });
