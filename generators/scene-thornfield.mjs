@@ -82,8 +82,8 @@ const HILLS = [
 // in a yard or on a hill the line tunnels under, and keeps out of the lakes (checked below).
 const TRAILS = [
   // From Ashby Vale station over the wooded hill, down to the river and over it, along its far
-  // bank, over the two ways in from the south and the park siding, by the lake and the park to Thornfield station.
-  { name: 'The Lakes Way', points: [[70, 1045], [170, 960], [300, 860], [430, 700], [540, 520], [640, 400], [720, 260], [725, 170], [690, 40], [640, -50], [690, -135], [740, -200], [700, -300], [600, -400], [470, -470], [350, -580], [305, -700], [290, -850], [240, -890], [205, -960], [120, -1010], [50, -1040]] },
+  // bank, over the two ways in from the south, by the lake, through the park past its bandstand, over the park siding clear of its turntable and along beside the pit to Thornfield station.
+  { name: 'The Lakes Way', points: [[70, 1045], [170, 960], [300, 860], [430, 700], [540, 520], [640, 400], [720, 260], [725, 170], [690, 40], [640, -50], [690, -135], [740, -200], [700, -300], [600, -400], [470, -470], [350, -580], [305, -700], [290, -850], [240, -890], [226, -940], [218, -975], [203, -1000], [191.5, -1016], [183, -1027], [158, -1025], [100, -1030], [50, -1040]] },
   // From the edge of Thornfield over the level way out, across the hill and past the tarn to the big wooded hill, and down to look over Sedgeby yard.
   { name: 'The Tarn Path', points: [[-170, -950], [-200, -860], [-260, -840], [-330, -780], [-480, -700], [-620, -590], [-720, -420], [-770, -260], [-715, -170], [-720, -30], [-700, 120], [-690, 300], [-720, 470], [-560, 420], [-420, 330]] },
   // Between the two, across the middle: over the south line and the north line between the depot and the works, and over the river.
@@ -106,6 +106,8 @@ const WALK = [];
       assert(pts.every(q => Math.hypot(q.x - p.x, q.y - p.y) > 40), `${t.name} meets a railway within 40 m of points at ${Math.round(p.x)}, ${Math.round(p.y)}`);
       for (const h of HILLS) assert(Math.hypot(p.x - h.at[0], p.y - h.at[1]) > h.radiusM, `${t.name} meets a railway under a hill`);
     }
+    // Round a siding's end, never over it by its buffers, and well clear of a turntable's pit.
+    for (const p of samples) if (/^(TT|BUF)/.test(p.seg.piece)) for (const [a, b] of legs(t)) assert(off(p, a, b) > 14, `${t.name} passes within 14 m of a turntable or buffers at ${Math.round(p.x)}, ${Math.round(p.y)}`);
     assert(new Set(met.map(p => p.seg)).size <= 14, `${t.name} runs along a railway`);
     for (const [x, y] of t.points) assert(Math.hypot(x - TARN.at[0], y - TARN.at[1]) > TARN.radiusM + 12, `${t.name} goes through the tarn`);
     console.log(t.name, 'meets', new Set(met.map(p => p.seg)).size, 'pieces of track');

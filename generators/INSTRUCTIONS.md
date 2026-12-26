@@ -439,7 +439,7 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   meets a river and a boarded foot crossing wherever one meets a railway (`src/trails.js`), shows
   the paths on the map and lets the player walk them (the Walking view). Let a path meet a
   railway only on the level, on plain track well clear of points, never in a yard or over a
-  tunnel, and keep it out of lakes. `places` (optional): `[{ "name", "kind", "at": [x, y] }]` are
+  tunnel, and keep it out of lakes and well clear of a turntable and of buffers. Scenery gives way to a path (`buildScenery` in `src/scene.js`): nothing scattered stands within 3.5 m of one, and a hedge, a wall or a fence (the `along`, `edges` and country `fence` rules, and anything placed by hand whose name begins `hedge`, `wall`, `garden_wall` or `fence`) is left out where a path passes through it; other things placed by hand are left out only within 1.5 m. `places` (optional): `[{ "name", "kind", "at": [x, y] }]` are
   listed on the map (the inns). An entry of `place` may be set out by `"at": [x, y]` in place of
   `near`, with `turnDeg` the bearing its front faces, clockwise from north.
 - `layout`: the line, in the layout format documented at the top of `src/layout.js`, built from

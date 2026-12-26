@@ -4,7 +4,7 @@
 // and a portal wall at each mouth. Nothing here is in a layout: it all follows from the hills.
 // Tracks side by side (the main and outer lines) share one bore.
 import * as THREE from 'three';
-import { segFrame, sweep, bareGround, TRACK_Y, CUT_FLOOR, CUT_SLOPE, COVER } from './world.js';
+import { segFrame, sweep, bareGround, TRACK_Y, CUT_FLOOR, CUT_SLOPE, COVER, LID_LAP } from './world.js';
 
 const HALF = 3.2;          // half the width of a single bore at rail level, m
 const SPRING = 4.6;        // the walls stand this high before the arch springs
@@ -14,7 +14,7 @@ const LOOKS = { real: { brick: 0x7d4a3d, stone: 0xb9b2a3, soot: 0x2b2624 }, bric
 
 export function buildTunnels(track, ground, style = 'real') {
   const group = new THREE.Group();
-  if (!ground.hills?.length || !ground.tunnels.length) return group;
+  if (!ground.hills?.length) return group;
   const look = LOOKS[style] || LOOKS.real, f = {}, g = {};
   const inside = (seg, d) => { const p = segFrame(seg, d, 1, f).pos; return ground.at(p.x, p.z, g).tunnel; };
 
@@ -30,7 +30,6 @@ export function buildTunnels(track, ground, style = 'real') {
     }
   }
   for (const st of stretches) for (let d = st.d0; d <= st.d1; d += 1) { const p = segFrame(st.seg, d, 1, f).pos; points.push({ x: p.x, z: p.z, seg: st.seg }); }
-  if (!stretches.length) return group;
   // Is there another track in the tunnel beside this place, on the side `s` (+1 right, -1 left)?
   const beside = (seg, d, s) => {
     const fr = segFrame(seg, d, 1, f);
@@ -60,7 +59,8 @@ export function buildTunnels(track, ground, style = 'real') {
 
   // A portal at every end of a stretch where the line comes out into the open: piers out into
   // the sides of the cutting and a wall over the mouth, up to the lip of the hill, with a coping.
-  const TOP = COVER + 1.5, OUT = CUT_FLOOR + CUT_SLOPE * TOP + 1.5, m4 = new THREE.Matrix4();
+  let TOP = COVER + 1.5, OUT = CUT_FLOOR + CUT_SLOPE * TOP + 1.5;
+  const m4 = new THREE.Matrix4();
   const slab = (fr, mat, x0, x1, y0, y1, z0, z1) => {
     const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat);
     b.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2).applyMatrix4(m4);
@@ -87,11 +87,17 @@ export function buildTunnels(track, ground, style = 'real') {
   }
   for (const { st, way, fr } of mouths) {
     // Tracks abreast come out through one wall: the one whose mouth is further in is brought out to the other's.
-    let back = 1.2;
+    let back = 4.6;       // deep enough to stand over the seam between the roof's skin and the cutting's (see the skin below)
     for (const o of mouths) {
       const dx = o.fr.pos.x - fr.pos.x, dz = o.fr.pos.z - fr.pos.z, out = (dx * fr.tan.x + dz * fr.tan.z) * way, across = Math.abs(dx * fr.side.x + dz * fr.side.z);
       if (o.st !== st && across > 2 && across < ABREAST && out > 0 && out < 8) { fr.pos.addScaledVector(fr.tan, way * out); back += out; }
     }
+    // The wall stands as high as the hillside does anywhere across the mouth (and at least COVER
+    // and a bit), and as wide as the cutting is there: a hill that is steeper to one side showed
+    // a slit over a lower wall, between the roof and the cutting's side.
+    let high = COVER;
+    for (let x = -22; x <= 22; x += 2) for (const z of [0, -way * 4]) high = Math.max(high, ground.at(fr.pos.x + fr.side.x * x + fr.tan.x * z, fr.pos.z + fr.side.z * x + fr.tan.z * z, g).hill);
+    TOP = Math.min(high, 20) + 1.5; OUT = CUT_FLOOR + CUT_SLOPE * TOP + 1.5;
     // x across (to the left, looking out), y up, z out of the mouth
     m4.makeBasis(fr.side.clone().multiplyScalar(-way), THREE.Object3D.DEFAULT_UP, fr.tan.clone().multiplyScalar(way)).setPosition(fr.pos);
     const l = way > 0 ? st.right : st.left, r = way > 0 ? st.left : st.right;      // the neighbours on the -x and +x sides
@@ -106,38 +112,59 @@ export function buildTunnels(track, ground, style = 'real') {
     for (const [x, open] of [[xl, !l], [xr, !r]]) if (open) slab(fr, stone, x - (x < 0 ? 0.5 : 0), x + (x < 0 ? 0 : 0.5), -0.3, CROWN, 0.8, 1.0);   // and down its sides
   }
 
-  // The lid: the hillside carried across the cutting, as a fine grid of the hill's own surface.
-  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-  for (const p of points) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
-  const reach = CUT_FLOOR + CUT_SLOPE * Math.max(...ground.hills.map(h => h.heightM)) + 6, STEP = 2.5;
-  x0 -= reach; z0 -= reach;
-  const nx = Math.ceil((x1 + reach - x0) / STEP), nz = Math.ceil((z1 + reach - z0) / STEP);
-  const info = new Array((nx + 1) * (nz + 1));
-  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-    const a = ground.at(x0 + i * STEP, z0 + j * STEP, {});
-    info[j * (nx + 1) + i] = { lid: a.lid, y: a.top + 0.12 };
+  // The skin: the true ground laid finely over every cutting through a hill, and the hillside
+  // carried across where the cutting is a tunnel (the lid). The land's own mesh has a corner
+  // every 10 m and lies flat under all this (buildTerrain in world.js).
+  const STEP = 2.5, cells = new Set(), top = Math.max(...ground.hills.map(h => h.heightM));
+  for (const seg of track.segments) for (let d = 0; d <= seg.len; d += 2.5) {
+    const p = segFrame(seg, Math.min(d, seg.len), 1, f).pos;
+    if (!ground.hills.some(h => Math.hypot(h.cx - p.x, h.cz - p.z) < h.r * 1.3 + 30)) continue;
+    const reach = CUT_FLOOR + CUT_SLOPE * Math.min(top, ground.bump(p.x, p.z) + 16) + LID_LAP + 2, n = Math.ceil(reach / STEP);
+    const ci = Math.round(p.x / STEP), cj = Math.round(p.z / STEP);
+    for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if (i * i + j * j <= n * n) cells.add((ci + i) + ',' + (cj + j));
   }
+  const corners = new Map();
+  const corner = (i, j) => {
+    const k = i + ',' + j;
+    if (!corners.has(k)) {
+      const x = i * STEP, z = j * STEP, a = ground.at(x, z, {});
+      const side = (a.dist - CUT_FLOOR) / CUT_SLOPE;
+      // Over a tunnel the hillside; in the open the cutting itself, a finger above the land and no higher than the ballast's foot by the track.
+      corners.set(k, { x, z, on: a.skin, tunnel: a.tunnel, y: a.tunnel ? a.top + 0.12 : a.y + 0.03, cut: a.y + 0.03,
+        earth: a.tunnel ? 0 : 0.75 * THREE.MathUtils.smoothstep(a.hill, 0.6, 2.5) * (1 - THREE.MathUtils.smoothstep(side, a.hill - 1.5, a.hill + 1)) });
+    }
+    return corners.get(k);
+  };
   const cv = {}, bare = new THREE.Color();
-  const pos = [], col = [], c = new THREE.Color(), grass = ground.grass || { h: 0.27, s: 0.42, l: 0.33 };
-  const vert = (i, j) => {
-    const x = x0 + i * STEP, z = z0 + j * STEP, y = info[j * (nx + 1) + i].y;
+  const pos = [], col = [], nor = [], c = new THREE.Color(), grass = ground.grass || { h: 0.27, s: 0.42, l: 0.33 };
+  const earth = new THREE.Color(0x7d705c);
+  const vert = (q, open) => {
+    const { x, z } = q, y = open ? q.cut : q.y;
     pos.push(x, y, z);
+    // Shaded as the rounded ground it stands for, not as its facets: the slope from the corners
+    // round about (those on the same side of a tunnel's mouth).
+    const i = Math.round(x / STEP), j = Math.round(z / STEP), h = (di, dj) => { const o = corner(i + di, j + dj); return open ? o.cut : o.tunnel === q.tunnel ? o.y : y; };
+    const nx = h(-1, 0) - h(1, 0), nz = h(0, -1) - h(0, 1), nl = Math.hypot(nx, 2 * STEP, nz);
+    nor.push(nx / nl, 2 * STEP / nl, nz / nl);
     // The colour the terrain gives plain grass here (world.js, buildTerrain), so the join does not show.
     const shade = 0.07 * Math.sin((y - 0.12) * 0.11) + 0.05 * Math.sin(x * 0.05) * Math.cos(z * 0.06);
     c.setHSL(grass.h + 0.03 * Math.sin(x * 0.02 + z * 0.013), grass.s, grass.l + 0.04);
     if (ground.countries.length && ground.cover(x, z, cv).dry < 1.14 && cv.land.ground) c.lerp(bareGround(cv.land, x, z, 0.5, bare), 1 - THREE.MathUtils.smoothstep(cv.dry, 0.94, 1.14));   // in another country, its ground
     c.multiplyScalar(0.86 + shade * 1.6);
+    if (q.earth && !q.tunnel) c.lerp(earth, q.earth);
     col.push(c.r, c.g, c.b);
   };
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-    const k = j * (nx + 1) + i;
-    if (!(info[k].lid && info[k + 1].lid && info[k + nx + 1].lid && info[k + nx + 2].lid)) continue;
-    vert(i, j); vert(i, j + 1); vert(i + 1, j); vert(i + 1, j); vert(i, j + 1); vert(i + 1, j + 1);
+  for (const key of cells) {
+    const [i, j] = key.split(',').map(Number), q = [corner(i, j), corner(i, j + 1), corner(i + 1, j), corner(i + 1, j + 1)];
+    if (!q.every(a => a.on)) continue;
+    // At a tunnel's mouth the cutting's skin runs one square on into the portal's wall, which stands over the seam.
+    const open = q.some(a => a.tunnel) && !q.every(a => a.tunnel);
+    for (const k of [0, 1, 2, 2, 1, 3]) vert(q[k], open);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  geo.computeVertexNormals();
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   const lid = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }));
   lid.castShadow = lid.receiveShadow = true;
   group.add(lid);

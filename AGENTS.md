@@ -269,7 +269,7 @@ arches, and an iron girder span where a pier would stand on another track). Grad
 train (`_slope` in `src/train.js`). A scene can stand hills on the line (`terrain.hills`): the track stays level,
 the ground is dug into a cutting through the hill (`makeGround` in `src/world.js`), and where
 the hill is more than 9 m over the rails the cutting is roofed as a tunnel (`src/tunnel.js`);
-tracks abreast share a bore. A hill is pressed flat in the level ground kept round a stop (a stop's `clearM`, 70 m by default, and 60 m more of fade), and a tunnel is judged by the hill as the land has it: stand a hill clear of every stop (the steelworks' mines tunnel once stood in a meadow, its hill flattened by Corvane Town's station 150 m off). No signal stands within 30 m of a tunnel. While the followed
+tracks abreast share a bore (two or three: all are judged at the point half way between the outermost, so they go in side by side; three under a hillside at a slant once went in metres apart, the wall over one mouth across the others). The land's own mesh, a corner every 10 m, lies flat just under the floor in every cutting through a hill and under every tunnel's roof, and `src/tunnel.js` lays the true ground over it finely (the skin: 2.5 m squares, the cutting's sides and the hillside over a tunnel, lapping 20 m on to the hill: `LID_LAP`); a portal's wall stands as high as the hillside across its mouth. Seen in stills at all four of the third world's mouths, the first world's and one of the steelworks'; a field's colours stop at the skin, which is plain grass. A hill is pressed flat in the level ground kept round a stop (a stop's `clearM`, 70 m by default, and 60 m more of fade), and a tunnel is judged by the hill as the land has it: stand a hill clear of every stop (the steelworks' mines tunnel once stood in a meadow, its hill flattened by Corvane Town's station 150 m off). No signal stands within 30 m of a tunnel. While the followed
 engine is in a tunnel the views keep following from above the hill (the user's choice), except the cab, and the
 front and wheels views, which stand in the bore ahead of it. The default
 scene has one hill, 26 m high, just beyond Ashby yard: about 235 m of tunnel on both running lines. Points and signals are always on the level; a stop may also stand on raised track where it is level (`railHeightM` on the stop; the viaduct leaves a gap `lengthM` long and the stop's own model, or a plain trestle stand-in, carries the rails: `src/viaduct.js`, `src/stops.js`).
@@ -396,9 +396,7 @@ inside the loop, under the level way in from the down line and into Thornfield's
 from the west under the three lines to a tarn; nine hills, the three lines in a tunnel under two
 of them (north-east and south-west sides), three more woods. Seen on the map and in stills (two
 of the three bridges, one tunnel mouth and its hill; 1,500 s in the browser, no clash); the
-south-west tunnel and the brook's bridge not looked at. A tunnel's roof now laps 14 m on to the
-hillside (`makeGround` in `src/world.js`): the 10 m land mesh left saw-tooth holes into the
-bore along a tunnel at an odd heading. Walking country (the user, 2026-12-26: trails between the
+brook's bridge not looked at. (Tunnels and cuttings: see the paragraph on hills above.) Walking country (the user, 2026-12-26: trails between the
 points of interest, inns, stone footbridges; `TRAILS`, `INNS`, `POSTS` in the scene generator,
 which fails if a path meets raised track, points, a yard or a railway under a hill): three
 footpaths, about 6 km (the Lakes Way from Ashby Vale station to Thornfield station, the Tarn
@@ -412,7 +410,7 @@ the back key, on to a joining path at its end. `?at=@<east>_<north>,...` stands 
 plan coordinates. Seen in stills (the map, one inn, a footbridge from the path and from the
 water, a foot crossing, one frame of the Walking view) and walked by script (the camera moved
 along a path and from the end of one on to another); nobody has walked it by hand, a walker
-does not wait for trains at a crossing, the inns' windows light at dark but that was not looked
+does not wait for trains at a crossing (2026-12-26, after the user found a path through the park's turntable and through hedges: the Lakes Way now goes through the park, over the siding and beside the pit, the generator fails if a path comes within 14 m of a turntable or buffers, and scenery gives way to paths: `onWay`, `acrossWay` in `src/scene.js`; seen from above in two stills), the inns' windows light at dark but that was not looked
 at, nobody is seen on the paths, and a path over a field is one plain colour.
 
 Several trains run at once under block working (`src/signals.js`). Each set of points is a block,
