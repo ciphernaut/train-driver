@@ -217,11 +217,13 @@ is saved. `?step=<seconds>` gives the simulation, the smoke and the cameras that
 every frame in place of the time that passed (`?step=0` holds the world still after `?warp=`,
 so the saved state is exactly what the warp left); `?od=1` starts the first train in overdrive,
 for use with `?drive=`. `tools/baseline.sh record` records what the existing engines do in
-`scratch/baseline/`: ten shots (each its saved state and 3D view picture; the propeller trolley
-under the player's hand, on auto and wrecked, and the steam turbine express under the player's
-hand with its steam up, are four of them), ten solo sound renders and
-three mixed renders, made with `SEED=7` (twenty-three items in all: the trolley's drone in each of
-its variants counts as a solo render). `PORT=8124 tools/baseline.sh check` makes the whole
+`scratch/baseline/`: eleven shots (each its saved state and 3D view picture; the propeller trolley
+under the player's hand, on auto and wrecked, the steam turbine express and the atomic engine
+under the player's hand, are five of them), twelve solo sound renders and
+four mixed renders, made with `SEED=7` (twenty-seven items in all: the trolley's drone in each of
+its variants counts as a solo render). `tools/baseline.sh add-atomic` adds only the atomic engine's
+four items to an existing record once, refusing a missing original or an existing destination.
+`PORT=8124 tools/baseline.sh check` makes the whole
 set afresh in `scratch/baseline-now/` and compares each item, printing `PASS <name>` or
 `FAIL <name>` with the difference: states with `node tools/same-state.mjs` (trains, points,
 signals, clashes, position, speed, status, the lead vehicle's wheels, rods and trucks, its

@@ -2,6 +2,7 @@
 # The proof that the engines are unchanged: what they do is recorded once, and checked again after
 # a change to src/. Usage (the dev server must be running, on $PORT or :8123):
 #   PORT=8124 tools/baseline.sh record    # fill scratch/baseline/ (refuses if one is already there)
+#   PORT=8124 tools/baseline.sh add-atomic # add only the atomic engine's four items to an existing record
 #   PORT=8124 tools/baseline.sh check     # make the same set afresh and compare, item by item
 # Shots are taken with ?step=0 (src/main.js: the world is held still after the warp, so the frame
 # saved is the state the warp left) and with ?time=12 (the clock stopped at noon: the sun would
@@ -31,6 +32,10 @@ shots=(
   'prop-wreck|loco=train-loco-prop&trains=1&yard=off&crane=off&drive=1&points=fastIn:straight&warp=110&time=12&cam=orbit&step=0|120'
   'turbine-drive|loco=train-loco-turbine&n=0&trains=1&yard=off&crane=off&drive=1&warp=30&time=12&cam=side&step=0|120'
 )
+# The atomic engine's own rows, kept apart so add-atomic can add only these to an old record.
+atomic_shots=(
+  'atomic-drive|loco=train-loco-atomic&n=0&trains=1&yard=off&crane=off&drive=1&warp=30&time=12&cam=side&step=0|120'
+)
 # name|engine|part|speed m/s|throttle|TRY   (all rendered with SEED=7)
 renders=(
   'saddle-exhaust|train-loco-saddle|exhaust|1.61|'
@@ -47,6 +52,13 @@ renders=(
   'prop-mix|train-loco-prop|mix|30|1'
   'turbine-drone|train-loco-turbine|drone|25|1|turbine:whine'
 )
+atomic_renders=(
+  'atomic-drone|train-loco-atomic|drone|0|1|atomic:pulse'
+  'atomic-exhaust|train-loco-atomic|exhaust|2.25|1'
+  'atomic-mix|train-loco-atomic|mix|10|1'
+)
+all_shots=("${shots[@]}" "${atomic_shots[@]}")
+all_renders=("${renders[@]}" "${atomic_renders[@]}")
 
 require_view() {  # require_view <name> <done>: the leading vehicle must be in the shot
   node -e '
@@ -62,17 +74,25 @@ require_view() {  # require_view <name> <done>: the leading vehicle must be in t
   ' "$1" "$2"
 }
 
-make_set() {  # make_set <directory>: make every shot and render, copied in under its name
-  local dir=$1 name q wait engine part speed throttle
+make_set() {  # make_set <directory> [atomic]: make the set, or only the atomic rows, copied in under its name
+  local dir=$1 which=${2:-all} name q wait engine part speed throttle try s r
+  local -a srows rrows
+  if [ "$which" = atomic ]; then
+    srows=("${atomic_shots[@]}")
+    rrows=("${atomic_renders[@]}")
+  else
+    srows=("${all_shots[@]}")
+    rrows=("${all_renders[@]}")
+  fi
   mkdir -p "$dir"
-  for s in "${shots[@]}"; do
+  for s in "${srows[@]}"; do
     IFS='|' read -r name q wait <<< "$s"
     WAIT=$wait tools/shot.sh "$name" "$q"
     require_view "$name" "scratch/shots/$name.done"
     cp "scratch/shots/$name.png" "$dir/$name.png"
     cp "scratch/shots/$name.done" "$dir/$name.done"
   done
-  for r in "${renders[@]}"; do
+  for r in "${rrows[@]}"; do
     IFS='|' read -r name engine part speed throttle try <<< "$r"
     speed=${speed:-8} throttle=${throttle:-0.7}
     suffix=${try:+-${try##*:}}          # scratch/voices carries the variant only when TRY asked for one
@@ -89,12 +109,57 @@ case ${1:-} in
     echo 1e-5 > scratch/baseline/most.txt
     echo "recorded in scratch/baseline (most.txt holds 1e-5: one pixel in a hundred thousand may differ)"
     ;;
+  add-atomic)
+    [ -f scratch/baseline/most.txt ] || { echo "scratch/baseline/most.txt is missing"; exit 1; }
+    missing=0 pairs=0
+    for s in "${shots[@]}"; do
+      IFS='|' read -r name q wait <<< "$s"
+      for ext in png done; do
+        [ -f "scratch/baseline/$name.$ext" ] || { echo "scratch/baseline/$name.$ext is missing"; missing=1; }
+      done
+      pairs=$((pairs + 1))
+    done
+    for r in "${renders[@]}"; do
+      IFS='|' read -r name engine part speed throttle try <<< "$r"
+      for ext in wav json; do
+        [ -f "scratch/baseline/$name.$ext" ] || { echo "scratch/baseline/$name.$ext is missing"; missing=1; }
+      done
+      pairs=$((pairs + 1))
+    done
+    [ "$pairs" -eq 23 ] || { echo "expected 23 existing pairs, found $pairs"; exit 1; }
+    [ "$missing" -eq 0 ] || { echo "scratch/baseline is incomplete: refusing to add"; exit 1; }
+    for s in "${atomic_shots[@]}"; do
+      IFS='|' read -r name q wait <<< "$s"
+      for ext in png done; do
+        [ ! -e "scratch/baseline/$name.$ext" ] || { echo "refusing: scratch/baseline/$name.$ext already exists"; exit 1; }
+      done
+    done
+    for r in "${atomic_renders[@]}"; do
+      IFS='|' read -r name engine part speed throttle try <<< "$r"
+      for ext in wav json; do
+        [ ! -e "scratch/baseline/$name.$ext" ] || { echo "refusing: scratch/baseline/$name.$ext already exists"; exit 1; }
+      done
+    done
+    rm -rf scratch/baseline-atomic
+    make_set scratch/baseline-atomic atomic
+    for s in "${atomic_shots[@]}"; do
+      IFS='|' read -r name q wait <<< "$s"
+      cp "scratch/baseline-atomic/$name.png" "scratch/baseline/$name.png"
+      cp "scratch/baseline-atomic/$name.done" "scratch/baseline/$name.done"
+    done
+    for r in "${atomic_renders[@]}"; do
+      IFS='|' read -r name engine part speed throttle try <<< "$r"
+      cp "scratch/baseline-atomic/$name.wav" "scratch/baseline/$name.wav"
+      cp "scratch/baseline-atomic/$name.json" "scratch/baseline/$name.json"
+    done
+    echo "added 4 items to scratch/baseline (27 items in all)"
+    ;;
   check)
     most=$(cat scratch/baseline/most.txt 2>/dev/null || echo 0)
     rm -rf scratch/baseline-now
     make_set scratch/baseline-now
     fail=0
-    for s in "${shots[@]}"; do
+    for s in "${all_shots[@]}"; do
       IFS='|' read -r name q wait <<< "$s"
       a="scratch/baseline/$name" b="scratch/baseline-now/$name"
       : > scratch/state.diff; : > scratch/picture.diff
@@ -107,7 +172,7 @@ case ${1:-} in
         fail=1
       fi
     done
-    for r in "${renders[@]}"; do
+    for r in "${all_renders[@]}"; do
       IFS='|' read -r name engine part speed throttle try <<< "$r"
       : > scratch/sound.diff
       if uv run tools/same-sound.py "scratch/baseline/$name.wav" "scratch/baseline-now/$name.wav" \
@@ -121,5 +186,5 @@ case ${1:-} in
     done
     [ "$fail" -eq 0 ]
     ;;
-  *) echo "usage: tools/baseline.sh record|check (the dev server on \$PORT or :8123)"; exit 2 ;;
+  *) echo "usage: tools/baseline.sh record|add-atomic|check (the dev server on \$PORT or :8123)"; exit 2 ;;
 esac
