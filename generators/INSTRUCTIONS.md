@@ -59,7 +59,7 @@ logos or look taken from any existing game.
     "bogieCentresZM": [-0.0, 0.0],
     "restsOnZM": [0.0, -0.0],
     "wheelsets": [ { "node": "wheelset_1", "zM": 0, "radiusM": 0 },
-                   { "node": "wheelset_2", "zM": 5.9, "radiusM": 0.99, "jackshaft": true, "axleYM": 0.99 } ],
+                   { "node": "wheelset_2", "zM": 5.9, "radiusM": 0.99 } ],
     "animation": "rigid | wheels | rods",
     "scaleSource": "authored"
   },
@@ -77,6 +77,11 @@ couple wagons to it; give it `"service": "light"`, which calls nowhere).
 `"tyres": true` (in `train`): the vehicle runs on tyres rather than on rails: it is given a soft
 hum in place of the rumble, and there is no knock at the rail joints. Its wheelsets are still
 listed and still checked against the rails.
+
+`"couples"`, `"tyres"` and a `moving` list (present even when empty) need `schemaVersion`
+`"1.2.0"`, unless a newer rule below applies (a jackshaft or `steam` part needs 1.3.0; a
+`pile`/`rods` part or a `glows` list needs 1.4.0). The schema rules below give the full
+precedence, newest first.
 
 ### Wheels and rods (how the engine animates them)
 
@@ -209,7 +214,7 @@ edge of a bank of cooling fins — is listed in the `glows` array of the `train`
 
 ```json
 "glows": [
-  { "node": "port_1", "by": "pile", "colour": "#62e4ce", "halo": 0.9 },
+  { "node": "port_1", "by": "pile", "colour": "#14b84c", "halo": 0.9 },
   { "node": "fins", "by": "pile", "colour": "#902411", "above": 0.6 }
 ]
 ```
@@ -245,6 +250,51 @@ edge of a bank of cooling fins — is listed in the `glows` array of the `train`
   darkness.
 - `glows` needs `"schemaVersion": "1.4.0"`, even when it is an empty list (see the precedence
   under "Machine parts").
+
+### Worked example: the atomic 6-8-6 Radium Queen (`train-loco-atomic`)
+
+The actual manifest (`packs/train-loco-atomic/manifest.json`, schema 1.4.0) shows every one of
+these features together:
+
+```json
+"moving": [
+  { "node": "control_rods", "kind": "slide", "axis": "y", "by": "rods", "travelM": 0.6 },
+  { "node": "governor", "kind": "spin", "axis": "y", "by": "pile", "perMin": 120 }
+],
+"glows": [
+  { "node": "port_1", "by": "pile", "colour": "#14b84c", "halo": 0.9 },
+  { "node": "fins", "by": "pile", "colour": "#902411", "above": 0.6 }
+],
+"exhausts": [
+  { "type": "safety", "positionM": [0, 4.18, -1.58] },
+  { "type": "wisp", "positionM": [1.31, 3.38, 5.1] }
+]
+```
+
+- `control_rods` and `governor` are direct children of the scene root. `control_rods` slides up
+  its `y` by `travelM` 0.6 at state 1 (`by: "rods"`); `governor` spins about `y` at 120 turns a
+  minute at state 1 (`by: "pile"`). Both states are 0 on a new engine.
+- The manifest actually lists eight port glows, `port_1` through `port_8`, four a side, each
+  its own direct root child with its own mesh and material: `by: "pile"`, green `#14b84c`, the
+  default `above` 0 (so a cold pile leaves them dark; a pile of 0.5 gives half brightness) and
+  optional `halo: 0.9` (one soft sprite per mesh at night, 1.8 m across, fading to nothing by
+  day and lighting nothing). `fins` is one direct root child, `by: "pile"`, `#902411`, `above:
+  0.6`, with no halo: below or at 0.6 it is dark, at pile 0.8 it is half lit, at 1 full.
+- The glow faces use `Paint and masonry` (0) and the fins `Iron` (1), while the cab slits are
+  `Glass` (2) and the headlamp `Lamp glass` (4); there is no `Molten` (5) or baked emission on
+  the machine-lit nodes. The engine clones each target's materials per vehicle and clears the
+  clones' names, so these lights are independent of Sky's dusk rules and of other engines: the
+  faces are lit by day and dark when pile is 0, and only the optional halo follows darkness.
+- There is no chimney, so there are only the two outlets `safety` and `wisp`: no `steam`,
+  `plume`, `gush` or `diesel`. The connecting rods supply the cylinder drain cocks; the
+  beat-bearing drone's ordinary exhaust is muffled by condensation. `safety` receives the white
+  jet whenever the boiler blows off, the pile lifts the valves or dropped pile steam vents;
+  `wisp` is the lazy plume over the fins at a stand or on the move.
+- Its four rods all name `wheelset_5` with `radiusM: 0.9`, and its roster `facts.driverMm` is
+  1800, so `facts.driverMm / 2000 === 0.9`: the voice render page takes the first rod's
+  wheelset radius from the manifest (`rodRadiusM`) and refuses a rod whose wheelset has no
+  radius, while the stand-in voice wheel uses `facts.driverMm / 2000`. Keep the manifest wheel
+  and roster facts equal, and list the wheelset in every rod entry that uses it.
 
 ### Parts that swing on curves (bogies, pony trucks, tenders)
 
