@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { buildPackVehicle, Train } from '../src/train.js';
+import { buildPackVehicle, Train, standIn, disposeVehicle } from '../src/train.js';
 import { DEFAULT_LAYOUT, locate } from '../src/layout.js';
 import { buildTrack } from '../src/world.js';
 import { Sky } from '../src/sky.js';
@@ -736,7 +736,7 @@ test('glows: a faulty entry warns and leaves a valid sibling working', () => {
     assert.equal(v.userData.glows.length, 1);
     assert.equal(v.userData.glows[0].node, 'port');
     const bad = buildPackVehicle({ id: 'warn-test2', kind: 'train', train: { lengthM: 6, glows: 'nope' } }, glowRoot().scene);
-    assert.deepEqual(bad.userData.glows, []);
+    assert.equal(bad.userData.glows, undefined);
   } finally { console.warn = was; }
   assert.ok(warns.some(w => /ghost/.test(w)), warns.join('\n'));
   assert.ok(warns.some(w => /port/.test(w) && /twice/.test(w)), warns.join('\n'));
@@ -875,4 +875,199 @@ test('glows: halos stay with the full model, vanish when hidden or removed, and 
   assert.equal(recv.fireLook.opacity, 0.37);
   assert.equal(recv.fireLook.color.getHex(), 0xff7a28);
   for (const s of spritesIn(vA.userData.model)) assert.notEqual(s.material, recv.fireLook);
+});
+
+// --- Task 4 fix round: stand-ins, manifest fields, halos off the list, disposal -------------------
+
+const standGeometry = () => {
+  const g = new THREE.PlaneGeometry(4, 4, 40, 40);
+  g.deleteAttribute('uv');
+  const n = g.attributes.position.count;
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(0.5), 3));
+  return g;
+};
+const moltenStd = () => new THREE.MeshStandardMaterial({ name: 'Molten', color: 0xffffff, emissive: 0xff7a28, emissiveIntensity: 1 });
+const collectReceiver = tex => ({
+  glowing: [], fires: [], lamps: [new THREE.PointLight()], dark: 1, t: 0, pickT: 0,
+  fireLook: new THREE.SpriteMaterial({ map: tex, color: 0xff7a28, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, opacity: 0 }),
+  _fire: Sky.prototype._fire, _lamps: Sky.prototype._lamps,
+});
+
+test('glows: a stand-in keeps a glow target dark and unregistered while an unlisted Molten mesh still fires', () => {
+  const meta = { id: 'standin-glow', kind: 'train', train: { lengthM: 6, glows: [
+    { node: 'port', by: 'pile', colour: '#62e4ce', halo: 0.9 },
+  ] } };
+  const tex = new THREE.Texture();
+  const makePair = () => {
+    const molten = moltenStd(), scene = new THREE.Group();
+    const add = (name, x) => {
+      const g = new THREE.Group(); g.name = name;
+      const mesh = new THREE.Mesh(standGeometry(), molten); mesh.position.x = x;
+      g.add(mesh); scene.add(g);
+      return mesh;
+    };
+    return { molten, scene, portMesh: add('port', 0), otherMesh: add('other', 2) };
+  };
+  for (const pile of [0, 1]) {
+    const { molten, scene } = makePair();
+    const far = standIn(scene, meta);
+    assert.ok(Array.isArray(far) && far.length === 2, 'stand-in built with two material groups');
+    const glowFarMat = far.find(f => f.material.name === '');
+    const unlistedFarMat = far.find(f => f.material === molten);
+    assert.ok(glowFarMat && unlistedFarMat, 'glow target cloned, unlisted Molten kept');
+    assert.notEqual(glowFarMat.material, molten);
+    assert.equal(glowFarMat.material.emissive.getHex(), 0x62e4ce);
+    assert.equal(glowFarMat.material.emissiveIntensity, 0, 'stand-in target stays dark');
+    assert.equal(molten.name, 'Molten');
+    assert.equal(molten.emissiveIntensity, 1, 'the shared original is untouched');
+    const v = buildPackVehicle(meta, scene.clone(true), far);
+    const t = glowTrain(v);
+    t.machine.pile = pile; t.update(0);
+    const farMeshes = [];
+    v.userData.far.traverse(o => { if (o.isMesh) farMeshes.push(o); });
+    const glowFar = farMeshes.find(m => m.material.name === '');
+    const unlistedFar = farMeshes.find(m => m.material.name === 'Molten');
+    assert.ok(glowFar && unlistedFar);
+    assert.equal(glowFar.material.emissiveIntensity, 0, `pile ${pile}: far target stays dark`);
+    const recv = collectReceiver(tex);
+    Sky.prototype.collect.call(recv, v.userData.far);
+    assert.equal(recv.fires.length, 1, `pile ${pile}: only the unlisted Molten mesh fires`);
+    assert.equal(recv.fires[0].parent, unlistedFar);
+    assert.equal(glowFar.children.filter(o => o.isSprite).length, 0, 'no fire sprite on the glow target');
+    Sky.prototype._lamps.call(recv, 0.1, { position: new THREE.Vector3(2, 0, 0) });
+    assert.ok(recv.lit.every(x => x.fire === unlistedFar), 'the lamp list never scores the glow target');
+    // No halo on the stand-in and its clones stay dark when the full model is hot; the only
+    // sprite in the stand-in is the legitimate fire glow on the unlisted Molten mesh.
+    const hrecv = haloReceiver(1);
+    Sky.prototype.trainLamps.call(hrecv, [t]);
+    assert.equal(spritesIn(glowFar).length, 0, `pile ${pile}: no halo on the glow target stand-in`);
+    assert.ok(spritesIn(v.userData.far).every(s => s.parent === unlistedFar), 'no extra halo sprite on the stand-in');
+    assert.equal(glowFar.material.emissiveIntensity, 0);
+  }
+  // A vehicle whose only Molten mesh is a glow target has no fire entry and no fire lamp at all.
+  for (const pile of [0, 1]) {
+    const molten = moltenStd(), scene = new THREE.Group();
+    const port = new THREE.Group(); port.name = 'port';
+    port.add(new THREE.Mesh(standGeometry(), molten)); scene.add(port);
+    const far = standIn(scene, meta);
+    const v = buildPackVehicle(meta, scene.clone(true), far);
+    const t = glowTrain(v);
+    t.machine.pile = pile; t.update(0);
+    const recv = collectReceiver(tex);
+    Sky.prototype.collect.call(recv, v.userData.far);
+    assert.equal(recv.fires.length, 0, `pile ${pile}: no fire entry for a glow-only Molten stand-in`);
+    Sky.prototype._lamps.call(recv, 0.1, { position: new THREE.Vector3() });
+    assert.equal(recv.lamps[0].intensity, 0, `pile ${pile}: no fire lamp`);
+  }
+});
+
+test('glows: the loader keeps only validated fields, so manifest data cannot break halo sprites', () => {
+  const v = haloVehicle([{ node: 'port', by: 'pile', colour: '#62e4ce', halo: 0.9,
+    sprites: 42, haloLook: { bad: true }, level: 9, extra: 'no' }]);
+  assert.equal(v.userData.glows.length, 1);
+  const g = v.userData.glows[0];
+  assert.equal('sprites' in g, false);
+  assert.equal('haloLook' in g, false);
+  assert.equal('extra' in g, false);
+  assert.equal(g.level, 0);
+  assert.equal(g.node, 'port');
+  assert.equal(g.by, 'pile');
+  assert.equal(g.colour, '#62e4ce');
+  assert.equal(g.halo, 0.9);
+  const t = glowTrain(v);
+  t.machine.pile = 1; t.update(0);
+  const recv = haloReceiver(1);
+  assert.doesNotThrow(() => Sky.prototype.trainLamps.call(recv, [t]));
+  assert.equal(g.sprites.length, 2);
+  assert.equal(spritesIn(g.meshes[0]).length, 1);
+});
+
+test('glows: halos of a vehicle off the train list go dark and relight when it returns', () => {
+  const v = haloVehicle();
+  const t = glowTrain(v);
+  t.machine.pile = 1; t.update(0);
+  const recv = haloReceiver(1);
+  const call = list => Sky.prototype.trainLamps.call(recv, list);
+  const glow = v.userData.glows[0];
+  call([t]);
+  const s = spritesIn(glow.meshes[0])[0];
+  near(s.material.opacity, 1, 1e-12);
+  assert.equal(s.visible, true);
+  recv.dark = 0; call([]);
+  near(s.material.opacity, 0, 1e-12);
+  assert.equal(s.visible, false);
+  recv.dark = 1; call([t]);
+  near(s.material.opacity, 1, 1e-12);
+  recv.dark = 1; call([]);
+  near(s.material.opacity, 0, 1e-12);
+  assert.equal(s.visible, false);
+  call([t]);
+  near(s.material.opacity, 1, 1e-12);
+  assert.equal(s.visible, true);
+  // A train without any glows passed instead also leaves the dropped halo dark.
+  const plainV = buildPackVehicle({ id: 'plain-for-halo', kind: 'train', train: { lengthM: 6 } }, glowRoot().scene);
+  const plain = glowTrain(plainV);
+  call([plain]);
+  near(s.material.opacity, 0, 1e-12);
+  assert.equal(s.visible, false);
+});
+
+test('glows: disposing a permanently removed vehicle releases its clones and halo material only', () => {
+  const src = glowRoot();
+  const meta = { id: 'dispose-test', kind: 'train', train: { lengthM: 6, glows: [
+    { node: 'port', by: 'pile', colour: '#62e4ce', halo: 0.9 },
+    { node: 'fins', by: 'pile', colour: '#902411', above: 0.6 },
+  ] } };
+  const v1 = buildPackVehicle(meta, src.scene.clone(true));
+  const v2 = buildPackVehicle(meta, src.scene.clone(true));
+  const t1 = glowTrain(v1), t2 = glowTrain(v2);
+  t1.machine.pile = 1; t1.update(0);
+  t2.machine.pile = 1; t2.update(0);
+  const recv = haloReceiver(1);
+  const scene = new THREE.Group();
+  scene.add(t1.group, t2.group);
+  Sky.prototype.trainLamps.call(recv, [t1, t2]);
+  const g1 = v1.userData.glows.find(g => g.node === 'port');
+  const g1fins = v1.userData.glows.find(g => g.node === 'fins');
+  const g2 = v2.userData.glows.find(g => g.node === 'port');
+  const clones1 = [...matsOfGlow(g1), ...matsOfGlow(g1fins)];
+  const clones2 = [...matsOfGlow(g2), ...matsOfGlow(v2.userData.glows.find(g => g.node === 'fins'))];
+  const disposed = [];
+  for (const m of clones1) m.addEventListener('dispose', () => disposed.push(m));
+  for (const m of clones2) m.addEventListener('dispose', () => disposed.push(m));
+  const halo = g1.haloLook;
+  assert.ok(halo);
+  halo.addEventListener('dispose', () => disposed.push(halo));
+  src.shared.addEventListener('dispose', () => disposed.push('shared'));
+  src.second.addEventListener('dispose', () => disposed.push('shared2'));
+  recv.fireLook.addEventListener('dispose', () => disposed.push('fireLook'));
+  recv.fireLook.map.addEventListener('dispose', () => disposed.push('texture'));
+  assert.ok(spritesIn(v1.userData.model).length > 0);
+  // Permanent removal: take the vehicle out of the scene and dispose its glow resources.
+  t1.group.remove(v1);
+  disposeVehicle(v1);
+  for (const m of clones1) assert.ok(disposed.includes(m), 'every cloned face material disposed');
+  assert.equal(disposed.filter(m => m === halo).length, 1, 'halo material disposed once');
+  for (const m of clones2) assert.ok(!disposed.includes(m), 'the other vehicle\'s clones untouched');
+  assert.ok(!disposed.includes('shared') && !disposed.includes('shared2'), 'shared originals untouched');
+  assert.ok(!disposed.includes('fireLook') && !disposed.includes('texture'), 'Sky fire material and texture untouched');
+  assert.equal(spritesIn(v1.userData.model).length, 0, 'its halo sprites left the model');
+  // The second vehicle from the same pack still glows afterwards.
+  Sky.prototype.trainLamps.call(recv, [t2]);
+  const s2 = spritesIn(g2.meshes[0])[0];
+  near(s2.material.opacity, 1, 1e-12);
+  assert.equal(s2.visible, true);
+  for (const m of clones2) near(m.emissiveIntensity, 1, 1e-12);
+});
+
+test('glows: a vehicle without glows allocates no glow list and is not visited for halos', () => {
+  const plain = buildPackVehicle({ id: 'plain-glows', kind: 'train', train: { lengthM: 6 } }, glowRoot().scene);
+  assert.equal('glows' in plain.userData, false);
+  const empty = buildPackVehicle({ id: 'empty-glows', kind: 'train', train: { lengthM: 6, glows: [] } }, glowRoot().scene);
+  assert.equal('glows' in empty.userData, false);
+  const recv = haloReceiver(1);
+  const t = glowTrain(plain);
+  Sky.prototype.trainLamps.call(recv, [t]);
+  assert.equal('halosSeen' in recv, false);
+  assert.equal(spritesIn(plain.userData.model).length, 0);
 });

@@ -339,3 +339,11 @@ test('schema 1.4.0 for glows alone or present but empty, mixed with steam or jac
   assert.equal(pickSchemaVersion(true, { moving: [spin] }), '1.2.0');
   assert.equal(pickSchemaVersion(false, { glows: [glow()] }), '1.0.0');
 });
+
+test('glows: unknown keys on an entry are refused, naming the node and the key', () => {
+  for (const bad of [{ sprites: 42 }, { haloLook: {} }, { level: 0 }, { name: 'port' }]) {
+    const key = Object.keys(bad)[0];
+    assert.throws(() => checkExtras(glowModel(), meta({ glows: [{ ...glow(), ...bad }] })),
+      new RegExp(`port[^\\n]*${key}|${key}[^\\n]*port`), key);
+  }
+});

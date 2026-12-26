@@ -146,7 +146,11 @@ export function checkExtras(scene, meta) {
   }
   const checked = takeGlows(meta.glows === undefined ? [] : meta.glows);
   assert(!checked.problems.length, checked.problems.join('; '));
+  const glowKeys = ['node', 'by', 'colour', 'above', 'halo'];
   for (const g of checked.glows) {
+    for (const key of Object.keys(g)) {
+      assert(glowKeys.includes(key), `Glow ${g.node} has unknown key "${key}"`);
+    }
     const { problem } = glowTarget(scene, g);
     assert(!problem, problem);
   }

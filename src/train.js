@@ -96,25 +96,51 @@ export function placeholderCoach(color = 0x7a2230) {
  * A vehicle to draw far off (main.js swaps it in beyond FAR_M): the whole model as it stands at
  * rest, its corners gathered on a 0.22 m grid, one mesh for each of its materials. Nothing in it
  * turns or swings. Null for a model that is textured, or that would not come out under half
- * its weight (an import: it is drawn whole at any distance).
+ * its weight (an import: it is drawn whole at any distance). A glow target's meshes get their
+ * own cloned materials, names cleared and dark, so no stand-in shows a glow or a halo and Sky
+ * leaves the target alone while an unlisted Molten mesh is still treated as Molten.
  */
 export const FAR_M = 300;
-function standIn(scene) {
+export function standIn(scene, meta) {
   scene.updateMatrixWorld(true);
   const by = new Map();
   let whole = 0, light = 0, ok = true;
+  const glows = takeGlows(meta?.train?.glows).glows, targetOf = new Map();
+  glows.forEach((spec, gi) => {
+    const { meshes } = glowTarget(scene, spec);
+    for (const mesh of meshes) targetOf.set(mesh, gi);
+  });
+  const glowMats = glows.map(() => new Map());
+  const standMaterial = o => {
+    const gi = targetOf.get(o);
+    if (gi === undefined) return o.material;
+    const mats = (Array.isArray(o.material) ? o.material : [o.material]).map(m => {
+      const cache = glowMats[gi];
+      if (!cache.has(m)) {
+        const c = m.clone();
+        c.name = '';
+        c.emissive.setHex(parseInt(glows[gi].colour.slice(1), 16));
+        c.emissiveIntensity = 0;
+        cache.set(m, c);
+      }
+      return cache.get(m);
+    });
+    return Array.isArray(o.material) ? mats : mats[0];
+  };
   scene.traverse(o => {
     if (!o.isMesh || !ok) return;
     const g = o.geometry.clone().applyMatrix4(o.matrixWorld), l = lighter(g, 4, 0.22);
     if (!g.attributes.color || g.attributes.uv) { ok = false; return; }
-    const use = l || (g.index ? g.toNonIndexed() : g), part = by.get(o.material) || by.set(o.material, { pos: [], col: [] }).get(o.material);
+    const use = l || (g.index ? g.toNonIndexed() : g), material = standMaterial(o);
+    let part = by.get(material);
+    if (!part) { part = { material, pos: [], col: [] }; by.set(material, part); }
     for (const v of use.attributes.position.array) part.pos.push(v);
     for (const v of use.attributes.color.array) part.col.push(v);
     whole += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3;
     light += use.attributes.position.count / 3;
   });
   if (!ok || !whole || light > whole * 0.5) return null;
-  return [...by].map(([material, { pos, col }]) => {
+  return [...by.values()].map(({ material, pos, col }) => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -134,7 +160,7 @@ export async function loadPackVehicle(id) {
     if (String(meta.schemaVersion || '1').split('.')[0] !== '1') throw new Error(`${id}: unsupported schema ${meta.schemaVersion}`);
     const gltf = await new GLTFLoader().loadAsync(`${url}/${meta.files.model}`);
     gltf.scene.traverse(o => { if (o.isMesh) o.castShadow = true; });
-    return { meta, scene: gltf.scene, far: standIn(gltf.scene) };
+    return { meta, scene: gltf.scene, far: standIn(gltf.scene, meta) };
   })());
   const { meta, scene, far } = await packCache.get(id);
   const model = scene.clone(true);
@@ -212,7 +238,7 @@ export function buildPackVehicle(meta, model, far) {
   {
     const { glows, problems } = takeGlows(t.glows);
     if (problems.length) console.warn(`${meta.id}: glows left out: ${problems.join('; ')}`);
-    v.userData.glows = glows.flatMap(g => {
+    const loaded = glows.flatMap(g => {
       const { meshes, problem } = glowTarget(model, g);
       if (problem) { console.warn(`${meta.id}: glow ${g.node} left out: ${problem}`); return []; }
       const hex = parseInt(g.colour.slice(1), 16), clones = new Map();
@@ -228,8 +254,14 @@ export function buildPackVehicle(meta, model, far) {
       };
       for (const mesh of meshes)
         mesh.material = Array.isArray(mesh.material) ? mesh.material.map(copy) : copy(mesh.material);
-      return [{ ...g, meshes, level: 0 }];
+      // The engine's own record: only the validated glow fields from the manifest, never the
+      // manifest entry itself (an extra field such as `sprites` must not clobber runtime data).
+      const record = { node: g.node, by: g.by, colour: g.colour };
+      if (g.above !== undefined) record.above = g.above;
+      if (g.halo !== undefined) record.halo = g.halo;
+      return [{ ...record, meshes, level: 0 }];
     });
+    if (loaded.length) v.userData.glows = loaded;
   }
   v.userData.exhausts = (t.exhausts || []).map(e => ({ type: e.type || 'steam', at: new THREE.Vector3(...e.positionM), beat: [], idle: 0 }));
   // A pot that tips at a stop that says so (see "Tipping" in generators/INSTRUCTIONS.md).
@@ -247,6 +279,26 @@ export function buildPackVehicle(meta, model, far) {
     return [R + 0.5, 3 * R + 0.3].map(d => ({ rod: r, z: mid + side * d, side, out: Math.sign(r.crossRest.x) || 1 }));
   });
   return v;
+}
+
+/**
+ * Release a vehicle's glow resources when it is permanently removed from the scene: its halo
+ * sprites leave their meshes, each entry's private halo material is disposed (never Sky's shared
+ * radial texture), and the cloned face materials on its glow target meshes are disposed. Shared
+ * originals, another vehicle's clones and the pack's dark stand-in materials are left alone.
+ */
+export function disposeVehicle(v) {
+  const glows = v?.userData?.glows;
+  if (!glows) return;
+  const materials = new Set();
+  for (const g of glows) {
+    if (g.sprites) { for (const s of g.sprites) s.removeFromParent(); g.sprites = null; }
+    if (g.haloLook) { g.haloLook.dispose(); g.haloLook = null; }
+    for (const mesh of g.meshes || []) for (const m of [].concat(mesh.material || [])) {
+      if (m) materials.add(m);
+    }
+  }
+  for (const m of materials) m.dispose();
 }
 
 // A crank pin at radius R, built at angle `phaseRad`, sits at (y, z) = (-R sin a, R cos a) from its

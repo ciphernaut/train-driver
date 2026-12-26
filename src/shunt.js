@@ -19,7 +19,7 @@
 // wagons couples to it and goes where it goes until set down in an empty siding (`setDown`).
 // The pilot stands still while a driven train is in the yard.
 import * as THREE from 'three';
-import { Train } from './train.js';
+import { Train, disposeVehicle } from './train.js';
 
 const PACE = 5.5;          // m/s: shunting speed with wagons
 const LIGHT = 8.5;           // m/s: the pilot running by itself
@@ -117,7 +117,7 @@ export function buildShunt(net) {
     const r = S.find(i => !net.roads[i].cut);
     if (r === undefined || cuts.length >= S.length - 1) return false;
     const road = net.roads[r], t = stand(vehicles, r, road.end - 4 - 6 * cuts.length, { name: 'wagons', status: 'standing' });
-    if (t.length > CUT_MAX) { t.group.removeFromParent(); return false; }
+    if (t.length > CUT_MAX) { t.group.removeFromParent(); for (const v of t.vehicles) disposeVehicle(v); return false; }
     road.cut = t; t.road = r;
     cuts.push(t);
     return true;

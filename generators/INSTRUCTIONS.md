@@ -229,7 +229,11 @@ edge of a bank of cooling fins — is listed in the `glows` array of the `train`
   adds one soft additive sprite per mesh of the node at night, centred on the mesh's local
   bounding-sphere centre and twice the radius across, fading to nothing by day. It is one halo
   per mesh (a multi-material mesh still has one), not per material or per group; it lights
-  nothing and is drawn only with the full model, not on the distant stand-in.
+  nothing and is drawn only with the full model, not on the distant stand-in. In the stand-in
+  the glow node's meshes keep their own cloned, name-cleared materials and stay dark: a stand-in
+  shows no glow and no halo, and an unlisted `Molten` mesh there is still treated as Molten.
+- Only these five fields are allowed on a glow entry: `node`, `by`, `colour`, `above` and
+  `halo`. An unknown key (for example `sprites`) is refused by the pack check, naming the key.
 - The engine **owns** the glow materials: for every listed node, on each vehicle, it clones the
   materials on the meshes under that node (per target and per vehicle), so other meshes sharing
   the original material, another vehicle of the same pack and the pack's source material are

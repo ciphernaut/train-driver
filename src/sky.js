@@ -146,11 +146,13 @@ export class Sky {
   trainLamps(trains) {
     const on = this.dark > 0.08, shine = Math.min(1, this.dark * 1.6);
     this.headLook.opacity = shine; this.tailLook.opacity = shine * 0.9;
+    let seenHalos = null;
+    const touch = s => { (seenHalos ??= new Set()).add(s); };
     for (const t of trains) t.vehicles.forEach((v, i) => {
       // A pack's machine-lit glow may carry a halo: one private soft sprite on each of the
       // glow's meshes, turned down by the clock and hidden with the full model. Visited before
       // the head and tail lamps' daylight early return so noon still quiets them.
-      for (const g of v.userData.glows || []) {
+      if (v.userData.glows) for (const g of v.userData.glows) {
         if (!(g.halo > 0)) continue;
         if (!g.sprites) {
           const look = this.fireLook.clone();
@@ -179,6 +181,7 @@ export class Sky {
           let shown = opacity > 0;
           if (shown) for (let o = s.parent; o; o = o.parent) if (!o.visible) { shown = false; break; }
           s.visible = shown;
+          touch(s);
         }
       }
       let l = v.userData.lamps;
@@ -194,6 +197,14 @@ export class Sky {
       l.head.visible = on && i === 0;
       l.tail.visible = on && i === t.vehicles.length - 1;
     });
+    // A vehicle that has left the active list (an engine gone on shed) is not visited above: its
+    // last halo is quietly switched off so it cannot stay lit while out of the list.
+    if (this.halosSeen) for (const s of this.halosSeen) if (!seenHalos?.has(s)) {
+      s.material.opacity = 0;
+      s.visible = false;
+    }
+    if (seenHalos) this.halosSeen = seenHalos;
+    else delete this.halosSeen;
   }
 
   // The fire lamps go to the fires that count for most from where the camera is: big and near.
