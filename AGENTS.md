@@ -387,8 +387,17 @@ lamps, benches, rose beds, a bandstand, people). Both seen in stills (the statio
 the footbridge not seen close; the park from above and from its lawn). Still to come: wyes (on a line worked
 one way a wye turns nothing: one needs the lines drawn apart round it), a table with more than
 one road, scenery of its own (the yard, Sedgeby Goods, the works and the shed stand in open
-fields; nothing but the first world's village, farm, lake and two woods is placed by hand), hills
-and a river.
+fields; nothing but the first world's village, farm, lake and two woods is placed by hand).
+Its land (`RIVERS`, `TARN`, `HILLS` in `generators/scene-thornfield.mjs`, which fails if a river
+meets itself or the other, passes under points, a yard or raised track, or a hill stands over a
+stop, points or raised track): a river in from the east under the three lines, across the country
+inside the loop, under the level way in from the down line and into Thornfield's lake; a brook in
+from the west under the three lines to a tarn; nine hills, the three lines in a tunnel under two
+of them (north-east and south-west sides), three more woods. Seen on the map and in stills (two
+of the three bridges, one tunnel mouth and its hill; 1,500 s in the browser, no clash); the
+south-west tunnel and the brook's bridge not looked at. A tunnel's roof now laps 14 m on to the
+hillside (`makeGround` in `src/world.js`): the 10 m land mesh left saw-tooth holes into the
+bore along a tunnel at an odd heading.
 
 Several trains run at once under block working (`src/signals.js`). Each set of points is a block,
 plain line is cut into sections of about 450 m, and a train must claim a block before entering

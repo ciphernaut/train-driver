@@ -620,7 +620,10 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
       out.hill = b;
       out.top = out.y + b;
       out.under = out.tunnel && side < b;                        // in the cutting of a tunnel: roofed over
-      out.lid = out.tunnel && side < b + 3;                      // (the roof laps a little on to the hillside)
+      // (The roof laps on to the hillside by 14 m: the land is drawn on a 10 m mesh, which
+      // cannot follow the edge of a cutting that runs at a slant to it, and left a row of
+      // saw-tooth holes into the bore along a tunnel at an odd heading.)
+      out.lid = out.tunnel && d - CUT_FLOOR < CUT_SLOPE * b + 14;
       out.y += Math.min(b, side);
     }
     return out;
