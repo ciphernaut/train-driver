@@ -54,7 +54,12 @@ pack still comes out byte for byte. The line is: the twelve sides (`SIDES`: name
 corner after it), three lines abreast (down innermost and clockwise, middle, up outermost and
 laid the other way, each side written clockwise and turned end for end by `back`), sways of all
 three, eleven turns on to the middle line and eleven off (`X`), Ashby Vale on a loop each way and
-Thornfield, where the up line steps a spacing further out past the train shed (`EASE600`). A line across
+Thornfield, where the up line steps a spacing further out past the train shed (`EASE600`). A branch
+that goes on turning the way its points sent it leaves by a running-on curve (`RO144`: points, 3.31
+degrees more of the same radius, then plain curves), not by a siding curve back to parallel and
+a curve away (the user, 2026-12-26: "just curve out"); the siding curve (`RS144`) is for a
+track that does run beside the line: a loop, a crossover, a yard road. Such a branch ends at no
+whole number of studs, so its run is closed by two straights cut to measure (`exact`). A line across
 the middle, laid and worked north to south (`trunkRun`): in from the down line on the level
 (`chordIn`) and from the up line over a flyover (`flyIn`, `flyRun`, joining at `flyJoin`),
 past Sedgeby yard (`shunt`, set out as Ashby yard), Sedgeby Goods, Sedgeby Works on a dogleg (the

@@ -62,6 +62,9 @@ const X = {
   upOn: (name, p, id) => { MID[name].push([p, `SW144L:${id}Join`, 3]); UP[name].push([p + 3, `SW144L:${id}Out`, 3]); fast.push(`${id}Out`); trail.push(`${id}Join`); },
   upOff: (name, p, id) => { UP[name].push([p, `SW144R@straight:${id}Join`, 3]); MID[name].push([p + 3, `SW144R@straight:${id}Out`, 3]); rejoin.push(`${id}Out`); trail.push(`${id}Join`); escape.push(`${id}Join`); },
 };
+// (A branch that goes on turning the way its points sent it leaves by a running-on curve, RO144,
+// and plain curves: no siding curve back to parallel first. The points then stand about 96 studs
+// further along their line than a siding curve would have them, for the branch to lie where it did.)
 // A loop off a line for a platform, 62 pieces long, on the right of the way the line runs
 // (inside the down line, outside the up line), and the road through it.
 const loop = name => `SW144R:${name}In S16*56 SW144L@straight:${name}Out`;
@@ -74,20 +77,20 @@ const stand = name => ({ from: `${name}In.branch`, pieces: `RS144L S16*24 S16:${
 // The north line of the two across the middle comes in from inside just west of the station
 // (`northJoin`: its trains go on east), beside the foot of the flyover.
 const NORTH_JOIN = Number(process.env.NORTH_JOIN || 66);
-DOWN.ashby.push([0, 'S16:start', 1], [16, 'SW144R:chordIn', 3], [72, loop('ashby'), 62]);
-UP.ashby.push([72, loop('ashbyUp'), 62], [162, 'SW144R:flyIn', 3]);
+DOWN.ashby.push([0, 'S16:start', 1], [22, 'SW144R:chordIn', 3], [72, loop('ashby'), 62]);
+UP.ashby.push([72, loop('ashbyUp'), 62], [156, 'SW144R:flyIn', 3]);
 DOWN.ashby.push([NORTH_JOIN, 'SW144L@straight:northJoin', 3]); trail.push('northJoin');
 X.downOn('ashby', 8, 'a'); X.upOff('ashby', 22, 'm');
 X.upOn('ashby', 138, 'n'); X.downOff('ashby', 146, 'b');
 swayAt('mill', 22, 'L', 2, 12, 9);
 // Millbrook Goods stands on a road of its own 83 m outside the up line (its dock is on the left of
 // its track, where the other lines would be).
-UP.east.push([30, 'SW144R:millIn S16*83 SW144L@straight:millOut', 89]);
+UP.east.push([36, 'SW144R:millIn S16*71 SW144L@straight:millOut', 77]);
 X.downOn('east', 10, 'c'); X.upOff('east', 16, 'o'); X.downOff('east', 110, 'd');
 swayAt('river', 16, 'R', 2, 8, 6);
 X.upOn('south', 14, 'p'); X.downOn('south', 70, 'e'); X.upOff('south', 120, 'q');
 swayAt('bend', 12, 'L', 2, 6, 4);
-DOWN.bend.push([72, 'SW144R:southIn', 3]); UP.bend.push([86, 'SW144R:southFly', 3]);
+DOWN.bend.push([78, 'SW144R:southIn', 3]); UP.bend.push([82, 'SW144R:southFly', 3]);
 // Thornfield: its train shed spans the down and middle lines (8.6 m to the left of the down
 // line), so the up line steps a track spacing further out past it, to a platform of its own.
 // The high line comes down beside the up line and joins it east of the station (`highJoin`);
@@ -95,8 +98,8 @@ DOWN.bend.push([72, 'SW144R:southIn', 3]); UP.bend.push([86, 'SW144R:southFly', 
 // The park: a siding off the down line into the village's park, where an engine waits to be
 // found (`waits`). It faces out, so driven off it runs against the down line's traffic for
 // 20 m, to the turn on to the middle line (`fJoin`, an `escape`); sent home it comes in head first.
-DOWN.thorn.push([24, 'SW144R:parkIn', 3], [85, 'S16:thornfield', 1], [164, 'SW144L@straight:lowJoin', 3]);
-UP.thorn.push([5, 'SW144L@straight:highJoin', 3], [51, 'EASE600R S16*20 S16:thornfieldUp S16*19 EASE600L', 68]);
+DOWN.thorn.push([24 + 71 / 16, 'SW144R:parkIn', 3], [85, 'S16:thornfield', 1], [164, 'SW144L@straight:lowJoin', 3]);
+UP.thorn.push([10, 'SX1667 SW144L@straight:highJoin SX1533', 5], [51, 'EASE600R S16*20 S16:thornfieldUp S16*19 EASE600L', 68]);
 X.downOff('thorn', 14, 'f'); X.upOn('thorn', 172, 'r'); X.downOn('thorn', 180, 'g');
 X.upOff('west', 40, 's'); X.downOff('west', 80, 'h');
 X.upOn('yard', 20, 't'); X.downOn('yard', 100, 'i');
@@ -135,12 +138,12 @@ export const closing = solve(gap([downRun(true)], 'start'), [{ deg: HEADING.thor
 // round the east of the shed and runs north beside this one, the yard between the two, to the down
 // line just west of Ashby Vale (`northJoin`). So the crane and an engine off shed can leave north
 // as well as south. (This line is "the south line" from here on.)
-const T = { a: 100 * U16, jog: 13 * U16, b: 26 * U16, j3: 0, j2: 0 };
-const trunkRun = () => ({ from: 'chordIn.branch', pieces: `RS144L R144R*7 ${straight(T.a)} SW144R@straight:flyJoin S16*8 S16:crossSouth S16*9 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*16 SW144R@straight:yardRejoin S16*17 S16:sedgeby S16*14 R144R ${straight(T.j3)} R144R ${straight(T.j2)} R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut ${straight(T.jog)} R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*2 SW144L:northOut ${straight(T.b)} SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*8 RS144R@b` });
-const F = { level: 8 * U16, south: 16 * U16, tail: 0, d: 0 };
-const flyRun = () => ({ from: 'flyIn.branch', pieces: `RS144L R144R*8 R144L*4 ${straight(F.d)} R144L*4 S16*70^26 ${straight(F.level)} R144L*8 S16*24 S16*70^0 ${straight(F.south)} R144L ${straight(F.tail)} RS144L@b` });
-const L = { s: 0, a: 70 * U16, b: 30 * U16, c: 0 };
-const lowRun = () => ({ from: 'lowOut.branch', pieces: `RS144L ${straight(L.s)} R144R ${straight(L.a)} R144R*3 ${straight(L.b)} R144R*4 ${straight(L.c)} RS144R@b` });
+const T = { a: 101 * U16, jog: 167, b: 75, j3: 23, j2: 8 };
+const trunkRun = () => ({ from: 'chordIn.branch', pieces: `RO144R R144R*5 ${cut(T.a)} SW144R@straight:flyJoin S16*8 S16:crossSouth S16*9 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*16 SW144R@straight:yardRejoin S16*17 S16:sedgeby S16*14 R144R ${cut(T.j3)} R144R ${cut(T.j2)} R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut ${cut(T.jog)} R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*2 SW144L:northOut ${cut(T.b)} SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*6 RO144R` });
+const F = { level: 8 * U16, south: 16 * U16, tail: 19, d: 11 };
+const flyRun = () => ({ from: 'flyIn.branch', pieces: `RO144R R144R*6 R144L*4 ${cut(F.d)} R144L*4 S16*70^26 ${cut(F.level)} R144L*8 S16*24 S16*70^0 ${cut(F.south)} R144L ${cut(F.tail)} RS144L@b` });
+const L = { s: 22, a: 70 * U16, b: 30 * U16, c: 14 };
+const lowRun = () => ({ from: 'lowOut.branch', pieces: `RS144L ${cut(L.s)} R144R ${cut(L.a)} R144R*3 ${cut(L.b)} R144R*4 ${cut(L.c)} RS144R@b` });
 // The north line: its straights are cut to measure (SX pieces), so it stands where it is wanted
 // beside the south line and closes exactly. `e` is the foot of the loop round the shed, `f` its
 // east side, `k` the stretch beside the works, `a1` and `a2` the long straight either side of the
@@ -166,9 +169,9 @@ const northRun = upto => { const P = NORTH(); return { from: 'northOut.branch', 
 // that): a bank outside the up line, over all three lines 7.5 m up at the corner beyond, down a
 // bank inside and into the level way (`southMerge`).
 const S = { a: 900, b1: 112, b: 1100, c: 64 };   // (`a` takes it 50 m and more clear of the lake; `b1` is where the way over joins)
-const southRun = () => ({ from: 'southIn.branch', pieces: ['RS144L R144R*7', cut(S.a), 'R144L*2', cut(S.b1), 'SW144L@straight:southMerge', cut(S.b), 'R144R*4', cut(S.c), 'RS144R@b'].filter(Boolean).join(' ') });
-const SF = { d: 64, lv: 0, g: 600, t: 64 };
-const southFlyRun = () => ({ from: 'southFly.branch', pieces: ['RS144L R144R*8 R144L*4', cut(SF.d), 'R144L*4 S16*70^26', SF.lv ? `S16*${SF.lv}` : '', 'R144L*13 S16*24 S16*70^0', cut(SF.g), 'R144R*2', cut(SF.t), 'RS144R@b'].filter(Boolean).join(' ') });
+const southRun = () => ({ from: 'southIn.branch', pieces: ['RO144R R144R*5', cut(S.a), 'R144L*2', cut(S.b1), 'SW144L@straight:southMerge', cut(S.b), 'R144R*4', cut(S.c), 'RS144R@b'].filter(Boolean).join(' ') });
+const SF = { d: 64 + 45.6, lv: 0, g: 600, t: 64 };
+const southFlyRun = () => ({ from: 'southFly.branch', pieces: ['RO144R R144R*6 R144L*4', cut(SF.d), 'R144L*4 S16*70^26', SF.lv ? `S16*${SF.lv}` : '', 'R144L*13 S16*24 S16*70^0', cut(SF.g), 'R144R*2', cut(SF.t), 'RS144R@b'].filter(Boolean).join(' ') });
 // The way west off the north line (the user, 2026-12-26: "east and west exit options at the north
 // end, use extra fly overs if needed", "have the north bound cross over occur north of the shunt
 // yard", flat crossings where trains are slow): it leaves on the left north of the yard
@@ -191,6 +194,10 @@ const yardRuns = () => [
 const loops = () => [downRun(false), midRun(), upRun()];
 const vars = (obj, list) => list.map(([k, deg, small]) => ({ deg, lo: small ? 0 : -obj[k], hi: small ? 40 : 4000 }));
 const settle = (obj, list, g) => { const fix = solve(g, vars(obj, list)); list.forEach(([k], i) => { obj[k] += fix.d[i]; }); return fix; };
+// Two straights at two headings, cut to measure, close a run exactly (its points' diverging
+// routes and running-on curves end at no whole number of studs).
+const exact = (obj, [[a, da], [b, db]], runs, target, ignore) => { const w = gap(runs(), target, ignore), ua = [Math.cos(rad(da)), Math.sin(rad(da))], ub = [Math.cos(rad(db)), Math.sin(rad(db))], det = ua[0] * ub[1] - ua[1] * ub[0];
+  obj[a] += (w[0] * ub[1] - w[1] * ub[0]) / det; obj[b] += (ua[0] * w[1] - ua[1] * w[0]) / det; return { ...obj, err: Math.hypot(...gap(runs(), target, ignore)) }; };
 const H = HEADING.thorn;
 // Where the end of the last run is, and how far east of the south line (or of any piece of it
 // that is named by the points on it) a place is.
@@ -255,11 +262,11 @@ const sidings = () => [
   { from: 'shunt4.branch', pieces: 'S16*9 SX1074 S16*10' }];
 const OPEN = ['northOut.branch', 'yardRejoin.branch', 'flyJoin.branch', 'worksIn.branch', 'worksOut.branch', 'lowOut.branch', 'yardIn.branch', 'yardOut.branch', 'shedIn.branch', 'shedOut.branch'];
 export const closed = {
-  trunk: settle(T, [['b', H + 90], ['jog', H + 45], ['j3', H + 78.75, true], ['j2', H + 67.5, true]], gap([...loops(), trunkRun()], 'highJoin.branch', OPEN)),
-  fly: settle(F, [['south', -90], ['level', 180], ['tail', H + 90, true], ['d', 135, true]], gap([...loops(), trunkRun(), flyRun()], 'flyJoin.branch')),
+  trunk: exact(T, [['b', H + 90], ['jog', H + 45]], () => [...loops(), trunkRun()], 'highJoin.branch', OPEN),
+  fly: exact(F, [['south', -90], ['level', 180]], () => [...loops(), trunkRun(), flyRun()], 'flyJoin.branch'),
   north: process.env.LINE_DRAFT === 'north' ? null : fitNorth(),
   where: process.env.LINE_DRAFT ? (() => { const n = compileStuds([...loops(), trunkRun()]); const p = k => { const g = n.segments.find(x => x.sw?.id === k); return [Math.round(g.x), Math.round(g.y), Math.round(g.th * 180 / Math.PI * 100) / 100]; }; return { lowOut: p('lowOut'), lowJoin: p('lowJoin'), flyJoin: p('flyJoin'), worksIn: p('worksIn'), T, F }; })() : null,
-  low: process.env.LINE_DRAFT === 'low' ? null : settle(L, [['a', H + 78.75], ['b', H + 45], ['c', H, true], ['s', H + 90, true]], gap([...loops(), trunkRun(), lowRun()], 'lowJoin.branch')),
+  low: process.env.LINE_DRAFT === 'low' ? null : exact(L, [['a', H + 78.75], ['b', H + 45]], () => [...loops(), trunkRun(), lowRun()], 'lowJoin.branch'),
 };
 
 // Nothing running by itself turns in to the yard's sidings from the reception road or from the
@@ -270,10 +277,10 @@ const coaches = n => Array(n).fill('train-coach-teak');
 export const layout = {
   runs: [...loops(), stand('ashby'), stand('ashbyUp'), trunkRun(), flyRun(), lowRun(), northRun(), westRun(), southRun(), southFlyRun(),
     { from: 'worksIn.branch', pieces: 'RS144R S16*24 S16:works S16*25 RS144L@b' },
-    { from: 'millIn.branch', pieces: 'RS144L R144R*8 R144L*8 S16*20 S16:millbrook S16*20 R144L*8 R144R*8 RS144R@b' },
+    { from: 'millIn.branch', pieces: 'RO144R R144R*6 R144L*8 SX1533 S16*19 S16:millbrook S16*19 SX1533 R144L*8 R144R*6 RO144R' },
     // (It stands on a turntable the player works: an engine that came home head first can be turned.)
     // (Shortened by 37 m, 2026-12-26: the user wanted it "not that close to the water". The table now stands about 65 m from the shore.)
-    { from: 'parkIn.branch', pieces: 'RS144L R144R*3 S16*8 TT96:park S16*2 BUF' },
+    { from: 'parkIn.branch', pieces: 'RO144R R144R SX2880 S16*8 TT96:park S16*2 BUF' },
     // Sedgeby yard, set out as Ashby yard is in the first world but open at both ends: a second
     // ladder (the first one's mirror image) gathers the sidings into a headshunt that runs on into
     // the south line and round to the north line. The sidings between the ladders are cut to

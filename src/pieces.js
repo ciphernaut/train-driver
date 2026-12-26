@@ -111,6 +111,12 @@ for (const [name, sw] of Object.entries(SWITCHES)) {
 //     the way its name says, then the short straight. Points + siding curve = a parallel track
 //     exactly 16 studs away, 96 studs on.
 // Run a siding curve backwards (`RS144R@b`) to lead back into the points at the far end.
+//   - the running-on curve RO<radius><L|R> is for a branch that goes on turning the way the
+//     points sent it (the user, 2026-12-26: a branch that "kicks out, then goes parallel again
+//     for a bit, then curves back out again" should be "just curve out"): a short arc of the
+//     same radius that brings the diverging route's heading up to the next 11.25 degrees, so
+//     points + running-on curve turn like two R curves of that radius (one, for R600) and plain
+//     curves follow. 3.31 degrees for R144. It is the same either way round.
 //
 // Invented: SW600 and RS600, high-speed points for a fast line, built the same way but 112 studs
 // long (seven grid squares; the R600 arc alone is 97.65). Points + siding curve = a parallel
@@ -127,6 +133,7 @@ for (const [r, long] of [[120, 48], [144, 48], [600, 112]]) {
       ],
     });
     add(`RS${r}${hand}`, { kind: 'curve', invented: true, paths: [{ to: 'b', prims: [{ r, deg, turn }, { len: lead }] }] });
+    add(`RO${r}${hand}`, { kind: 'curve', invented: true, paths: [{ to: 'b', prims: [{ r, deg: Math.ceil(deg / 11.25) * 11.25 - deg, turn }] }] });
   }
 }
 
