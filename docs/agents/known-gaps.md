@@ -137,7 +137,7 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   calls at Ashby Vale and Thornfield, reached s 5152.618, with zero clashes and no derailment;
   all eight port glows read 0.9002 with fins 0.7504 in a hot interval, and a quiet cruise had
   the desk reading 0 with `machine.rods` 0.962 and control rods 0.600 × 0.962 = 0.577 m. The
-  card and voice selectors were exercised by script (`try=atomic:bell,prop:rasp`, the three
+  card and voice selectors were exercised by script (`try=atomic:bell,prop:rasp` as the variants then were, the three
   `data-set` selects, choosing low and reloading without `try=`, restoring the profile), and
   the card's per-field min/max and As built restored 5220/400/150/326.5 with facts and drive
   kept; the 16 card-corner sweeps are in Node tests.
@@ -164,10 +164,13 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   `rodRadiusM` 0.9; the borrowed exhaust (GWR 2251 No. 3205 at 168 Hz, muffled to 134.4 Hz)
   measured 1.59 beats/s from 18 beats, fitted band 128 Hz Q 2.68 against the entry's 134 Hz
   (-4.5%), and the plain exhaust 1.59 beats/s from 19 beats at 357 Hz. The user heard the hum
-  once, on a laptop (2026-12-26): none of the three hums was perceivable there (measured on the renders: 72% of the energy of `pulse` and of `bell`, and 91% of `low`, lies under
-  100 Hz, and nothing over 400 Hz); a trial an octave up (110 and 113 Hz)
-  was perceivable and the user wants it as the default; it is not in the game yet, and `pulse`
-  is still the default. The valves' roar and the muffled beats have not been commented on by
+  once, on a laptop (2026-12-26): none of the first three hums was perceivable there (measured on the renders: 72% of the
+  energy of `pulse` and of `bell`, now `hum`, and 91% of a `low` since dropped, lies under 100 Hz,
+  and nothing over 400 Hz); the same throb an octave up (`mid`, 110 and 113 Hz) was, and is now
+  the default, with `pulse` and `hum` kept beside it by the user's wish. `mid` itself has not
+  been rendered and measured against its plan with `tools/check-drone.mjs`, and the baseline's
+  `atomic-mix` item (which plays the default) must be recorded again at the next record: remove
+  the eight `atomic-*` files from `scratch/baseline` and run `tools/baseline.sh add-atomic`. The valves' roar and the muffled beats have not been commented on by
   ear, and nobody has compared them on other speakers.
 - Radium Queen review findings still open (measured through a real Train in Node, 2026-12-26):
   a hot pile out-pulls the full brake on a light Radium Queen at low speed: the pile's pull

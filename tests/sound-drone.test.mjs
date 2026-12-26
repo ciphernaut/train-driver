@@ -676,7 +676,7 @@ test('switching the atomic variant rebuilds once, disconnects its stream, and le
   assert.equal(ctx.counts.stopped, 0);
   const first = sound._voice(train).drone;
   assert.equal(first.layers.length, 3);
-  setSetting('voiceAtomic', 'low');
+  setSetting('voiceAtomic', 'hum');
   drive(sound, train, 200);                            // the one switch
   assert.equal(ctx.counts.made, 4, 'two replacements, once');
   assert.equal(ctx.counts.stopped, 2);
@@ -686,7 +686,7 @@ test('switching the atomic variant rebuilds once, disconnects its stream, and le
     if (layer.kind === 'tone') assert.ok(layer.osc.stopped, 'old oscillator stopped');
     else assert.ok(layer.stream.src.stopped, 'old stream stopped');
   }
-  setSetting('voiceAtomic', 'low');
+  setSetting('voiceAtomic', 'hum');
   drive(sound, train, 200);                            // the same choice again: no rebuild
   assert.equal(ctx.counts.made, 4);
   assert.equal(ctx.counts.stopped, 2);

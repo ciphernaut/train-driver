@@ -9,7 +9,7 @@ Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=7
 `/?loco=train-loco-saddle&consist=train-wagon-slag,train-wagon-schnabel&service=freight` (works train),
 `/?loco=train-loco-turbine&drive=1` (the steam turbine express under the player's hand; `?try=turbine:rush` for another drone variant),
 `/?loco=train-loco-atomic&drive=1` (Radium Queen under the player's hand),
-`/?loco=train-loco-atomic&try=atomic:bell` (tries another pile hum variant for the visit; the default is `pulse`),
+`/?loco=train-loco-atomic&try=atomic:pulse` (tries another pile hum variant for the visit: `pulse` or `hum`; the default is `mid`),
 `/?loco=train-loco-atomic&voices=off&card=1` (the card with the synthesised pile hum and `Plain muffled beats (?voices=off)`, no measured credit),
 `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,
 `/?trains=1..4` (one to four trains; default two), `/?time=20.6` (the hour of the day, clock stopped: dusk; `&day=48` starts it again, minutes to a day), `/?steam=off` (no chimney smoke or leaking

@@ -10,7 +10,7 @@ stand-in, e.g. with NAME=lift beside the closed control) and `node tools/check-d
 <render .json>` compares the lines it sounds at with what its plan says, within 3 dB.
 
 Measured for the final Radium Queen pack (2026-12-26, measured, not heard): the closed-valve
-drone renders `pulse`, `low` and `bell` each had 8 of 8 lines readable and `check-drone` PASS
+drone renders `pulse`, `low` (since dropped) and `bell` (now `hum`), made before `mid` became the default, each had 8 of 8 lines readable and `check-drone` PASS
 within 0.0 dB, raw peaks 0.1276, 0.1179 and 0.1229 (lines 55/110/165/220 and 58/116/174/232 Hz;
 43/86/129/172 and 47/94/141/188; 68/136/204/272 and 73/146/219/292); the idle render used pulse
 at raw peak 0.0255, idle/full 0.1998. `TRY=atomic:nope` and `VOICES=off` pulse both rendered

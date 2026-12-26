@@ -105,38 +105,38 @@ test('every drive with a drone has its default variant among the settings', asyn
 });
 
 // --- Task 5: the atomic pile hum's choice --------------------------------------------------
-test('with only the empty store the atomic voice is pulse', async () => {
+test('with only the empty store the atomic voice is mid', async () => {
   const { settings, writes } = visit('', {});
-  assert.equal((await settings).voiceChoice('atomic'), 'pulse');
+  assert.equal((await settings).voiceChoice('atomic'), 'mid');
   assert.equal(writes.length, 0);
 });
 
 test('atomic try overrides for the visit; choosing saves voiceAtomic and leaves prop overridden until reload', async () => {
-  const stored = { 'train-driver:settings': JSON.stringify({ voiceAtomic: 'low' }) };
-  const { settings, writes } = visit('?try=atomic:bell,prop:rasp', stored);
+  const stored = { 'train-driver:settings': JSON.stringify({ voiceAtomic: 'pulse' }) };
+  const { settings, writes } = visit('?try=atomic:hum,prop:rasp', stored);
   const s = await settings;
-  assert.equal(s.voiceChoice('atomic'), 'bell');
+  assert.equal(s.voiceChoice('atomic'), 'hum');
   assert.equal(s.voiceChoice('prop'), 'rasp');
   assert.equal(writes.length, 0);
-  s.setSetting('voiceAtomic', 'pulse');
-  assert.equal(s.voiceChoice('atomic'), 'pulse');
+  s.setSetting('voiceAtomic', 'mid');
+  assert.equal(s.voiceChoice('atomic'), 'mid');
   assert.equal(s.voiceChoice('prop'), 'rasp');             // prop's URL override survives until reload
   assert.equal(writes.length, 1);
   const saved = JSON.parse(writes[0][1]);
-  assert.equal(saved.voiceAtomic, 'pulse');                // literal stored key
-  assert.ok(!writes[0][1].includes('bell'));               // the try is not saved
+  assert.equal(saved.voiceAtomic, 'mid');                // literal stored key
+  assert.ok(!writes[0][1].includes('hum'));               // the try is not saved
   const again = await visit('', stored).settings;          // reload with what was saved
-  assert.equal(again.voiceChoice('atomic'), 'pulse');
+  assert.equal(again.voiceChoice('atomic'), 'mid');
   assert.equal(again.voiceChoice('prop'), 'putter');
 });
 
-test('atomic unknown and inherited variants resolve to pulse', async () => {
+test('atomic unknown and inherited variants resolve to mid', async () => {
   for (const bad of ['gone', '', undefined, null, 7, 'constructor', 'toString', '__proto__'])
-    assert.equal(droneVariant('atomic', bad), 'pulse', String(bad));
+    assert.equal(droneVariant('atomic', bad), 'mid', String(bad));
   const byUrl = await visit('?try=atomic:nope', {}).settings;
   assert.equal(byUrl.voiceChoice('atomic'), 'nope');
-  assert.equal(droneVariant('atomic', byUrl.voiceChoice('atomic')), 'pulse');
+  assert.equal(droneVariant('atomic', byUrl.voiceChoice('atomic')), 'mid');
   const byStore = await visit('', { 'train-driver:settings': JSON.stringify({ voiceAtomic: 'gone' }) }).settings;
   assert.equal(byStore.voiceChoice('atomic'), 'gone');
-  assert.equal(droneVariant('atomic', byStore.voiceChoice('atomic')), 'pulse');
+  assert.equal(droneVariant('atomic', byStore.voiceChoice('atomic')), 'mid');
 });

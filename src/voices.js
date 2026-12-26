@@ -490,11 +490,14 @@ export const DRONES = {
     },
   },
   atomic: {
-    label: 'pile hum', beats: true, default: 'pulse',
+    label: 'pile hum', beats: true, default: 'mid',
     variants: {
+      // The user's choice by ear (2026-12-26, on a laptop): `pulse` has nothing over 300 Hz and
+      // could not be perceived there; `mid` is the same throb an octave up and is the default.
+      // These three by their wish (`hum` was first called `bell`; a deeper `low` was dropped).
+      mid: { hz: [110, 113], figures: [1, 0.85, 1.6] },
       pulse: { hz: [55, 58], figures: [1, 0.85, 1.6] },
-      low: { hz: [43, 47], figures: [1, 0.65, 1.6] },
-      bell: { hz: [68, 73], figures: [0.75, 1, 1.6] },
+      hum: { hz: [68, 73], figures: [0.75, 1, 1.6] },
     },
     layers: [
       { name: 'hum', kind: 'tone', harmonics: [1, 0.5, 0.3, 0.2] },

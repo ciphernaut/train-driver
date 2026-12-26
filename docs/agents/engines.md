@@ -92,8 +92,8 @@ definition in `DRONES[drive].variants[plan.variant]` and passes it and `safetyOp
 The turbine's is five layers (gear whine and blade tone by road speed, fan roar and hum by the
 draught, a rush by the steam), its rods knocking dully below 32 km/h, in the mix only; `whine`
 is the default only until the user chooses. The atomic drive's is the pile hum (`DRONES.atomic`,
-label `pile hum`, `beats: true`, default `pulse`; variants `pulse` 55/58 Hz with figures
-1/0.85/1.6, `low` 43/47 Hz 1/0.65/1.6, `bell` 68/73 Hz 0.75/1/1.6), two fixed tone layers with
+label `pile hum`, `beats: true`, default `mid`; variants `mid` 110/113 Hz with figures
+1/0.85/1.6, `pulse` 55/58 Hz 1/0.85/1.6, `hum` 68/73 Hz 0.75/1/1.6), two fixed tone layers with
 harmonics 1, 0.5, 0.3 and 0.2 and one 1,200 Hz Q 0.65 bandpass valve roar, no rod knock: tone RMS
 is `plan.level × share × (0.2 + 0.8 × pile)` (20% cold floor, 60% at half pile), while the valve
 noise is its full share only while `safetyOpen`, zero shut and independent of pile. The panel's
@@ -102,10 +102,10 @@ Sounds list chooses a variant (its own place in the panel, kept in local storage
 tries one for the session without saving it; the variant played is `droneVariant(drive,
 voiceChoice(drive))`. `DEFAULTS` has `voiceProp: 'putter'`, `voiceTurbine: 'whine'` and
 `voiceAtomic: 'pulse'`; the derived stored key is `voiceAtomic`, and an unknown or inherited
-variant name resolves to the default. The default `pulse` stays provisional: the user listened
-to the three hums once (2026-12-26, on a laptop over the LAN) and none was perceivable there; a
-trial an octave up (110 and 113 Hz) was perceivable and the user wants it as the default, but it
-is not in the game yet and `pulse` is still the default (see `docs/agents/known-gaps.md`). `?try=` is shared with the whistle listening test
+variant name resolves to the default. The default `mid` is the user's choice by ear
+(2026-12-26, on a laptop over the LAN): the first three hums (`pulse`, a `low` at 43/47 Hz and
+`bell`) could not be perceived there, the same throb an octave up could. The user kept `mid`,
+`pulse` and `bell`, which is now called `hum`; `low` was dropped (see `docs/agents/known-gaps.md`). `?try=` is shared with the whistle listening test
 (`src/sound.js`): an entry without a colon is a whistle id, one with a colon a drive's variant. A
 wheelset drawn on tyres (`"tyres": true` in its manifest) hums softly
 instead of the rumble and makes no knock at the rail joints.

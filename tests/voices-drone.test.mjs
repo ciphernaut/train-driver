@@ -354,9 +354,9 @@ test('the card says it is synthesised (Spindle)', () => {
 
 // --- the atomic pile hum -------------------------------------------------------------------
 const queen = { id: 'test-atomic', drive: 'atomic' };
-const ATOMIC_FIGURES = { pulse: [1, 0.85, 1.6], low: [1, 0.65, 1.6], bell: [0.75, 1, 1.6] };
-const ATOMIC_HZ = { pulse: [55, 58], low: [43, 47], bell: [68, 73] };
-const ATOMIC_ABOVE_150 = { pulse: [165, 174, 220, 232], low: [172, 188], bell: [204, 219, 272, 292] };
+const ATOMIC_FIGURES = { mid: [1, 0.85, 1.6], pulse: [1, 0.85, 1.6], hum: [0.75, 1, 1.6] };
+const ATOMIC_HZ = { mid: [110, 113], pulse: [55, 58], hum: [68, 73] };
+const ATOMIC_ABOVE_150 = { mid: [220, 226, 330, 339, 440, 452], pulse: [165, 174, 220, 232], hum: [204, 219, 272, 292] };
 
 test('the atomic pile hum has three fixed-pitch variants: eight harmonics, relative amplitudes and a valve roar', () => {
   for (const [variant, pair] of Object.entries(ATOMIC_HZ)) {
@@ -543,14 +543,14 @@ test('the atomic card line names the pile hum, its variant and the muffled beats
   const real = JSON.parse(readFileSync(new URL('../voices/gwr-2251-3205.json', import.meta.url), 'utf8'));
   const facts = { arrangement: '6-8-6', cylinders: 2, layout: 'outside', driverMm: 1800, gaugeMm: 1435, units: 1 };
   const atomic = { id: 'test-atomic-1800', drive: 'atomic', facts };
-  assert.equal(voiceLine(voiceFor(atomic, [real], { variant: 'low' })),
-    'Voice: pile hum, synthesised ("low"). Muffled beats from GWR 2251 class No. 3205.');
-  assert.equal(voiceLine(voiceFor(atomic, [real], { variant: 'bell' })),
-    'Voice: pile hum, synthesised ("bell"). Muffled beats from GWR 2251 class No. 3205.');
-  const empty = voiceLine(voiceFor(atomic, [], { variant: 'bell' }));
-  assert.equal(empty, 'Voice: pile hum, synthesised ("bell"). Plain muffled beats.');
-  const off = voiceLine(voiceFor(atomic, [real], { variant: 'low' }), { off: true });
-  assert.equal(off, 'Voice: pile hum, synthesised ("low"). Plain muffled beats (?voices=off).');
+  assert.equal(voiceLine(voiceFor(atomic, [real], { variant: 'mid' })),
+    'Voice: pile hum, synthesised ("mid"). Muffled beats from GWR 2251 class No. 3205.');
+  assert.equal(voiceLine(voiceFor(atomic, [real], { variant: 'hum' })),
+    'Voice: pile hum, synthesised ("hum"). Muffled beats from GWR 2251 class No. 3205.');
+  const empty = voiceLine(voiceFor(atomic, [], { variant: 'hum' }));
+  assert.equal(empty, 'Voice: pile hum, synthesised ("hum"). Plain muffled beats.');
+  const off = voiceLine(voiceFor(atomic, [real], { variant: 'mid' }), { off: true });
+  assert.equal(off, 'Voice: pile hum, synthesised ("mid"). Plain muffled beats (?voices=off).');
   assert.ok(!off.includes('3205') && !off.includes('GWR'), 'no measured attribution when voices are off');
   // Attribution comes from the exhaust match, and another part's source is named as its own.
   const noExhaust = structuredClone(real); delete noExhaust.exhaust;
@@ -573,10 +573,10 @@ test('the card\'s own call decides when measured voices are off', () => {
   const atomic = { id: 'test-atomic-1800', drive: 'atomic', facts };
   assert.equal(cardVoiceLine(voiceFor(atomic, [real], { variant: 'pulse' }), atomic, true),
     'Voice: pile hum, synthesised ("pulse"). Muffled beats from GWR 2251 class No. 3205.');
-  const empty = cardVoiceLine(voiceFor(atomic, [], { variant: 'bell' }), atomic, true);
-  assert.equal(empty, 'Voice: pile hum, synthesised ("bell"). Plain muffled beats.');
-  const off = cardVoiceLine(voiceFor(atomic, [real], { variant: 'low' }), atomic, false);
-  assert.equal(off, 'Voice: pile hum, synthesised ("low"). Plain muffled beats (?voices=off).');
+  const empty = cardVoiceLine(voiceFor(atomic, [], { variant: 'hum' }), atomic, true);
+  assert.equal(empty, 'Voice: pile hum, synthesised ("hum"). Plain muffled beats.');
+  const off = cardVoiceLine(voiceFor(atomic, [real], { variant: 'mid' }), atomic, false);
+  assert.equal(off, 'Voice: pile hum, synthesised ("mid"). Plain muffled beats (?voices=off).');
   assert.ok(!off.includes('3205') && !off.includes('GWR'), 'no measured attribution when voices are off');
   // A non-drive engine with voices off keeps the old plain line, character for character.
   const saddle = { id: 'e-saddle', facts: { cylinders: 2, layout: 'inside', driverMm: 1300, gaugeMm: 1435, units: 1 } };
