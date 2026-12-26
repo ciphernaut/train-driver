@@ -461,7 +461,8 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   open at both ends: gather them through a second ladder of points, met heel first, into a
   headshunt, and name those points (`shunt: { "root", "far": [<labels>] }`; other points met
   heel first inside the yard, where a way in from another line joins a road, go in
-  `"join": [<labels>]`); the headshunt
+  `"join": [<labels>]`; `"levers": true` gives the yard's own points levers the player can
+  throw, which they otherwise have not); the headshunt
   ends in `BUF`, or runs on into the line, through points of its own if there are two ways out
   (list in `trail` any points on the line that lead in to it against its traffic);
   wagons then stand no nearer than 16 m to them. Sidings between two ladders seldom come out

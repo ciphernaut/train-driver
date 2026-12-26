@@ -857,3 +857,16 @@ test('STATES names steam, and a moving part may follow it', () => {
   assert.deepEqual(STATES, ['revs', 'draught', 'steam']);
   assert.deepEqual(checkMoving([{ node: 'fan', kind: 'spin', axis: 'y', by: 'steam', perMin: 60 }]), []);
 });
+
+test('a machine made before the drive was known gains the drive\'s states: steam does not stay NaN', async () => {
+  const { stepMachine, dropStored, handPull } = await import('../src/drive.js');
+  const turbine = { drive: 'turbine', powerKW: 1790, effortKN: 180, topKmh: 145, weightT: 168 };
+  let m = stepMachine(null, { powerKW: 500, effortKN: 80, topKmh: 80, weightT: 60 }, { throttle: 0, speed: 0 }, 0.05);
+  assert.equal(m.steam, undefined);
+  m = dropStored(m, turbine, 0.6);
+  assert.equal(m.steam, 0);
+  delete m.steam;
+  for (let i = 0; i < 200; i++) m = stepMachine(m, turbine, { throttle: 0.6, speed: 0 }, 0.05);
+  assert.ok(Math.abs(m.steam - 0.6) < 0.05, String(m.steam));
+  for (const dir of [1, -1]) assert.ok(handPull(turbine, { v: 0, throttle: 0.6, brake: 0, dir, trailT: 0, overdrive: false, machine: m }) > 0, 'it pulls ' + dir);
+});

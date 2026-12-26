@@ -155,6 +155,9 @@ export function stepMachine(machine, engine, s, dt) {
   for (const m of row.machine) {
     const k = 1 - Math.exp(-dt / m.seconds);
     const target = s.derailed ? 0 : m.target(t, engine);
+    // (A machine first made before the engine's drive was known lacks the drive's own states:
+    // an engine standing spare on shed. A missing state starts as a new machine's would.)
+    if (!Number.isFinite(machine[m.state])) machine[m.state] = m.stored || s.derailed ? 0 : target;
     machine[m.state] += (target - machine[m.state]) * k;
   }
   return machine;
@@ -170,7 +173,7 @@ export function dropStored(machine, engine, throttle) {
   if (!machine) return machine;
   const row = TABLE[hasDrive(engine) ? engine.drive : ''];
   const t = Number.isFinite(throttle) ? clamp(throttle, 0, 1) : 0;
-  for (const m of row.machine) if (m.stored) machine[m.state] = Math.min(machine[m.state], t);
+  for (const m of row.machine) if (m.stored) machine[m.state] = Number.isFinite(machine[m.state]) ? Math.min(machine[m.state], t) : 0;
   return machine;
 }
 

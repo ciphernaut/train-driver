@@ -321,7 +321,7 @@ over all three lines and down into the up line (`highJoin`). A north line (the u
 south line through the centre"; `northRun`, fitted by `fitNorth`, its straights cut to measure with
 `SX` pieces): beyond the shed's roads a single line leaves the south line (the line across the
 middle) on the left (`northOut`), turns back round the east of the shed and runs north beside the
-south line, 37 m east of it past the works and 33 m past the depot and the yard, which lies between
+south line, 48 m east of it past the works (clear of the works' building) and 33 m past the depot and the yard, which lies between
 the two (`EAST`), then due north beside the foot of the flyover and round into the down line just
 west of Ashby Vale (`northJoin`: its trains go on east). The crane takes it when that is the shorter
 way to a wreck, an engine off shed leaves north and south by turns (`high`: `northOut` for `light`
@@ -864,7 +864,20 @@ seasons are wanted later.
   it set them itself. By script in the browser: Couple on each of the four roads with wagons
   from the south end, out to the south line with them; an engine backed in at the north-east
   corner on to wagons; nine exchanges with goods trains in 4,000 s, no clash. The crossover seen
-  in one still; the button not seen, nothing clicked or driven by hand. Not done: the shed
+  in one still; the button not seen, nothing clicked or driven by hand. Backing (2026-12-26, after the
+  user could not back Spindle in and could not tell what the engine was looking at): an engine
+  called off shed had no `steam` in its machine, so the turbine gave no pull under the player's
+  hand at all (`stepMachine`, `dropStored` in `src/drive.js` now start a missing state at 0); P
+  throws the next points the other way from how the train would take them on the first press,
+  then back, then auto (as a lever does); with the reverser back the desk says "Gear: REVERSE"
+  in red, the bar's button "In reverse", the points line "Points behind: …", and the repeater
+  (dashed) shows the road behind: green "behind: clear", or red and how far the tail may go.
+  Sedgeby yard's own points have levers (`shunt.levers` in a layout; a lever is locked while
+  yard stock stands on its points). The north line now passes 48 m east of the south line at
+  the works (`EAST.works` 168): at 37 m it ran through the works' building. By script in the
+  browser: Spindle on the north line, R, P once, backed through `yardNorth` into the yard; the
+  works seen from above in one still, the yard's levers in one from far off; the desk in
+  reverse not seen, nothing clicked or driven by hand. Not done: the shed
   turning an engine out facing the other way (the user wants it).
 - Ashby yard: the exchange with goods trains has been run headless (two goods trains, 14,000
   simulated seconds, four runs, 11 exchanges each, nothing overlapping) and seen in two stills;

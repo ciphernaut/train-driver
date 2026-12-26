@@ -97,11 +97,17 @@ export function buildConsole(drive) {
       q('.dial').classList.toggle('over', train.speed > (train.permitted ?? Infinity) + 1.5);
       q('.auto').textContent = train.auto ? 'Auto-driver' : 'Driving';
       q('.auto').classList.toggle('on', train.auto);
-      q('.rev').textContent = train.dir > 0 ? 'Forward' : 'Reverse';
+      const astern = train.dir < 0 && !train.auto;
+      q('.rev').textContent = train.dir > 0 ? 'Gear: forward' : 'Gear: REVERSE';
+      q('.rev').classList.toggle('on', train.dir < 0);
       q('.od').classList.toggle('on', train.overdrive && !train.auto);
-      const sig = train.nextSignal();
-      for (const lamp of ['red', 'yellow', 'green']) q(`.repeater .${lamp}`).classList.toggle('lit', sig?.signal.aspect === lamp);
-      q('.dist').textContent = sig ? `${Math.max(0, sig.distance).toFixed(0)} m` : 'no signal';
+      // Going astern there is no signal to read: the repeater shows the road behind instead
+      // (green: clear; red: another train has it, and how far the tail may still go).
+      const sig = astern ? null : train.nextSignal(), back = train._back;
+      const lit = astern ? (back < Infinity ? 'red' : 'green') : sig?.signal.aspect;
+      for (const lamp of ['red', 'yellow', 'green']) q(`.repeater .${lamp}`).classList.toggle('lit', lit === lamp);
+      q('.repeater').classList.toggle('astern', astern);
+      q('.dist').textContent = astern ? (back < Infinity ? `behind ${Math.max(0, back).toFixed(0)} m` : 'behind: clear') : sig ? `${Math.max(0, sig.distance).toFixed(0)} m` : 'no signal';
       q('.name').textContent = info.name;
       const call = train.nextStop();
       q('.call').textContent = train.dwell > 0 ? `At ${train.served.name}` : call ? `Next: ${call.stop.name}, ${Math.max(0, call.distance).toFixed(0)} m` : 'No call ahead';

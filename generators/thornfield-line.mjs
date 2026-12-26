@@ -146,7 +146,7 @@ const lowRun = () => ({ from: 'lowOut.branch', pieces: `RS144L ${straight(L.s)} 
 // east side, `k` the stretch beside the works, `a1` and `a2` the long straight either side of the
 // way in to the yard's south end (`northIn`), `n` the run beside the foot of the flyover and `c`
 // the last of it beside the down line.
-const N = { e: 64, f: 500, k: 800, a1: 320, a2: 1800, n: 600, c: 32, w: 640, s: 400, y: 400 };   // (`y`: how far short of the way west the crossover into the yard's north-east corner stands)   // (`w`: how far short of the end of `a2` the way west leaves)
+const N = { e: 64, f: 500, k: 800, a1: 320, a2: 1800, n: 600, c: 32, w: 640, s: 336, y: 400 };   // (`y`: how far short of the way west the crossover into the yard's north-east corner stands)   // (`w`: how far short of the end of `a2` the way west leaves)
 const cut = len => {
   const h = Math.round(len * 100);
   if (!(h >= 0)) throw new Error(`a straight of ${len} studs`);
@@ -243,9 +243,11 @@ function fitNorth() {
   if (process.env.LINE_DRAFT) console.log('yard link', y, Y, N);
   return { N: { ...N }, Y: { ...Y }, W: { ...W }, S: { ...S }, SF: { ...SF }, south, southFly, err: Math.hypot(...again), link: Math.hypot(...gap(all(), 'northIn.branch')), west: Math.hypot(...gap([...base(), northRun(), westRun()], 'westJoin.branch')) };
 }
+// (The works' building reaches 35 m from its own road, 40 m from the south line: 139 studs. At
+// 130 the north line ran through it; the user rode through the wall.)
 // How far east of the south line the north line runs, in studs: beside the works, beside the
 // depot and the yard (whose last siding is 95 out), and beside the foot of the flyover.
-const EAST = { works: 130, yard: 116, fly: 32 };   // (`yard` is worked out: 16 outside the last siding)
+const EAST = { works: 168, yard: 116, fly: 32 };   // (`yard` is worked out: 16 outside the last siding)
 const sidings = () => [
   { from: 'shunt1.branch', pieces: 'SW144R:shunt2 SW144R:shunt3 SW144R:shunt4 RS144R SW144R@straight:yardNE S16*11 RS144L@b SW144L@straight:far4 SW144L@straight:far3 SW144L@straight:far2' },
   { from: 'shunt2.branch', pieces: 'S16*15 SX7 S16*16' },
@@ -288,7 +290,7 @@ export const layout = {
     westOut: { straight: 'north, then east', branch: 'west, over the south line' },
     northOut: { straight: 'south', branch: 'the north line' } },
   yard: { arrive: 'shedArr', depart: 'shedDep', stalls: 6, spares: 'all' },
-  shunt: { root: 'yardStem', far: ['far1', 'far2', 'far3', 'far4'], join: ['yardNE'] },
+  shunt: { root: 'yardStem', far: ['far1', 'far2', 'far3', 'far4'], join: ['yardNE'], levers: true },
   // Goods trains go round by the south line, the high line and the up line, and back over the
   // flyover; one round in three (`every: 5` of its calls, which come out so) one goes up the north line instead, right
   // round the down line and in again by the chord. The crane comes home by whichever way in it

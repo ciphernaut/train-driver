@@ -23,7 +23,7 @@ export function buildLevers(net, style = 'real') {
   const room = p => { let best = Infinity; for (let i = 0; i < pts.length; i += 2) best = Math.min(best, (pts[i] - p.x) ** 2 + (pts[i + 1] - p.z) ** 2); return Math.sqrt(best); };
 
   for (const sw of net.switches) {
-    if (sw.yard) continue;                         // the shunter works the yard's own points
+    if (sw.yard && !net.layout?.shunt?.levers) continue;   // the shunter works the yard's own points (a layout may give them levers too: `shunt.levers`)
     const toe = segFrame(sw.legs.straight[0], 0, 1, {});
     // Beside the toe, on whichever side is further from any other rail.
     const spot = side => toe.pos.clone().addScaledVector(toe.side, side * 2.7).addScaledVector(toe.tan, -1);

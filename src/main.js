@@ -443,11 +443,14 @@ const actions = {
     scene.add(bridges = buildBridges(track, ground, trackStyle));
     yard?.setStyle(trackStyle);
   },
-  // Cycle the next points ahead: chosen by the train, straight on, diverging.
+  // The next points ahead (behind, with the reverser back): thrown over the other way from how
+  // the train would take them, then back, then left to the trains again.
   points: () => {
-    const sw = train.nextPoints()?.sw;
+    const pts = train.nextPoints(), sw = pts?.sw;
     if (!sw || trains.some(t => t.occupies(sw)) || shunt?.occupies(sw)) return;
-    sw.mode = { auto: 'straight', straight: 'branch', branch: 'auto' }[sw.mode];
+    if (sw.mode === 'auto') sw.first = sw.mode = pts.leg === 'straight' ? 'branch' : 'straight';
+    else if (sw.mode === sw.first) { sw.mode = sw.first === 'straight' ? 'branch' : 'straight'; sw.first = null; }
+    else sw.mode = 'auto';
     for (const t of trains) t.reroute();
     shunt?.reroute();
   },
@@ -493,6 +496,7 @@ addEventListener('keyup', e => { if (e.code === 'Space') actions.brake(false); }
 watchLevers(renderer.domElement, camera, () => levers, sw => {
   const on = trains.filter(t => t.occupies(sw));
   if (on.some(t => Math.abs(t.speed) < 1 || !t.accidents || t.derailed)) return;
+  if (sw.yard && shunt?.occupies(sw)) return;      // (a yard's own points, where its layout gives them levers)
   // Thrown over, thrown back, and at the third pull left to the trains again (the ball goes white).
   const was = sw.state;
   if (sw.mode === 'auto') sw.first = sw.mode = was === 'straight' ? 'branch' : 'straight';
@@ -502,6 +506,7 @@ watchLevers(renderer.domElement, camera, () => levers, sw => {
   sound.clunk(sw.lever.hit.getWorldPosition(new THREE.Vector3()));
   if (sw.state !== was) for (const t of on) t.derail(sw.state === 'branch' ? 1 : -1);
   for (const t of trains) t.reroute();
+  shunt?.reroute();
 });
 const card = buildCard(engine => { for (const t of trains) if (t.engine === engine) t.name = engine.name; },
   // An engine with a drive the table knows (src/drive.js hasDrive) speaks with its own
@@ -582,7 +587,9 @@ function hud() {
   $('uncouple').textContent = `Set down ${inTow} wagon${inTow === 1 ? '' : 's'}`;
   const pts = train.nextPoints();
   $('points').hidden = !pts;
-  pointsText = pts ? `Points ${pts.sw.id} in ${pts.distance.toFixed(0)} m: ${pts.sw.says?.[pts.leg] || (pts.leg === 'straight' ? 'straight on' : 'diverging')}${pts.sw.mode === 'auto' ? ' (auto)' : ''}` : '';
+  const astern = !train.auto && train.dir < 0;
+  for (const b of document.querySelectorAll('[data-act="reverse"]:not(.rev)')) { b.textContent = astern ? 'In reverse' : 'Reverse'; b.classList.toggle('on', astern); }
+  pointsText = pts ? `Points ${astern ? 'behind' : 'ahead'}: ${pts.sw.id} in ${pts.distance.toFixed(0)} m: ${pts.sw.says?.[pts.leg] || (pts.leg === 'straight' ? 'straight on' : 'diverging')}${pts.sw.mode === 'auto' ? ' (auto)' : ''}` : '';
   $('points').textContent = pointsText;
   updatePoints(track);
   $('train').hidden = trains.length < 2;

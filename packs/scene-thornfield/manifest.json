@@ -57,7 +57,7 @@
         },
         {
           "from": "northOut.branch",
-          "pieces": "RS144R R144L*8 S16*4 R144L*8 S16*9 SX2415 S16*9 SW144L@straight:southJoin S16*22 R144R*4 S16*26 SX2269 S16*27 R144L*4 S16*20 SW144L:northIn S16*27 SX2292 S16*28 SW144R@straight:yardNorth S16*20 SX2432 S16*20 SW144L:westOut S16*23 SX3000 S16*23 R144R S16*34 SX2838 S16*34 R144R*8 SX2678 RS144R@b"
+          "pieces": "RS144R R144L*8 S16*4 R144L*8 S16*9 SX1841 S16*10 SW144L@straight:southJoin S16*18 R144R*4 S16*26 SX2269 S16*27 R144L*4 S16*20 SW144L:northIn S16*29 SX2866 S16*29 SW144R@straight:yardNorth S16*20 SX2432 S16*20 SW144L:westOut S16*23 SX3000 S16*23 R144R S16*34 SX2838 S16*34 R144R*8 SX2678 RS144R@b"
         },
         {
           "from": "westOut.branch",
@@ -65,7 +65,7 @@
         },
         {
           "from": "southIn.branch",
-          "pieces": "RS144L R144R*7 S16*27 SX2000 S16*28 R144L*2 S16*7 SW144L@straight:southMerge S16*39 SX2088 S16*39 R144R*4 SX3069 S16*1 RS144R@b"
+          "pieces": "RS144L R144R*7 S16*27 SX2000 S16*28 R144L*2 S16*7 SW144L@straight:southMerge S16*39 SX2088 S16*39 R144R*4 S16*1 SX2495 S16*1 RS144R@b"
         },
         {
           "from": "southFly.branch",
@@ -113,7 +113,7 @@
         },
         {
           "from": "yardSouth.straight",
-          "pieces": "S16*3 SX2874 S16*3 R144L*2 S16*2 SX2820 S16*3 R144R*2 RS144R@b"
+          "pieces": "S16*5 SX1848 S16*5 R144L*2 S16*2 SX2820 S16*3 R144R*2 RS144R@b"
         },
         {
           "from": "shedIn.branch",
@@ -235,7 +235,8 @@
         ],
         "join": [
           "yardNE"
-        ]
+        ],
+        "levers": true
       },
       "high": [
         {
