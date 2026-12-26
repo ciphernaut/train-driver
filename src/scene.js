@@ -199,6 +199,12 @@ export function buildScenery(scene, track, ground, size = 2600) {
 
   for (const item of scene.place || []) {
     try {
+      // By plan coordinates (`at: [x, y]`, metres east and north; `turnDeg` from north, clockwise): out in the country, away from any label.
+      if (Array.isArray(item.at)) {
+        const x = item.at[0], z = -item.at[1];
+        if (ground.at(x, z).dist >= 3.5) put(item.prop, x, z, Math.PI - THREE.MathUtils.degToRad(item.turnDeg || 0), item.scale || 1, 0.15);
+        continue;
+      }
       const loc = locate(track, item.near, item.alongM || 0);
       segFrame(loc.seg, loc.d, loc.dir, f);
       const off = item.offsetM || 0;

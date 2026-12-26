@@ -19,9 +19,10 @@ function gather(points, reach) {
 
 /**
  * land: metres, a number or [wide, deep].  extra: more places, [{ name, kind, x, z }].
+ * ways: footpaths, [{ points: [{ x, z }] }], drawn as dotted lines.
  * on: { go(x, z, place), train(i) }.  get: { trains(), train(), camera() -> { x, z, heading } }.
  */
-export function buildMap({ track, ground, stops, land, extra = [] }, on, get) {
+export function buildMap({ track, ground, stops, land, extra = [], ways = [] }, on, get) {
   const box = $('map'), canvas = box.querySelector('canvas'), list = box.querySelector('.places');
   // The map shows the line and 350 m of country round it, not the empty land beyond.
   const [landW, landD] = Array.isArray(land) ? land : [land, land];
@@ -71,6 +72,10 @@ export function buildMap({ track, ground, stops, land, extra = [] }, on, get) {
       c.strokeStyle = '#4f8fbf'; c.lineWidth = Math.max(2, rv.hw * 2 * k); c.stroke();
     }
     for (const p of ground.lakes) { outline(c, p); c.fillStyle = '#4f8fbf'; c.fill(); }
+    // Footpaths: dotted.
+    c.save(); c.setLineDash([4 * u, 4 * u]); c.strokeStyle = '#8a5a2b'; c.lineWidth = 1.3 * u;
+    for (const w of ways) { c.beginPath(); for (let i = 0; i < w.points.length; i += 4) c[i ? 'lineTo' : 'moveTo'](X(w.points[i].x), Y(w.points[i].z)); c.stroke(); }
+    c.restore();
     // The line: running lines dark, yard and shed roads lighter.
     for (const pass of [true, false]) {
       c.beginPath();

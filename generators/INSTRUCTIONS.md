@@ -433,6 +433,15 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
 }
 ```
 
+- `trails` (optional): footpaths, each `{ "name", "points": [[x, y], ...], "widthM": 1.6 }`, points on
+  the plan in metres (x east, y north, from the middle of the land), smoothed by the engine. The
+  engine lays a ribbon of beaten earth on the land, builds a stone footbridge wherever a path
+  meets a river and a boarded foot crossing wherever one meets a railway (`src/trails.js`), shows
+  the paths on the map and lets the player walk them (the Walking view). Let a path meet a
+  railway only on the level, on plain track well clear of points, never in a yard or over a
+  tunnel, and keep it out of lakes. `places` (optional): `[{ "name", "kind", "at": [x, y] }]` are
+  listed on the map (the inns). An entry of `place` may be set out by `"at": [x, y]` in place of
+  `near`, with `turnDeg` the bearing its front faces, clockwise from north.
 - `layout`: the line, in the layout format documented at the top of `src/layout.js`, built from
   the pieces in `src/pieces.js`. It may list points as `fast` (see that file): their diverging
   route leads to an outer line that only a train driven flat out takes, and as `rejoin` the

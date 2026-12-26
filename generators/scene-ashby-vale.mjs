@@ -7,7 +7,7 @@ import { AnimationMixer, Box3, IcosahedronGeometry, Matrix4, Object3D, Ray, Vect
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeGround, TRACK_Y } from '../src/world.js';
 import { DEFAULT_LAYOUT, compile, locate, pose } from '../src/layout.js';
-import { node, box, prism, rod, beam, face, sides, pi, save } from './pack.mjs';
+import { node, box, prism, rod, beam, face, sides, pi, save, sceneBudget } from './pack.mjs';
 
 // The same countryside and village can stand on another line: a generator that sets
 // globalThis.SCENE_WORLD = { id, name, input, layout, terrain, scale, place, entry } and then
@@ -278,6 +278,7 @@ function checkVillage(scene,costs){
 }
 
 function position(label,alongM,offsetM){
+  if(Array.isArray(label))return {x:label[0],y:label[1]};   // (a place by plan coordinates: `at`)
   assert(net.labels[label],label);
   const {seg,d,dir}=locate(net,label,alongM),{x,y,th}=pose(seg,d);
   return {x:x+dir*offsetM*Math.sin(th),y:y-dir*offsetM*Math.cos(th)};
@@ -306,11 +307,11 @@ function check({scene,meta,costs}){
   }
   let clearance=Infinity,nearest='';
   assert.deepEqual(meta.packs,packs);
-  for(const {pack,prop=pack,near,alongM,offsetM,scale=1} of [...meta.place,...meta.packs]){
-    const p=position(near,alongM,offsetM),r=pack?radius(imports.get(pack).bounds)*scale:radii.get(prop);
+  for(const {pack,prop=pack,near,at,alongM,offsetM,scale=1} of [...meta.place,...meta.packs]){
+    const p=position(at||near,alongM,offsetM),r=pack?radius(imports.get(pack).bounds)*scale:radii.get(prop);
     if(pack)for(const other of place){
       if(village.includes(other)||crowd.includes(other))continue; // Checked by rectangles above.
-      const q=position(other.near,other.alongM,other.offsetM);
+      const q=position(other.at||other.near,other.alongM,other.offsetM);
       assert(Math.hypot(p.x-q.x,p.y-q.y)>r+radii.get(other.prop),pack+' / '+other.prop);
     }
     // Raised track is on a viaduct: keep clear of its deck only (checkVillage has done the village, by rectangles).
@@ -1543,7 +1544,7 @@ async function assembleWorks(){
     if(machines.has(name)||services.has(name))console.log(name,count,b.getSize(new Vector3()).toArray().map(v=>v.toFixed(2)),parts.length);
   }
   const materials=parser.json.materials.length;
-  assert(triangles<=60000&&materials<=8&&chimneys<=6&&moving.size===pivots.size);
+  assert(triangles<=60000+(W.buildTriangles||0)&&materials<=8&&chimneys<=6&&moving.size===pivots.size);
   assert(leaks>=8&&leaks<=14);
   console.log({triangles,materials,bytes:glb.length,chimneys,moving:moving.size,leaks});
   check({scene,meta,costs});
@@ -2051,16 +2052,17 @@ gather(95,43,['schoolboy',98.01,42.31,90],['clerk',99.09,42.51,118]);
 gather(0,0,['engine_man',45.81,65.22,175],['engine_man',144.67,91.43,180],
   ['engine_man',132.13,49.43,-90]);
 
+if(W.build){W.build();sceneBudget(60000+(W.buildTriangles||0));}        // more props of that world's own, and room for them
 if(W.place)place.push(...W.place);
 // On another world's line a hedge or a field wall gives way where a track now passes (the check
 // below would refuse it: nothing within 12 m of a track).
 if(W.layout){
-  const gone=place.filter(({prop,near,alongM,offsetM})=>/^(hedge|wall)/.test(prop)&&!village.some(v=>v.prop===prop&&v.alongM===alongM&&v.offsetM===offsetM)
+  const gone=place.filter(({prop,near,alongM,offsetM})=>near&&/^(hedge|wall)/.test(prop)&&!village.some(v=>v.prop===prop&&v.alongM===alongM&&v.offsetM===offsetM)
     &&(p=>samples.some(s=>s.h<=3&&Math.hypot(s.x-p.x,s.y-p.y)<21))(position(near,alongM,offsetM)));
   for(const item of gone)place.splice(place.indexOf(item),1);
   console.log('gave way to the line:',gone.map(g=>g.prop+' '+g.near+' '+g.alongM+' '+g.offsetM).join(', ')||'nothing');
 }
-await save(id,W.name||'Ashby Vale',W.input||input,{layout,terrain,scatter:rules,along,place,packs,
+await save(id,W.name||'Ashby Vale',W.input||input,{layout,terrain,scatter:rules,along,place,packs,...(W.more||{}),
   edges:[{props:['hedge','hedge','hedge_wild'],everyM:12,share:.7,maxFromTrackM:380}]});
 await assembleWorks();
 // Rebuild with independent module state, including the writer's geometry batches.

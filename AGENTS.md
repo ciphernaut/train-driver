@@ -75,6 +75,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/grow.js` | A bigger world grown from a seed: cuts the layout at its `grow` places and lays in more line, with halts, goods depots, hills, rivers, woods, lakes and a patch of dry country. Pure: no three.js, no DOM |
 | `src/tunnel.js` | Tunnels through a scene's hills: lining, portals and the hillside carried over the cutting |
 | `src/bridge.js` | Iron truss bridges where level track crosses a scene's river: deck, trusses, abutments, piers |
+| `src/trails.js` | Footpaths (a scene's `trails`): a ribbon on the land, a stone footbridge of several arches wherever one meets water, a boarded foot crossing wherever one meets a railway; the ways the Walking view and the map use |
 | `src/fleet.js` | Which trains run: the ones a layout names (`trains`), or the engine's own list, as the URL would have them. Pure: no three.js, no DOM |
 | `src/shunt.js` | The shunting yard: the pilot sorting cuts of wagons over a ladder of sidings, exchanging wagons with goods trains on the reception road, and what happens when a driven train comes in |
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse; engines going off shed for a lap of the line and coming back |
@@ -397,7 +398,22 @@ of them (north-east and south-west sides), three more woods. Seen on the map and
 of the three bridges, one tunnel mouth and its hill; 1,500 s in the browser, no clash); the
 south-west tunnel and the brook's bridge not looked at. A tunnel's roof now laps 14 m on to the
 hillside (`makeGround` in `src/world.js`): the 10 m land mesh left saw-tooth holes into the
-bore along a tunnel at an odd heading.
+bore along a tunnel at an odd heading. Walking country (the user, 2026-12-26: trails between the
+points of interest, inns, stone footbridges; `TRAILS`, `INNS`, `POSTS` in the scene generator,
+which fails if a path meets raised track, points, a yard or a railway under a hill): three
+footpaths, about 6 km (the Lakes Way from Ashby Vale station to Thornfield station, the Tarn
+Path from the edge of Thornfield to a view over Sedgeby yard, the Crossways between them), two
+stone footbridges over the river, eight foot crossings, five inns of two kinds and six
+fingerposts (`generators/thornfield-scenery.mjs`: props added to the first world's library
+through `build`, with room made by `sceneBudget` in `generators/pack.mjs`), all listed on the
+map. A Walking view (last in the camera list, only where there are paths: `_walk` in
+`src/cameras.js`) strolls a path at 1.4 m/s, brisker with the forward key, the other way after
+the back key, on to a joining path at its end. `?at=@<east>_<north>,...` stands the camera at
+plan coordinates. Seen in stills (the map, one inn, a footbridge from the path and from the
+water, a foot crossing, one frame of the Walking view) and walked by script (the camera moved
+along a path and from the end of one on to another); nobody has walked it by hand, a walker
+does not wait for trains at a crossing, the inns' windows light at dark but that was not looked
+at, nobody is seen on the paths, and a path over a field is one plain colour.
 
 Several trains run at once under block working (`src/signals.js`). Each set of points is a block,
 plain line is cut into sections of about 450 m, and a train must claim a block before entering

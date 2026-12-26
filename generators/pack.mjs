@@ -262,6 +262,10 @@ export function pickSchemaVersion(train,details){
     ?'1.2.0':details.restsOnZM||details.trucks||details.exhausts?'1.1.0':'1.0.0';
 }
 
+// A scenery library holds 60,000 triangles at most. A world that adds props of its own to another
+// world's library (scene-thornfield.mjs) may raise that by what it adds, and must say so here.
+let sceneCap=60000;
+export const sceneBudget=n=>{sceneCap=n};
 export async function save(id,displayName,input,details){
   // `details.prop`: a plant or other big thing stood in a scene as a pack of its own (kind "prop").
   const train=!!details.role,kind=train?'train':details.layout?'scene':details.prop?'prop':'stop';
@@ -314,7 +318,7 @@ export async function save(id,displayName,input,details){
       if(kind==='stop')assert(v.y>=-.350001 && (meta.platformSide==='left'?v.x:-v.x)>=1.75);
     }
   });
-  assert(triangles<=(train?80000:kind==='prop'?40000:60000)&&(!train||triangles>=15000)&&materials<=8&&raw.length<10000000);
+  assert(triangles<=(train?80000:kind==='prop'?40000:sceneCap)&&(!train||triangles>=15000)&&materials<=8&&raw.length<10000000);
   if(train){
     checkTrucks(scene,meta);
     checkExtras(scene,meta);

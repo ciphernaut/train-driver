@@ -6,6 +6,7 @@ import { grow } from './grow.js';
 import { DEFAULT_LAYOUT } from './layout.js';
 import { buildTunnels } from './tunnel.js';
 import { buildBridges } from './bridge.js';
+import { buildTrails } from './trails.js';
 import { buildBanks } from './bank.js';
 import { locate } from './layout.js';
 import { Train, placeholderLoco, placeholderCoach, placeholderCrane, loadPackVehicle, FAR_M } from './train.js';
@@ -205,6 +206,9 @@ let scenery = null;
 await stage(0.55, 'Planting trees and building houses');
 if (scenePack) scene.add(scenery = buildScenery(scenePack, track, ground, land));
 if (scenery) fact(`${scenery.userData.copies.toLocaleString('en')} things`);
+// Footpaths (a scene's `trails`): ribbons on the land, footbridges over water, boarded crossings over rails.
+const trails = buildTrails(scenePack?.trails, ground, terrain);
+scene.add(trails);
 if (scenery && params.get('steam') === 'off') scenery.userData.steam = false;
 for (const st of stops) scene.add(st.object);
 
@@ -341,11 +345,15 @@ scene.add(smoke.object);
 
 const followed = trains[Number(params.get('follow') || 1) - 1] || train;
 const rig = new CameraRig(camera, followed, track, renderer.domElement);
+rig.ways = trails.userData.ways;                 // the Walking view follows a scene's footpaths
 rig.ground = ground;
 rig.setMode(params.get('cam') || 'chase');
 if (params.get('at')) {
   const [label, ...n] = params.get('at').split(','), [along = 0, off = 0, high = 3, turn = 0, pitch = 0] = n.map(Number);
-  const loc = locate(track, label, along), f = segFrame(loc.seg, loc.d, loc.dir, {});
+  // (`at=@<east>_<north>,<m north of that>,<m east>,<height>,<turn from north>,<pitch>`: a spot on the plan, away from any label.)
+  const plan = label.startsWith('@') ? label.slice(1).split('_').map(Number) : null;
+  const loc = plan ? null : locate(track, label, along), f = plan ? { pos: new THREE.Vector3(plan[0], 0, -plan[1]), side: new THREE.Vector3(1, 0, 0), tan: new THREE.Vector3(0, 0, -1) } : segFrame(loc.seg, loc.d, loc.dir, {});
+  if (plan) f.pos.z -= along;
   const x = f.pos.x + f.side.x * off, z = f.pos.z + f.side.z * off;
   rig.setMode('free');
   rig.free.pos.set(x, ground.at(x, z).y + high, z);
@@ -517,11 +525,12 @@ document.body.append(card.node);
 const ui = buildUi({ camera: id => rig.setMode(id), train: i => actions.followTrain(i),
     world: id => { setSetting('world', id); history.replaceState(null, '', plainAddress(location.href)); location.reload(); },
     again: () => { history.replaceState(null, '', plainAddress(location.href, ['loco', 'trains', 'long'])); location.reload(); } },
-  { modes: MODES, mode: () => rig.mode, trains: listed, train: () => train, worlds: WORLDS, world: scenePack?.id,
+  { modes: MODES.filter(m => m.id !== 'walk' || trails.userData.ways.length), mode: () => rig.mode, trains: listed, train: () => train, worlds: WORLDS, world: scenePack?.id,
     engines: Object.entries(ROSTER).filter(([id]) => id.startsWith('train-loco-')).map(([id, e]) => ({ id, name: `${e.name} (${e.wheels})` })) });
 // The map (L): a click stands the free camera over that spot, or beside a named place looking at it.
-const map = buildMap({ track, ground, stops: stops.filter(st => st.name), land,
-    extra: yardDef ? [{ name: 'Engine shed', kind: 'shed', x: yardPlace(track, yardDef).pos.x, z: yardPlace(track, yardDef).pos.z }] : [] }, {
+const map = buildMap({ track, ground, stops: stops.filter(st => st.name), land, ways: trails.userData.ways,
+    extra: [...(yardDef ? [{ name: 'Engine shed', kind: 'shed', x: yardPlace(track, yardDef).pos.x, z: yardPlace(track, yardDef).pos.z }] : []),
+      ...(scenePack?.places || []).map(p => ({ name: p.name, kind: p.kind || 'place', x: p.at[0], z: -p.at[1] })), ...trails.userData.spots] }, {
   go: (x, z, place) => {
     const at = new THREE.Vector3(x, 0, z), g = ground.at(x, z);
     at.y = (g.under ? g.top : g.y) + 2;

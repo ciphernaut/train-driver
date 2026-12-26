@@ -13,3 +13,4 @@
 - [Odd angles](odd-angles.md) — lay track at odd headings and skews, not square to the compass; break up symmetry
 - [Third world](third-world.md) — leave the first world alone; what the user asked for in "Thornfield Main Line" (three lines, park engine, wyes, turntables)
 - [New players open in Thornfield](new-players-open-thornfield.md) — the third world is the default; tools add scene=scene-ashby-vale to stay on the first
+- [Standalone engine](standalone-engine.md) — the user leans towards a real 3D engine after this cut, for many imported assets and industrial decay; not decided

@@ -18,6 +18,7 @@ export const MODES = [
   { id: 'circle', label: 'Circling' },
   { id: 'orbit', label: 'Orbit' },
   { id: 'free', label: 'Free' },
+  { id: 'walk', label: 'Walking' },       // along a scene's footpaths (only where there are any: `rig.ways`)
 ];
 
 const UP = THREE.Object3D.DEFAULT_UP;
@@ -34,6 +35,8 @@ export class CameraRig {
     this.pan = { yaw: 0, pitch: 0, zoom: 1 };      // the player's adjustment to a follow mode
     this.circle = 0;                               // angle of the Circling camera
     this.sprint = false;                           // the free camera is sprinting until told otherwise
+    this.ways = [];                                // footpaths to walk: [{ name, points: [{ x, y, z }] }] (src/trails.js)
+    this.walk = { way: 0, at: 0, dir: 1, yaw: 0, turned: false };   // which path, how far along it in points, which way, the heading now
     this.want = v3(); this.look = v3(); this.posNow = v3(); this.lookNow = v3(); this.f = {};
     this._pointers = new Map();
     this._pinch = 0;
@@ -48,6 +51,16 @@ export class CameraRig {
 
   setMode(id) {
     if (!MODES.some(m => m.id === id)) return;
+    if (id === 'walk') {
+      if (!this.ways.length) return;
+      if (this.mode !== 'walk') {                  // step on to the path nearest to where the camera is
+        let best = Infinity;
+        this.ways.forEach((w, n) => w.points.forEach((p, i) => { const d = (p.x - this.camera.position.x) ** 2 + (p.z - this.camera.position.z) ** 2; if (d < best) { best = d; Object.assign(this.walk, { way: n, at: i }); } }));
+        const w = this.ways[this.walk.way].points;
+        this.walk.dir = this.walk.at > w.length - 3 ? -1 : 1;
+        this.walk.yaw = null;
+      }
+    }
     if (id === 'free' && this.mode !== 'free') {   // start flying from wherever we are looking now
       const e = new THREE.Euler().setFromQuaternion(this.camera.quaternion, 'YXZ');
       Object.assign(this.free, { yaw: e.y, pitch: e.x, lastPos: null });
@@ -58,8 +71,8 @@ export class CameraRig {
   }
 
   cycle(step) {
-    const i = MODES.findIndex(m => m.id === this.mode);
-    this.setMode(MODES[(i + step + MODES.length) % MODES.length].id);
+    const list = MODES.filter(m => m.id !== 'walk' || this.ways.length), i = list.findIndex(m => m.id === this.mode);
+    this.setMode(list[(i + step + list.length) % list.length].id);
   }
 
   /** Stand the free camera at `pos`, looking at `look` (both Vector3). */
@@ -90,7 +103,7 @@ export class CameraRig {
     } else if (this.mode === 'free') {
       this.free.yaw -= dx * 0.004;
       this.free.pitch = THREE.MathUtils.clamp(this.free.pitch - dy * 0.004, -1.5, 1.5);
-    } else if (this.mode === 'cab') {              // look round from the footplate
+    } else if (this.mode === 'cab' || this.mode === 'walk') {   // look round from the footplate, or from the path
       this.pan.yaw -= dx * 0.004;
       this.pan.pitch -= dy * 0.004;
     } else if (this.mode !== 'trackside') {        // swing the camera round the train
@@ -159,6 +172,36 @@ export class CameraRig {
     this._aboveGround();
   }
 
+  /**
+   * Walking a footpath: a stroll at 1.4 m/s by itself, brisker with the forward key (and with
+   * sprint), the other way after the back key; drag to look round. At the end of a path the walk
+   * goes on along any other path that passes within 20 m, and otherwise turns round.
+   */
+  _walk(dt) {
+    const k = this.walk, m = input.read();
+    let pts = this.ways[k.way].points;
+    if (m.z < -0.5) { if (!k.turned) { k.dir = -k.dir; k.turned = true; } } else k.turned = false;
+    const pace = 1.4 * (1 + 2 * Math.max(0, m.z)) * (this.sprint !== m.fast ? 4 : 1);
+    k.at += k.dir * pace * dt / 2;                 // (a path's points are 2 m apart)
+    if (k.at <= 0 || k.at >= pts.length - 1) {
+      const end = pts[k.at <= 0 ? 0 : pts.length - 1];
+      let best = 400, to = null;
+      this.ways.forEach((w, n) => { if (n !== k.way) w.points.forEach((p, i) => { const d = (p.x - end.x) ** 2 + (p.z - end.z) ** 2; if (d < best) { best = d; to = { way: n, at: i }; } }); });
+      if (to) { Object.assign(k, to); pts = this.ways[k.way].points; k.dir = k.at > pts.length / 2 ? -1 : 1; }
+      else { k.dir = -k.dir; k.at = THREE.MathUtils.clamp(k.at, 0, pts.length - 1); }
+    }
+    const i = THREE.MathUtils.clamp(Math.floor(k.at), 0, pts.length - 2), t = k.at - i, a = pts[i], b = pts[i + 1];
+    const ahead = pts[THREE.MathUtils.clamp(i + 3 * k.dir + (k.dir > 0 ? 1 : 0), 0, pts.length - 1)];
+    const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, z = a.z + (b.z - a.z) * t;
+    const want = Math.atan2(-(ahead.x - x), -(ahead.z - z));
+    if (k.yaw === null) k.yaw = want;
+    else if (Math.hypot(ahead.x - x, ahead.z - z) > 0.5) k.yaw += Math.atan2(Math.sin(want - k.yaw), Math.cos(want - k.yaw)) * (1 - Math.exp(-dt * 2.5));
+    this.pan.yaw += m.yaw * 1.4 * dt;
+    this.pan.pitch = THREE.MathUtils.clamp(this.pan.pitch + m.pitch * 1.2 * dt, -1.2, 1.2);
+    this.camera.position.set(x, y + 1.65, z);
+    this.camera.rotation.set(this.pan.pitch, k.yaw + this.pan.yaw, 0, 'YXZ');
+  }
+
   /** Keep the camera out of the earth: above the ground (over a tunnel, above the hill) unless it is inside the bore with the train. */
   _aboveGround() {
     if (!this.ground) return;
@@ -175,6 +218,7 @@ export class CameraRig {
     const side = v3(0, 0, 1).applyQuaternion(lead.quaternion);
     const heading = Math.atan2(fwd.x, fwd.z);
     if (this.mode === 'free') { this._free(dt, lead, heading); return; }
+    if (this.mode === 'walk') { this._walk(dt); return; }
     this._steer(dt);
 
     let ease = 1 - Math.exp(-dt * 3), lookEase = 1 - Math.exp(-dt * 6);
