@@ -164,12 +164,19 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
   // `wanted` is an engine the player has asked for: it is the next to be turned out.
   let job = null, wait = 6, trip = 40, away = null, joined = false, wanted = null, trips = 0;
   const out = [];
+  // What the engine asked for is waiting on, for its status line: the player sees their turn.
+  const coming = () => (away && away.train.path.some(e => e.seg === at.arrive.seg) ? away : null);
+  const turn = () => (job && job.eng !== wanted ? `next off shed, once ${job.eng.train.name} is clear of the turntable`
+    : !job && coming() ? `next off shed, once ${coming().train.name} has come on to the turntable` : 'next off shed');
   /** The player asks for an engine that is on shed. Gives a line to show: why not, or what happens next. */
   function call(train) {
     const eng = engines.find(e => e.train === train);
     if (!eng) return null;
     wanted = eng;
-    return `${train.name} is being turned out: yours to drive once it is off the turntable`;
+    // The shed drops what it was about to do for another engine, unless that engine has begun to
+    // move: then the move is finished, to clear the table (the user, 2026-12-26).
+    if (job && job.eng !== eng && job.step === 'fetch') { say(job.eng, 'on shed'); job = null; }
+    return `${train.name}: ${turn()}. Yours to drive once it is off the turntable`;
   }
   const say = (eng, text) => { eng.train.status = text; };
   const drive = (eng, to, dt, grip = 0.5) => {   // run the engine along its line to rho = to; true once there
@@ -195,6 +202,7 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
 
   function update(dt) {
     for (const eng of engines) if (eng !== job?.eng) rest(eng, dt);
+    if (wanted && wanted !== job?.eng && engines.includes(wanted)) say(wanted, turn());
     // The engine out on the line. Once the road on shed is the end of its route, the table is
     // set for it and made part of that route, so it runs straight on.
     if (!joined) away = out.find(e => e.train.path.some(p => p.seg === at.arrive.seg)) || out[0] || null;

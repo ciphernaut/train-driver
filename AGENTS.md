@@ -362,7 +362,7 @@ stand on a gantry where two roads run side by side. Each line is signalled for t
 laid (a run with `at` is followed from its first piece; the branch of `trail` points met toe
 first is no route), and track a route comes on to against that (the middle line of three:
 `seg.both`) has signals facing each way. No signal stands between two sets of points less than
-80 m apart (a crossover's two, or two crossovers close together: the plain line between goes
+60 m apart (a crossover's two, or two crossovers close together: the plain line between goes
 with the points ahead as one block), and a signal within 45 m along the line of a neighbouring
 track's is drawn back abreast of it, on one gantry (`back`: trains stop that much sooner). A
 signal before facing points is a junction signal: an arm of five white lamps for each way off
@@ -794,7 +794,7 @@ seasons are wanted later.
 - Accidents are derailments only: trains cannot collide (a driven train is braked at red, which
   also makes derailing speed hard to reach with another train close ahead).
 - Engines on shed for the player (2026-12-26): the train list shows the engines on shed after the
-  trains; picking one has the shed turn it out next (`call` in `src/yard.js`; the shed sends one by itself at a time, the player may ask for more: both out and home by script
+  trains; picking one has the shed turn it out next (`call` in `src/yard.js`; the shed sends one by itself at a time, the player may ask for more: both out and home by script; asking drops a move the shed had not begun, one begun is finished to clear the table, and the engine asked for says whose turn it waits on ("next off shed, once Gadfly is clear of the turntable")
   ), the cameras follow it, and the player's hand does nothing until it is off the table.
   Under the player's hand it goes where the points lie (`toShed` acts for the auto-driver only);
   given back, it goes home. A layout's `yard.spares: 'all'` stands every kind of engine no train

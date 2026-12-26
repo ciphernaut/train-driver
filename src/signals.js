@@ -12,7 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { segFrame } from './world.js';
 
 const SIGNAL_BACK = 4;        // a signal stands this far before the block it protects
-const SHORT = 80;             // plain line shorter than this between two sets of points is no section of its own
+const SHORT = 60;             // plain line shorter than this between two sets of points is no section of its own
 const ALIGN = 45;             // and up to this much further back, to stand abreast of a neighbouring track's
 
 /**
