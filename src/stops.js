@@ -62,7 +62,7 @@ export async function buildStop(track, def) {
   // A stop may stand on raised track if it is level there; its rails are that high over the ground.
   if (Math.abs(loc.seg.h1 - loc.seg.h0) > 1e-6) throw new Error(`stop "${def.name || def.at}" stands on a gradient: stops are on the level`);
   const railHeightM = loc.seg.h0;
-  object ||= placeholder(def.type, railHeightM, def.lengthM);
+  object ||= def.bare ? new THREE.Group() : placeholder(def.type, railHeightM, def.lengthM);   // (`bare`: another stop's pack has this one's platform)
   const f = segFrame(loc.seg, loc.d, loc.dir);
   const z = f.tan.clone().setY(0).normalize();
   const y = THREE.Object3D.DEFAULT_UP;

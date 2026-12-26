@@ -81,7 +81,7 @@
         },
         {
           "from": "parkIn.branch",
-          "pieces": "RS144L R144R*3 S16*16 TT96:park S16*2 BUF"
+          "pieces": "RS144L R144R*3 S16*8 TT96:park S16*2 BUF"
         },
         {
           "from": "yardIn.branch",
@@ -328,7 +328,7 @@
           "at": "ashbyUp"
         },
         {
-          "id": "stop-steampunk-station",
+          "id": "stop-thornfield-station",
           "name": "Thornfield",
           "type": "station",
           "serves": [
@@ -344,7 +344,8 @@
             "passenger"
           ],
           "at": "thornfieldUp",
-          "lengthM": 80
+          "lengthM": 80,
+          "bare": true
         },
         {
           "id": "stop-goods-depot",
@@ -2840,6 +2841,223 @@
         "alongM": 132.13,
         "offsetM": 49.43,
         "turnDeg": -90
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": -42,
+        "offsetM": 20,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": -29,
+        "offsetM": 20,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": -16,
+        "offsetM": 20,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": -3,
+        "offsetM": 20,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": 10,
+        "offsetM": 20,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "park",
+        "alongM": -36,
+        "offsetM": 14.5,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "park",
+        "alongM": -10,
+        "offsetM": 14.5,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "park",
+        "alongM": 13,
+        "offsetM": 14.5,
+        "turnDeg": 0
+      },
+      {
+        "prop": "park_bench",
+        "near": "park",
+        "alongM": -23,
+        "offsetM": 16,
+        "turnDeg": 90
+      },
+      {
+        "prop": "park_bench",
+        "near": "park",
+        "alongM": 3,
+        "offsetM": 16,
+        "turnDeg": 90
+      },
+      {
+        "prop": "bandstand",
+        "near": "park",
+        "alongM": -16,
+        "offsetM": 48,
+        "turnDeg": 0
+      },
+      {
+        "prop": "rose_bed",
+        "near": "park",
+        "alongM": -34,
+        "offsetM": 36,
+        "turnDeg": 0
+      },
+      {
+        "prop": "rose_bed",
+        "near": "park",
+        "alongM": 2,
+        "offsetM": 36,
+        "turnDeg": 0
+      },
+      {
+        "prop": "rose_bed",
+        "near": "park",
+        "alongM": -16,
+        "offsetM": 66,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": -40,
+        "offsetM": 56,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": -40,
+        "offsetM": 76,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": 8,
+        "offsetM": 56,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": 8,
+        "offsetM": 76,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": -16,
+        "offsetM": 82,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "park",
+        "alongM": -28,
+        "offsetM": 44,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "park",
+        "alongM": -4,
+        "offsetM": 44,
+        "turnDeg": 0
+      },
+      {
+        "prop": "park_bench",
+        "near": "park",
+        "alongM": -30,
+        "offsetM": 52,
+        "turnDeg": 240
+      },
+      {
+        "prop": "park_bench",
+        "near": "park",
+        "alongM": -2,
+        "offsetM": 52,
+        "turnDeg": 120
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": 9,
+        "offsetM": -17,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "park",
+        "alongM": 12,
+        "offsetM": -14.5,
+        "turnDeg": 0
+      },
+      {
+        "prop": "park_reader",
+        "near": "park",
+        "alongM": -23,
+        "offsetM": 17.2,
+        "turnDeg": 90
+      },
+      {
+        "prop": "parasol_lady",
+        "near": "park",
+        "alongM": -6,
+        "offsetM": 40,
+        "turnDeg": 200
+      },
+      {
+        "prop": "schoolboy",
+        "near": "park",
+        "alongM": -24,
+        "offsetM": 41,
+        "turnDeg": 20
+      },
+      {
+        "prop": "schoolgirl",
+        "near": "park",
+        "alongM": -25.5,
+        "offsetM": 42,
+        "turnDeg": 300
+      },
+      {
+        "prop": "alderman",
+        "near": "park",
+        "alongM": -14,
+        "offsetM": 39,
+        "turnDeg": 160
+      },
+      {
+        "prop": "perambulator",
+        "near": "park",
+        "alongM": 0,
+        "offsetM": 30,
+        "turnDeg": 90
       }
     ],
     "packs": [

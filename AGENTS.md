@@ -377,11 +377,18 @@ there. Its siding ends on a turntable the player works (`TT96`, `src/table.js`: 
 the Turn button when the whole of a train under the player's hand stands on one and is at rest;
 it rides round about the table's middle in 14 s and stands the other way on the same track; a
 waiting engine left at its own buffers counts as home): turned by script headless and in the
-browser, seen at rest in one still, never watched turning. Still to come: wyes (on a line worked
+browser, seen at rest in one still, never watched turning. Thornfield's station there is a pack of its own
+(`stop-thornfield-station`, made by `generators/stop-thornfield-station.mjs` from the first
+world's station generator through `globalThis.STATION`: the train shed spans all three lines and
+is 112 m long, with an island platform between the middle and up lines and a footbridge to it;
+the up line's stop is `bare`), and the Kestrel's siding ends 65 m from the lake in a park laid
+out on the side away from the running lines (`PARK` in `generators/scene-thornfield.mjs`: limes,
+lamps, benches, rose beds, a bandstand, people). Both seen in stills (the station from one end,
+the footbridge not seen close; the park from above and from its lawn). Still to come: wyes (on a line worked
 one way a wye turns nothing: one needs the lines drawn apart round it), a table with more than
-one road, an up platform at Thornfield (a plain stand-in now), scenery of its own (the yard, Sedgeby Goods, the works and the shed stand in open
+one road, scenery of its own (the yard, Sedgeby Goods, the works and the shed stand in open
 fields; nothing but the first world's village, farm, lake and two woods is placed by hand), hills
-and a river, and the park itself: the siding ends in a meadow 30 m from the lake.
+and a river.
 
 Several trains run at once under block working (`src/signals.js`). Each set of points is a block,
 plain line is cut into sections of about 450 m, and a train must claim a block before entering

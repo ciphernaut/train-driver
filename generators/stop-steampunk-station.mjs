@@ -6,8 +6,14 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {box,beam,face,node,prism,rod,save,sides,pi} from './pack.mjs';
 import {platform} from './platform.mjs';
 
-const id='stop-steampunk-station', name='Steampunk station';
-const input='A Victorian railway station reimagined as steampunk, for a small town. A long platform under a grand arched train shed of riveted iron ribs and glass that spans the tracks, with brass finials and a row of round porthole windows in the end screens. A station building in brick and dark stone along the platform with tall arched windows, a copper-clad mansard roof gone part green, and a clock tower with a big brass clock face with exposed gears, a weathervane and a pair of copper steam vents on top. Exposed copper pipework and pressure gauges along the walls, a brass pneumatic message tube, a great cog-wheel ornament over the entrance, gas lamps with brass fittings, iron benches, a ticket booth, luggage trolleys and trunks, a signal bell, flower tubs.';
+// A wider, longer station can be made from this one: a generator that sets globalThis.STATION =
+// { id, name, input, centre, radius, rise, half, island, maxX, triangles } and then imports this
+// file gets the same hall and platform under a train shed of that span (centre and half-width
+// `radius` across the tracks, `rise` above the springing, `half` its half-length), with an island
+// platform `island: { x, w }` and a footbridge to it (stop-thornfield-station.mjs).
+const V=globalThis.STATION||{};
+const id=V.id||'stop-steampunk-station', name=V.name||'Steampunk station';
+const input=(V.input||'')+'A Victorian railway station reimagined as steampunk, for a small town. A long platform under a grand arched train shed of riveted iron ribs and glass that spans the tracks, with brass finials and a row of round porthole windows in the end screens. A station building in brick and dark stone along the platform with tall arched windows, a copper-clad mansard roof gone part green, and a clock tower with a big brass clock face with exposed gears, a weathervane and a pair of copper steam vents on top. Exposed copper pipework and pressure gauges along the walls, a brass pneumatic message tube, a great cog-wheel ornament over the entrance, gas lamps with brass fittings, iron benches, a ticket booth, luggage trolleys and trunks, a signal bell, flower tubs.';
 const iron=0x23383d, black=0x16272c, brass=0xe9ae4d, gold=0xffd686, copper=0xc06a3d,
   oxide=0x854c36, green=0x39786e, mint=0x61a091, brick=0xa54c34, stone=0x49434a,
   trim=0xc49a76, cream=0xffe6af, glass=0x315463, oak=0x844229;
@@ -245,7 +251,7 @@ await save(id,name,input,{type:'station',serves:['passenger'],platformSide:'righ
 const manifest=JSON.parse(readFileSync(file));
 
 node('glasshouse');
-const centre=.65, radius=7.65, spring=6.68, rise=4.81;
+const centre=V.centre??.65, radius=V.radius??7.65, spring=6.68, rise=V.rise??4.81, half=V.half??36, long=2*half;
 const arch=i=>[centre-radius*cos(i*pi/12),spring+rise*sin(i*pi/12)];
 const at=([x,y],z,dy=0)=>[x,y+dy,z];
 function sheet(p,c,m){
@@ -255,28 +261,30 @@ function sheet(p,c,m){
 // Faceted vault with cool opaque glazing, narrow reflected streaks and purlins.
 for(let i=0;i<12;i++){
   const a=arch(i),b=arch(i+1);
-  sheet([at(a,-36),at(b,-36),at(b,36),at(a,36)],[0x89afb8,0x769da9,0xa0c0c5][i%3],2);
-  box(a[0],a[1],0,.112,.14,72,iron,1);
-  for(let j=-32;j<=32;j+=8){
+  sheet([at(a,-half),at(b,-half),at(b,half),at(a,half)],[0x89afb8,0x769da9,0xa0c0c5][i%3],2);
+  box(a[0],a[1],0,.112,.14,long,iron,1);
+  for(let j=4-half;j<=half-4;j+=8){
     face([at(a,j-1,.013),at(a,j-.6,.013),at(b,j+1.5,.013),at(b,j+.74,.013)],0xb3cdd0,2);
   }
 }
-box(centre+radius,spring,0,.112,.14,72,iron,1);
-box(centre,spring+rise+.08,0,.51,.2,72.4,copper,3);
+box(centre+radius,spring,0,.112,.14,long,iron,1);
+box(centre,spring+rise+.08,0,.51,.2,long+.4,copper,3);
 for(const s of sides){
   const x=centre+s*radius, ground=s<0?.756:-.35;
-  box(x,6.44,0,.34,.46,72.45,iron,1);
-  box(x,6.57,0,.39,.075,72.5,brass,3);
-  for(let z=-36;z<=36;z+=8){
+  box(x,6.44,0,.34,.46,long+.45,iron,1);
+  box(x,6.57,0,.39,.075,long+.5,brass,3);
+  for(let z=-half;z<=half;z+=8){
     box(x,(6.44+ground)/2,z,.3,6.44-ground,.33,iron,1);
     box(x,ground+.41,z,.57,.82,.6,stone);
     box(x,5.98,z,.49,.21,.52,brass,3);
-    for(const t of sides)if(Math.abs(z+t)<=36)
+    for(const t of sides)if(Math.abs(z+t)<=half)
       beam([x,5.04,z],[x,6.36,z+t*1.54],.14,.14,iron,1);
   }
 }
 // Continuous ribs with shared mitres. The two broad faces carry brass studs.
-for(let z=-36;z<=36;z+=8){
+// (A part holds 6,000 triangles at most: the longer shed's ribs and screens are a part of their own.)
+if(V.island){node('ribs');for(const t of sides)box(centre+radius,-.2,t*half,.7,.3,.7,stone);}   // (every part stands on the ground: the far wall's end footings)
+for(let z=-half;z<=half;z+=8){
   for(let i=0;i<12;i++){
     const a=arch(i),b=arch(i+1);
     for(const t of sides){
@@ -293,14 +301,15 @@ for(let z=-36;z<=36;z+=8){
   }
 }
 for(const s of sides){
-  const z=s*36;
-  box(centre,6.44,z,15.65,.48,.4,iron,1);
-  box(centre,6.36,z,15.7,.09,.45,brass,3);
+  const z=s*half;
+  box(centre,6.44,z,2*radius+.35,.48,.4,iron,1);
+  box(centre,6.36,z,2*radius+.4,.09,.45,brass,3);
   const fan=[...Array.from({length:13},(_,i)=>at(arch(i),z))];
   sheet(fan,0x527783,2);
   // Portholes on both faces of the end screen, framed in rolled brass.
-  for(let i=-3;i<=3;i++){
-    const x=centre+i*1.91,y=7.61,r=Math.abs(i)===3?.66:.82;
+  const ports=Math.round(3*radius/7.65);
+  for(let i=-ports;i<=ports;i++){
+    const x=centre+i*1.91,y=7.61,r=Math.abs(i)===ports?.66:.82;
     for(const t of sides){
       for(const [d,f,c,m] of [[.03,1,brass,3],[.05,.81,0x203f52,2]]){
         face(circle(r*f,12).map(([u,v])=>[x+t*u,y+v,z+t*d]),c,m);
@@ -316,10 +325,49 @@ for(const s of sides){
   }
 }
 
+// An island platform between two roads further out, and an iron footbridge to it from the main
+// platform: its deck clears the trains (6.05 m), a flight of stairs down along each platform.
+if(V.island){
+  node('island');
+  const {x:ix,w}=V.island, top=.756, L=long+8;
+  box(ix,.135,0,w-.13,.97,L-.08,0x635e56);
+  box(ix,.683,0,w-.055,.146,L,0xaa9e87);
+  for(const t of sides){
+    box(ix+t*(w/2-.255),.686,0,.51,.156,L,0xd3c5a8);
+    box(ix+t*(w/2-.38),.762,0,.089,.005,L,0xf7eacd);
+    for(const e of sides)for(let i=0;i<5;i++){const h=(5-i)*1.106/6;box(ix+t*w/5,-.35+h/2,e*(L/2+.16+i*.32),w/3,h,.323,0xa39680);}
+  }
+  for(const z of [-half+6,-half/2,0,half/2-6])lamp(ix,z,top);
+  for(const z of [-half/2+9,half/2-15]){
+    for(const t of sides){box(ix,1,z+t*.9,.48,.49,.082,iron,1);}
+    box(ix,1.25,z,.62,.096,2.36,iron,1);
+    for(const y of [1.51,1.72])box(ix,y,z,.089,.15,2.36,iron,1);
+  }
+  const z0=half-16, deck=6.2, a=-3, run=9, wide=1.5;
+  box((a+ix)/2,deck,z0,ix-a+wide,.3,wide+.3,iron,1);
+  for(const t of sides){
+    box((a+ix)/2,deck+1.15,z0+t*(wide/2+.1),ix-a+wide,.09,.09,brass,3);
+    for(let x=a-wide/2;x<=ix+wide/2+.01;x+=(ix-a+wide)/12)box(x,deck+.65,z0+t*(wide/2+.1),.07,1,.07,iron,1);
+    beam([a,deck+.3,z0+t*(wide/2+.1)],[ix,deck+2.1,z0+t*(wide/2+.1)],.08,.08,iron,1);
+    beam([ix,deck+.3,z0+t*(wide/2+.1)],[a,deck+2.1,z0+t*(wide/2+.1)],.08,.08,iron,1);
+  }
+  box((a+ix)/2,deck+2.1,z0,ix-a+wide,.1,wide+.5,copper,3);
+  for(const x of [a,ix]){
+    const z1=z0+wide/2+.15+run;
+    for(const t of sides){
+      beam([x+t*wide/2,deck-.05,z0+wide/2],[x+t*wide/2,top+.1,z1],.12,.3,iron,1);
+      beam([x+t*wide/2,deck+1.15,z0+wide/2],[x+t*wide/2,top+1.2,z1],.09,.09,brass,3);
+      for(const [px,pz] of [[x+t*wide/2,z0-wide/2],[x+t*wide/2,z0+wide/2]])post(px,pz,top,deck,.11,iron,1,1,6);
+      post(x+t*wide/2,z1,top,top+1.2,.07,iron,1,1,6);
+    }
+    for(let i=0;i<18;i++){const u=(i+.5)/18;box(x,deck+.15-(deck+.15-top)*u-.08,z0+wide/2+.15+run*u,wide-.1,.07,run/18+.02,0x6a5a45);}
+  }
+}
+
 // Use the writer's multi-part mode for the complete geometry, which straddles
 // the tracks. Only the GLB is needed from this pass. Restore the stop metadata
 // with the full bounds and validate both corridors independently below.
-const props=['fixed','hall','clock','furniture','glasshouse'].map(node=>({node}));
+const props=['fixed','hall','clock','furniture','glasshouse',...(V.island?['ribs','island']:[])].map(node=>({node}));
 const {scene}=await save(id,name,input,{layout:{},props,scatter:[],along:[],edges:[],place:[]});
 function extent(scene){
   const b=new Box3().setFromObject(scene,true);
@@ -345,9 +393,10 @@ async function verify(){
   const {scene,parser}=await new GLTFLoader().parseAsync(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.length),'');
   const bounds=extent(scene),materials=parser.json.materials.length;
   assert.deepEqual(bounds,stop.extentM);
-  assert(bounds.min[0]>=-30 && bounds.max[0]<=12 && bounds.min[1]===-.35);
-  assert(bounds.min[2]===-60 && bounds.max[2]===60 && stop.lengthM===120);
-  const tracks=[0,4.59].map(x=>({x,side:Infinity,overhead:Infinity}));
+  assert(bounds.min[0]>=-30 && bounds.max[0]<=(V.maxX||12) && bounds.min[1]===-.35);
+  assert(bounds.min[2]>=-64 && bounds.max[2]<=64 && (V.island||bounds.min[2]===-60 && bounds.max[2]===60) && stop.lengthM===120);
+  const corridors=V.island?[[-1.75,6.34],[V.island.x+V.island.w/2+.03,V.island.x+V.island.w/2+3.53]]:[[-1.75,6.34]];
+  const tracks=(V.island?[0,4.59,V.island.x+V.island.w/2+1.78]:[0,4.59]).map(x=>({x,side:Infinity,overhead:Infinity}));
   let triangles=0;
   scene.traverse(o=>{
     if(!o.isMesh)return;
@@ -356,8 +405,7 @@ async function verify(){
     for(let i=0;i<g.index.count;i+=3){
       const tri=[0,1,2].map(j=>new Vector3().fromBufferAttribute(p,g.index.getX(i+j)).applyMatrix4(o.matrixWorld));
       const low=clip(tri,v=>5-v.y);
-      const span=clip(clip(tri,v=>v.x+1.75),v=>6.34-v.x);
-      assert(span.every(v=>v.y>=6));
+      for(const [lo,hi] of corridors)assert(clip(clip(tri,v=>v.x-lo),v=>hi-v.x).every(v=>v.y>=6));
       for(const track of tracks){
         const x=track.x;
         if(low.length){
@@ -370,7 +418,7 @@ async function verify(){
     }
   });
   console.log({bounds,triangles,materials,bytes:raw.length,tracks});
-  assert(triangles<20000 && materials<=8 && raw.length<10000000);
+  assert(triangles<(V.triangles||20000) && materials<=8 && raw.length<10000000);
   for(const t of tracks)assert(t.side>=1.75 && t.overhead>=6 && Number.isFinite(t.overhead));
 }
 await verify();

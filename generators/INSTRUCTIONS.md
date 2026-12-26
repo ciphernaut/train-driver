@@ -493,6 +493,8 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   off on to the line worked either way.
   **A turntable the player works** is the piece `TT96`: 96 studs of straight track that turns end
   for end with the train standing wholly on it (27.5 m: one engine and its tender). Lay it in a
+  (A stop with no pack is drawn as a plain stand-in; `"bare": true` on it draws nothing, where
+  another stop's pack already has its platform: an island under one train shed.)
   siding with track or buffers beyond; give a stop on it `"offsetM": 13.8` so that an engine
   calling there stands on its middle. The auto-driver never turns it.
   **Lines each way.** Trains run the way a run is laid. A run with `"at": [x, y, degrees]` (studs)

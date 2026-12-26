@@ -272,7 +272,8 @@ export const layout = {
     { from: 'worksIn.branch', pieces: 'RS144R S16*24 S16:works S16*25 RS144L@b' },
     { from: 'millIn.branch', pieces: 'RS144L R144R*8 R144L*8 S16*20 S16:millbrook S16*20 R144L*8 R144R*8 RS144R@b' },
     // (It stands on a turntable the player works: an engine that came home head first can be turned.)
-    { from: 'parkIn.branch', pieces: 'RS144L R144R*3 S16*16 TT96:park S16*2 BUF' },
+    // (Shortened by 37 m, 2026-12-26: the user wanted it "not that close to the water". The table now stands about 65 m from the shore.)
+    { from: 'parkIn.branch', pieces: 'RS144L R144R*3 S16*8 TT96:park S16*2 BUF' },
     // Sedgeby yard, set out as Ashby yard is in the first world but open at both ends: a second
     // ladder (the first one's mirror image) gathers the sidings into a headshunt that runs on into
     // the south line and round to the north line. The sidings between the ladders are cut to
@@ -304,8 +305,9 @@ export const layout = {
   stops: [
     { id: 'stop-country-station', name: 'Ashby Vale', type: 'station', serves: ['passenger'], at: 'ashby' },
     { id: 'stop-country-station', name: 'Ashby Vale', type: 'station', serves: ['passenger'], at: 'ashbyUp' },
-    { id: 'stop-steampunk-station', name: 'Thornfield', type: 'station', serves: ['passenger'], at: 'thornfield', clearM: 190 },
-    { name: 'Thornfield', type: 'station', serves: ['passenger'], at: 'thornfieldUp', lengthM: 80 },
+    // (Its train shed spans all three lines, and its island platform is the up line's: nothing more is built there, `bare`.)
+    { id: 'stop-thornfield-station', name: 'Thornfield', type: 'station', serves: ['passenger'], at: 'thornfield', clearM: 190 },
+    { name: 'Thornfield', type: 'station', serves: ['passenger'], at: 'thornfieldUp', lengthM: 80, bare: true },
     { id: 'stop-goods-depot', name: 'Millbrook Goods', type: 'depot', serves: ['freight'], at: 'millbrook' },
     { id: 'stop-goods-depot', name: 'Sedgeby Goods', type: 'depot', serves: ['freight'], at: 'sedgeby' },
     { id: 'stop-engine-works', name: 'Sedgeby Works', type: 'depot', serves: ['breakdown'], at: 'works' },
