@@ -87,7 +87,8 @@ Sound is not compared byte for byte: when the set had eight renders, rounding in
 offline render moved 1 to 215 samples out of 264,600 or more by one step (1/32767) in four of
 the eight renders, scattered (a past observation made on that eight-render set, not a
 description of the present twenty-seven items), so a sound passes when it has the same length
-and format, no sample differs by more than one step and at most 0.5% of samples differ at all.
+and format, no sample differs by more than one step and at most 0.5% of samples differ at all, and the peaks saved before
+normalising agree within 0.1%.
 Every item must PASS; run it at the end of every task that changes `src/`.
 
 `tools/shot.sh` and `tools/voice-render.sh` use the server on `$PORT` if set (a worktree runs

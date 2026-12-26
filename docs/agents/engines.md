@@ -34,8 +34,8 @@ silent because the pile follows, not because opening is forbidden). `Train` pass
 the constant decides; only an engine with the atomic drive
 works out a pile safety at all. Under the auto-driver, how the pile behaves is a provisional
 choice the user has still to confirm: `AUTO_PILE_MODE = 'b'` in `src/drive.js` keeps the
-ordinary `machineThrottle` target and lets the valves lift only with the brake off (both brake
-readings zero) and for at least one second. Measured on the merged line (2026-12-26) in the
+ordinary `machineThrottle` target and lets a pile lift begin only with the brake off (both brake readings zero); once begun it stays
+open for at least one second, under braking too. Measured on the merged line (2026-12-26) in the
 deterministic 3,000 s traffic runs of `tests/atomic.test.mjs` (default line, two trains, seeded
 as `runWorld`): the Queen's pile lifted 8 times in passenger service for 69.00 s (2.30% share;
 lengths 11.25 s once and 8.25 s seven times; peak pile 0.978243; median cruising pile 0.338448;
@@ -46,8 +46,8 @@ lifts for 145.80 s (4.86%); running light her pile lifted 2 times for 26.70 s (0
 Ashby Belle control's boiler lifted 36 times for 145.80 s (4.86%) passenger and 25 times for
 101.25 s (3.375%) light. No completed automatic pile lift was shorter than 1 s, every one began
 with both brake readings zero, and the Queen's pile-lift share is far below her boiler's; the
-ordinary boiler's lifts are independent of the pile's. A wreck clears `ventS`, `pileLift`, the timer and `safetyOpen`
-in the same call and a handover on a wreck vents nothing. The dome is open (`safetyOpen`) for
+ordinary boiler's lifts are independent of the pile's. A wreck clears `ventS`, `pileLift` and the timer in the same call (`safetyOpen` is then
+whatever the ordinary boiler's `blowing` is: a wreck does not stop a boiler blowing off) and a handover on a wreck vents nothing. The dome is open (`safetyOpen`) for
 ordinary boiler blowing, live pile lift or a vent, each independent: the boiler's old pressure
 latch stays its own. Under the auto-driver the machine follows the regulator that would
 hold the speed, not the one shown (`machineThrottle` in `src/drive.js`): the shown throttle is

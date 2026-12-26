@@ -210,8 +210,8 @@ couple wagons to it (give it `"service": "light"`, which calls nowhere).
 Worked example (`packs/train-loco-atomic/manifest.json`, schema 1.4.0, Radium Queen; the
 manifest excerpt is also in `generators/INSTRUCTIONS.md`): `moving` has `control_rods` (slide
 `y` by `rods`, `travelM` 0.6) and `governor` (spin `y` by `pile`, `perMin` 120), both direct
-root children; `glows` has eight `port_1`..`port_8`, each its own direct root child with its
-own material, `by: "pile"`, colour `#14b84c` (green) and `halo: 0.9`, plus one `fins` glow
+root children; `glows` has eight `port_1`..`port_8`, each its own direct root child with its own mesh (one shared material in the GLB, which the
+loader makes independent), `by: "pile"`, colour `#14b84c` (green) and `halo: 0.9`, plus one `fins` glow
 `by: "pile"`, colour `#902411`, `above: 0.6` and no halo. Its two exhaust outlets are `safety`
 (at `[0, 4.18, -1.58]`) and `wisp` (at `[1.31, 3.38, 5.1]`): no chimney, no `steam`, `plume`,
 `gush` or `diesel`; the connecting rods supply the drain cocks and the synthesised beat-bearing
@@ -221,9 +221,10 @@ emission on the machine-lit nodes: the cloned glow materials stay lit by day ind
 Sky's dusk rules, only the optional port halo fades with darkness, and neither a glow's sprite
 nor its light falls on other meshes. Its four `rods` all name `wheelset_5`, `radiusM` 0.9 m,
 which is exactly roster `facts.driverMm / 2000` (1800 / 2000) and the render page's
-`rodRadiusM`; the voice render page takes the rod's wheelset radius from the manifest and
-refuses a rod whose wheelset has no radius, so the manifest and roster facts must agree. Beyond
-300 m the lighter stand-in shows no glow, halo or machine parts.
+`rodRadiusM`; the voice render page checks only the first rod and gives its stand-in wheel that
+rod's wheelset radius from the manifest (the roster's figure is the fallback, and what the
+expected beat rate is worked out from), so the manifest and roster facts must agree. Beyond
+300 m the lighter stand-in shows no glow or halo, and its machine parts stand still.
 
 If the engine and the instructions disagree, fix both in the same change. `moveRod` in
 `src/train.js` and the "Wheels and rods" section must always agree exactly.

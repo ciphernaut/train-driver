@@ -274,8 +274,8 @@ these features together:
 - `control_rods` and `governor` are direct children of the scene root. `control_rods` slides up
   its `y` by `travelM` 0.6 at state 1 (`by: "rods"`); `governor` spins about `y` at 120 turns a
   minute at state 1 (`by: "pile"`). Both states are 0 on a new engine.
-- The manifest actually lists eight port glows, `port_1` through `port_8`, four a side, each
-  its own direct root child with its own mesh and material: `by: "pile"`, green `#14b84c`, the
+- The manifest actually lists eight port glows, `port_1` through `port_8`, four a side, each its own direct root child with its own mesh (all eight share one material in the GLB; the
+  loader makes each its own): `by: "pile"`, green `#14b84c`, the
   default `above` 0 (so a cold pile leaves them dark; a pile of 0.5 gives half brightness) and
   optional `halo: 0.9` (one soft sprite per mesh at night, 1.8 m across, fading to nothing by
   day and lighting nothing). `fins` is one direct root child, `by: "pile"`, `#902411`, `above:
@@ -291,9 +291,10 @@ these features together:
   jet whenever the boiler blows off, the pile lifts the valves or dropped pile steam vents;
   `wisp` is the lazy plume over the fins at a stand or on the move.
 - Its four rods all name `wheelset_5` with `radiusM: 0.9`, and its roster `facts.driverMm` is
-  1800, so `facts.driverMm / 2000 === 0.9`: the voice render page takes the first rod's
-  wheelset radius from the manifest (`rodRadiusM`) and refuses a rod whose wheelset has no
-  radius, while the stand-in voice wheel uses `facts.driverMm / 2000`. Keep the manifest wheel
+  1800, so `facts.driverMm / 2000 === 0.9`: the voice render page checks only the first rod of a
+  driven engine: its stand-in wheel takes that rod's wheelset radius from the manifest when there
+  is one (`rodRadiusM`), and `facts.driverMm / 2000` is the fallback and what the expected beat
+  rate is worked out from. Keep the manifest wheel
   and roster facts equal, and list the wheelset in every rod entry that uses it.
 
 ### Parts that swing on curves (bogies, pony trucks, tenders)

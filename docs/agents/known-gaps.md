@@ -164,21 +164,23 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   `rodRadiusM` 0.9; the borrowed exhaust (GWR 2251 No. 3205 at 168 Hz, muffled to 134.4 Hz)
   measured 1.59 beats/s from 18 beats, fitted band 128 Hz Q 2.68 against the entry's 134 Hz
   (-4.5%), and the plain exhaust 1.59 beats/s from 19 beats at 357 Hz. The user heard the hum
-  once, on a laptop (2026-12-26): none of the three hums was perceivable there (measured: 72%
-  of the hum's energy under 100 Hz, nothing over 400 Hz); a trial an octave up (110 and 113 Hz)
+  once, on a laptop (2026-12-26): none of the three hums was perceivable there (measured on the renders: 72% of the energy of `pulse` and of `bell`, and 91% of `low`, lies under
+  100 Hz, and nothing over 400 Hz); a trial an octave up (110 and 113 Hz)
   was perceivable and the user wants it as the default; it is not in the game yet, and `pulse`
   is still the default. The valves' roar and the muffled beats have not been commented on by
   ear, and nobody has compared them on other speakers.
 - Radium Queen review findings still open (measured through a real Train in Node, 2026-12-26):
   a hot pile out-pulls the full brake on a light Radium Queen at low speed: the pile's pull
   ignores the brake (400 kN on 326.5 t is 1.225 m/s² at full pile, the full brake about 1.11).
-  Light, at full pile and full brake: from 3 m/s the speed first rose to 3.11 m/s and she stood
+  Light, with the pile hot at the start, the regulator shut and the full brake on (1/60 s steps): from 3 m/s the speed first rose to 3.11 m/s and she stood
   after 13.5 s; from 10 m/s she ran 164 m (45 m with a cold pile); from 26 m/s 515 m (300 m
   cold). With four coaches the brake wins. So a light Queen must be shut off well before a
   yard; whether the brake should cut the pile's steam is undecided. Taking the Queen from the
   auto-driver at speed with O or the faster key hands her over at the auto-driver's shown
-  regulator, about 0 at a steady speed, so the pile is dropped (to 0.02 in one trial) and she
-  coasts about 12 s while it heats again; overdrive then starts with no power. The turbine does
+  regulator, about 0 at a steady speed, so the pile is dropped (to 0.02 in one trial).
+  The faster key then opens the regulator by 0.2 a press and the pile heats again on its 12 s
+  time constant; O leaves the regulator where it was, so with it shut the pile stays cold, and
+  overdrive has no power, until the player opens it. The turbine does
   the same with its steam.
 - Still to do: `safetyOpen` is undefined until a train's first update (every reader takes that
   as false); `Sky.trainLamps` makes a new Set and closure every frame while a halo exists; the
