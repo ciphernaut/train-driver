@@ -139,12 +139,34 @@ and the game refuses an entry that breaks it.
 ## Voices that are not measured
 
 Engines in the game that are not piston steam engines — a propeller trolley, a steam turbine,
-say — have no entry here and match nothing in the catalogue: their voices are synthesised
-outright, from `DRONES` in
-`src/voices.js`, in variants the player chooses between by ear in the settings panel. Every
-figure of them is invented and measured from nothing: no engine of the kind has been recorded
-here. How loud each one stands is set against the plain exhaust beat of a steam engine
-(`plainRms`, in the same file).
+say — have a continuous voice (`drone`) from `DRONES` in `src/voices.js`, in variants the
+player chooses between by ear in the settings panel. Every figure of a drone is invented and
+measured from nothing: no engine of the kind has been recorded here. How loud each one stands is
+set against the plain exhaust beat of a steam engine (`plainRms`, in the same file). The
+trolley and turbine have no facts, match nothing in the catalogue, and their voices are
+synthesised outright.
+
+The atomic drive's drone is the **pile hum** (`label: 'pile hum'`, `beats: true`, default
+`pulse`; variants `pulse`, `low` and `bell`, with steady Hz pairs in the variant definitions:
+55/58, 43/47 and 68/73 Hz). It has two tone layers, each with harmonics 1, 0.5, 0.3 and 0.2,
+and one bandpass noise layer at 1,200 Hz with Q 0.65 for the safety valves; there is no rod
+knock, and the pitch does not follow the pile, so the throb stays steady. Its tones sound at
+`level × share × (0.2 + 0.8 × pile)`: a 20% floor when cold, full at pile 1, 60% at half. The
+valve noise sounds at its full share only while the safety valves are open (`safetyOpen`), is
+silent shut, and does not rise or fall with the pile. A missing machine silences the whole
+drone; a non-finite state reads as 0 and states clamp to 0..1.
+
+An atomic engine's voice therefore stands on **two independent sources**: the invented
+synthesised pile hum, and the catalogue's parts for a piston engine if its roster facts match
+them — its exhaust and whistle are borrowed from the nearest measured entry just like any other
+engine's (for the test engine of 1,800 mm driving wheels and two cylinders, GWR 2251 No. 3205's
+single measured band fits at 192 × 1575 / 1800 = 168 Hz). When the catalogue is empty or voices
+are switched off, the hum still plays and the exhaust falls back to the plain beats. In either
+case a beat-bearing drive's exhaust is muffled by an invented, unmeasured condenser treatment in
+`exhaustBursts`, applied *after* the ordinary recipe (measured or plain, and after its
+normalisation): frequency × 0.8 and gain × 0.35, with attack, decay and Q unchanged. Thus the
+borrowed 168 Hz band plays at 134.4 Hz. The chosen variant is the setting `voiceAtomic`
+(default `pulse`; `?try=atomic:<variant>` tries one for a visit only).
 
 ## Adding an entry
 

@@ -85,7 +85,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/smoke.js` | Exhaust puffs |
 | `src/daylight.js`, `src/sky.js` | The time of day: the sun's path, the light and colours for each hour and the clock (pure); and the drawing of it: sky dome, sun or moon, haze, lamps, lit windows, fire and a pack glow's optional halo at dark |
 | `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, the dull clank of a coupling rod at low speed, brakes, whistle, crash, and the continuous drone an engine with a drive makes (tones and noise that follow its machine, and a soft hum for wheelsets on tyres); volume by distance and Doppler shift from the camera |
-| `src/voices.js` | Voices: checks and loads the catalogue, matches each engine to the nearest measured voice, and plans what `sound.js` plays for exhaust, whistle and hiss; plans a drive's drone too (`DRONES`, one per drive, each with variants) and what line it sounds at, and how dully an engine's rods knock (`rodClank`). Pure: no three.js, no DOM |
+| `src/voices.js` | Voices: checks and loads the catalogue, matches each engine to the nearest measured voice, and plans what `sound.js` plays for exhaust, whistle and hiss (a beat-bearing drone's exhaust muffled by ×0.8 frequency and ×0.35 gain after either recipe); plans a drive's drone too (`DRONES`, one per drive, each with variants; the atomic pile hum's tones follow `pile` and its valve roar follows `safetyOpen`), what line it sounds at, and how dully an engine's rods knock (`rodClank`). Pure: no three.js, no DOM |
 | `voices/` | The catalogue of measured voices of real engines (CC0): one JSON entry per class or engine, `index.json`, and `README.md`, which is the format |
 | `src/console.js` | The driver's desk: levers, speedometer, signal repeater (DOM and SVG, styled in `index.html`) |
 | `src/levers.js` | Trackside point levers the player clicks or taps to throw the points |
@@ -560,18 +560,38 @@ shows them. If `src/voices.js` and `voices/README.md` disagree, fix both in the 
 
 An engine with a drive also has a continuous voice (`drone` in `src/voices.js`: one per drive,
 each with named variants the player picks between) layered under its pitched one: tones and noise
-that follow the machine's `revs` and `draught` (and the turbine's `steam`) rather than the
-wheels, with the Doppler shift.
+that follow the machine rather than the wheels, with the Doppler shift. `droneNow(plan, machine,
+safetyOpen = false)` reads every state in `STATES` from `src/drive.js` (clamped 0..1 if finite, 0
+if missing or NaN), derives `thrust` from `revs` as ever, looks up the chosen variant's
+definition in `DRONES[drive].variants[plan.variant]` and passes it and `safetyOpen` to the drive's
+`levels`; a missing machine silences every layer.
 The turbine's is five layers (gear whine and blade tone by road speed, fan roar and hum by the
 draught, a rush by the steam), its rods knocking dully below 32 km/h, in the mix only; `whine`
-is the default only until the user chooses. The panel's Sounds list chooses a variant (its own
-place in the panel, kept in local storage), and
+is the default only until the user chooses. The atomic drive's is the pile hum (`DRONES.atomic`,
+label `pile hum`, `beats: true`, default `pulse`; variants `pulse` 55/58 Hz with figures
+1/0.85/1.6, `low` 43/47 Hz 1/0.65/1.6, `bell` 68/73 Hz 0.75/1/1.6), two fixed tone layers with
+harmonics 1, 0.5, 0.3 and 0.2 and one 1,200 Hz Q 0.65 bandpass valve roar, no rod knock: tone RMS
+is `plan.level × share × (0.2 + 0.8 × pile)` (20% cold floor, 60% at half pile), while the valve
+noise is its full share only while `safetyOpen`, zero shut and independent of pile. The panel's
+Sounds list chooses a variant (its own place in the panel, kept in local storage), and
 `?try=<drive>:<variant>`
 tries one for the session without saving it; the variant played is `droneVariant(drive,
-voiceChoice(drive))`. `?try=` is shared with the whistle listening test (`src/sound.js`): an entry
-without a colon is a whistle id, one with a colon a drive's variant. A wheelset drawn on tyres
-(`"tyres": true` in its manifest) hums softly
+voiceChoice(drive))`. `DEFAULTS` has `voiceProp: 'putter'`, `voiceTurbine: 'whine'` and
+`voiceAtomic: 'pulse'`; the derived stored key is `voiceAtomic`, and an unknown or inherited
+variant name resolves to the default. `?try=` is shared with the whistle listening test
+(`src/sound.js`): an entry without a colon is a whistle id, one with a colon a drive's variant. A
+wheelset drawn on tyres (`"tyres": true` in its manifest) hums softly
 instead of the rumble and makes no knock at the rail joints.
+
+The atomic engine's voice stands on two independent sources: the invented synthesised pile hum,
+and the ordinary catalogue match for its piston-side parts (a borrowed exhaust retuned by the
+wheel ratio and a borrowed whistle shifted up to 3%; 1,800 mm two cylinders takes GWR 2251 No.
+3205's 192 Hz band at 168 Hz). For a beat-bearing plan (`voice.drone.beats === true`),
+`exhaustBursts` applies an invented, unmeasured condenser muffle after either ordinary recipe,
+measured or plain and after its normalisation: frequency × 0.8 and gain × 0.35, with attack,
+decay and Q unchanged (the 168 Hz band plays at 134.4 Hz). Other drives' beats, plan layers and
+exact old behaviour are unchanged; with an empty catalogue or `?voices=off` the hum plays and
+the beats are plain muffled beats.
 
 ## Asset packs
 

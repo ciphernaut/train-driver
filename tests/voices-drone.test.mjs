@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DRONES, droneVariant, plainRms, dronePlan, droneNow, droneLines, rodClank, tyreHum, voiceFor, voiceLine, wheelRumble } from '../src/voices.js';
+import { DRONES, droneVariant, plainRms, dronePlan, droneNow, droneLines, rodClank, tyreHum, voiceFor, voiceLine, exhaustBursts, wheelRumble } from '../src/voices.js';
 import { ROSTER } from '../src/roster.js';
 
 const read = name => JSON.parse(readFileSync(new URL(`./fixtures/voices/${name}.json`, import.meta.url), 'utf8'));
@@ -349,4 +349,152 @@ test('the rod clank is a dull knock at low speed only', () => {
 
 test('the card says it is synthesised (Spindle)', () => {
   assert.match(voiceLine(voiceFor(spindle, [])), /^Voice: steam turbine and fans, synthesised \("whine"\)/);
+});
+
+// --- the atomic pile hum -------------------------------------------------------------------
+const queen = { id: 'test-atomic', drive: 'atomic' };
+const ATOMIC_FIGURES = { pulse: [1, 0.85, 1.6], low: [1, 0.65, 1.6], bell: [0.75, 1, 1.6] };
+const ATOMIC_HZ = { pulse: [55, 58], low: [43, 47], bell: [68, 73] };
+const ATOMIC_ABOVE_150 = { pulse: [165, 174, 220, 232], low: [172, 188], bell: [204, 219, 272, 292] };
+
+test('the atomic pile hum has three fixed-pitch variants: eight harmonics, relative amplitudes and a valve roar', () => {
+  for (const [variant, pair] of Object.entries(ATOMIC_HZ)) {
+    const p = dronePlan(queen, variant);
+    assert.equal(p.drive, 'atomic');
+    assert.equal(p.label, 'pile hum');
+    assert.equal(p.beats, true);
+    assert.equal(p.variant, variant);
+    assert.equal(p.clank, 0);
+    assert.equal(p.layers.length, 3);
+    assert.equal(p.layers[0].kind, 'tone'); assert.deepEqual(p.layers[0].harmonics, [1, 0.5, 0.3, 0.2]);
+    assert.equal(p.layers[1].kind, 'tone'); assert.deepEqual(p.layers[1].harmonics, [1, 0.5, 0.3, 0.2]);
+    assert.equal(p.layers[2].kind, 'noise'); assert.equal(p.layers[2].type, 'bandpass'); assert.equal(p.layers[2].q, 0.65);
+    const root = Math.hypot(...ATOMIC_FIGURES[variant]);
+    p.layers.forEach((l, i) => near(l.share, ATOMIC_FIGURES[variant][i] / root, 1e-12));
+    const full = droneNow(p, { pile: 1, revs: 1, draught: 1 });
+    const idle = droneNow(p, { pile: 0.2, revs: 0, draught: 0 });
+    assert.deepEqual(full.map(l => l.hz), [pair[0], pair[1], 1200]);       // same nominal pitch idle and full
+    assert.deepEqual(idle.map(l => l.hz), full.map(l => l.hz));
+    const lines = droneLines(p, { pile: 1, revs: 1, draught: 1 });
+    assert.equal(lines.length, 8);                                         // first through fourth of each tone
+    const wantHz = [pair[0], pair[0] * 2, pair[0] * 3, pair[0] * 4, pair[1], pair[1] * 2, pair[1] * 3, pair[1] * 4];
+    lines.forEach((l, i) => near(l.hz, wantHz[i], 1e-12));
+    assert.deepEqual(lines.filter(l => l.hz > 150).map(l => l.hz).sort((a, b) => a - b), ATOMIC_ABOVE_150[variant]);
+    for (const layer of [0, 1]) {
+      const base = lines[layer * 4].amp;
+      [1, 0.5, 0.3, 0.2].forEach((a, n) => near(lines[layer * 4 + n].amp / base, a, 1e-12));
+    }
+    const wantRatio = ATOMIC_FIGURES[variant][1] / ATOMIC_FIGURES[variant][0];
+    assert.ok(Math.abs((full[1].gain / full[0].gain) / wantRatio - 1) < 0.01, `${variant} high/low tone ratio`);
+    assert.ok(Math.abs((lines[4].amp / lines[0].amp) / wantRatio - 1) < 0.01, `${variant} high/low line ratio`);
+    assert.ok(Math.abs((lines[3].amp / lines[0].amp) / 0.2 - 1) < 0.01, `${variant} fourth partial ratio`);
+    // The weakest line stays above the render checker's -20 dB cutoff.
+    assert.ok(Math.min(...lines.map(l => l.amp)) / Math.max(...lines.map(l => l.amp)) > 0.1, `${variant} weakest line`);
+  }
+});
+
+test('the atomic pile hum follows the pile, roars with the valves open, and silences a missing machine', () => {
+  for (const variant of Object.keys(ATOMIC_HZ)) {
+    const p = dronePlan(queen, variant);
+    const base = { revs: 0.6, draught: 0.4, rods: 0.3 };
+    const at = (pile, extra = {}, open = false) => droneNow(p, { ...base, pile, ...extra }, open);
+    const cold = at(0), half = at(0.5), full = at(1);
+    for (const i of [0, 1]) {
+      assert.ok(cold[i].rms > 0 && cold[i].gain > 0);          // positive floor at zero pile
+      near(full[i].rms / cold[i].rms, 5, 1e-12);              // full/idle tone gain ratio 5
+      near(full[i].gain / cold[i].gain, 5, 1e-12);
+      near(half[i].rms / full[i].rms, 0.6, 1e-12);            // midpoint 60% of full
+      near(full[i].rms, p.level * p.layers[i].share, 1e-12);
+      near(cold[i].rms, p.level * p.layers[i].share * 0.2, 1e-12);
+    }
+    for (const m of [cold, half, full]) assert.equal(m[2].rms, 0);          // noise shut: zero
+    const open0 = at(0, {}, true), open05 = at(0.5, {}, true), open1 = at(1, {}, true);
+    for (const l of [open0[2], open05[2], open1[2]]) {
+      assert.ok(l.rms > 0 && l.gain > 0);                   // positive open even at zero pile
+      near(l.rms, p.level * p.layers[2].share, 1e-12);      // full normalized share
+    }
+    near(open0[2].rms, open1[2].rms, 1e-15);                // unchanged across pile values
+    for (const i of [0, 1]) {
+      near(open1[i].hz, full[i].hz, 0);
+      near(open1[i].rms, full[i].rms, 1e-15);               // open valves leave tones alone
+    }
+    // Change only pile with revs and draught fixed...
+    const fixed = { revs: 0.2, draught: 0.8 };
+    const a0 = droneNow(p, { ...fixed, pile: 0 }, true), a1 = droneNow(p, { ...fixed, pile: 0.3 }, true), a2 = droneNow(p, { ...fixed, pile: 1 }, true);
+    assert.ok(a1[0].rms > a0[0].rms && a2[0].rms > a1[0].rms);
+    // ...then change everything except pile.
+    const ref = droneNow(p, { pile: 0.7, revs: 0.2, draught: 0.8 }, true);
+    for (const other of [{ revs: 0, draught: 0 }, { revs: 1, draught: 1 },
+      { revs: 1, draught: 0, steam: 1, rods: 1 }, { revs: 0.4, draught: 0.9, rods: 0 }]) {
+      const moved = droneNow(p, { pile: 0.7, ...other }, true);
+      for (let i = 0; i < 3; i++) {
+        near(moved[i].hz, ref[i].hz, 1e-12);
+        near(moved[i].rms, ref[i].rms, 1e-12);
+        near(moved[i].gain, ref[i].gain, 1e-12);
+      }
+    }
+    // Missing machine silences all, shut or open.
+    for (const open of [false, true]) for (const l of droneNow(p, null, open)) {
+      assert.equal(l.rms, 0); assert.equal(l.gain, 0);
+      assert.ok(Number.isFinite(l.hz) && l.hz > 0);
+    }
+    // NaN maps to cold; excess clamps to 1; negative clamps to 0.
+    for (const open of [false, true]) {
+      const nan = droneNow(p, { pile: NaN }, open), z = droneNow(p, { pile: 0 }, open);
+      const hi = droneNow(p, { pile: 2 }, open), one = droneNow(p, { pile: 1 }, open);
+      const lo = droneNow(p, { pile: -1 }, open);
+      for (let i = 0; i < 3; i++) {
+        near(nan[i].rms, z[i].rms, 1e-15);
+        near(hi[i].rms, one[i].rms, 1e-15);
+        near(lo[i].rms, z[i].rms, 1e-15);
+        near(nan[i].hz, z[i].hz, 1e-12);
+      }
+    }
+  }
+});
+
+test('the 1800 mm two-cylinder atomic engine borrows 3205 and muffles both measured and plain beats', () => {
+  const real = JSON.parse(readFileSync(new URL('../voices/gwr-2251-3205.json', import.meta.url), 'utf8'));
+  const before = structuredClone(real);
+  const facts = { arrangement: '6-8-6', cylinders: 2, layout: 'outside', driverMm: 1800, gaugeMm: 1435, units: 1 };
+  const atomic = { id: 'test-atomic-1800', drive: 'atomic', facts };
+  const same = { id: 'test-atomic-1800', facts };
+  const v = voiceFor(atomic, [real]), control = voiceFor(same, [real]);
+  assert.equal(v.from.exhaust.how, 'nearest');
+  assert.equal(v.from.exhaust.entry, real);
+  assert.equal(v.rhythm.beatsPerTurn, 4);
+  assert.equal(v.rhythm.units, 1);
+  near(v.exhaust.bands[0].hz, 168, 1e-12);                 // 192 * 1575 / 1800, unmodified
+  assert.deepEqual(v.exhaust, control.exhaust);
+  const fitted = structuredClone(v.exhaust), controlFitted = structuredClone(control.exhaust);
+  assert.deepEqual(real, before);                          // the entry itself untouched
+  for (const entries of [[real], []]) {                    // measured and empty catalogues
+    const a = voiceFor(atomic, entries), b = voiceFor(same, entries);
+    for (const rate of [1.2, 5]) for (const beat of [0, 1]) {   // low and high rates, first and ordinary
+      const args = { rate, working: 0.7, beat, big: 0.4, kind: 0.6 };
+      const got = exhaustBursts(a, args), ctl = exhaustBursts(b, args);
+      assert.equal(got.length, ctl.length);
+      assert.ok(got.length > 0 && got[0].gain > 0 && ctl[0].gain > 0);   // nonzero work
+      for (let i = 0; i < ctl.length; i++) {
+        near(got[i].freq, ctl[i].freq * 0.8, 1e-12);
+        near(got[i].gain, ctl[i].gain * 0.35, 1e-12);
+        assert.equal(got[i].q, ctl[i].q);
+        assert.equal(got[i].attack, ctl[i].attack);
+        if ('tau' in ctl[i]) assert.equal(got[i].tau, ctl[i].tau);
+        if ('decay' in ctl[i]) assert.equal(got[i].decay, ctl[i].decay);
+      }
+    }
+  }
+  const measured = exhaustBursts(v, { rate: 5, working: 0.7, beat: 1, big: 0.4, kind: 0.6 });
+  assert.equal(measured.length, 1);
+  near(measured[0].freq, 134.4, 1e-9);                     // the single measured band plays at 168 * 0.8
+  for (const drive of ['prop', 'turbine']) {               // other drives do not beat: unchanged
+    const d = voiceFor({ ...atomic, drive }, [real]), c = voiceFor(same, [real]);
+    const args = { rate: 5, working: 0.7, beat: 1, big: 0.4, kind: 0.6 };
+    assert.deepEqual(exhaustBursts(d, args), exhaustBursts(c, args));
+  }
+  // No fitted voice and no catalogue entry was retuned or otherwise altered by any of the calls.
+  assert.deepEqual(v.exhaust, fitted);
+  assert.deepEqual(control.exhaust, controlFitted);
+  assert.deepEqual(real, before);
 });

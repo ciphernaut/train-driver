@@ -10,7 +10,7 @@ export const LIMITS = { numbers: 60, array: 12 };
 export const PARTS = ['exhaust', 'whistle', 'hiss'];
 
 // The drone follows the machine state (src/drive.js), which owns the idle figure.
-import { MACHINE } from './drive.js';
+import { MACHINE, STATES } from './drive.js';
 
 /** How many numbers a value holds, at any depth. */
 export function countNumbers(value) {
@@ -304,7 +304,12 @@ export function exhaustBursts(voice, { rate, working, beat, big, kind }) {
     { freq: tone, q: 0.9, gain: 2.2 * working, attack: 0.006, decay: clamp(0.45 / rate, 0.045, 0.26) },
     { freq: tone * 4.5, q: 0.5, gain: 0.55 * working, decay: clamp(0.3 / rate, 0.03, 0.16) },
   ];
-  if (!ex) return plain((520 - 260 * big + 120 * kind) * (1 + 0.1 * first));      // one beat a turn a touch sharper
+  // The atomic drive's condenser: a beat-bearing plan's beats are muffled after either ordinary
+  // recipe, measured or plain -- 0.8 of the frequency and 0.35 of the gain. Invented, unmeasured.
+  const finish = bursts => voice.drone?.beats === true
+    ? bursts.map(b => ({ ...b, freq: b.freq * 0.8, gain: b.gain * 0.35 }))
+    : bursts;
+  if (!ex) return finish(plain((520 - 260 * big + 120 * kind) * (1 + 0.1 * first)));      // one beat a turn a touch sharper
   // An entry gives no loudness (a recording's says more of the microphone than of the engine),
   // so a measured beat is made as loud as the plain one would be for this engine. Noise through
   // a band keeps power in proportion to the band's width, hz / q.
@@ -314,7 +319,7 @@ export function exhaustBursts(voice, { rate, working, beat, big, kind }) {
   // `attackS` is the rise and `decayS` the fall of 20 dB at `atBeatsPerS`; faster beats are shorter in proportion.
   const at = ex.atBeatsPerS / rate;
   const tau = clamp(ex.decayS * at, 0.03, 0.4) / Math.LN10;
-  return bands.map(b => ({ ...b, gain: b.gain * loud, attack: clamp(ex.attackS * at / 0.8, 0.003, 0.15), tau }));   // a straight rise takes attackS to go from 10% to 90%
+  return finish(bands.map(b => ({ ...b, gain: b.gain * loud, attack: clamp(ex.attackS * at / 0.8, 0.003, 0.15), tau })));   // a straight rise takes attackS to go from 10% to 90%
 }
 
 /**
@@ -384,11 +389,13 @@ const PROPELLER = [1, 0.8, 0.65, 0.5, 0.4, 0.32, 0.25, 0.2, 0.16, 0.12, 0.1, 0.0
  * The continuous voices, by drive (src/drive.js). A drive holds its `label`, whether the exhaust
  * still `beats` with the wheels, its `default` variant, its `variants` (each the figures of how
  * loud each layer stands next to the others — normalised by dronePlan into shares — and, where
- * the engine has rods, how dull their clank is), its `layers`, and `levels`: the one function
- * that reckons the layers from the whole machine. `m` holds every state of the drive (for the
- * trolley `revs`, for the turbine `revs`, `steam` and `draught`), each a finite number clamped
- * to 0..1 (a state the machine does not have, or one that is not a number: 0), and `thrust`
- * reckoned from the revs as ever: what one law may read of another's machine.
+ * the engine has rods, how dull their clank is; a drive with two tone layers puts their Hz pairs
+ * here too), its `layers`, and `levels`: the one function that reckons the layers from the whole
+ * machine, the chosen variant's definition and whether the safety valves are open. `m` holds
+ * every state in `STATES` (src/drive.js: `revs`, `draught`, `steam`, `pile`, `rods`), each a
+ * finite number clamped to 0..1 (a state the machine does not have, or one that is not a
+ * number: 0), and `thrust` reckoned from the revs as ever: what one law may read of another's
+ * machine.
  */
 export const DRONES = {
   prop: {
@@ -441,6 +448,30 @@ export const DRONES = {
       ];
     },
   },
+  atomic: {
+    label: 'pile hum', beats: true, default: 'pulse',
+    variants: {
+      pulse: { hz: [55, 58], figures: [1, 0.85, 1.6] },
+      low: { hz: [43, 47], figures: [1, 0.65, 1.6] },
+      bell: { hz: [68, 73], figures: [0.75, 1, 1.6] },
+    },
+    layers: [
+      { name: 'hum', kind: 'tone', harmonics: [1, 0.5, 0.3, 0.2] },
+      { name: 'throb', kind: 'tone', harmonics: [1, 0.5, 0.3, 0.2] },
+      { name: 'valves', kind: 'noise', type: 'bandpass', q: 0.65 },
+    ],
+    levels(m, level, shares, def, open) {
+      // All invented for play: two fixed steady tones (so the throb stays steady as the pile
+      // swells), a floor of 20% when cold, and one valve roar at 1,200 Hz that sounds at full
+      // share only while the safety valves are open, whatever the pile. No rod knock.
+      const swell = 0.2 + 0.8 * m.pile;
+      return [
+        { hz: Math.max(1, def.hz[0]), rms: level * shares[0] * swell },
+        { hz: Math.max(1, def.hz[1]), rms: level * shares[1] * swell },
+        { hz: 1200, rms: open ? level * shares[2] : 0 },
+      ];
+    },
+  },
 };
 
 /** The variant of `drive` that will play: `name` if the drive has it, else the drive's default. */
@@ -479,24 +510,27 @@ export function dronePlan(engine, variant, { big = 0, kind = 0, sampleRate = 441
 }
 
 /**
- * Where the drone stands: one `{ hz, gain, rms }` a layer, in order. The levels read `revs`,
- * `steam` and `draught` written out below, each clamped 0..1, a state the machine does not have
- * being 0 (a drive with another state must add it here), with `thrust` as ever, reckoned from
- * the revs. A machine that is missing (a wreck, or a render's lead-in) keeps its computed
- * frequencies but every gain and RMS is 0; an all-zero object keeps the floors a drive gives
- * itself (the turbine hums and breathes at a stand). A tone's `gain` is the amplitude of its
- * first harmonic (the rest are `harmonics` times it); noise's is the gain before its band.
+ * Where the drone stands: one `{ hz, gain, rms }` a layer, in order. The levels read every
+ * machine state in `STATES` (src/drive.js), each clamped 0..1, a state the machine does not
+ * have being 0, with `thrust` as ever, reckoned from the revs. `safetyOpen` tells a drive whose
+ * exhaust keeps beats whether its safety valves are open: the atomic pile hum's valve roar
+ * sounds only then. A machine that is missing (a wreck, or a render's lead-in) keeps its
+ * computed frequencies but every gain and RMS is 0; an all-zero object keeps the floors a
+ * drive gives itself (the turbine hums and breathes at a stand). A tone's `gain` is the
+ * amplitude of its first harmonic (the rest are `harmonics` times it); noise's is the gain
+ * before its band.
  */
-export function droneNow(plan, machine) {
+export function droneNow(plan, machine, safetyOpen = false) {
   if (!plan || typeof plan.drive !== 'string' || !Object.hasOwn(DRONES, plan.drive)) return [];
   const d = DRONES[plan.drive];
-  const m = { revs: 0, steam: 0, draught: 0 };
-  for (const state of Object.keys(m)) {
+  const m = {};
+  for (const state of STATES) {
     const v = machine?.[state];
     m[state] = Number.isFinite(v) ? clamp(v, 0, 1) : 0;
   }
   m.thrust = clamp((m.revs - MACHINE.idle) / (1 - MACHINE.idle), 0, 1);
-  const levels = d.levels(m, plan.level, plan.layers.map(l => l.share));
+  const def = d.variants[plan.variant];
+  const levels = d.levels(m, plan.level, plan.layers.map(l => l.share), def, safetyOpen);
   const silent = !machine;
   return plan.layers.map((layer, i) => {
     const rms = silent ? 0 : levels[i].rms;

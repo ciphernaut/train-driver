@@ -25,6 +25,7 @@ export const DEFAULTS = {
   sndHiss: 0.4,     // an engine's steady hiss of steam while it runs (its sigh on stopping is not turned down)
   voiceProp: 'putter',   // the variant of the continuous voice for the propeller drive (src/voices.js, DRONES)
   voiceTurbine: 'whine', // the variant of the continuous voice for the steam turbine drive (src/voices.js, DRONES)
+  voiceAtomic: 'pulse',  // the variant of the continuous voice for the atomic drive (src/voices.js, DRONES)
 };
 let saved = {};
 try { saved = JSON.parse(globalThis.localStorage?.getItem(KEY) || '{}') || {}; } catch { /* no storage, or nonsense in it */ }
