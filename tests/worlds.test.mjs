@@ -17,7 +17,7 @@ test('a world chosen before is remembered', () => {
   assert.equal(chosenWorld(url('scene=&cam=cab'), 'scene-steelworks'), 'scene-steelworks');
 });
 test('nothing chosen, or a world no longer listed, is Ashby Vale', () => {
-  for (const stored of ['', null, undefined, 'scene-gone', 'none']) assert.equal(chosenWorld(url(''), stored), 'scene-ashby-vale');
+  for (const stored of ['', null, undefined, 'scene-gone', 'none']) assert.equal(chosenWorld(url(''), stored), 'scene-thornfield');
 });
 test('a newly chosen world opens without what belonged to the last one', () => {
   assert.equal(plainAddress('http://h:8123/?scene=x&trains=3&world=5&at=a,1&s=60&go=river&track=brick#top'), 'http://h:8123/?trains=3&track=brick#top');

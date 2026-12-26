@@ -16,6 +16,7 @@ export const DEFAULTS = {
   puckTurn: 1,      // 3D mouse: how hard it turns
   invert: false,    // 3D mouse and gamepad: push forward to look up, not down
   // Sound levels, each a share of what src/sound.js would make (1 is all of it, 0 none).
+  sndEngine: 1,     // everything a train sounds: exhaust, whistle, wheels, drone
   sndBirds: 1,      // birdsong, heard in and near woods only
   sndWater: 1,      // water lapping and ducks, by a lake
   sndWind: 0.4,     // the wind

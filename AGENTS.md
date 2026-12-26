@@ -94,7 +94,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/stops.js` | Stations and depots placed on the line |
 | `src/cameras.js`, `src/input.js` | Camera modes; keyboard, gamepad and 3D-mouse input |
 | `src/map.js` | The map (L, or the Map button): land, line, stops, water and trains from above, and a list of places; a click stands the free camera there (`CameraRig.teleport`), a click on a train follows it |
-| `src/worlds.js` | The worlds listed on the settings panel, which one to open (address, then the player's stored choice, then Ashby Vale), and the address a newly chosen one opens at. Pure |
+| `src/worlds.js` | The worlds listed on the settings panel, which one to open (address, then the player's stored choice, then Thornfield Main Line: `FIRST_OPENED`), and the address a newly chosen one opens at. Pure |
 | `src/ui.js`, `src/settings.js` | The camera list, the train list and the settings panel (their frames are in `index.html`); the player's settings, kept in local storage, and the choice of a drive's drone variant (Sounds in the panel) |
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
 | `packs/<id>/` | Asset packs: `manifest.json` + `model.glb` |
@@ -129,9 +129,14 @@ https://train-driver-demo.vercel.app/: `vercel.json` has Vercel run `npm ci` and
 `lib/three/`) and serve `dist/`. Without that step it served the bare repo, where three.js is not
 reachable and nothing loads. Check a change to either script by serving the built copy alone.
 
+A player who has chosen no world opens in the third, Thornfield Main Line (the user, 2026-12-26;
+`FIRST_OPENED` in `src/worlds.js`). `tools/shot.sh` and `tools/page-eval.sh` add
+`scene=scene-ashby-vale` to a query that names no scene, so every check and address in this file
+is still of the first world; in a browser, put `scene=scene-ashby-vale` in front of them (or pick
+Ashby Vale on the panel).
 The world is picked on the settings panel (kept in the browser as the setting `world`; the page
 reloads without `scene`, `world`, `at`, `s` and `go`). `?scene=<pack>` wins over that and is not
-remembered. A chosen world that will not load is forgotten and Ashby Vale opens; a pack named in
+remembered. A world that will not load (chosen, or the one a new player opens in) gives Ashby Vale; a pack named in
 the address that will not load gives the plain built-in world. A new world is one line in `src/worlds.js`.
 The second world is `scene-steelworks` (see "The steelworks"); the third is `scene-thornfield`
 ("Thornfield Main Line": see "Track", the paragraph on lines each way).
@@ -678,7 +683,7 @@ seasons are wanted later.
   headless Chrome (the choice stored, the page reloaded, a world that will not load forgotten). Only
   a pack that fails to load is caught: one that loads but whose layout does not compile stops the
   page, and does so again each time, until `?scene=scene-ashby-vale` and another choice.
-- Credits: at the foot of the settings panel, read from `assets/CREDITS.md` (`?menu=credits` opens it there; seen in one still, no link clicked).
+- The settings panel (2026-12-26): Ashby Vale's trains and size fold away (`<details>`, open only in that world when something is chosen there); Sounds has a level for everything a train sounds (`sndEngine`, on each train's bus in `src/sound.js`; not applied to a render for measuring; set by script, not heard); Keys (the ? key, `?menu=keys`) and Credits (`?menu=credits`, read from `assets/CREDITS.md`) are pages of their own, opened from two buttons under Switches. Seen in three stills and clicked through by script; no link clicked.
 - Controls (2026-12-25): the top bar is camera (a list drops from its name), train (a list
   with what each is doing), driver's desk and a gear; sound, steam, track look, engine card,
   scenery only, the 3D mouse and all the keys moved to the settings panel (gear or Esc;

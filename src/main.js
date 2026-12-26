@@ -24,7 +24,7 @@ import { voiceChoice } from './settings.js';
 import { buildCard } from './card.js';
 import { buildUi } from './ui.js';
 import { settings, setSetting } from './settings.js';
-import { WORLDS, chosenWorld, plainAddress, withChoices } from './worlds.js';
+import { WORLDS, FIRST_OPENED, chosenWorld, plainAddress, withChoices } from './worlds.js';
 import { buildMap } from './map.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
 import { buildTables } from './table.js';
@@ -148,7 +148,7 @@ withChoices(params, settings, wanted);      // the panel's engine, number of tra
 let scenePack = wanted === 'none' ? null : await loadScene(wanted);
 // A world chosen before that will not load is forgotten, and the game opens in the usual one.
 if (!scenePack && !params.get('scene') && wanted !== WORLDS[0].id) {
-  console.warn(`${wanted}: chosen before, but it will not load; opening ${WORLDS[0].name}`);
+  console.warn(`${wanted}: ${wanted === FIRST_OPENED && !settings.world ? 'the world a new player opens in' : 'chosen before'}, but it will not load; opening ${WORLDS[0].name}`);
   setSetting('world', '');
   scenePack = await loadScene(WORLDS[0].id);
 }
@@ -404,6 +404,8 @@ const actions = {
   camMenu: () => ui.cameras(),
   trainMenu: () => ui.trains(),
   settings: () => ui.settings(),
+  keys: () => ui.keys(),
+  credits: () => ui.credits(),
   sprint: () => { rig.sprint = !rig.sprint; },
   map: () => { ui.closeAll(); map.toggle(); },
   camPrev: () => rig.cycle(-1),
@@ -478,6 +480,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyH') actions.scenery();
   else if (e.code === 'KeyX') actions.sprint();
   else if (e.code === 'KeyL') actions.map();
+  else if (e.key === '?') actions.keys();
   else if (e.code === 'Escape') { if (view === 'scenery') actions.scenery(); else if (map.open) map.close(); else if (!ui.closeAll()) ui.settings(); }
   else if (e.code === 'BracketLeft') actions.camPrev();
   else if (e.code === 'BracketRight') actions.camNext();
@@ -548,7 +551,7 @@ else input.reconnectSpaceMouse().then(name => { if (name) $('puck').textContent 
 document.body.append(desk.node);
 addEventListener('resize', frame);
 setView(['console', 'scenery'].includes(params.get('view')) ? params.get('view') : 'hud');
-if (params.get('menu')) ({ cam: ui.cameras, train: ui.trains, settings: ui.settings, map: () => map.toggle(), credits: ui.settings })[params.get('menu')]?.();
+if (params.get('menu')) ({ cam: ui.cameras, train: ui.trains, settings: ui.settings, map: () => map.toggle(), credits: ui.credits, keys: ui.keys })[params.get('menu')]?.();
 if (params.get('go')) { const p = map.places.find(q => q.name.toLowerCase().startsWith(params.get('go').toLowerCase())); if (p) map.places.indexOf(p) >= 0 && document.querySelectorAll('#map .places button')[map.places.indexOf(p)].click(); }
 
 let pointsText = '', note = '', noteFor = 0;      // `note`: a line shown in place of the train's status for a few seconds
