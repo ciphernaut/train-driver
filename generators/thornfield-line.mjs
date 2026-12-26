@@ -73,6 +73,8 @@ const stand = name => ({ from: `${name}In.branch`, pieces: `RS144L S16*24 S16:${
 // over all three lines to the same place (`flyIn`).
 DOWN.ashby.push([0, 'S16:start', 1], [16, 'SW144R:chordIn', 3], [60, loop('ashby'), 62]);
 UP.ashby.push([60, loop('ashbyUp'), 62], [162, 'SW144R:flyIn', 3]);
+// The way north out of the line across the middle comes in from inside, east of the station (`northJoin`).
+DOWN.ashby.push([150, 'SW144L@straight:northJoin', 3]); trail.push('northJoin');
 X.downOn('ashby', 8, 'a'); X.upOff('ashby', 22, 'm');
 X.upOn('ashby', 126, 'n'); X.downOff('ashby', 134, 'b');
 swayAt('mill', 22, 'L', 2, 12, 9);
@@ -124,27 +126,36 @@ export const closing = solve(gap([downRun(true)], 'start'), [{ deg: HEADING.thor
 // leave for either, which is how the crane gets to a wreck anywhere and home again.
 // On its left going south: the yard (its reception road a loop off the line, set out as Ashby
 // yard is in the first world), Sedgeby's dock, the works on the dogleg and the engine shed's roads.
-const T = { a: 100 * U16, jog: 13 * U16, b: 31 * U16, j3: 0, j2: 0 };
-const trunkRun = () => ({ from: 'chordIn.branch', pieces: `RS144L R144R*7 ${straight(T.a)} SW144R@straight:flyJoin S16*6 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*20 S16:sedgeby S16*30 R144R ${straight(T.j3)} R144R ${straight(T.j2)} R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut ${straight(T.jog)} R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut ${straight(T.b)} SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*8 RS144R@b` });
+// The way north (the user, 2026-12-26: "new line north. then the engine shed egress can be north
+// or south too"): beyond the shed's roads a single line leaves on the left (`northOut`), turns
+// back round the east of the shed and runs north by east across the fields, 100 m and more east
+// of the works, the depot and the yard, to the down line east of Ashby Vale (`northJoin`). So the
+// crane and an engine off shed can leave north as well as south, and the top and east of the
+// loop are a third of the way nearer the works.
+const T = { a: 100 * U16, jog: 13 * U16, b: 26 * U16, j3: 0, j2: 0 };
+const trunkRun = () => ({ from: 'chordIn.branch', pieces: `RS144L R144R*7 ${straight(T.a)} SW144R@straight:flyJoin S16*6 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*20 S16:sedgeby S16*30 R144R ${straight(T.j3)} R144R ${straight(T.j2)} R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut ${straight(T.jog)} R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*2 SW144L:northOut ${straight(T.b)} SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*8 RS144R@b` });
 const F = { level: 8 * U16, south: 16 * U16, tail: 0, d: 0 };
 const flyRun = () => ({ from: 'flyIn.branch', pieces: `RS144L R144R*8 R144L*4 ${straight(F.d)} R144L*4 S16*70^26 ${straight(F.level)} R144L*8 S16*24 S16*70^0 ${straight(F.south)} R144L ${straight(F.tail)} RS144L@b` });
 const L = { s: 0, a: 70 * U16, b: 30 * U16, c: 0 };
 const lowRun = () => ({ from: 'lowOut.branch', pieces: `RS144L ${straight(L.s)} R144R ${straight(L.a)} R144R*3 ${straight(L.b)} R144R*4 ${straight(L.c)} RS144R@b` });
+const N = { e: 19 * U16, a: 331 * U16, n: 0, c: 0 };
+const northRun = () => ({ from: 'northOut.branch', pieces: `RS144R R144L*8 ${straight(N.e)} R144L*6 ${straight(N.a)} R144L ${straight(N.n)} R144R*8 ${straight(N.c)} RS144R@b` });
 const loops = () => [downRun(false), midRun(), upRun()];
 const vars = (obj, list) => list.map(([k, deg, small]) => ({ deg, lo: small ? 0 : -obj[k], hi: small ? 40 : 4000 }));
 const settle = (obj, list, g) => { const fix = solve(g, vars(obj, list)); list.forEach(([k], i) => { obj[k] += fix.d[i]; }); return fix; };
 const H = HEADING.thorn;
-const OPEN = ['flyJoin.branch', 'worksIn.branch', 'worksOut.branch', 'lowOut.branch', 'yardIn.branch', 'yardOut.branch', 'shedIn.branch', 'shedOut.branch'];
+const OPEN = ['northOut.branch', 'flyJoin.branch', 'worksIn.branch', 'worksOut.branch', 'lowOut.branch', 'yardIn.branch', 'yardOut.branch', 'shedIn.branch', 'shedOut.branch'];
 export const closed = {
   trunk: settle(T, [['b', H + 90], ['jog', H + 45], ['j3', H + 78.75, true], ['j2', H + 67.5, true]], gap([...loops(), trunkRun()], 'highJoin.branch', OPEN)),
   fly: settle(F, [['south', -90], ['level', 180], ['tail', H + 90, true], ['d', 135, true]], gap([...loops(), trunkRun(), flyRun()], 'flyJoin.branch')),
+  north: process.env.LINE_DRAFT === 'north' ? null : settle(N, [['a', H + 247.5], ['e', H + 180], ['n', 90, true], ['c', 0, true]], gap([...loops(), trunkRun(), northRun()], 'northJoin.branch')),
   where: process.env.LINE_DRAFT ? (() => { const n = compileStuds([...loops(), trunkRun()]); const p = k => { const g = n.segments.find(x => x.sw?.id === k); return [Math.round(g.x), Math.round(g.y), Math.round(g.th * 180 / Math.PI * 100) / 100]; }; return { lowOut: p('lowOut'), lowJoin: p('lowJoin'), flyJoin: p('flyJoin'), worksIn: p('worksIn'), T, F }; })() : null,
   low: process.env.LINE_DRAFT === 'low' ? null : settle(L, [['a', H + 78.75], ['b', H + 45], ['c', H, true], ['s', H + 90, true]], gap([...loops(), trunkRun(), lowRun()], 'lowJoin.branch')),
 };
 
 const coaches = n => Array(n).fill('train-coach-teak');
 export const layout = {
-  runs: [...loops(), stand('ashby'), stand('ashbyUp'), trunkRun(), flyRun(), lowRun(),
+  runs: [...loops(), stand('ashby'), stand('ashbyUp'), trunkRun(), flyRun(), lowRun(), northRun(),
     { from: 'worksIn.branch', pieces: 'RS144R S16*24 S16:works S16*25 RS144L@b' },
     { from: 'millIn.branch', pieces: 'RS144L R144R*8 R144L*8 S16*20 S16:millbrook S16*20 R144L*8 R144R*8 RS144R@b' },
     // (It stands on a turntable the player works: an engine that came home head first can be turned.)
@@ -166,10 +177,11 @@ export const layout = {
   shunt: { root: 'yardStem', far: ['far1', 'far2', 'far3', 'far4'] },
   // Goods trains go round by the line across the middle, the high line and the up line, and
   // back over the flyover; the crane comes home by whichever way in it meets first.
-  // An engine off shed comes back over the flyover, and so does the engine from the park, which
+  // An engine off shed leaves north and south by turns (`northOut` every other trip) and comes
+  // back by the chord or over the flyover, and so does the engine from the park, which
   // then takes the level way out and goes round to its siding.
   high: [{ points: ['flyIn'], service: 'freight', every: 1 }, { points: ['flyIn', 'chordIn'], service: 'breakdown', every: 1 },
-    { points: ['flyIn'], service: 'trip', every: 1 }, { points: ['flyIn'], service: 'light', every: 1 }, { points: ['flyIn', 'lowOut'], service: 'park', every: 1 }],
+    { points: ['flyIn'], service: 'trip', every: 1 }, { points: ['flyIn', 'chordIn'], service: 'light', every: 1 }, { points: ['northOut'], service: 'light', every: 2 }, { points: ['flyIn', 'lowOut'], service: 'park', every: 1 }],
   stops: [
     { id: 'stop-country-station', name: 'Ashby Vale', type: 'station', serves: ['passenger'], at: 'ashby' },
     { id: 'stop-country-station', name: 'Ashby Vale', type: 'station', serves: ['passenger'], at: 'ashbyUp' },

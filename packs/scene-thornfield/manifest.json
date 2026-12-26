@@ -17,7 +17,7 @@
     "layout": {
       "runs": [
         {
-          "pieces": "S16:start S16*7 SW144L:aOut S16*5 SW144R:chordIn S16*41 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*15 SW144R@straight:bJoin S16*50 R144R*3 S16*22 R1632L*2 S16*12 R1600R*2 S16*9 R1600R*2 S16*12 R1632L*2 S16*16 R144R*2 S16*10 SW144L:cOut S16*100 SW144R@straight:dJoin S16*14 R144R*4 S16*16 R1600R*2 S16*8 R1632L*2 S16*6 R1632L*2 S16*8 R1600R*2 S16*42 S4 R144R*2 S16*70 SW144L:eOut S16*67 R144R*3 S16*12 R1632L*2 S16*6 R1600R*2 S16*4 R1600R*2 S16*6 R1632L*2 S16*23 R144R*1 S16*17 SW144R@straight:fJoin S16*4 SW144R:parkIn S16*58 S16:thornfield S16*78 SW144L@straight:lowJoin S16*13 SW144L:gOut S16*13 S1 R144R*4 S16*83 SW144R@straight:hJoin S16*25 R144R*3 S16*100 SW144L:iOut S16*47 R144R*2 S16*14 R1600R*2 S16*9 R1632L*2 S16*7 R1632L*2 S16*9 R1600R*2 S16*22 R144R*3 S16*93 SW144R@straight:jJoin S16*34 S8 S1 R144R*2 S16*30 R1632L*2 S16*14 R1600R*2 S16*10 R1600R*2 S16*14 R1632L*2 S16*13 R144R*3"
+          "pieces": "S16:start S16*7 SW144L:aOut S16*5 SW144R:chordIn S16*41 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*15 SW144R@straight:bJoin S16*10 SW144L@straight:northJoin S16*37 R144R*3 S16*22 R1632L*2 S16*12 R1600R*2 S16*9 R1600R*2 S16*12 R1632L*2 S16*16 R144R*2 S16*10 SW144L:cOut S16*100 SW144R@straight:dJoin S16*14 R144R*4 S16*16 R1600R*2 S16*8 R1632L*2 S16*6 R1632L*2 S16*8 R1600R*2 S16*42 S4 R144R*2 S16*70 SW144L:eOut S16*67 R144R*3 S16*12 R1632L*2 S16*6 R1600R*2 S16*4 R1600R*2 S16*6 R1632L*2 S16*23 R144R*1 S16*17 SW144R@straight:fJoin S16*4 SW144R:parkIn S16*58 S16:thornfield S16*78 SW144L@straight:lowJoin S16*13 SW144L:gOut S16*13 S1 R144R*4 S16*83 SW144R@straight:hJoin S16*25 R144R*3 S16*100 SW144L:iOut S16*47 R144R*2 S16*14 R1600R*2 S16*9 R1632L*2 S16*7 R1632L*2 S16*9 R1600R*2 S16*22 R144R*3 S16*93 SW144R@straight:jJoin S16*34 S8 S1 R144R*2 S16*30 R1632L*2 S16*14 R1600R*2 S16*10 R1600R*2 S16*14 R1632L*2 S16*13 R144R*3"
         },
         {
           "at": [
@@ -45,7 +45,7 @@
         },
         {
           "from": "chordIn.branch",
-          "pieces": "RS144L R144R*7 S16*100 SW144R@straight:flyJoin S16*6 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*20 S16:sedgeby S16*30 R144R S16*1 S4 S2 S1 R144R S8 R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*10 S4 S2 S1 R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*21 S8 S2 S1 SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*8 RS144R@b"
+          "pieces": "RS144L R144R*7 S16*100 SW144R@straight:flyJoin S16*6 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*20 S16:sedgeby S16*30 R144R S16*1 S4 S2 S1 R144R S8 R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*10 S4 S2 S1 R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*2 SW144L:northOut S16*16 S8 S2 S1 SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*8 RS144R@b"
         },
         {
           "from": "flyIn.branch",
@@ -54,6 +54,10 @@
         {
           "from": "lowOut.branch",
           "pieces": "RS144L S16*1 S4 S2 R144R S16*77 R144R*3 S16*35 S8 R144R*4 S8 S4 S2 RS144R@b"
+        },
+        {
+          "from": "northOut.branch",
+          "pieces": "RS144R R144L*8 S16*15 S8 S2 S1 R144L*6 S16*338 S8 S4 R144L S8 S4 S2 R144R*8 S4 RS144R@b"
         },
         {
           "from": "worksIn.branch",
@@ -125,6 +129,7 @@
         "jOut"
       ],
       "trail": [
+        "northJoin",
         "aJoin",
         "mJoin",
         "nJoin",
@@ -199,10 +204,18 @@
         },
         {
           "points": [
-            "flyIn"
+            "flyIn",
+            "chordIn"
           ],
           "service": "light",
           "every": 1
+        },
+        {
+          "points": [
+            "northOut"
+          ],
+          "service": "light",
+          "every": 2
         },
         {
           "points": [

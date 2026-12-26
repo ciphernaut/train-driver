@@ -32,3 +32,6 @@ open at both ends); "a wye or a few turning loops could also suffice" for turnin
 loop round Old Samson's home (Sedgeby Works) so the crane can leave the other way. The last is
 not built: the line across the middle is worked north to south only and the flyover's leg bars
 the way north on the yard's side, so it needs the user's word on what the loop should join.
+
+The user chose (2026-12-26): "new line north. then the engine shed egress can be north or south
+too". Built as `northRun` in `generators/thornfield-line.mjs`.

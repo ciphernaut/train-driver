@@ -65,7 +65,8 @@ test('the yard books goods trains, and the engine in the park waits there', asyn
 
 test('the engine in the park, driven off forwards, is let on to the middle line; left to itself it goes home by the flyover and the level way out', async () => {
   const plan = fleet(), k = plan.findIndex(t => t.waits);
-  plan[k].hand = (t, s) => { if (s < 100) return; t.auto = s >= 500; if (!t.auto) { t.dir = 1; t.brake = 0; t.throttle = Math.abs(t.speed) < 22 ? 0.9 : 0.3; } };
+  plan[k].hand = (t, s) => { if (s < 100) return; t.auto = s >= 300;   // (given back before the way north: under the player's hand it is a light engine, and would be sent that way)
+     if (!t.auto) { t.dir = 1; t.brake = 0; t.throttle = Math.abs(t.speed) < 22 ? 0.9 : 0.3; } };
   const run = await runWorld({ layout, trains: plan, seconds: 3000 });
   const way = run.visited['In the park'];
   assert.equal(run.clashes, 0, run.clashed);
@@ -74,4 +75,14 @@ test('the engine in the park, driven off forwards, is let on to the middle line;
   for (const x of ['flyIn.branch', 'flyJoin.branch', 'lowOut.branch', 'lowJoin.branch', 'start']) assert.ok(way.includes(x), `${x}: ${way}`);
   assert.deepEqual(run.calls['Thornfield Park'], { park: 1 });
   assert.equal(run.ends[k].status, 'waiting to be taken out');
+});
+
+test('the way north: a light engine leaves the line across the middle beyond the shed, joins the down line east of Ashby Vale and comes round by the chord', async () => {
+  const plan = [...fleet().filter(t => !t.waits), { name: 'Light', service: 'light', locos: ['train-loco-saddle'], rake: [], label: 'works' }];
+  const run = await runWorld({ layout, trains: plan, seconds: 2500 });
+  const way = run.visited.Light;
+  assert.equal(run.clashes, 0, run.clashed);
+  assert.deepEqual(run.derailed, []);
+  for (const x of ['northOut.branch', 'northJoin.branch', 'chordIn.branch']) assert.ok(way.includes(x), `${x}: ${way}`);
+  assert.ok(way.indexOf('northOut.branch') < way.indexOf('northJoin.branch') && way.indexOf('northJoin.branch') < way.indexOf('chordIn.branch'), String(way));
 });

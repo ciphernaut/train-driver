@@ -312,7 +312,16 @@ past Sedgeby yard (`shunt`, set out as Ashby yard), Sedgeby Goods, Sedgeby Works
 crane's home, a loop on the left) and the engine shed's roads (`yard`), all on its left, and at
 `lowOut` either out on the level to the down line west of Thornfield (`lowRun`, `lowJoin`) or
 up the high line, through Thornfield's village as in the first world but the other way round,
-over all three lines and down into the up line (`highJoin`). Millbrook Goods is on a road of
+over all three lines and down into the up line (`highJoin`). A way north (the user, 2026-12-26; `northRun`, closed
+by `solve`): beyond the shed's roads a single line leaves the line across the middle on the left
+(`northOut`), turns back round the east of the shed and runs north by east over the fields to the
+down line east of Ashby Vale (`northJoin`); the crane takes it when that is the shorter way to a
+wreck, and an engine off shed leaves north and south by turns (`high`: `northOut` for `light`
+every 2, counted by trips off shed) and comes home by the chord or the flyover. A train under the
+player's hand that calls nowhere is a light engine too, and is sent the same way where the points
+are left on auto. Run headless (8,000 s, no clash) and in the browser by script (three trips off
+shed, the first seen going north, all home; a train put off at Ashby Vale and back on in 610 s; no
+clash); seen on the map only. Millbrook Goods is on a road of
 its own 83 m outside the up line. Goods trains go round by the line across the middle, the high
 line, the up line and the flyover. Each of the three is closed by `solve` (`closed`;
 `LINE_DRAFT=low` prints where the fork and joins are when one will not close). The Copper Kestrel waits on a siding

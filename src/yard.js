@@ -160,7 +160,7 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
   // `away` is the engine out on the line (one at a time); it is the game's to move until it is
   // back on the table.
   // `wanted` is an engine the player has asked for: it is the next to be turned out.
-  let job = null, wait = 6, trip = 40, away = null, joined = false, wanted = null;
+  let job = null, wait = 6, trip = 40, away = null, joined = false, wanted = null, trips = 0;
   /** The player asks for an engine that is on shed. Gives a line to show: why not, or what happens next. */
   function call(train) {
     const eng = engines.find(e => e.train === train);
@@ -261,6 +261,9 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
         t.path = [{ seg: table.seg, dir: eng.e, s0: 0 }, { seg: at.depart.seg, dir: -1, s0: 2 * R }];
         t.s = R + eng.len / 2;
         Object.assign(t, { auto: true, toShed: true, outer: track.layout?.lines !== 'each-way', dir: 1, brake: 0, throttle: 0, dwell: 0 });
+        // (Where a layout sends light engines one way or another by turns, `high` with `every`,
+        // the turn goes by trips off shed: a light engine makes no calls to count.)
+        t.callsMade = trips++;
         engines.splice(engines.indexOf(eng), 1);
         away = eng; job.step = 'go'; say(eng, 'coming off shed');
         hooks.leave?.(t);
