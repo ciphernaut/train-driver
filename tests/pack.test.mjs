@@ -32,9 +32,12 @@ test('a wheelset cannot also be a machine part', () => assert.throws(() => check
 
 test('whatever checkMoving refuses, the pack check refuses', () => assert.throws(() => checkExtras(model(), meta({ moving: [{ ...spin, by: 'pilee' }] })), /pilee/));
 
-test('a part moved by pile or rods is accepted', () => {
+test('a part moved by pile or rods is accepted, spinning or sliding', () => {
+  const slide = by => ({ node: 'propeller', kind: 'slide', axis: 'x', by, travelM: 0.2 });
   checkExtras(model(), meta({ moving: [{ ...spin, by: 'pile' }] }));
   checkExtras(model(), meta({ moving: [{ ...spin, by: 'rods' }] }));
+  checkExtras(model(), meta({ moving: [slide('pile')] }));
+  checkExtras(model(), meta({ moving: [slide('rods')] }));
 });
 
 test('couples and tyres are true or false', () => {

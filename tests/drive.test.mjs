@@ -740,6 +740,8 @@ test('at a stand with the brake full on it does not move, and is held on a bank'
 test('stored pull is dropped to the regulator, never raised', () => {
   assert.deepEqual(dropStored({ revs: 0.4, steam: 0.9, draught: 0.7 }, spindle, 0.2), { revs: 0.4, steam: 0.2, draught: 0.7 });
   assert.deepEqual(dropStored({ revs: 0.4, steam: 0.1, draught: 0.7 }, spindle, 0.8), { revs: 0.4, steam: 0.1, draught: 0.7 });
+  // A malformed old machine with no stored state: the old row wrote NaN from Math.min; keep that.
+  assert.deepEqual(dropStored({ revs: 0.4, draught: 0.7 }, spindle, 0.2), { revs: 0.4, draught: 0.7, steam: NaN });
   assert.equal(dropStored(null, spindle, 0), null);
   const g = { revs: 0.9, draught: 0.9 }; assert.deepEqual(dropStored({ ...g }, gadfly, 0), g); assert.deepEqual(dropStored({ ...g }, pacific, 0), g);
   for (const bad of [NaN, Infinity, undefined, -1]) assert.equal(dropStored({ revs: 0, steam: 0.5, draught: 0.2 }, spindle, bad).steam, 0);

@@ -73,6 +73,10 @@ test('the rods follow the same input a second behind, and are not stored', () =>
   const fromRods1 = { ...machineAfter(60), rods: 1 };
   near(machineAfter(1, { throttle: 0, from: fromRods1 }).rods, Math.exp(-1), 0.001);
   near(machineAfter(1, { throttle: 0.2, from: { ...fromRods1, rods: 0.8 } }).rods, 0.8 - 0.6 * (1 - Math.exp(-1)), 0.001);
+  // A frame of no time does not snap the rods to their target either.
+  const frozen = { pile: 0.4, rods: 0.3, draught: 0.5 };
+  assert.equal(stepMachine(frozen, queen, { throttle: 1, derailed: false, speed: 0 }, 0), frozen);
+  assert.equal(frozen.rods, 0.3);
   // Not stored: a change of hands or of the reverser leaves the rods where they are, and only
   // the pile is lowered to the incoming regulator.
   const m = { pile: 0.9, rods: 0.3, draught: 0.5 };
@@ -188,6 +192,7 @@ test('the machine follows the auto-driver\'s regulator, as every drive does', ()
 const runCorner = (e, { dt = 1 / 60, dir = 1, overdrive = false, secs = 120 } = {}) => {
   let machine = stepMachine(null, e, { throttle: 0, derailed: false }, 0), v = 0;
   const top = topSpeed(e, overdrive);
+  let maxV = 0, maxExcursion = 0;
   for (let i = 1; i <= Math.round(secs / dt); i++) {
     machine = stepMachine(machine, e, { throttle: 1, derailed: false, speed: v }, dt);
     const pull = handPull(e, { v: Math.abs(v), throttle: 1, brake: 0, dir, trailT: 0, overdrive, machine });
@@ -197,18 +202,33 @@ const runCorner = (e, { dt = 1 / 60, dir = 1, overdrive = false, secs = 120 } = 
     if (pull !== 0) v += dir * pull * dt;
     v -= Math.sign(v) * Math.min(Math.abs(v), resistance(v, 0) * dt);
     v = Math.max(-15, Math.min(75, v));
+    maxV = Math.max(maxV, Math.abs(v));
+    maxExcursion = Math.max(maxExcursion, Math.abs(v) - 1.04 * top);
   }
-  return v;
+  return { v, maxV, maxExcursion };
 };
 
 test('every corner of the card pulls finitely, never negatively, and stops pulling at 104% of top', () => {
-  for (const powerKW of RANGE.powerKW.slice(0, 2)) for (const effortKN of RANGE.effortKN.slice(0, 2))
-    for (const topKmh of RANGE.topKmh.slice(0, 2)) for (const weightT of RANGE.weightT.slice(0, 2))
-      for (const od of [false, true]) for (const dir of [1, -1])
-        runCorner({ ...queen, powerKW, effortKN, topKmh, weightT }, { dir, overdrive: od });
-  // The warp's step of 0.05 s on two of the corners, where the overshoot is biggest.
-  runCorner({ ...queen, powerKW: 6000, effortKN: 500, topKmh: 250, weightT: 1 }, { dt: 0.05 });
-  runCorner({ ...queen, powerKW: 6000, effortKN: 500, topKmh: 250, weightT: 1 }, { dt: 0.05, overdrive: true });
+  for (const dt of [1 / 60, 0.05]) for (const od of [false, true]) for (const dir of [1, -1]) {
+    let stalled = 0, maxV = 0, maxExcursion = 0;
+    for (const powerKW of RANGE.powerKW.slice(0, 2)) for (const effortKN of RANGE.effortKN.slice(0, 2))
+      for (const topKmh of RANGE.topKmh.slice(0, 2)) for (const weightT of RANGE.weightT.slice(0, 2)) {
+        const r = runCorner({ ...queen, powerKW, effortKN, topKmh, weightT }, { dt, dir, overdrive: od });
+        if (r.v === 0) stalled++;
+        maxV = Math.max(maxV, r.maxV);
+        maxExcursion = Math.max(maxExcursion, r.maxExcursion);
+      }
+    // Four corners (1 kN, 400 t) stay at rest; the other twelve move. The pinned fastest runs
+    // and the biggest overshoot past 104% of top are the plan's (0.079/0.158 at 1/60 s,
+    // 0.555/1.253 at 0.05 s, within 0.01): an effort floor or a hidden speed clamp moves these.
+    assert.equal(stalled, 4, `stalled corners at dt ${dt}, od ${od}, dir ${dir}`);
+    if (dir === 1) {
+      if (!od) assert.ok(maxV >= 72.20 && maxV <= 72.23, `greatest forward speed ordinary: ${maxV}`);
+      else assert.ok(maxV >= 74.99 && maxV <= 75.01, `greatest forward speed overdrive: ${maxV}`);
+    } else assert.ok(maxV >= 14.99 && maxV <= 15.01, `greatest reverse magnitude: ${maxV}`);
+    const want = dt === 1 / 60 ? (od ? 0.158 : 0.079) : (od ? 1.253 : 0.555);
+    near(maxExcursion, want, 0.01);
+  }
 });
 
 test('a hot first 0.05 s step on a light engine moves it by the whole effort, no other cap', () => {

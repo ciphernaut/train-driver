@@ -195,10 +195,8 @@ export function dropStored(machine, engine, throttle, onDrop) {
   const t = Number.isFinite(throttle) ? clamp(throttle, 0, 1) : 0;
   for (const m of row.machine) if (m.stored) {
     const was = machine[m.state];
-    if (was > t) {
-      machine[m.state] = t;
-      if (onDrop) onDrop(m.state, was - t);
-    }
+    machine[m.state] = Math.min(was, t);       // exactly what an old row saw, a missing state becoming NaN
+    if (onDrop && was > t) onDrop(m.state, was - t);
   }
   return machine;
 }
