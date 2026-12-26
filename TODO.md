@@ -244,6 +244,16 @@ Added by the user on 2026-12-24 (their wording kept; the notes after each are an
         interior, and no whistle, gauges for boiler pressure or water, or sound
   - [ ] The reverser is forward/reverse only (no cut-off)
 
+- [ ] Semaphore signals in place of colour lights, and speed limits to match (the user,
+      2026-12-26: "convert signals to semaphores (need to figure out which standard to use)
+      instead of modern lights, and speed limits (matching that earlier standard)"). Not started.
+      First settle the standard with the user: which country's practice and period (arms that
+      drop or rise for clear, home and distant arms, how a junction and a signal on a gantry are
+      shown, lamps at dark), and how that practice marked speed limits, if it did at all. Look
+      it up, do not guess, and record the source. `src/signals.js` already has three aspects,
+      junction signals, gantries and signals facing each way on the middle line; the driver's
+      repeater and the auto-driver's speeds follow whatever is chosen.
+
 ## Sprint 4: Scenery
 
 - [x] Load scenery as a pack: new pack kind `scene` (layout, stops, terrain, props and rules to
