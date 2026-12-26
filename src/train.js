@@ -656,7 +656,7 @@ export class Train {
         if (other) { this._blocker = other; return d - 10; }
         for (const [x, seg] of want) {
           if (x.kind === 'points') {
-            for (let j = path.findIndex(p => p.seg === seg); j >= 0 && path[j].seg.block === x; j--) if (path[j].seg.sw === x.sw) { x.sw.state = path[j].seg.leg; break; }
+            for (let j = path.findIndex(p => p.seg === seg); j >= 0 && path[j].seg.block === x; j--) if (x.sw && path[j].seg.sw === x.sw) { x.sw.state = path[j].seg.leg; break; }
           }
           x.owner = this; this.owned.add(x); this.behind.add(x);
         }
@@ -710,7 +710,7 @@ export class Train {
           x.owner = this; this.claims.add(x); this.owned.add(x);
           x.via = path[into.get(x) - 1].seg;
           if (x.kind === 'points') {             // (a points block may begin with a short piece of plain line)
-            for (let j = into.get(x); j < path.length && path[j].seg.block === x; j++) if (path[j].seg.sw === x.sw) { x.sw.state = path[j].seg.leg; break; }
+            for (let j = into.get(x); x.sw && j < path.length && path[j].seg.block === x; j++) if (path[j].seg.sw === x.sw) { x.sw.state = path[j].seg.leg; break; }
           }
         }
       }

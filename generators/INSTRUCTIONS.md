@@ -494,7 +494,10 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   calling there stands on its middle. The auto-driver never turns it.
   **Lines each way.** Trains run the way a run is laid. A run with `"at": [x, y, degrees]` (studs)
   starts at a place of its own and joins nothing behind it: lay a second line the other way round
-  for traffic the other way. Points listed in `trail` are a way in only (the far end of a
+  for traffic the other way. Two lines may cross on the level where trains are slow:
+  `"crossings": [["<label>", "<label>"]]`, each label a plain piece on one of the lines within
+  80 m of where they cross, at 30 degrees or more, clear of points; the engine makes the
+  crossing one block and signals each way in. There is no crossing piece. Points listed in `trail` are a way in only (the far end of a
   crossover on to a line worked either way): a train that meets them toe first keeps straight on.
   `grow: [[<main label>, <outer label>], [<main label>, <outer label>]]` says where the engine
   may cut the line and lay more in to grow a bigger world from a seed (`?world=<seed>`,

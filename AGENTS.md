@@ -336,9 +336,20 @@ turn in (`northIn`, set by its lever or P; `trail`, so nothing running by itself
 Sedgeby Goods) and in the browser by script (an engine off the north line into the yard's south
 end, on to a cut of wagons from that side, coupled, and backed out with them into the south line;
 three trips off shed, all home; a train put off and back on in 310 s; no clash); seen on the map and
-in two stills. Still to come there: a way off the north line to the west at its north end (to the
-up line, over a flat crossing of the south line north of the yard and a flyover: the user's
-choices) and ways on to it at its south end from the down and up lines. Millbrook Goods is on a road of
+in two stills. A way west off it at the north end (`westRun`): it leaves on the left north of the
+yard (`westOut`), crosses the south line on the level at 45 degrees between the yard and the foot
+of the flyover, runs up the west side of the chord, climbs a bank, goes over all three lines west of
+the chord 7.5 m up, turns left and comes down a bank outside the up line along the `fast` side, and
+jogs in to join it short of the sway (`westJoin`). Engines off shed that go north and goods trains
+that do go west and east by turns (`high`: `westOut` every 4 for `light`, every 10 for `freight`);
+a goods train that went west goes round the up line to Millbrook. A level crossing is a layout's
+`crossings: [[label, label]]` (a plain piece on each line near where they cross): what stands
+within 4 m of the other line is one block, taken like points with the section beyond, with a signal
+at each way in; the rails just cross (no crossing piece is drawn) and the fouling check lets the
+pair be. Run headless (8,000 s, no clash, a goods train west) and in the browser by script (three
+trips off shed, home; the crane out and back); the crossing and the bank seen in two stills, the
+flyover on the map only; nobody has watched a train held at the crossing. Still to come there: ways
+on to the north line at its south end from the down and up lines. Millbrook Goods is on a road of
 its own 83 m outside the up line. Goods trains go round by the line across the middle, the high
 line, the up line and the flyover. Each of the three is closed by `solve` (`closed`;
 `LINE_DRAFT=low` prints where the fork and joins are when one will not close). The Copper Kestrel waits on a siding

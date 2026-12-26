@@ -41,6 +41,11 @@
 //                                  line runs opposite ways: the labelled pieces after which a longer
 //                                  world lays more line (grow.js), on the main line and on the outer
 //                                  line 16 studs to its left. Both lines must be plain there
+//     crossings: [ [ 'label', 'label' ], ... ]   two lines that cross on the level (where trains are
+//                                  slow: there is no crossing piece, the rails just cross). Each
+//                                  label is a plain piece on one of the lines, within 80 m of
+//                                  where they cross. What lies within 4 m of the other line is
+//                                  one block (signals.js), so only one train is ever on it
 //     high: { points: [ 'label', ... ], service, every: 2 }   points whose diverging routes lead
 //                                  onto a line of its own (the high line): a train of that service
 //                                  takes them after every `every`-th call (1: always). May be a
@@ -267,6 +272,32 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     if (!sw) throw new Error(`high: no points called "${id}"`);
     (sw.high ||= {})[line.service] = line.every || 2;
   }
+  // Two lines crossing on the level: the plain pieces of each that stand within 4 m of the
+  // other (a little over what fouls) are the crossing, `seg.crossing` on each of them.
+  const crossings = [];
+  for (const pair of layout.crossings || []) {
+    const reach = pair.map(label => {
+      const item = labels[label];
+      if (!item) throw new Error(`crossings: nothing called "${label}"`);
+      const seen = new Set([item.at.seg]), todo = [[item.at.seg, 0, 0], [item.at.seg, 1, 0]];
+      while (todo.length) {
+        const [seg, end, gone] = todo.pop();
+        for (const c of seg.ends[end]) if (!seen.has(c.seg) && !c.seg.sw && gone + c.seg.len < 80 * scale / STUD_M) { seen.add(c.seg); todo.push([c.seg, 1 - c.end, gone + c.seg.len]); }
+      }
+      return [...seen];
+    });
+    const o = {}, pts = segs => segs.flatMap(seg => { const n = Math.ceil(seg.len / (scale / STUD_M)); return Array.from({ length: n + 1 }, (_, i) => { pose(seg, seg.len * i / n, o); return { seg, x: o.x, y: o.y, h: o.h }; }); });
+    const P = reach.map(pts), clear = 4 * scale / STUD_M, crossing = { piece: 'crossing', labels: pair, segs: [] };
+    let nearest = Infinity;
+    for (const [mine, theirs] of [[P[0], P[1]], [P[1], P[0]]]) for (const p of mine) {
+      if (crossing.segs.includes(p.seg)) continue;
+      for (const q of theirs) { const d = Math.hypot(p.x - q.x, p.y - q.y); nearest = Math.min(nearest, d); if (d < clear && Math.abs(p.h - q.h) < 1) { crossing.segs.push(p.seg); break; } }
+    }
+    if (nearest > 1 * scale / STUD_M) throw new Error(`crossings: the lines at "${pair[0]}" and "${pair[1]}" do not cross within 80 m of them`);
+    if (crossing.segs.length) { crossing.x = crossing.segs[0].x; crossing.y = crossing.segs[0].y; }
+    for (const seg of crossing.segs) { if (seg.crossing) throw new Error(`crossings: "${pair}" shares track with another`); seg.crossing = crossing; }
+    crossings.push(crossing);
+  }
   // A shunting yard's track, everything beyond its root, is `yard`: it holds no blocks.
   if (layout.shunt) {
     const root = labels[layout.shunt.root];
@@ -284,7 +315,7 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
   }
   const count = {};
   for (const item of placed) count[item.id] = (count[item.id] || 0) + 1;
-  return { segments, switches, labels, open, misses, buffers, tableEnds, pieces: count, scale,
+  return { segments, switches, crossings, labels, open, misses, buffers, tableEnds, pieces: count, scale,
            length: segments.reduce((sum, seg) => sum + seg.len, 0) };
 }
 

@@ -79,6 +79,9 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
   };
   // Track marked `yard` (a shunting yard) holds no blocks: trains there are not signalled.
   for (const sw of net.switches) if (!sw.yard) block('points', Object.values(sw.legs).flat(), sw);
+  // Two lines crossing on the level are one block, taken like points with the section beyond
+  // (a train never stands on a crossing); it has no points to set.
+  for (const x of net.crossings || []) block('points', [...x.segs]);
   for (const first of net.segments) {
     if (first.block || first.yard) continue;
     // Back to where this stretch of plain track begins, then forward to where it ends.

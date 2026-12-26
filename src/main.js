@@ -626,7 +626,7 @@ function breakdown(dt) {
 }
 
 let closest = Infinity, clashes = 0, clashed = null;       // clashed: who first, and where
-const under = t => { const set = new Set(); for (let i = t._at(t.s - t.length); i < t.path.length && t.path[i].s0 <= t.s; i++) set.add(t.path[i].seg); return set; };
+const under = t => { const set = new Set(); for (let i = t._at(t.s - t.length); i < t.path.length && t.path[i].s0 <= t.s; i++) { set.add(t.path[i].seg); if (t.path[i].seg.crossing) set.add(t.path[i].seg.crossing); } return set; };
 function gap() {
   const on = trains.map(under);
   for (let i = 0; i < trains.length; i++) for (let j = i + 1; j < trains.length; j++) for (const seg of on[i]) if (on[j].has(seg)) { if (!clashes++) clashed = `${trains[i].name} (${trains[i].duty}: ${trains[i].status}) and ${trains[j].name} (${trains[j].duty}: ${trains[j].status}) on ${seg.piece}${seg.sw ? ' ' + seg.sw.id : ''}, block ${seg.block?.id} owned by ${seg.block?.owner?.name}; they hold ${[trains[i], trains[j]].map(t => [...t.owned].map(b => b.id).join(' ') + (t.unsignalled ? ' (unsignalled)' : '') + (t.auto ? '' : ' (driven)') + ' v=' + t.speed.toFixed(1) + ' s=' + t.s.toFixed(0) + ' len=' + t.length.toFixed(0) + ' path ' + t.path[0].s0.toFixed(0) + '..' + ' at ' + t.lead.position.x.toFixed(0) + ',' + t.lead.position.z.toFixed(0) + ' on ' + [...under(t)].map(g => g.block?.id).filter((v, k, l) => l.indexOf(v) === k).join('>')).join(' | ')} seg at ${seg.x.toFixed(0)},${(-seg.y).toFixed(0)}`; break; }
