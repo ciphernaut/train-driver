@@ -23,7 +23,8 @@ import { engineFor, trailingT, ROSTER } from './roster.js';
 import { voiceChoice } from './settings.js';
 import { buildCard } from './card.js';
 import { buildUi } from './ui.js';
-import { settings, setSetting } from './settings.js';
+import { settings, setSetting, firstVisit } from './settings.js';
+import { LATEST, news } from './changelog.js';
 import { WORLDS, FIRST_OPENED, chosenWorld, plainAddress, withChoices } from './worlds.js';
 import { buildMap } from './map.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
@@ -75,6 +76,7 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //      ground, turned from facing along the track (positive to the left) and tilted (negative is down).
 //      ?card=1 opens the engine card (G). ?menu=cam|train|settings|map opens that list or panel.
 //      ?hold=loading leaves the loading screen up when everything has loaded, to look at it.
+//      ?news=all shows the whole list of changes on the loading screen (src/changelog.js), whoever asks, and stamps nothing.
 //      ?go=<start of a place's name> stands the free camera at that place, as a click in the map's list does.
 //      ?hide=scenery,track,terrain,trains,stops,signals,yard leaves those out, to see what each costs to draw.
 //      ?blow=1 starts with every engine's safety valves lifting.
@@ -142,6 +144,20 @@ async function stage(share, name) {
   // Let the browser draw it before the next stage keeps it busy (a hidden tab draws no frames, so do not wait for one for ever).
   await new Promise(done => { requestAnimationFrame(() => requestAnimationFrame(done)); setTimeout(done, 120); });
 }
+
+// What is new since this player was last here: the first thing on the loading screen, which
+// then stays up until it is tapped away. A new player is shown nothing (?news=all shows the
+// whole list, whoever asks). Nothing waits for a tap under a script (navigator.webdriver).
+const fresh = news(params.get('news') === 'all' ? 0 : settings.seen, firstVisit && params.get('news') !== 'all', params.get('news') === 'all' ? 1000 : 8);
+if (fresh.items.length && $('loading')) {
+  const box = document.createElement('div'), h = document.createElement('h2'), ul = document.createElement('ol');
+  box.className = 'news'; h.textContent = 'New since you last played';
+  ul.append(...fresh.items.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+  if (fresh.more) { const li = document.createElement('li'); li.textContent = `and ${fresh.more} more`; li.className = 'more'; ul.append(li); }
+  box.append(h, ul);
+  $('loading').querySelector('h1').after(box);
+}
+if (settings.seen !== LATEST && params.get('news') !== 'all') setSetting('seen', LATEST);
 
 // --- the line and what stands on it ------------------------------------------
 await stage(0.03, 'Fetching the scenery');
@@ -671,6 +687,13 @@ for (const name of (params.get('hide') || '').split(',').filter(Boolean)) {
 }
 await stage(1, null);
 console.info(`loaded: ${loading.rows.map(r => `${r.name} ${r.s.toFixed(1)} s`).join(', ')}`);
+if (fresh.items.length && !navigator.webdriver && params.get('hold') !== 'loading') {
+  const go = document.createElement('button');
+  go.textContent = 'Start'; go.className = 'go';
+  $('loading').querySelector('.card').append(go);
+  go.focus();
+  await new Promise(done => { go.addEventListener('click', done); addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') done(); }); });
+}
 if (params.get('hold') !== 'loading') $('loading').remove();
 const timer = new THREE.Timer();
 let frames = 0, cost = 0;

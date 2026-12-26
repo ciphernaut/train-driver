@@ -3,6 +3,7 @@
 // mode again recentres it. "orbit" is a follow mode with no home position; "free" flies
 // anywhere, and can be attached so it is carried along with the train.
 import * as THREE from 'three';
+import { touchMove } from './touch.js';
 import * as input from './input.js';
 import { settings } from './settings.js';
 
@@ -41,8 +42,8 @@ export class CameraRig {
     this._pointers = new Map();
     this._pinch = 0;
     dom.style.touchAction = 'none';
-    dom.addEventListener('pointerdown', e => { this._pointers.set(e.pointerId, e); dom.setPointerCapture(e.pointerId); });
-    const up = e => { this._pointers.delete(e.pointerId); this._pinch = 0; };
+    dom.addEventListener('pointerdown', e => { this._pointers.set(e.pointerId, e); this._touch = null; dom.setPointerCapture(e.pointerId); });
+    const up = e => { this._pointers.delete(e.pointerId); this._pinch = 0; this._touch = null; };
     dom.addEventListener('pointerup', up);
     dom.addEventListener('pointercancel', up);
     dom.addEventListener('pointermove', e => this._drag(e));
@@ -83,12 +84,45 @@ export class CameraRig {
     this.free.pos.copy(pos);
   }
 
+  /**
+   * Fingers on the Free view (the user, 2026-12-26: "better tablet gesture support for free
+   * movement"; one finger looks round, as before). Two: dragged together they slide the camera
+   * over the ground, which follows the fingers (further for each pixel the higher the camera
+   * is); pinched apart or together they fly it forward or back the way it looks; twisted they
+   * turn it. Three: dragged up or down they raise or lower it. Worked out from how the fingers'
+   * middle, spread and angle changed since the last move; any finger down or up starts afresh.
+   */
+  _gesture() {
+    const pts = [...this._pointers.values()], n = pts.length, fr = this.free;
+    const cx = pts.reduce((s, p) => s + p.clientX, 0) / n, cy = pts.reduce((s, p) => s + p.clientY, 0) / n;
+    const dx = pts[1].clientX - pts[0].clientX, dy = pts[1].clientY - pts[0].clientY;
+    const now = { n, cx, cy, d: Math.hypot(dx, dy), a: Math.atan2(dy, dx) }, was = this._touch;
+    this._touch = now;
+    if (!was || was.n !== n) { now.d0 = now.d; now.a0 = now.a; return; }
+    // Two fingers dragged never keep quite the same spread or angle: a pinch counts once they
+    // have spread or closed by a tenth, a twist once they have turned 8 degrees, and from then
+    // until a finger lifts. Until then the spread and the angle are taken as unchanged.
+    now.d0 = was.d0; now.a0 = was.a0;
+    now.pinch = was.pinch || Math.abs(Math.log(now.d / (now.d0 || now.d))) > 0.1;
+    now.twist = was.twist || Math.abs(Math.atan2(Math.sin(now.a - now.a0), Math.cos(now.a - now.a0))) > 0.14;
+    const move = touchMove({ ...was, d: was.pinch ? was.d : 100, a: was.twist ? was.a : 0 }, { ...now, d: was.pinch ? now.d : 100, a: was.twist ? now.a : 0 }, fr.yaw, fr.pitch, this._height());
+    fr.yaw += move.yaw;
+    fr.pos.x += move.x; fr.pos.y += move.y; fr.pos.z += move.z;
+  }
+
+  /** How high the free camera is above the land under it (above the rails' level where there is no land to ask). */
+  _height() {
+    const p = this.free.pos;
+    return p.y - (this.ground ? this.ground.at(p.x, p.z, this._g || (this._g = {})).y : 0);
+  }
+
   toggleAttached() { this.free.attached = !this.free.attached; this.free.lastPos = null; return this.free.attached; }
 
   _drag(e) {
     const prev = this._pointers.get(e.pointerId);
     if (!prev) return;
     this._pointers.set(e.pointerId, e);
+    if (this.mode === 'free' && this._pointers.size >= 2) { this._gesture(); return; }
     if (this._pointers.size === 2) {               // pinch to zoom
       const [a, b] = [...this._pointers.values()];
       const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);

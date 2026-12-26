@@ -109,7 +109,8 @@ Keep this file under 32,768 bytes: Codex loads no more of it, and `tests/agents-
 | `src/signals.js` | Block sections, and the signals and gantries that guard them |
 | `src/scene.js` | Scene packs: loads the world's layout, terrain settings and scenery props, and places the props |
 | `src/stops.js` | Stations and depots placed on the line |
-| `src/cameras.js`, `src/input.js` | Camera modes; keyboard, gamepad and 3D-mouse input |
+| `src/cameras.js`, `src/input.js`, `src/touch.js` | Camera modes; keyboard, gamepad and 3D-mouse input; what two and three fingers do to the Free view (pure) |
+| `src/changelog.js` | What is new, for the player: shown first on the loading screen once after it changes (setting `seen`). **A change the player would notice gets a short line here in the same commit**, and a new entry a higher `v`. Pure |
 | `src/map.js` | The map (L, or the Map button): land, line, stops, water and trains from above, and a list of places; a click stands the free camera there (`CameraRig.teleport`), a click on a train follows it |
 | `src/worlds.js` | The worlds listed on the settings panel, which one to open (address, then the player's stored choice, then Thornfield Main Line: `FIRST_OPENED`), and the address a newly chosen one opens at. Pure |
 | `src/ui.js`, `src/settings.js` | The camera list, the train list and the settings panel (their frames are in `index.html`); the player's settings, kept in local storage, and the choice of a drive's drone variant (Sounds in the panel) |
@@ -118,7 +119,7 @@ Keep this file under 32,768 bytes: Codex loads no more of it, and `tests/agents-
 | `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack; `closing.mjs` closes a line that is not square; `thornfield-line.mjs` is the third world's line |
 | `tools/` | Dev tools: screenshots, importing and slimming third-party models (`import-prop.mjs` makes a slimmed GLB into a prop pack's model: scaled, turned, stood on the ground), measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), checks |
 | `tools/route-curves.mjs` | Lists the curves and points a train meets from the start on the main or flat-out route, in the default line or a grown world; pure, used by the tests |
-| `tests/`, `tools/tests/` | Automated tests (Node, under `tests/`): voices and drone plans, world grower, driving laws, atomic engine, pack checks, props, routes, signals, worlds, fleet, settings, sound drone, train parts, daylight, closing, run-world, steelworks, thornfield; and `tools/measure_voice.py` (Python, under `tools/tests/`) |
+| `tests/`, `tools/tests/` | Automated tests (Node, under `tests/`): voices and drone plans, world grower, driving laws, atomic engine, pack checks, props, routes, signals, worlds, fleet, settings, sound drone, train parts, daylight, closing, run-world, steelworks, thornfield, changelog, touch; and `tools/measure_voice.py` (Python, under `tools/tests/`) |
 | `assets/` | Shared third-party assets, `CREDITS.md`, and `SOURCING.md` (how to find and bring in a third-party asset) |
 | `memory/` | Shared agent memory (see above) |
 | `docs/agents/` | Agent reference files split out of this one: track, the steelworks, grown worlds, engines, daylight, known gaps, useful URLs and checking |

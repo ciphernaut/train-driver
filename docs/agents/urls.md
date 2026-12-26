@@ -28,3 +28,4 @@ synthesised drone; Radium Queen's card still names the hum and its variant and r
 `/?at=yardRoad,-60,-25,14,-150,-12&service=freight&warp=2500` (the yard, about when the first goods train is exchanging wagons).
 `?yard=off` leaves out the engine shed and the shunting yard's engine and wagons (its rails stay).
 
+`?news=all` shows the whole list of changes (`src/changelog.js`) first on the loading screen and stamps nothing; with `hold=loading` the screen stays up to be looked at. A returning player (stored settings, `seen` below the newest entry) sees what is newer, once, and the loading screen then waits for Start (not under a script: `navigator.webdriver`).

@@ -26,10 +26,13 @@ export const DEFAULTS = {
   sndHiss: 0.4,     // an engine's steady hiss of steam while it runs (its sigh on stopping is not turned down)
   voiceProp: 'putter',   // the variant of the continuous voice for the propeller drive (src/voices.js, DRONES)
   voiceTurbine: 'whine', // the variant of the continuous voice for the steam turbine drive (src/voices.js, DRONES)
+  seen: 0,          // the newest entry of the list of changes this player has been shown (src/changelog.js)
   voiceAtomic: 'mid',  // the variant of the continuous voice for the atomic drive (src/voices.js, DRONES)
 };
-let saved = {};
-try { saved = JSON.parse(globalThis.localStorage?.getItem(KEY) || '{}') || {}; } catch { /* no storage, or nonsense in it */ }
+let saved = {}, stored = null;
+try { stored = globalThis.localStorage?.getItem(KEY) ?? null; saved = JSON.parse(stored || '{}') || {}; } catch { /* no storage, or nonsense in it */ }
+/** Nothing was stored: a player who has not been here before (or whose browser keeps nothing). */
+export const firstVisit = stored === null;
 export const settings = { ...DEFAULTS };
 for (const k of Object.keys(DEFAULTS)) if (typeof saved[k] === typeof DEFAULTS[k] && (typeof saved[k] !== 'number' || Number.isFinite(saved[k]))) settings[k] = saved[k];
 

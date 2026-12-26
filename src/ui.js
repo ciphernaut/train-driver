@@ -25,7 +25,7 @@ export function buildUi(on, get) {
       const b = el('button', { className: m.id === get.mode() ? 'on' : '' }, el('span', { textContent: m.label }), el('kbd', { textContent: m.id === 'free' ? 'F' : KEYS[i] || '' }));
       b.addEventListener('click', () => { on.camera(m.id); close(); });
       return b;
-    })), el('p', { className: 'hint', textContent: 'Drag, pinch or scroll to look round and zoom. Pick the same camera again to recentre it.' }));
+    })), el('p', { className: 'hint', textContent: 'Drag, pinch or scroll to look round and zoom. In Free view on a touch screen: two fingers slide you over the ground, a pinch flies, a twist turns, three fingers go up and down. Pick the same camera again to recentre it.' }));
   }
   let lines = [];                           // the line under each train's name, rewritten while the list is up
   const doing = t => `${Math.abs(t.speed * 3.6).toFixed(0)} km/h · ${t.derailed ? 'off the rails' : t.status}`;
