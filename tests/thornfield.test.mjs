@@ -90,8 +90,15 @@ test('the north line: a light engine leaves the south line beyond the shed, come
 
 test('the yard is open at its south end: six roads, and a driven engine turns in from the north line', async () => {
   const net = compile(layout), yard = net.segments.filter(g => g.yard);
-  for (const id of ['yardSouth', 'far1', 'far4']) assert.ok(net.switches.find(x => x.id === id).yard, id);
-  for (const id of ['northIn', 'yardRejoin']) assert.ok(!net.switches.find(x => x.id === id).yard, id);
+  for (const id of ['yardSouth', 'far1', 'far4', 'yardNE']) assert.ok(net.switches.find(x => x.id === id).yard, id);
+  for (const id of ['northIn', 'yardRejoin', 'yardNorth']) assert.ok(!net.switches.find(x => x.id === id).yard, id);
+  // A crossover from the north line into the yard's north-east corner, branch to branch; the
+  // south end lies for the south line until a train comes through it, and says where each way leads.
+  const leg = id => net.switches.find(x => x.id === id).legs.branch.at(-1);
+  assert.ok(leg('yardNorth').ends.flat().some(c => c.seg.sw?.id === 'yardNE') || leg('yardNE').ends.flat().some(c => c.seg.sw?.id === 'yardNorth'), 'yardNorth and yardNE are joined');
+  const south = net.switches.find(x => x.id === 'yardSouth');
+  assert.equal(south.state, 'branch');
+  assert.match(south.says.branch, /south line/);
   assert.ok(yard.length > 30);
   for (const id of ['yardFan', 'northIn']) assert.ok(layout.trail.includes(id), id);
   let seen = false, set = false;

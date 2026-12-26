@@ -60,7 +60,8 @@ export function shuntNet(track, def) {
         return;
       }
       if (on.length > 1 && far) { net.roads.push({ set, segs: far.segs, end: far.end, through: false, open: true, cut: null }); return; }
-      if (on.length === 1 && on[0].seg.sw && on[0].seg.sw !== seg.sw && !far) far = { segs: [...segs], end: Math.max(...seg.u) - FAR_CLEAR };
+      // (Other points met heel first are where a way in joins a road, `join`: the road runs on through them.)
+      if (on.length === 1 && on[0].seg.sw && on[0].seg.sw !== seg.sw && !far && !(def.join || []).includes(on[0].seg.sw.id)) far = { segs: [...segs], end: Math.max(...seg.u) - FAR_CLEAR };
       if (on.length > 1) {
         for (const leg of ['straight', 'branch']) {
           const c = on.find(x => x.seg.leg === leg);
@@ -211,6 +212,41 @@ export function buildShunt(net) {
   const endsOf = t => [t.s, t.s - t.length].map(s => { const f = t.frameAt(s, {}); return { pos: f.pos, tan: f.tan }; });
   const beyond = r => { const [sw, leg] = net.roads[r].set.at(-1); return Math.max(...sw.legs[leg].at(-1).u); };   // where road r is clear of its points
   let guest = false;                               // a driven train is in the yard, or has wagons of ours
+  let said = '';                                   // a line for the player: what just happened to their train here
+  let drawUp = null;                               // { train, way, left }: a driven train being drawn up to wagons to couple (`couple`)
+  /**
+   * The wagons a driven train could couple to from where it stands: the nearest cut in line with
+   * it within 30 m of either end, as { cut, gapM, way } (`way` 1 ahead of it, -1 behind), or null.
+   */
+  function near(P) {
+    if (P.auto || P.derailed || !P.couples || !inYard(P) || Math.abs(P.speed) > BUMP) return null;
+    const mine = tow.get(P) || [], ends = endsOf(P);
+    // (On its own road only: the track the engine's route runs over, 40 m either way.)
+    const road = new Set();
+    for (const e of P.path) if (e.s0 + e.seg.len > P.s - P.length - 40 && e.s0 < P.s + 40) road.add(e.seg);
+    const on = (o, s) => road.has(o.path[o._at(s)].seg);
+    let best = null;
+    ends.forEach((e, i) => {
+      const way = i === 0 ? 1 : -1;
+      for (const o of cuts) {
+        if (mine.includes(o) || o.derailed || o.road === null) continue;
+        if (!on(o, o.s) && !on(o, o.s - o.length)) continue;
+        for (const q of endsOf(o)) {
+          const dx = q.pos.x - e.pos.x, dz = q.pos.z - e.pos.z, d = Math.hypot(dx, dz);
+          if (d > 30 || d < GAP + 0.35 || (dx * e.tan.x + dz * e.tan.z) * way < d * 0.94) continue;      // not in line ahead of this end
+          if (!best || d < best.gapM) best = { cut: o, gapM: d, way };
+        }
+      }
+    });
+    return best;
+  }
+  /** Draw a driven train up to the wagons nearest it and couple: it creeps there by itself. Gives '' or why not. */
+  function couple(P) {
+    const n = near(P);
+    if (!n) return 'no wagons within 30 m in line with the engine';
+    drawUp = { train: P, way: n.way, left: 40 };
+    return '';
+  }
   /**
    * Call every frame after the trains have moved. `trains` are those on the line: the ones the
    * player is driving are watched for meeting yard stock (and any train standing in the yard),
@@ -223,6 +259,11 @@ export function buildShunt(net) {
       // (A cut coupled from the far end of its siding faces the other way from the train: `way`.)
       for (const c of mine) { const v = P.derailed ? 0 : P.speed * c.way; c.dir = v < 0 ? -1 : 1; c.speed = v; c.throttle = 0; c.update(dt); c.speed = 0; }
       if (mine.length || (inYard(P) && (!P.auto || P !== booked))) guest = true;   // (the goods train the yard expects is no guest)
+      if (drawUp?.train === P) {                   // creeping up to couple: the yard works the regulator
+        drawUp.left -= dt;
+        if (P.auto || P.derailed || drawUp.left <= 0 || !inYard(P)) drawUp = null;
+        else { P.dir = drawUp.way; P.brake = 0; P.throttle = Math.abs(P.speed) < 1.6 ? 0.3 : 0; }
+      }
       if (P.auto || P.derailed || !(inYard(P) || mine.some(inYard)) || Math.abs(P.speed) < 0.02) continue;
       const group = [P, ...mine], towed = [...tow.values()].flat();
       const rest = [...stock, ...trains.filter(o => inYard(o))].filter(o => !group.includes(o) && !towed.includes(o) && o.vehicles.length);
@@ -234,6 +275,7 @@ export function buildShunt(net) {
       }
       if (!hit) continue;
       if (Math.abs(P.speed) > BUMP && P.accidents) {
+        said = 'Too fast to couple: off the road';
         const out = Math.random() < 0.5 ? 1 : -1, v = P.speed;
         P.speed = v * 0.4; P.derail(out);
         if (!hit.derailed) { hit.speed = v * 0.5; hit.derail(-out); }
@@ -243,8 +285,14 @@ export function buildShunt(net) {
         const close = THREE.MathUtils.clamp(apart - GAP, -0.5, 0.5) * Math.sign(P.speed);
         for (const g of group) { g.s += close * (g === P ? 1 : g.way); g.speed = 0; g.update(0); }
         P.speed = 0; P.throttle = 0;
-        const cut = cuts.includes(hit) && job?.cut !== hit && !hit.derailed && P.couples;
+        if (drawUp?.train === P) drawUp = null;
+        // The pilot gives way: wagons it meant to sort are the player's for the taking (not those it
+        // is moving, nor those it is fetching for a goods train that stands waiting for them).
+        if (job?.cut === hit && !job.train && hit.road !== null) { job = null; wait = 20; }
+        const cut = cuts.includes(hit) && job?.cut !== hit && hit.road !== null && !hit.derailed && P.couples;
+        if (cuts.includes(hit) && !cut) said = !P.couples ? `${P.name} does not couple` : job?.train ? 'These wagons are for the goods train: the pilot has them in hand' : 'The pilot has these wagons in hand';
         if (cut) {                                 // buffered up to a cut of wagons: it couples
+          said = `Coupled: ${hit.vehicles.length} wagon${hit.vehicles.length === 1 ? '' : 's'}`;
           net.roads[hit.road].cut = null; hit.road = null;
           cuts.splice(cuts.indexOf(hit), 1);
           hit.status = `coupled to ${P.name}`; hit.way = way;
@@ -328,7 +376,8 @@ export function buildShunt(net) {
       if (++job.i >= job.steps.length) { if (job.clear && guest) job.i--; else { job = null; wait = 15 + Math.random() * 25; } break; }   // (standing clear lasts as long as the guest stays)
     }
   }
-  return { group, net, cuts, stock, update, addCut, addEngine, book, receive, front, rear, meet, towed, setDown, occupies, reroute,
+  return { group, net, cuts, stock, update, addCut, addEngine, book, receive, front, rear, meet, towed, setDown, occupies, reroute, near, couple,
+    get said() { const s = said; said = ''; return s; },
     get engine() { return engine; }, get job() { return job; }, get booked() { return booked; }, get pending() { return pending; },
     hurry() { wait = 0; } };
 }

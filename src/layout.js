@@ -41,6 +41,10 @@
 //                                  line runs opposite ways: the labelled pieces after which a longer
 //                                  world lays more line (grow.js), on the main line and on the outer
 //                                  line 16 studs to its left. Both lines must be plain there
+//     ways: { label: { straight: 'text', branch: 'text' } }   where each way at these points leads, for
+//                                  the driver's desk ("to the south line"); either may be left out
+//     lie: { label: 'branch', ... }  how points lie before any train has set them (straight otherwise):
+//                                  which way a train backing through them goes if nobody throws them
 //     crossings: [ [ 'label', 'label' ], ... ]   two lines that cross on the level (where trains are
 //                                  slow: there is no crossing piece, the rails just cross). Each
 //                                  label is a plain piece on one of the lines, within 80 m of
@@ -266,6 +270,16 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     if (!sw) throw new Error(`${key}: no points called "${id}"`);
     sw[key] = true;
   }
+  for (const [id, says] of Object.entries(layout.ways || {})) {
+    const sw = switches.find(x => x.id === id);
+    if (!sw) throw new Error(`ways: no points called "${id}"`);
+    sw.says = says;
+  }
+  for (const [id, leg] of Object.entries(layout.lie || {})) {
+    const sw = switches.find(x => x.id === id);
+    if (!sw || !sw.legs[leg]) throw new Error(`lie: no points called "${id}" with a way "${leg}"`);
+    sw.state = leg;
+  }
   // Lines of their own: one entry or a list, each { points, service, every }.
   for (const line of [layout.high || []].flat()) for (const id of line.points || []) {
     const sw = switches.find(x => x.id === id);
@@ -290,8 +304,12 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     const P = reach.map(pts), clear = 4 * scale / STUD_M, crossing = { piece: 'crossing', labels: pair, segs: [] };
     let nearest = Infinity;
     for (const [mine, theirs] of [[P[0], P[1]], [P[1], P[0]]]) for (const p of mine) {
-      if (crossing.segs.includes(p.seg)) continue;
-      for (const q of theirs) { const d = Math.hypot(p.x - q.x, p.y - q.y); nearest = Math.min(nearest, d); if (d < clear && Math.abs(p.h - q.h) < 1) { crossing.segs.push(p.seg); break; } }
+      for (const q of theirs) {
+        const d = Math.hypot(p.x - q.x, p.y - q.y);
+        if (Math.abs(p.h - q.h) >= 1) continue;
+        nearest = Math.min(nearest, d);
+        if (d < clear && !crossing.segs.includes(p.seg)) crossing.segs.push(p.seg);
+      }
     }
     if (nearest > 1 * scale / STUD_M) throw new Error(`crossings: the lines at "${pair[0]}" and "${pair[1]}" do not cross within 80 m of them`);
     if (crossing.segs.length) { crossing.x = crossing.segs[0].x; crossing.y = crossing.segs[0].y; }
@@ -307,8 +325,9 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     while (todo.length) {
       const [seg, end] = todo.pop();
       for (const c of seg.ends[end]) {
-        // Points met heel first are the line again, unless they are the yard's own far ladder (`far`).
-        if (c.seg.yard || (c.seg.sw && c.end === 1 && !(layout.shunt.far || []).includes(c.seg.sw.id))) continue;
+        // Points met heel first are the line again, unless they are the yard's own: its far ladder
+        // (`far`), or where a way in from another line joins one of its roads (`join`).
+        if (c.seg.yard || (c.seg.sw && c.end === 1 && ![...(layout.shunt.far || []), ...(layout.shunt.join || [])].includes(c.seg.sw.id))) continue;
         c.seg.yard = true; if (c.seg.sw) c.seg.sw.yard = true; todo.push([c.seg, 1 - c.end]);
       }
     }

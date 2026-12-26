@@ -146,7 +146,7 @@ const lowRun = () => ({ from: 'lowOut.branch', pieces: `RS144L ${straight(L.s)} 
 // east side, `k` the stretch beside the works, `a1` and `a2` the long straight either side of the
 // way in to the yard's south end (`northIn`), `n` the run beside the foot of the flyover and `c`
 // the last of it beside the down line.
-const N = { e: 64, f: 500, k: 800, a1: 320, a2: 1800, n: 600, c: 32, w: 640, s: 400 };   // (`w`: how far short of the end of `a2` the way west leaves)
+const N = { e: 64, f: 500, k: 800, a1: 320, a2: 1800, n: 600, c: 32, w: 640, s: 400, y: 400 };   // (`y`: how far short of the way west the crossover into the yard's north-east corner stands)   // (`w`: how far short of the end of `a2` the way west leaves)
 const cut = len => {
   const h = Math.round(len * 100);
   if (!(h >= 0)) throw new Error(`a straight of ${len} studs`);
@@ -156,7 +156,7 @@ const cut = len => {
   const a = Math.floor((n - 1) / 2), b = n - 1 - a;
   return [a ? `S16*${a}` : '', `SX${1600 + r}`, b ? `S16*${b}` : ''].filter(Boolean).join(' ');
 };
-const NORTH = () => [['', 'RS144R R144L*8'], ['e', cut(N.e)], ['', 'R144L*8'], ['', cut(N.f - N.s)], ['', 'SW144L@straight:southJoin'], ['', cut(N.s - 48)], ['f', 'R144R*4'], ['', cut(N.k)], ['k', 'R144L*4'], ['', cut(N.a1)], ['', 'SW144L:northIn'], ['a2', cut(N.a2 - N.w)], ['', 'SW144L:westOut'], ['', cut(N.w - 48)], ['turn', 'R144R'], ['', cut(N.n)], ['', 'R144R*8'], ['', cut(N.c)], ['', 'RS144R@b']];
+const NORTH = () => [['', 'RS144R R144L*8'], ['e', cut(N.e)], ['', 'R144L*8'], ['', cut(N.f - N.s)], ['', 'SW144L@straight:southJoin'], ['', cut(N.s - 48)], ['f', 'R144R*4'], ['', cut(N.k)], ['k', 'R144L*4'], ['', cut(N.a1)], ['', 'SW144L:northIn'], ['y0', cut(N.a2 - N.w - N.y)], ['', 'SW144R@straight:yardNorth'], ['a2', cut(N.y - 48)], ['', 'SW144L:westOut'], ['', cut(N.w - 48)], ['turn', 'R144R'], ['', cut(N.n)], ['', 'R144R*8'], ['', cut(N.c)], ['', 'RS144R@b']];
 // (`upto`: as far as the part of that name, for fitting.)
 const northRun = upto => { const P = NORTH(); return { from: 'northOut.branch', pieces: P.slice(0, upto ? P.findIndex(p => p[0] === upto) + 1 : P.length).map(p => p[1]).filter(Boolean).join(' ') }; };
 // Ways on to the north line at its south end (the user, 2026-12-26: "an ingress to the north line
@@ -210,11 +210,17 @@ function fitNorth() {
   // One straight at a time: how far east of a piece of the south line the end stands, moved to `want`.
   const set = (name, deg, upto, seg, want) => { const p = tip([...base(), northRun(upto)]); N[name] += (want - east(p, seg)) / -(Math.cos(rad(deg)) * Math.sin(seg.th) - Math.sin(rad(deg)) * Math.cos(seg.th)); };
   set('f', H + 270, 'f', at('worksIn'), EAST.works);
+  // Beside the yard the north line is one track spacing outside the last siding, and a crossover
+  // joins them at the yard's north-east corner (`yardNorth`, `yardNE`).
+  const corner = () => compileStuds([...base(), ...yardRuns(), ...sidings()]).segments.find(g => g.sw?.id === 'yardNE' && g.leg === 'straight');
+  EAST.yard = east(corner(), at('yardIn')) + 16;
   set('k', H + 225, 'k', at('yardIn'), EAST.yard);
   set('a2', H + 270, 'turn', leg, EAST.fly);
   // The way west leaves abreast of the middle of the plain line between the flyover's foot and the yard.
   { const p = tip([...base(), northRun('a2')]), c = net.segments.find(s => s === net.labels.crossSouth.at.seg), along = (p.x - c.x) * Math.cos(c.th) + (p.y - c.y) * Math.sin(c.th); N.w = Math.round(N.w - (along - WEST.ahead)); }
-  const LEFT = ['northIn.branch', 'westOut.branch', 'southJoin.branch'];
+  const LEFT = ['northIn.branch', 'westOut.branch', 'southJoin.branch', 'yardNorth.branch'];
+  { const c = corner(), p = tip([...base(), northRun('y0')]), south = (p.x - c.x) * Math.cos(c.th) + (p.y - c.y) * Math.sin(c.th);
+    N.y += south - 48; }                            // (the points' segment runs toe to heel, northwards: the two sets stand branch to branch)                           // (its points begin where the yard's end: the two are branch to branch)
   const g = gap([...base(), northRun()], 'northJoin.branch', LEFT);
   N.n += g[1]; N.c += g[0];
   const again = gap([...base(), northRun()], 'northJoin.branch', LEFT);
@@ -239,9 +245,9 @@ function fitNorth() {
 }
 // How far east of the south line the north line runs, in studs: beside the works, beside the
 // depot and the yard (whose last siding is 95 out), and beside the foot of the flyover.
-const EAST = { works: 130, yard: 116, fly: 32 };
+const EAST = { works: 130, yard: 116, fly: 32 };   // (`yard` is worked out: 16 outside the last siding)
 const sidings = () => [
-  { from: 'shunt1.branch', pieces: 'SW144R:shunt2 SW144R:shunt3 SW144R:shunt4 RS144R S16*14 RS144L@b SW144L@straight:far4 SW144L@straight:far3 SW144L@straight:far2' },
+  { from: 'shunt1.branch', pieces: 'SW144R:shunt2 SW144R:shunt3 SW144R:shunt4 RS144R SW144R@straight:yardNE S16*11 RS144L@b SW144L@straight:far4 SW144L@straight:far3 SW144L@straight:far2' },
   { from: 'shunt2.branch', pieces: 'S16*15 SX7 S16*16' },
   { from: 'shunt3.branch', pieces: 'S16*12 SX541 S16*13' },
   { from: 'shunt4.branch', pieces: 'S16*9 SX1074 S16*10' }];
@@ -274,8 +280,15 @@ export const layout = {
     { from: 'shedOut.branch', pieces: 'R104AR R104R S16*3 S8 S2 S1 TTE:shedDep' }],
   fast, rejoin, trail, escape, lines: 'each-way',
   crossings: [['crossSouth', 'crossWest']],
+  // Left alone, the yard's south end leads out into the south line, with its traffic (the other
+  // way is the way in from the north line, against it).
+  lie: { yardSouth: 'branch' },
+  ways: { yardSouth: { straight: 'to the north line, against its traffic', branch: 'out to the south line' },
+    northIn: { branch: 'into the yard\'s south end' }, yardNorth: { branch: 'into the yard\'s north-east corner' },
+    westOut: { straight: 'north, then east', branch: 'west, over the south line' },
+    northOut: { straight: 'south', branch: 'the north line' } },
   yard: { arrive: 'shedArr', depart: 'shedDep', stalls: 6, spares: 'all' },
-  shunt: { root: 'yardStem', far: ['far1', 'far2', 'far3', 'far4'] },
+  shunt: { root: 'yardStem', far: ['far1', 'far2', 'far3', 'far4'], join: ['yardNE'] },
   // Goods trains go round by the south line, the high line and the up line, and back over the
   // flyover; one round in three (`every: 5` of its calls, which come out so) one goes up the north line instead, right
   // round the down line and in again by the chord. The crane comes home by whichever way in it

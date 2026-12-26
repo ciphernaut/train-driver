@@ -459,7 +459,9 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   with 120 m of road beyond it, is where goods trains stand to exchange wagons. Yard track
   carries no blocks or signals; the engine supplies the pilot and wagons. The sidings may be
   open at both ends: gather them through a second ladder of points, met heel first, into a
-  headshunt, and name those points (`shunt: { "root", "far": [<labels>] }`); the headshunt
+  headshunt, and name those points (`shunt: { "root", "far": [<labels>] }`; other points met
+  heel first inside the yard, where a way in from another line joins a road, go in
+  `"join": [<labels>]`); the headshunt
   ends in `BUF`, or runs on into the line, through points of its own if there are two ways out
   (list in `trail` any points on the line that lead in to it against its traffic);
   wagons then stand no nearer than 16 m to them. Sidings between two ladders seldom come out
@@ -497,7 +499,9 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   for traffic the other way. Two lines may cross on the level where trains are slow:
   `"crossings": [["<label>", "<label>"]]`, each label a plain piece on one of the lines within
   80 m of where they cross, at 30 degrees or more, clear of points; the engine makes the
-  crossing one block and signals each way in. There is no crossing piece. Points listed in `trail` are a way in only (the far end of a
+  crossing one block and signals each way in. There is no crossing piece.
+  `"ways": { "<points>": { "straight": "<text>", "branch": "<text>" } }` says where a way leads
+  on the driver's desk; `"lie": { "<points>": "branch" }` is how points lie before a train sets them. Points listed in `trail` are a way in only (the far end of a
   crossover on to a line worked either way): a train that meets them toe first keeps straight on.
   `grow: [[<main label>, <outer label>], [<main label>, <outer label>]]` says where the engine
   may cut the line and lay more in to grow a bigger world from a seed (`?world=<seed>`,

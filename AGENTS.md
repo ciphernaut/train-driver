@@ -849,8 +849,23 @@ seasons are wanted later.
   The headshunt no longer ends at buffers: it runs on through points of its own into the south
   line and the north line (see "Track"), and a road is a siding all the same. Wagons coupled
   from the far side face the other way from the engine (`way` on a cut in `src/shunt.js`): they
-  went the wrong way until that was added, found by script. A cut the pilot has in hand will
-  not couple to a driven engine, which stands buffered up to it; the player is told nothing.
+  went the wrong way until that was added, found by script. The pilot gives way to the player
+  (2026-12-26, after the user could not couple): wagons it only meant to sort couple to a driven
+  engine that buffers up to them (its job is dropped); those it is moving, or fetching for a goods
+  train that stands waiting, do not, and the status line says so. A Couple button (and Y) appears
+  when wagons stand within 30 m ahead of or behind a driven engine on its own road at under
+  4 m/s: the yard draws the engine up at walking pace and couples (`near`, `couple` in
+  `src/shunt.js`); the status line says "Coupled: 3 wagons" or "Too fast to couple". A crossover
+  joins the north line to the yard's north-east corner (`yardNorth`, `yardNE`; `shunt.join`
+  names points met heel first inside a yard that are no far ladder): a northbound engine runs
+  past it, and backs in with P. The points button says where named ways lead (a layout's `ways`:
+  "out to the south line"), and `lie` sets how points lie before any train has set them; an
+  engine that came in from the north line still finds `yardSouth` lying that way behind it, since
+  it set them itself. By script in the browser: Couple on each of the four roads with wagons
+  from the south end, out to the south line with them; an engine backed in at the north-east
+  corner on to wagons; nine exchanges with goods trains in 4,000 s, no clash. The crossover seen
+  in one still; the button not seen, nothing clicked or driven by hand. Not done: the shed
+  turning an engine out facing the other way (the user wants it).
 - Ashby yard: the exchange with goods trains has been run headless (two goods trains, 14,000
   simulated seconds, four runs, 11 exchanges each, nothing overlapping) and seen in two stills;
   a driven train coupling, setting down and crashing there has been run headless only, never

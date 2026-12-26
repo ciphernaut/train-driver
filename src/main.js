@@ -394,6 +394,7 @@ const actions = {
   steam: () => { if (scenery) scenery.userData.steam = !scenery.userData.steam; },
   // Set down the wagons the train has coupled to in the yard (only in an empty siding).
   uncouple: () => { const why = shunt?.setDown(train); if (why) { note = why; noteFor = 4; } },
+  couple: () => { const why = shunt ? shunt.couple(train) : 'no yard here'; if (why) { note = why; noteFor = 4; } },
   turn: () => { const why = train.turnTable(); if (why) { note = why; noteFor = 4; } },
   // Overdrive: the engine gives far more than it was built for, as long as the player is driving.
   overdrive: () => { if (shedHas()) return; train.overdrive = !train.overdrive; if (train.overdrive) { train.auto = false; train.brake = 0; } },
@@ -476,7 +477,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyG') actions.card();
   else if (e.code === 'KeyU') actions.sound();
   else if (e.code === 'KeyV') actions.steam();
-  else if (e.code === 'KeyY') actions.uncouple();
+  else if (e.code === 'KeyY') (shunt?.near(train) ? actions.couple : actions.uncouple)();
   else if (e.code === 'KeyJ') actions.turn();
   else if (e.code === 'KeyH') actions.scenery();
   else if (e.code === 'KeyX') actions.sprint();
@@ -574,11 +575,14 @@ function hud() {
   $('drive').textContent = noteFor > 0 ? note : train.status;
   const inTow = shunt?.towed(train).reduce((n, c) => n + c.vehicles.length, 0) || 0;
   $('uncouple').hidden = !inTow;
+  const wagons = shunt?.near(train);
+  $('couple').hidden = !wagons;
+  if (wagons) $('couple').textContent = `Couple (${wagons.cut.vehicles.length} wagon${wagons.cut.vehicles.length === 1 ? '' : 's'} ${Math.round(wagons.gapM)} m ${wagons.way > 0 ? 'ahead' : 'behind'})`;
   $('turn').hidden = !train.onTable() || !!train.turning;
   $('uncouple').textContent = `Set down ${inTow} wagon${inTow === 1 ? '' : 's'}`;
   const pts = train.nextPoints();
   $('points').hidden = !pts;
-  pointsText = pts ? `Points ${pts.sw.id} in ${pts.distance.toFixed(0)} m: ${pts.leg === 'straight' ? 'straight on' : 'diverging'}${pts.sw.mode === 'auto' ? ' (auto)' : ''}` : '';
+  pointsText = pts ? `Points ${pts.sw.id} in ${pts.distance.toFixed(0)} m: ${pts.sw.says?.[pts.leg] || (pts.leg === 'straight' ? 'straight on' : 'diverging')}${pts.sw.mode === 'auto' ? ' (auto)' : ''}` : '';
   $('points').textContent = pointsText;
   updatePoints(track);
   $('train').hidden = trains.length < 2;
@@ -665,6 +669,7 @@ renderer.setAnimationLoop(() => {
   shunt?.meet(dt, trains);
   shunt?.update(dt);
   noteFor -= dt;
+  { const s = shunt?.said; if (s) { note = s; noteFor = 5; } }
   updateLevers(track, dt);
   sound.update(dt, trains, camera);
   updateSignals(track);
