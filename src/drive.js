@@ -223,21 +223,20 @@ export function machineThrottle(engine, s = {}) {
 }
 
 // How the reactor's safety valves and pile target behave on auto, as one word the release
-// policy and the tests can name: 'b' is what the game runs. 'a' is the rule by hand under auto
-// too (the shown regulator as target, no brake guard, no minimum); 'c' has the pile follow
-// speed over top speed alone throughout, so it never lifts under auto.
+// policy and the tests can name: 'b' is what the game runs (ordinary machineThrottle target,
+// brake guard, one-second minimum). 'a' keeps the same ordinary target but opens on the hand's
+// plain excess rule (no brake guard, no minimum); 'c' has the pile follow speed over top speed
+// alone throughout, including braking, and also opens on the plain excess rule.
 export const AUTO_PILE_MODE = 'b';
 
 /**
  * The target an atomic engine's pile follows, under the named pile mode (the constant by
  * default; Train passes no mode, so the constant decides). By hand, for an engine without the
- * atomic drive, or under 'b', this is machineThrottle (unchanged). Under the auto-driver 'a'
- * follows the shown regulator alone (the rule by hand) and 'c' follows speed over top speed
- * alone, including while braking. Pure.
+ * atomic drive, or under 'a' or 'b' on auto, this is machineThrottle (unchanged). Under the
+ * auto-driver 'c' follows speed over top speed alone, including while braking. Pure.
  */
 export function atomicPileTarget(engine, s = {}, mode = AUTO_PILE_MODE) {
   if (!s.auto || !hasDrive(engine) || engine.drive !== 'atomic') return machineThrottle(engine, s);
-  if (mode === 'a') return clamp(s.throttle || 0, 0, 1);
   if (mode === 'c') {
     const top = topSpeed(engine, false);
     return top > 0 ? clamp(Math.abs(s.speed || 0) / top, 0, 1) : 0;
@@ -245,32 +244,36 @@ export function atomicPileTarget(engine, s = {}, mode = AUTO_PILE_MODE) {
   return machineThrottle(engine, s);
 }
 
+// The tolerance the valves' boundary carries against binary rounding: they lift when
+// pile > target + 0.3 + LIFT_EPS. Named so the rule is stated out loud rather than hidden in
+// the comparison; tests pin equality and 1e-12 above as shut, 1e-6 above as open.
+export const LIFT_EPS = 1e-9;
+
 /**
  * Whether the reactor's pile is lifting the safety valves, one frame at a time. `previous` is
  * the last answer (`{open, remainingS}`, both kept on the Train, outside the machine); `sample`
- * holds the stepped pile, the target the pile row follows (the machineThrottle stepMachine is
- * fed, made before _drive), whose hand is on the regulator (`auto`), the brake either side of
- * _drive (`brakeIn`, `brakeOut`) and whether the engine is off the road. The valves lift while
- * the pile outruns the regulator by a full 0.3; on auto a new lift is admitted only clear of
- * both brake readings (the flicker was the transition into braking) and then completes at least
- * a second of simulation time, once, never restarted while open; by hand it is the strict
- * excess alone, at every step. A wreck closes the valves and clears the timer; a frame of no
- * time ages nothing and admits nothing.
+ * holds the stepped pile, the target the pile row follows (made before _drive), whose hand is on
+ * the regulator (`auto`), the brake either side of _drive (`brakeIn`, `brakeOut`) and whether
+ * the engine is off the road. The valves lift while `pile > target + 0.3 + LIFT_EPS`. On auto
+ * mode 'b' a new lift is admitted only clear of both brake readings (the flicker was the
+ * transition into braking) and then completes at least a second of simulation time, once, never
+ * restarted while open. By hand, and under auto in modes 'a' and 'c', the plain excess rule
+ * applies at every step: no brake guard and no minimum. A wreck closes the valves and clears
+ * the timer; a frame of no time ages nothing and admits nothing.
  */
 export function atomicSafety(previous, sample, dt, mode = AUTO_PILE_MODE) {
   const prev = previous && Number.isFinite(previous.remainingS) ? previous : { open: false, remainingS: 0 };
   const s = sample || {};
-  // Pile above the nominal full counts as still hotter (so 1 + 1e-9 is above 0.7 + 0.3); the
-  // strict boundary is the plan's pile > target + 0.3 with 1e-12 for binary rounding, because
-  // 0.9 > 0.6 + 0.3 is true by one bit (1.11e-16) even though the difference is exactly 0.3.
+  // Pile above the nominal full counts as still hotter (so 1 + 1e-6 is above 0.7 + 0.3); the
+  // boundary is pile > target + 0.3 + LIFT_EPS, the named tolerance against binary rounding
+  // (for example 0.9 > 0.6 + 0.3 is true by one bit even though the difference is exactly 0.3).
   const pile = Number.isFinite(s.pile) ? Math.max(0, s.pile) : 0;
   const target = Number.isFinite(s.target) ? clamp(s.target, 0, 1) : 0;
-  const excess = pile > target + 0.3 + 1e-12;
+  const excess = pile > target + 0.3 + LIFT_EPS;
   if (s.derailed) return { open: false, remainingS: 0 };
-  // By hand, and under auto in mode 'a', it is the strict excess alone, at every step: no brake
-  // guard and no minimum. Under auto in mode 'c' the pile follows speed/top only: never lifts.
-  if (!s.auto || mode === 'a') return { open: excess, remainingS: 0 };
-  if (mode === 'c') return { open: false, remainingS: 0 };
+  // By hand, and under auto in modes 'a' and 'c', it is the plain excess alone, at every step:
+  // no brake guard and no minimum.
+  if (!s.auto || mode === 'a' || mode === 'c') return { open: excess, remainingS: 0 };
   // Mode 'b': under auto a new lift needs both brake readings zero, then completes a second.
   const admit = excess && !((s.brakeIn || 0) > 0 || (s.brakeOut || 0) > 0);
   let { open, remainingS } = prev;

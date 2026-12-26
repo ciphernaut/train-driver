@@ -516,12 +516,15 @@ by more than 0.3 (`atomicSafety` in `src/drive.js`, its timing kept on `Train` o
 machine as `_safety`, exposed as `pileLift`): by hand strictly that excess alone at once, even
 braking; under the auto-driver only with the brake clear both before and after `_drive`, and
 then for at least one second of simulation time from the opening, never restarted while open
-and cleared on a change of hand or a wreck; the strict excess is `pile > target + 0.3` with
-1e-12 for binary rounding. Three named pile modes (`AUTO_PILE_MODE` in `src/drive.js`) select
-both the pile's target (`atomicPileTarget`) and `atomicSafety`'s opening rule: `'b'` is the
-release policy above, `'a'` is the rule by hand under auto (shown regulator as target, no
-brake guard or minimum), `'c'` is speed over top speed alone as target and never lifts under
-auto. `Train` passes no mode, so the constant decides; only an engine with the atomic drive
+and cleared on a change of hand or a wreck; the excess is `pile > target + 0.3 + LIFT_EPS`
+with the named constant `LIFT_EPS = 1e-9` against binary rounding. Three named pile modes
+(`AUTO_PILE_MODE` in `src/drive.js`) select both the pile's target (`atomicPileTarget`) and
+`atomicSafety`'s opening rule: `'b'` is the release policy above (ordinary `machineThrottle`
+target, brake guard, one-second minimum); `'a'` keeps the ordinary target and opens by the hand's
+plain rule (no brake guard or minimum); `'c'` has the pile follow speed over top speed alone
+throughout, including braking, and opens by the same plain excess rule (in traffic it stays
+silent because the pile follows, not because opening is forbidden). `Train` passes no mode, so
+the constant decides; only an engine with the atomic drive
 works out a pile safety at all. A wreck clears `ventS`, `pileLift`, the timer and `safetyOpen`
 in the same call and a handover on a wreck vents nothing. The dome is open (`safetyOpen`) for
 ordinary boiler blowing, live pile lift or a vent, each independent: the boiler's old pressure
