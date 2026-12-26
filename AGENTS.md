@@ -794,8 +794,8 @@ seasons are wanted later.
 - Accidents are derailments only: trains cannot collide (a driven train is braked at red, which
   also makes derailing speed hard to reach with another train close ahead).
 - Engines on shed for the player (2026-12-26): the train list shows the engines on shed after the
-  trains; picking one has the shed turn it out next (`call` in `src/yard.js`; one engine off shed
-  at a time), the cameras follow it, and the player's hand does nothing until it is off the table.
+  trains; picking one has the shed turn it out next (`call` in `src/yard.js`; the shed sends one by itself at a time, the player may ask for more: both out and home by script
+  ), the cameras follow it, and the player's hand does nothing until it is off the table.
   Under the player's hand it goes where the points lie (`toShed` acts for the auto-driver only);
   given back, it goes home. A layout's `yard.spares: 'all'` stands every kind of engine no train
   has on shed, if it fits the table (the third world: Brindle, Gadfly and Spindle). Worked by
