@@ -29,6 +29,7 @@ shots=(
   'prop-drive|loco=train-loco-prop&trains=1&yard=off&crane=off&drive=1&warp=20&time=12&cam=side&step=0|120'
   'prop-auto|loco=train-loco-prop&trains=2&yard=off&crane=off&warp=300&time=12&cam=side&step=0|120'
   'prop-wreck|loco=train-loco-prop&trains=1&yard=off&crane=off&drive=1&points=fastIn:straight&warp=110&time=12&cam=orbit&step=0|120'
+  'turbine-drive|loco=train-loco-turbine&n=0&trains=1&yard=off&crane=off&drive=1&warp=30&time=12&cam=side&step=0|120'
 )
 # name|engine|part|speed m/s|throttle|TRY   (all rendered with SEED=7)
 renders=(
@@ -44,6 +45,7 @@ renders=(
   'prop-drone-rasp|train-loco-prop|drone|0|1|prop:rasp'
   'prop-drone-idle|train-loco-prop|drone|0|0|prop:drone'
   'prop-mix|train-loco-prop|mix|30|1'
+  'turbine-drone|train-loco-turbine|drone|25|1|turbine:whine'
 )
 
 require_view() {  # require_view <name> <done>: the leading vehicle must be in the shot
