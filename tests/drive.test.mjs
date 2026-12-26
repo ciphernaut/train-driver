@@ -403,7 +403,7 @@ test('what is wrong with a moving list is said in words; a good one has nothing 
     if (node) assert.match(problems[0], new RegExp(node));
     return problems[0];
   };
-  worth([{ node: 'propeller', kind: 'spin', axis: 'z', by: 'pile', perMin: 900 }], 'propeller');
+  worth([{ node: 'propeller', kind: 'spin', axis: 'z', by: 'pilee', perMin: 900 }], 'propeller');
   worth([{ node: 'wobblepart', kind: 'wobble', axis: 'z', by: 'revs', perMin: 900 }], 'wobblepart');
   worth([{ node: 'axispart', kind: 'spin', axis: 'w', by: 'revs', perMin: 900 }], 'axispart');
   worth([{ node: 'noper', kind: 'spin', axis: 'z', by: 'revs' }], 'noper');
@@ -502,10 +502,10 @@ test('the roster: Gadfly is a prop, tips at 0.6, and its figures are inside RANG
     assert.deepEqual([e.powerKW, e.effortKN, e.topKmh, e.weightT], figures, id);
   }
   assert.deepEqual(RANGE, { powerKW: [20, 6000, 2], effortKN: [1, 500, 1], topKmh: [20, 250, 5], weightT: [1, 400, 0.5] });
-  assert.deepEqual(STATES, ['revs', 'draught', 'steam']);
-  assert.deepEqual(DRIVES, { prop: 'propeller', turbine: 'steam turbine' });
+  assert.deepEqual(STATES, ['revs', 'draught', 'steam', 'pile', 'rods']);
+  assert.deepEqual(DRIVES, { prop: 'propeller', turbine: 'steam turbine', atomic: 'atomic steam' });
   assert.deepEqual(OVERDRIVE, { power: 2.5, effort: 1.4, top: 1.7 });
-  assert.deepEqual(MACHINE, { idle: 0.25, revsS: 1, stand: 0.15, draughtS: 2, steamS: 3, gearS: 0.3 });
+  assert.deepEqual(MACHINE, { idle: 0.25, revsS: 1, stand: 0.15, draughtS: 2, steamS: 3, gearS: 0.3, pileS: 12, pileFallS: 20, rodsS: 1 });
   assert.deepEqual(PROP, { stall: 0.35, peakAt: 0.4, easeFrom: 0.72, easeTo: 0.8, eased: 0.5, fade: 0.04, creep: 0.15, creepKmh: 8 });
 });
 
@@ -854,6 +854,8 @@ test('the trolley and the piston engines have no steam', () => {
 });
 
 test('STATES names steam, and a moving part may follow it', () => {
-  assert.deepEqual(STATES, ['revs', 'draught', 'steam']);
+  assert.deepEqual(STATES, ['revs', 'draught', 'steam', 'pile', 'rods']);
   assert.deepEqual(checkMoving([{ node: 'fan', kind: 'spin', axis: 'y', by: 'steam', perMin: 60 }]), []);
+  assert.deepEqual(checkMoving([{ node: 'fan', kind: 'spin', axis: 'y', by: 'pile', perMin: 60 }]), []);
+  assert.deepEqual(checkMoving([{ node: 'lever', kind: 'slide', axis: 'z', by: 'rods', travelM: 0.6 }]), []);
 });

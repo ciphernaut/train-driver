@@ -30,7 +30,12 @@ test('a moving node must be a direct child of the root, unturned and unscaled', 
 
 test('a wheelset cannot also be a machine part', () => assert.throws(() => checkExtras(model(), meta({ moving: [{ ...spin, node: 'wheelset_1' }] })), /wheelset_1/));
 
-test('whatever checkMoving refuses, the pack check refuses', () => assert.throws(() => checkExtras(model(), meta({ moving: [{ ...spin, by: 'pile' }] })), /pile/));
+test('whatever checkMoving refuses, the pack check refuses', () => assert.throws(() => checkExtras(model(), meta({ moving: [{ ...spin, by: 'pilee' }] })), /pilee/));
+
+test('a part moved by pile or rods is accepted', () => {
+  checkExtras(model(), meta({ moving: [{ ...spin, by: 'pile' }] }));
+  checkExtras(model(), meta({ moving: [{ ...spin, by: 'rods' }] }));
+});
 
 test('couples and tyres are true or false', () => {
   checkExtras(model(), meta({ couples: false, tyres: true }));
@@ -212,6 +217,18 @@ test('schema 1.3.0 for a jackshaft, a steam-driven part, or both together', () =
   assert.equal(pickSchemaVersion(true, { wheelsets: wheelsets() }), '1.3.0');
   assert.equal(pickSchemaVersion(true, { moving: [{ ...spin, by: 'steam' }] }), '1.3.0');
   assert.equal(pickSchemaVersion(true, { wheelsets: wheelsets(), moving: [{ ...spin, by: 'steam' }] }), '1.3.0');
+});
+
+test('schema 1.4.0 for a part moved by pile or rods, alone or mixed with the older kinds', () => {
+  assert.equal(pickSchemaVersion(true, { moving: [{ ...spin, by: 'pile' }] }), '1.4.0');
+  assert.equal(pickSchemaVersion(true, { moving: [{ ...spin, by: 'rods' }] }), '1.4.0');
+  assert.equal(pickSchemaVersion(true, { moving: [spin] }), '1.2.0');
+  assert.equal(pickSchemaVersion(true, { moving: [{ ...spin, by: 'steam' }] }), '1.3.0');
+  // Both orders mixed with a jackshaft: the newest rule wins whichever way round the list is.
+  assert.equal(pickSchemaVersion(true, { wheelsets: wheelsets(), moving: [{ ...spin, by: 'pile' }, { ...spin, by: 'steam' }] }), '1.4.0');
+  assert.equal(pickSchemaVersion(true, { wheelsets: wheelsets(), moving: [{ ...spin, by: 'steam' }, { ...spin, by: 'rods' }] }), '1.4.0');
+  // A non-train pack never rises above 1.0.0 for its own fields.
+  assert.equal(pickSchemaVersion(false, { moving: [{ ...spin, by: 'pile' }] }), '1.0.0');
 });
 
 test('the older schema rules stand: plain machine parts 1.2.0, rods, trucks and exhausts 1.1.0', () => {

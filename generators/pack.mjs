@@ -253,10 +253,12 @@ export function checkWheelsets(scene,meta){
   }
 }
 
-// The schema version a manifest gets: 1.3.0 adds a jackshaft or a machine part moved by steam;
-// 1.2.0 the other machine parts; 1.1.0 rods, trucks and exhausts; 1.0.0 the rest.
+// The schema version a manifest gets: 1.4.0 a machine part moved by the pile or the rods;
+// 1.3.0 adds a jackshaft or a machine part moved by steam; 1.2.0 the other machine parts;
+// 1.1.0 rods, trucks and exhausts; 1.0.0 the rest.
 export function pickSchemaVersion(train,details){
   const wheelsets=details.wheelsets||[],moving=details.moving||[];
+  if(train&&moving.some(p=>p.by==='pile'||p.by==='rods'))return '1.4.0';
   if(train&&(wheelsets.some(w=>w.jackshaft===true)||moving.some(p=>p.by==='steam')))return '1.3.0';
   return train&&(details.moving!==undefined||details.couples!==undefined||details.tyres!==undefined)
     ?'1.2.0':details.restsOnZM||details.trucks||details.exhausts?'1.1.0':'1.0.0';

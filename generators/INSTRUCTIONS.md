@@ -183,6 +183,12 @@ listed in the `moving` array of the `train` block:
     on a new engine. When the reverser moves or the train changes hands, the engine lowers it
     to the regulator: `steam` becomes the lesser of itself and the regulator (0 with the
     regulator shut), never raised.
+  - `"pile"`: the heat an atomic engine's pile has raised. It rises a full twelve seconds and
+    falls twenty seconds behind the regulator, from 0 on a new engine. Like `steam` it is
+    stored: the engine lowers it to the regulator on a change of hands or of the reverser,
+    never raising it.
+  - `"rods"`: where an atomic engine's control rods stand. The regulator one second behind,
+    from wherever they were left (not stored: no change of hands drops them).
   - `"throttle"`: the regulator itself.
 - A moving node is a direct child of the scene root with no rotation and unit scale, its origin
   on its axis. It may be listed in a truck: it swings with the truck and keeps its own motion.
@@ -190,9 +196,10 @@ listed in the `moving` array of the `train` block:
 - The model's bounding box is taken as built, so build a propeller with a blade upright and keep
   the whole swept circle inside the loading gauge; a still part must not cross the swept circle.
 - These fields need `"schemaVersion": "1.2.0"`.
-- A part moved `by` `"steam"` needs `"1.3.0"`, which also covers a jackshaft (see "Wheels and
-  rods"). Where several rules could apply, the newest wins: 1.3.0 over 1.2.0 over 1.1.0 over
-  1.0.0, and each says nothing about the fields below it.
+- A part moved `by` `"pile"` or `"rods"` needs `"1.4.0"`. A part moved `by` `"steam"` needs
+  `"1.3.0"`, which also covers a jackshaft (see "Wheels and rods"). Where several rules could
+  apply, the newest wins: 1.4.0 over 1.3.0 over 1.2.0 over 1.1.0 over 1.0.0, and each says
+  nothing about the fields below it.
 
 ### Parts that swing on curves (bogies, pony trucks, tenders)
 

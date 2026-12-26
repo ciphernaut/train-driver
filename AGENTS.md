@@ -80,7 +80,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse; engines going off shed for a lap of the line and coming back |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind), and the in-game card that changes them |
-| `src/drive.js` | Driving laws (piston, propeller, turbine), the machine state every law, moving part and voice reads, the stored states a law keeps through a change of hands (the turbine's steam; lowered to the regulator when the train changes hands or the reverser moves: what is above the regulator is dropped, what is at or below it stays), and how a machine part moves. Pure: no three.js, no DOM |
+| `src/drive.js` | Driving laws (piston, propeller, turbine, atomic), the machine state every law, moving part and voice reads, the stored states a law keeps through a change of hands (the turbine's steam, the atomic pile; lowered to the regulator when the train changes hands or the reverser moves: what is above the regulator is dropped, what is at or below it stays), and how a machine part moves. Pure: no three.js, no DOM |
 | `src/smoke.js` | Exhaust puffs |
 | `src/daylight.js`, `src/sky.js` | The time of day: the sun's path, the light and colours for each hour and the clock (pure); and the drawing of it: sky dome, sun or moon, haze, lamps, lit windows and fire at dark |
 | `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, the dull clank of a coupling rod at low speed, brakes, whistle, crash, and the continuous drone an engine with a drive makes (tones and noise that follow its machine, and a soft hum for wheelsets on tyres); volume by distance and Doppler shift from the camera |
@@ -168,7 +168,7 @@ an engine with a `drive` keeps its synthesised voice, which never came from the 
 
 ## Checking your work
 
-Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: closing, check-drone, daylight, drive, fleet, grow, pack, props, routes, run-world, settings, sound-drone, steelworks, thornfield, train-parts, voices-drone, voices and worlds)
+Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: atomic, closing, check-drone, daylight, drive, fleet, grow, pack, props, routes, run-world, settings, sound-drone, steelworks, thornfield, train-parts, voices-drone, voices and worlds)
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
 the facts in `src/roster.js`. `tools/voice-render.sh <engine> drone` renders a drive's continuous
@@ -499,11 +499,14 @@ figures are published and which are estimates, and look published ones up rather
 The laws of driving live in `src/drive.js`: `pistonPull` is the law as it always was (effort at
 low speed, then power over speed, fading at top speed, shared by the weight of the whole train)
 and what the auto-driver always drives by, whatever a roster entry says. A `drive` in a roster
-entry names another law for the player's hand (so far `prop` and `turbine`); a drive the engine
+entry names another law for the player's hand (so far `prop`, `turbine` and `atomic`); a drive the engine
 does not know falls back to the piston law. The `turbine` law (`src/drive.js`, `TURBINE`) is
 weak from rest, at full force from half speed, with steam three seconds behind the regulator
 (`steam`, a stored state: shut the regulator and it falls away, rather than cutting at once) and
-a small reverse turbine of its own. Stored pull is dropped at once when the train changes hands
+a small reverse turbine of its own. The `atomic` law is the piston law times the pile's heat
+(`pile`, a stored state rising twelve seconds and falling twenty behind the regulator); its
+control rods (`rods`, not stored) follow the regulator a second behind (see `machine` in
+`src/drive.js`). Stored pull is dropped at once when the train changes hands
 or the reverser moves: the stored state falls to the incoming regulator (`dropStored` in
 `src/drive.js`, called at the top of `Train.update`). Under the auto-driver the machine follows the regulator that would
 hold the speed, not the one shown (`machineThrottle` in `src/drive.js`): the shown throttle is

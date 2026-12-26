@@ -12,10 +12,12 @@ export const TOP_SPEED = 75;     // m/s, the most any driven engine may reach, w
 // setting of 6.5, and speed counts squared. It gives 177 km/h on an R144 corner.
 export const DERAIL_PUSH = 58.5;
 
-// Machine state: how fast the prime mover turns (`revs`), how hard the blowers draw (`draught`)
-// and how much steam is at the blades (`steam`, a turbine row only), each 0..1. The time
-// constants and resting levels live here, the one place for them.
-export const MACHINE = { idle: 0.25, revsS: 1, stand: 0.15, draughtS: 2, steamS: 3, gearS: 0.3 };
+// Machine state: how fast the prime mover turns (`revs`), how hard the blowers draw (`draught`),
+// how much steam is at the blades (`steam`, a turbine row only), how much heat the reactor has
+// raised (`pile`, the atomic row only) and where its control rods stand (`rods`, ditto), each
+// 0..1. The time constants and resting levels live here, the one place for them.
+export const MACHINE = { idle: 0.25, revsS: 1, stand: 0.15, draughtS: 2, steamS: 3, gearS: 0.3,
+  pileS: 12, pileFallS: 20, rodsS: 1 };
 // The propeller law's shape: stalled at a stand (stall), best at peakAt of top speed, unloaded to
 // eased of its thrust from easeFrom to easeTo, nothing over the last fade of top speed, and a
 // reverse creep no faster than creepKmh at creep of full thrust.
@@ -99,11 +101,23 @@ function turbinePull(engine, s) {
   return steam * rise * Math.min(E, P / Math.max(v, 1)) / W * clamp((1 - x) / TURBINE.fade, 0, 1);
 }
 
+// The atomic drive's law: the piston law times however much heat the pile has raised. The pile
+// is what pulls (it rises a full 12 s behind the regulator and falls 20 s behind, so the engine
+// keeps its pull for a while after the regulator is shut at speed); the rods are not: they follow
+// the regulator a second behind, from wherever they were left.
+function atomicPull(engine, s) {
+  if (s.v === 0 && s.throttle === 0) return 0;                            // a shut regulator cannot start it
+  const raw = s.machine?.pile, pile = Number.isFinite(raw) ? clamp(raw, 0, 1) : 0;
+  return pile * pistonPull(engine, s.v, s.trailT, s.overdrive);
+}
+
 // The drives: one row of this table for each `drive` a roster entry may name. A row is the drive's
 // word (what the card shows, and the row's place in DRIVES), its law (how hard the engine pulls)
 // and the states of its machine — every state of the drive, with the seconds it lags and the
-// target it follows. A drive that is not an own key of the table (or not a string, or no drive at
-// all) is the row `''`, which every engine without a drive of its own runs: the piston law.
+// target it follows. A row may name `fallSeconds` beside `seconds`: the slower time constant a
+// state falls with, used only when the target is below where the state stands. A drive that is
+// not an own key of the table (or not a string, or no drive at all) is the row `''`, which every
+// engine without a drive of its own runs: the piston law.
 const DRAUGHT = { state: 'draught', seconds: MACHINE.draughtS, target: s => Math.max(MACHINE.stand, s.throttle) };
 const TABLE = {
   '':    { machine: [{ state: 'revs', seconds: MACHINE.revsS, target: () => 0 }, DRAUGHT] },
@@ -114,6 +128,11 @@ const TABLE = {
                          // geared to the wheels: the road's speed over the engine's own top, not overdrive's
                          target: (s, engine) => { const top = topSpeed(engine, false); return top > 0 ? clamp(Math.abs(s.speed || 0) / top, 0, 1) : 0; } },
                        { state: 'steam', seconds: MACHINE.steamS, stored: true, target: s => s.throttle },
+                       DRAUGHT] },
+  atomic:  { word: 'atomic steam', law: atomicPull,
+             machine: [{ state: 'pile', seconds: MACHINE.pileS, fallSeconds: MACHINE.pileFallS,
+                         stored: true, target: s => s.throttle },
+                       { state: 'rods', seconds: MACHINE.rodsS, target: s => s.throttle },
                        DRAUGHT] },
 };
 export const STATES = [...new Set(Object.values(TABLE).flatMap(row => row.machine.map(m => m.state)))];
@@ -153,8 +172,11 @@ export function stepMachine(machine, engine, s, dt) {
   const t = { ...s, throttle: clamp(s.throttle || 0, 0, 1) };
   if (!machine) return Object.fromEntries(row.machine.map(m => [m.state, m.stored || s.derailed ? 0 : m.target(t, engine)]));
   for (const m of row.machine) {
-    const k = 1 - Math.exp(-dt / m.seconds);
     const target = s.derailed ? 0 : m.target(t, engine);
+    // A state may fall more slowly than it rises: `fallSeconds` is used only when the target is
+    // below where the state stands, so a rise keeps its own, quicker time constant.
+    const seconds = m.fallSeconds !== undefined && target < machine[m.state] ? m.fallSeconds : m.seconds;
+    const k = 1 - Math.exp(-dt / seconds);
     machine[m.state] += (target - machine[m.state]) * k;
   }
   return machine;
@@ -164,13 +186,20 @@ export function stepMachine(machine, engine, s, dt) {
  * Stored pull is dropped to the regulator, never raised: every state of the engine's row marked
  * `stored` (steam held at the turbine's blades after the regulator is shut, say) becomes the
  * lesser of itself and the throttle given. A missing or non-finite throttle drops it to 0; a
- * null machine, or a row with nothing stored, is a no-op. Returns the machine.
+ * null machine, or a row with nothing stored, is a no-op. Each strictly positive loss is handed
+ * to `onDrop(state, amount)` if it is given, before the machine is returned.
  */
-export function dropStored(machine, engine, throttle) {
+export function dropStored(machine, engine, throttle, onDrop) {
   if (!machine) return machine;
   const row = TABLE[hasDrive(engine) ? engine.drive : ''];
   const t = Number.isFinite(throttle) ? clamp(throttle, 0, 1) : 0;
-  for (const m of row.machine) if (m.stored) machine[m.state] = Math.min(machine[m.state], t);
+  for (const m of row.machine) if (m.stored) {
+    const was = machine[m.state];
+    if (was > t) {
+      machine[m.state] = t;
+      if (onDrop) onDrop(m.state, was - t);
+    }
+  }
   return machine;
 }
 
