@@ -914,7 +914,7 @@ seasons are wanted later.
   a driven train coupling, setting down and crashing there has been run headless only, never
   by hand. The pilot still moves a cut by standing buffer to buffer with it, and cannot be
   followed or driven. Wagons in tow go wherever the train goes, the main line too, where they
-  hold no block. A train left in a siding under the auto-driver stands at the buffers for good
+  hold no block: at points each cut takes the leg the train's own route runs over (`towedBy`, read by `_pick` in `src/train.js`; `meet` in `src/shunt.js` lays a cut's way again when it differs) and is carried exactly as far as the train went each frame (2026-12-26, after the user's wagons went up the high line while the engine took the level way, a third cut would not stay on, and a gap opened behind the tender: cuts used to choose for themselves at points and step themselves by the train's speed). By script in the browser: three cuts coupled in turn, 1.9 km backed and 1.8 km forward through seventeen sets of points, never more than 0.6 m apart; not driven by hand. A train left in a siding under the auto-driver stands at the buffers for good
   and keeps the pilot from working until someone drives it out. Trains only collide in the
   yard, and only a driven one with something else.
 - A train the player backs asks for the blocks behind its tail and is braked short of one another

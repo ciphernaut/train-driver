@@ -256,8 +256,21 @@ export function buildShunt(net) {
     guest = false;
     for (const P of trains) {
       const mine = tow.get(P) || [];
+      // What is in tow keeps to the train's own route: a cut that has laid its way down another
+      // leg of some points (they were changed, or the train's route was) lays it again. (Three
+      // cuts drawn back out of a siding once parted, the first 27 m off on the next road.)
+      if (mine.length) {
+        const route = new Set(P.path.map(e => e.seg));
+        for (const c of mine) if (c.path.some(e => e.seg.sw && !route.has(e.seg) && Object.values(e.seg.sw.legs).some(leg => leg.some(s => route.has(s))))) c.reroute();
+      }
       // (A cut coupled from the far end of its siding faces the other way from the train: `way`.)
-      for (const c of mine) { const v = P.derailed ? 0 : P.speed * c.way; c.dir = v < 0 ? -1 : 1; c.speed = v; c.throttle = 0; c.update(dt); c.speed = 0; }
+      // It is carried exactly as far as the train itself went this frame. (Given the train's speed
+      // and left to step itself, a cut lost or gained a hair every frame to its own drag and
+      // gradient, and after a long run stood metres off the tender.)
+      let went = P.derailed || P._towS === undefined ? 0 : P.s - P._towS;
+      if (Math.abs(went) > Math.abs(P.speed) * dt * 3 + 2) went = P.derailed ? 0 : P.speed * dt;      // put somewhere else (a turntable, the crane): not a move
+      P._towS = mine.length ? P.s : undefined;
+      for (const c of mine) { const d = went * c.way; c.dir = d < 0 ? -1 : 1; c.speed = 0; c.throttle = 0; c.s += d; c.update(0); }
       if (mine.length || (inYard(P) && (!P.auto || P !== booked))) guest = true;   // (the goods train the yard expects is no guest)
       if (drawUp?.train === P) {                   // creeping up to couple: the yard works the regulator
         drawUp.left -= dt;
@@ -284,7 +297,7 @@ export function buildShunt(net) {
         // Buffers meet: the train (and what it has in tow) closes up to a coupling's length.
         const close = THREE.MathUtils.clamp(apart - GAP, -0.5, 0.5) * Math.sign(P.speed);
         for (const g of group) { g.s += close * (g === P ? 1 : g.way); g.speed = 0; g.update(0); }
-        P.speed = 0; P.throttle = 0;
+        P.speed = 0; P.throttle = 0; P._towS = P.s;       // (the closing up is done: not to be carried over again next frame)
         if (drawUp?.train === P) drawUp = null;
         // The pilot gives way: wagons it meant to sort are the player's for the taking (not those it
         // is moving, nor those it is fetching for a goods train that stands waiting for them).
@@ -296,7 +309,7 @@ export function buildShunt(net) {
           net.roads[hit.road].cut = null; hit.road = null;
           cuts.splice(cuts.indexOf(hit), 1);
           hit.status = `coupled to ${P.name}`; hit.way = way;
-          tow.set(P, [...mine, hit]);
+          tow.set(P, [...mine, hit]); hit.towedBy = P; hit.reroute(); P._towS = P.s;
         }
       }
     }
@@ -317,7 +330,7 @@ export function buildShunt(net) {
     });
     if (into.includes(undefined) || new Set(into).size !== into.length) return 'wagons can only be set down in an empty siding, clear of its points';
     if (into.some(r => net.roads[r].segs.includes(engine.path[engine._at(engine.s)].seg) && front(engine) > beyond(r))) return 'the pilot is standing in that siding';
-    mine.forEach((c, i) => park(c, into[i])());
+    mine.forEach((c, i) => { c.towedBy = null; park(c, into[i])(); });
     tow.delete(train);
     return '';
   }

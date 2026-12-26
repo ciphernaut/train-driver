@@ -417,6 +417,9 @@ export class Train {
    */
   _pick(conns, ahead) {
     if (conns.length === 1) return conns[0];
+    // Wagons coupled to a driven train go the way it goes (`towedBy`, set by the yard): the leg its
+    // own route runs over, whatever the points would have a train running by itself do.
+    if (this.towedBy) { const c = conns.find(c => this.towedBy.path.some(e => e.seg === c.seg)); if (c) return c; }
     const sw = conns[0].seg.sw;
     let leg = sw.state;
     // (Under the player's hand an engine off shed goes where the points lie, like any other.)
