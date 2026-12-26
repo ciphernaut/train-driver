@@ -24,3 +24,11 @@ round bothered them, but reworking it risked Thornfield.
 **How to apply:** do not reshape Ashby Vale's line or move Thornfield's village; put new ideas of
 this kind into `scene-thornfield` (`generators/thornfield-line.mjs`). Thornfield's scenery there is
 the first world's own, placed from the same labels: keep it so. See [[odd-angles]].
+
+Asked on 2026-12-26 after seeing it: signals that face each line's own traffic, no gantries close
+together, junction signals told apart from plain ones; every kind of engine not running to stand
+on shed for the player to take; Sedgeby yard's wagons reachable from either side (done: sidings
+open at both ends); "a wye or a few turning loops could also suffice" for turning; and a turning
+loop round Old Samson's home (Sedgeby Works) so the crane can leave the other way. The last is
+not built: the line across the middle is worked north to south only and the flyover's leg bars
+the way north on the yard's side, so it needs the user's word on what the loop should join.
