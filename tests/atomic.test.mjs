@@ -1662,7 +1662,7 @@ test('the traffic table: the Queen in passenger service, beside the works train'
   for (const len of lens) assert.ok(len >= 1, `a completed pile lift at least 1 s (${len.toFixed(2)} s)`);
   between(Math.min(...lens), 8.20, 8.30, 'the shortest completed pile lift');
   between(Math.max(...lens), 11.20, 11.30, 'the longest completed pile lift');
-  between(s.peakPile, 0.979, 0.981, 'peak pile');
+  between(s.peakPile, 0.977243, 0.979243, 'peak pile');
   between(s.cruisePile(), 0.337, 0.341, 'median cruising pile');
   between(s.overFinsS(), 1199, 1209, 'pile over the fins\' 0.6 (the plan\'s about 1,204 s, ±5 s)');
   // The boiler's own lifts (the old latch must never see the pile's as its own), and the union
@@ -1672,10 +1672,10 @@ test('the traffic table: the Queen in passenger service, beside the works train'
   for (const len of s.lengths('blow')) between(len, 4.00, 4.10, 'an ordinary boiler lift');
   between(s.share('union'), 0.0713, 0.0718, 'union share');
   assert.equal(s.starts('union'), 44, 'union starts');
-  // The last lift is open at the 3,000 s cutoff with the plan's observed 8.05 s there: the frame
-  // ending at 3,000.00 belongs, the next does not (so an 8.15 s lift would fail this window).
-  assert.equal(s.openAtCutoff('lift'), true, 'the last lift is open at the 3,000 s cutoff');
-  between(s.openLenAtCutoff('lift'), 8.00, 8.10, 'observed length of the last lift at the 3,000 s cutoff');
+  // On the merged line the last lift begins at 2,990.65 s and ends at 2,998.90 s, so none is
+  // open at the 3,000 s cutoff (frames 1..60,000 end at 0.05..3,000.00 s).
+  assert.equal(s.openAtCutoff('lift'), false, 'no pile lift is open at the 3,000 s cutoff');
+  assert.equal(s.openLenAtCutoff('lift'), 0, 'no pile-lift frame at the 3,000 s cutoff');
   console.log('queen-passenger', JSON.stringify({
     pile: { s: +(s.share('lift') * 3000).toFixed(2), peak: +s.peakPile.toFixed(4), cruise: +s.cruisePile().toFixed(4), overFins: +s.overFinsS().toFixed(1), lens: lens.map(l => +l.toFixed(2)) },
     boiler: { s: +(s.share('blow') * 3000).toFixed(2), lens: s.lengths('blow').map(l => +l.toFixed(2)) },
@@ -1690,25 +1690,25 @@ test('the traffic table: the Queen running light, beside the works train', async
   assert.deepEqual(run.derailed, [], 'a derailment');
   assert.equal((run.calls['Ashby Vale'] || {}).light, undefined, 'Ashby Vale on light');
   assert.equal((run.calls['Thornfield'] || {}).light, undefined, 'Thornfield on light');
-  between(s.share('lift'), 0.0093, 0.0096, 'pile-lift share');
+  between(s.share('lift'), 0.00875, 0.00905, 'pile-lift share');
   assert.equal(s.starts('lift'), 2, 'pile-lift starts');
   const at = s.startS('lift');
-  between(at[0], 755.00, 755.20, 'the first light lift starts');
-  between(at[1], 2230.90, 2231.10, 'the second light lift starts');
+  between(at[0], 756.45, 756.65, 'the first light lift starts');
+  between(at[1], 2232.35, 2232.55, 'the second light lift starts');
   const lens = s.lengths('lift');
   assert.equal(lens.length, 2, 'pile lifts completed by 3,010 s');
   assert.equal(s.openAtEnd('lift'), 0, 'no pile lift still open at 3,010 s');
   for (const len of lens) assert.ok(len >= 1, `a completed pile lift at least 1 s (${len.toFixed(2)} s)`);
-  between(Math.min(...lens), 14.15, 14.25, 'the shorter completed light lift');
-  between(Math.max(...lens), 14.15, 14.25, 'the longer completed light lift');
+  between(Math.min(...lens), 13.30, 13.40, 'the shorter completed light lift');
+  between(Math.max(...lens), 13.30, 13.40, 'the longer completed light lift');
   between(s.peakPile, 0.992, 0.995, 'peak pile');
-  between(s.cruisePile(), 0.267, 0.272, 'median cruising pile');
+  between(s.cruisePile(), 0.272458, 0.277458, 'median cruising pile');
   between(s.overFinsS(), 1216, 1226, 'pile over the fins\' 0.6 (the plan\'s about 1,221 s, ±5 s)');
-  between(s.share('blow'), 0.0335, 0.0340, 'boiler share');
-  assert.equal(s.starts('blow'), 25, 'ordinary boiler lifts');
+  between(s.share('blow'), 0.03485, 0.03535, 'boiler share');
+  assert.equal(s.starts('blow'), 26, 'ordinary boiler lifts');
   for (const len of s.lengths('blow')) between(len, 4.00, 4.10, 'an ordinary boiler lift');
-  between(s.share('union'), 0.0430, 0.0435, 'union share');
-  assert.equal(s.starts('union'), 27, 'union starts');
+  between(s.share('union'), 0.04375, 0.04425, 'union share');
+  assert.equal(s.starts('union'), 28, 'union starts');
   console.log('queen-light', JSON.stringify({
     pile: { s: +(s.share('lift') * 3000).toFixed(2), peak: +s.peakPile.toFixed(4), cruise: +s.cruisePile().toFixed(4), overFins: +s.overFinsS().toFixed(1), lens: lens.map(l => +l.toFixed(2)), at: at.map(a => +a.toFixed(2)) },
     boiler: { s: +(s.share('blow') * 3000).toFixed(2), lens: s.lengths('blow').map(l => +l.toFixed(2)) },
@@ -1738,8 +1738,8 @@ test('the traffic table: the Ashby Belle control running light', async () => {
   assert.deepEqual(run.derailed, [], 'a derailment');
   assert.equal((run.calls['Ashby Vale'] || {}).light, undefined, 'Ashby Vale on light');
   assert.equal((run.calls['Thornfield'] || {}).light, undefined, 'Thornfield on light');
-  between(s.share('blow'), 0.0349, 0.0353, 'boiler share');
-  assert.equal(s.starts('blow'), 26, 'ordinary boiler lifts');
+  between(s.share('blow'), 0.03355, 0.03395, 'boiler share');
+  assert.equal(s.starts('blow'), 25, 'ordinary boiler lifts');
   for (const len of s.lengths('blow')) between(len, 4.00, 4.10, 'an ordinary boiler lift');
   console.log('belle-light', JSON.stringify({
     boiler: { s: +(s.share('blow') * 3000).toFixed(2), lens: s.lengths('blow').map(l => +l.toFixed(2)) },

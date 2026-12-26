@@ -96,7 +96,7 @@ make_set() {  # make_set <directory> [atomic]: make the set, or only the atomic 
     IFS='|' read -r name engine part speed throttle try <<< "$r"
     speed=${speed:-8} throttle=${throttle:-0.7}
     suffix=${try:+-${try##*:}}          # scratch/voices carries the variant only when TRY asked for one
-    TRY=${try:-} NAME='' SEED=7 tools/voice-render.sh "$engine" "$part" "$speed" "$throttle"
+    TRY=${try:-} NAME='' SEED=7 BLOW= tools/voice-render.sh "$engine" "$part" "$speed" "$throttle"
     cp "scratch/voices/$engine-$part$suffix.wav" "$dir/$name.wav"
     cp "scratch/voices/$engine-$part$suffix.json" "$dir/$name.json"
   done
@@ -131,13 +131,17 @@ case ${1:-} in
     for s in "${atomic_shots[@]}"; do
       IFS='|' read -r name q wait <<< "$s"
       for ext in png done; do
-        [ ! -e "scratch/baseline/$name.$ext" ] || { echo "refusing: scratch/baseline/$name.$ext already exists"; exit 1; }
+        if [ -e "scratch/baseline/$name.$ext" ] || [ -L "scratch/baseline/$name.$ext" ]; then
+          echo "refusing: scratch/baseline/$name.$ext already exists"; exit 1
+        fi
       done
     done
     for r in "${atomic_renders[@]}"; do
       IFS='|' read -r name engine part speed throttle try <<< "$r"
       for ext in wav json; do
-        [ ! -e "scratch/baseline/$name.$ext" ] || { echo "refusing: scratch/baseline/$name.$ext already exists"; exit 1; }
+        if [ -e "scratch/baseline/$name.$ext" ] || [ -L "scratch/baseline/$name.$ext" ]; then
+          echo "refusing: scratch/baseline/$name.$ext already exists"; exit 1
+        fi
       done
     done
     rm -rf scratch/baseline-atomic
