@@ -45,10 +45,10 @@ are explained at the top of the generator: change them there, never the manifest
 Branches that go on turning the way their points sent them leave and join by a running-on curve
 (`RO144`, see `docs/agents/track.md`), not by a siding curve back to parallel first (the user,
 2026-12-26): the works' way in and its end on the circuit, the way out, both ends of the mines
-branch and of the slag line, and the high line's end. Their points stand further along their
+branch and of the slag line, the high line's end, and the coal road to Tallow Pit (running-on
+curves into its R104 quarter turns). Their points stand further along their
 lines so that what each branch leads to stands where it did (the cast house road within 0.05
 studs), and their runs are closed by two straights cut to measure (`exact` in
 `generators/closing.mjs`), so a cut straight (`SX`) may lie near the river: the generator and
-`tests/steelworks.test.mjs` take it for plain straight track. Still by siding curves: the coal
-road at the mines (R104 curves, closed by counting), the foot of the high line's bank (it does
+`tests/steelworks.test.mjs` take it for plain straight track. Still by siding curves: the foot of the high line's bank (it does
 run beside the outer line), the loops and the yard.

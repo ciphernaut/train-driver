@@ -49,11 +49,11 @@
         },
         {
           "from": "minesIn.branch",
-          "pieces": "RO144L R144L SX2980 S16*1 R144L*3 S16*20 S16:valley S16*20 SX2400 S16*21 R144R*6 S16*2 SW144L:minesFork S16*26 S16:oreMine S16*36 SW144R@straight:minesJoin S16*13 SX2850 S16*14 R144R*9 S16*24 SX2932 S16*25 R144L*7 RO144L"
+          "pieces": "RO144L R144L SX2980 S16*1 R144L*3 S16*20 S16:valley S16*20 SX2400 S16*21 R144R*6 S16*3 SX1602 S16*3 SW144L:minesFork S16*9 SX3198 S16*10 S16:oreMine S16*14 SX3198 S16*15 SW144R@straight:minesJoin S16*16 SX2852 S16*16 R144R*9 S16*24 SX2932 S16*25 R144L*7 RO144L"
         },
         {
           "from": "minesFork.branch",
-          "pieces": "RS144R R104L*8 S16*3 R104R*8 S16*16 S16:coalMine S16*14 R104R*8 S16*3 R104L*8 RS144L@b"
+          "pieces": "RO144L R104L*6 S16*1 SX2896 S16*1 R104R*8 S16*16 S16:coalMine S16*14 R104R*8 S16*1 SX2896 S16*1 R104L*6 RO144L"
         },
         {
           "from": "highIn.branch",

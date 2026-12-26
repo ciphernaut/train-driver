@@ -79,7 +79,7 @@ const worksRun = () => ({ from: 'worksIn.branch', pieces: `RO144L R144L*6 ${cut(
 // running-on curve RO144 and plain curves: no siding curve back to parallel first (the user,
 // 2026-12-26). The points stand further along their line for it, so what the branch leads to
 // stands where it did; such a run ends at no whole number of studs and is closed by two
-// straights cut to measure, `exact`. The coal road at the mines keeps its siding curves.)
+// straights cut to measure, `exact`.)
 const leave = { b: 22, c: 41, d: 39 };   // (`c` and `d` are cut to measure below)
 const leaveRun = () => ({ from: 'circuitOut.branch', pieces: `RO144R ${cut(leave.b)} R144R*2 ${cut(leave.c)} R144L*3 ${cut(leave.d)} RO144L` });
 let D = 57;
@@ -94,15 +94,20 @@ const highRun = () => ({ from: 'highIn.branch', pieces: `RS144R S16*70^26 S16*2 
 // The valley is long (about 200 m beyond the label) so that its hill stands clear of the level
 // ground kept round Corvane Town's station and the ore mine: a hill inside a stop's clearing is
 // flattened away, and the tunnel was once left standing in a meadow.
+const S225 = Math.sin(Math.PI / 8), C225 = Math.cos(Math.PI / 8), LEAD144 = 48 - Math.sqrt(144 ** 2 - 136 ** 2);
+const COAL = { on: 96 + 104 - (LEAD144 + 144 * S225 + 104 * (1 - S225)), out: 16 + 104 - (144 * (1 - C225) + 104 * C225) };
 const mines = { bend: 17 + 28.8, valley: 680, past: 362, down: 797 };   // (`past` and `down` are cut to measure below)
-const minesRun = () => ({ from: 'minesIn.branch', pieces: `RO144L R144L ${cut(mines.bend)} R144L*3 S16*20 S16:valley ${cut(mines.valley)} R144R*6 S16*2 SW144L:minesFork S16*26 S16:oreMine S16*36 SW144R@straight:minesJoin ${cut(mines.past)} R144R*9 ${cut(mines.down)} R144L*7 RO144L` });
+const minesRun = () => ({ from: 'minesIn.branch', pieces: `RO144L R144L ${cut(mines.bend)} R144L*3 S16*20 S16:valley ${cut(mines.valley)} R144R*6 ${cut(32 + COAL.on)} SW144L:minesFork ${cut(26 * U16 - COAL.on)} S16:oreMine ${cut(36 * U16 - COAL.on)} SW144R@straight:minesJoin ${cut(mines.past)} R144R*9 ${cut(mines.down)} R144L*7 RO144L` });
 
 // The pits have a road each (the user: "switchable bypass lanes for coal and ore terminals to
 // not have ops on one block the other"): the coal road leaves at `minesFork`, swings 78 m out to
 // the north on R104 curves (a low-speed place: memory/tight-radii-in-yards.md), passes the ore
 // mine, stands at the coal pit and comes back at `minesJoin`. It closes by counting: each pair
 // of quarter turns is 13 straights on and, with three straights between them, 256 studs out, each siding curve 3 on.
-const coalRoad = () => ({ from: 'minesFork.branch', pieces: 'RS144R R104L*8 S16*3 R104R*8 S16*16 S16:coalMine S16*14 R104R*8 S16*3 R104L*8 RS144L@b' });
+// (It leaves and comes back by running-on curves, RO144, as the other branches do: the user,
+// 2026-12-26. Its points then stand `COAL.on` studs nearer the pit along the line, and the
+// straights between its quarter turns are `COAL.out` longer, so the pit's road stands where it did.)
+const coalRoad = () => ({ from: 'minesFork.branch', pieces: `RO144L R104L*6 ${cut(48 + COAL.out)} R104R*8 S16*16 S16:coalMine S16*14 R104R*8 ${cut(48 + COAL.out)} R104L*6 RO144L` });
 
 // The slag line (the user: "find somewhere further away to tip the slag ... even if a little
 // bit of a rise is needed"): off the west side beyond the crane's road, out across the open
