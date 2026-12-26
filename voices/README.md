@@ -168,6 +168,17 @@ normalisation): frequency × 0.8 and gain × 0.35, with attack, decay and Q unch
 borrowed 168 Hz band plays at 134.4 Hz. The chosen variant is the setting `voiceAtomic`
 (default `pulse`; `?try=atomic:<variant>` tries one for a visit only).
 
+On the engine card, a beat-bearing drone is named apart from its synthesised hum: matched it
+reads, for example, `Voice: pile hum, synthesised ("pulse"). Muffled beats from GWR 2251 class
+No. 3205.`; with no catalogue entry it reads `... Plain muffled beats.`; with `?voices=off` it
+reads `... Plain muffled beats (?voices=off).` and names no measured engine. The attribution
+comes from the exhaust match, and any other measured part borrowed from a different entry is
+named as its own (for example `Whistle from ...`). Non-beating drones keep their earlier
+`; measured from no machine` line. `tools/check-voices.mjs` prints a beat-bearing drone's
+synthesised label without that blanket disclaimer and keeps the separate part rows.
+`tools/voice-render.sh` with `BLOW=1` feeds `safetyOpen` to the driven stand-in for a render
+(opening the valve roar); `NAME=lift` keeps that render beside the closed control.
+
 ## Adding an entry
 
 1. Put the recording in `scratch/research/sounds/<site>-<id>/` (never committed) with a

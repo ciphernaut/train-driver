@@ -226,9 +226,38 @@ export function voiceFor(engine, entries, drone = {}) {
   return voice;
 }
 
-/** One line for the engine card: whose voice this is, and why. */
-export function voiceLine(voice) {
-  if (voice?.drone) return `Voice: ${voice.drone.label}, synthesised ("${voice.drone.variant}"); measured from no machine`;
+/**
+ * One line for the engine card: whose voice this is, and why. `off` says the measured voices
+ * are switched off (?voices=off) even if some were loaded: a beat-bearing drone then says so and
+ * names no measured engine. Non-beating drones keep their old line whatever the catalogue does.
+ */
+export function voiceLine(voice, { off = false } = {}) {
+  const list = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0];
+  if (voice?.drone) {
+    const head = `Voice: ${voice.drone.label}, synthesised ("${voice.drone.variant}")`;
+    if (!voice.drone.beats) return `${head}; measured from no machine`;
+    const exhaust = voice.from?.exhaust;
+    const bits = [`${head}.`];
+    if (off) bits.push('Plain muffled beats (?voices=off).');
+    else if (exhaust?.entry) bits.push(`Muffled beats from ${naming(exhaust.entry)}.`);
+    else bits.push('Plain muffled beats.');
+    if (!off) {
+      // Any other measured part whose source is a different entry is named as its own.
+      const others = new Map();
+      for (const part of PARTS) if (part !== 'exhaust') {
+        const m = voice.from?.[part];
+        if (m?.entry && m.entry !== exhaust?.entry) {
+          if (!others.has(m.entry)) others.set(m.entry, []);
+          others.get(m.entry).push(part);
+        }
+      }
+      for (const [entry, parts] of others) {
+        const phrase = `${list(parts)} from ${naming(entry)}.`;
+        bits.push(phrase[0].toUpperCase() + phrase.slice(1));
+      }
+    }
+    return bits.join(' ');
+  }
   const sources = new Map(), generic = [];
   for (const part of PARTS) {
     const m = voice.from[part];
@@ -237,7 +266,6 @@ export function voiceLine(voice) {
     sources.get(m.entry).parts.push(part);
   }
   if (!sources.size) return 'Voice: generic, nothing measured yet';
-  const list = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0];
   const how = m => m.how === 'own' ? 'own class' : m.how === 'pinned' ? 'chosen by name' : `nearest, scaled: ${m.why}`;
   const worked = (entry, parts) => parts.some(p => entry[p].calculated) ? ', worked out from its dimensions' : '';
   const bits = [...sources].map(([entry, { parts, m }]) => `${parts.length === PARTS.length ? '' : list(parts) + ' from '}${naming(entry)} (${how(m)}${worked(entry, parts)})`);

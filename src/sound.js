@@ -426,7 +426,7 @@ export class Sound {
       // playing, so nothing is rebuilt), and its layers follow the machine, not the wheels.
       if (v.drone && droneVariant(v.drone.plan.drive, voiceChoice(v.drone.plan.drive)) !== v.drone.plan.variant) this._fit(v, train);
       if (v.drone) {
-        const drone = droneNow(v.drone.plan, wreck ? null : train.machine);
+        const drone = droneNow(v.drone.plan, wreck ? null : train.machine, !!train.safetyOpen);
         const soloed = this.solo && this.solo !== 'drone' ? 0 : 1;   // a solo'd part has the drone to itself, and only it
         v.drone.layers.forEach((layer, i) => {
           if (layer.kind === 'tone') {

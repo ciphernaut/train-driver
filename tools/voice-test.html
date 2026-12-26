@@ -5,12 +5,15 @@
      tools/measure_voice.py can measure what the game plays. Run by tools/voice-render.sh.
      Query: engine=<pack id> part=exhaust|whistle|hiss|drone|mix speed=<m/s> throttle=<0..1> secs=<n>
             voices=<catalogue folder, from the site root> pin=<entry id> seed=<integer> out=<path under scratch/, .wav>
+            blow=1 feeds the driven stand-in safetyOpen (the valves open) for that render
             part=mix is the whole of one train's sound as the game mixes it (no solo), in stereo, heard from
             a camera that starts 60 m to one side and ahead of the engine and passes it at 20 m/s;
             part=drone is the continuous voice of an engine with a drive (src/voices.js), following
             the stand-in machine (src/drive.js): none for the first half second, then the drive's own
             figures — the trolley's max(0.25, throttle) revs and max(0.15, throttle) draught, a
-            turbine's road speed over its top, steam at the throttle and a draught of at least 0.15. -->
+            turbine's road speed over its top, steam at the throttle and a draught of at least 0.15.
+            The atomic stand-in's rods and pile follow the same settling step; blow=1 is the only
+            source of safetyOpen (no real Train, so no pressure draw and no new Math.random call). -->
 <script type="importmap">{ "imports": { "three": "/node_modules/three/build/three.module.js" } }</script>
 <pre id="log">rendering…</pre>
 <script>
@@ -30,6 +33,7 @@ import { stepMachine } from '/src/drive.js';
 
 const q = new URLSearchParams(location.search);
 const id = q.get('engine'), part = q.get('part') || 'exhaust';
+const blow = q.get('blow') === '1';
 const secs = Number(q.get('secs') || 6), throttle = Number(q.get('throttle') || 0.7);
 const speed = part === 'hiss' ? 0 : Number(q.get('speed') || 8);          // an engine hisses standing
 const out = q.get('out') || `scratch/voices/${id}-${part}.wav`;
@@ -63,6 +67,7 @@ try {
   const train = driven ? {
     name: engine.name, engine, machine: null, speed, throttle, s: 0, brake: 0,
     dwell: 0, auto: false, derailed: null, overdrive: false, home: null, tyres: !!manifest?.train?.tyres,
+    safetyOpen: blow,
     lead: { position: new THREE.Vector3(), userData: { length: lengthM ?? 12, exhausts: manifest?.train?.exhausts ?? [], wheels, rods: wheels.map(wheel => ({ wheel })) } },
   } : {
     name: engine.name, engine, speed, throttle, s: 0, brake: 0, dwell: 0, auto: false, derailed: null, overdrive: false, home: null,

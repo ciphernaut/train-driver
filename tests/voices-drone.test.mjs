@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DRONES, droneVariant, plainRms, dronePlan, droneNow, droneLines, rodClank, tyreHum, voiceFor, voiceLine, exhaustBursts, wheelRumble } from '../src/voices.js';
 import { ROSTER } from '../src/roster.js';
+import { STATES } from '../src/drive.js';
 
 const read = name => JSON.parse(readFileSync(new URL(`./fixtures/voices/${name}.json`, import.meta.url), 'utf8'));
 const twoCyl = read('test-two-cyl');
@@ -497,4 +498,71 @@ test('the 1800 mm two-cylinder atomic engine borrows 3205 and muffles both measu
   assert.deepEqual(v.exhaust, fitted);
   assert.deepEqual(control.exhaust, controlFitted);
   assert.deepEqual(real, before);
+});
+
+test('the atomic plan has exactly the keys the voice contract names, no more', () => {
+  for (const variant of Object.keys(ATOMIC_HZ)) {
+    const p = dronePlan(queen, variant);
+    assert.deepEqual(Object.keys(p).sort(),
+      ['beats', 'clank', 'drive', 'label', 'layers', 'level', 'sampleRate', 'variant'], `${variant} plan keys`);
+    assert.deepEqual(Object.keys(p.layers[0]).sort(), ['harmonics', 'kind', 'name', 'share'], `${variant} tone keys`);
+    assert.deepEqual(Object.keys(p.layers[1]).sort(), ['harmonics', 'kind', 'name', 'share'], `${variant} tone keys`);
+    assert.deepEqual(Object.keys(p.layers[2]).sort(), ['harmonics', 'kind', 'name', 'q', 'share', 'type'], `${variant} noise keys`);
+  }
+});
+
+test('the atomic plan\'s absolute level is pinned to a literal, not to another formula', () => {
+  const literal = 0.158130864952826;              // half of plainRms(0, 0, 44100) = 0.316261729905652
+  for (const variant of Object.keys(ATOMIC_HZ)) {
+    const p = dronePlan(queen, variant);
+    near(p.level, literal, 1e-15);
+    // With every state at 1 and the valves open the normalized shares sum to the plan's level.
+    near(Math.hypot(...droneNow(p, { pile: 1, rods: 1, draught: 1 }, true).map(l => l.rms)), literal, 1e-15);
+  }
+});
+
+test('droneNow reads every state the drive table has, including rods which no level uses yet', () => {
+  assert.ok(STATES.includes('rods'), 'the table knows rods');
+  const saved = DRONES.atomic.levels;
+  let seen = null;
+  const machine = Object.fromEntries(STATES.map((s, i) => [s, (i + 1) / (STATES.length + 1)]));
+  machine.unlisted = 0.99;
+  try {
+    DRONES.atomic.levels = m => {
+      seen = m;
+      return [{ hz: 1, rms: 0 }, { hz: 1, rms: 0 }, { hz: 1, rms: 0 }];
+    };
+    droneNow(dronePlan(queen), machine, true);
+  } finally { DRONES.atomic.levels = saved; }
+  for (const s of STATES) near(seen[s], machine[s], 1e-15);
+  assert.deepEqual(Object.keys(seen).sort(), [...STATES, 'thrust'].sort());
+  assert.ok(!Object.hasOwn(seen, 'unlisted'));
+});
+
+test('the atomic card line names the pile hum, its variant and the muffled beats when matched', () => {
+  const real = JSON.parse(readFileSync(new URL('../voices/gwr-2251-3205.json', import.meta.url), 'utf8'));
+  const facts = { arrangement: '6-8-6', cylinders: 2, layout: 'outside', driverMm: 1800, gaugeMm: 1435, units: 1 };
+  const atomic = { id: 'test-atomic-1800', drive: 'atomic', facts };
+  assert.equal(voiceLine(voiceFor(atomic, [real], { variant: 'low' })),
+    'Voice: pile hum, synthesised ("low"). Muffled beats from GWR 2251 class No. 3205.');
+  assert.equal(voiceLine(voiceFor(atomic, [real], { variant: 'bell' })),
+    'Voice: pile hum, synthesised ("bell"). Muffled beats from GWR 2251 class No. 3205.');
+  const empty = voiceLine(voiceFor(atomic, [], { variant: 'bell' }));
+  assert.equal(empty, 'Voice: pile hum, synthesised ("bell"). Plain muffled beats.');
+  const off = voiceLine(voiceFor(atomic, [real], { variant: 'low' }), { off: true });
+  assert.equal(off, 'Voice: pile hum, synthesised ("low"). Plain muffled beats (?voices=off).');
+  assert.ok(!off.includes('3205') && !off.includes('GWR'), 'no measured attribution when voices are off');
+  // Attribution comes from the exhaust match, and another part's source is named as its own.
+  const noExhaust = structuredClone(real); delete noExhaust.exhaust;
+  assert.equal(voiceLine(voiceFor(atomic, [noExhaust], { variant: 'pulse' })),
+    'Voice: pile hum, synthesised ("pulse"). Plain muffled beats. Whistle from GWR 2251 class No. 3205.');
+  // Both earlier drone lines are unchanged, catalogue on or off.
+  assert.equal(voiceLine(voiceFor(gadfly, [])),
+    'Voice: petrol engine and propeller, synthesised ("putter"); measured from no machine');
+  assert.equal(voiceLine(voiceFor(spindle, [])),
+    'Voice: steam turbine and fans, synthesised ("whine"); measured from no machine');
+  assert.equal(voiceLine(voiceFor(gadfly, []), { off: true }),
+    'Voice: petrol engine and propeller, synthesised ("putter"); measured from no machine');
+  assert.equal(voiceLine(voiceFor(spindle, []), { off: true }),
+    'Voice: steam turbine and fans, synthesised ("whine"); measured from no machine');
 });

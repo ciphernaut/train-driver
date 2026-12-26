@@ -4,6 +4,7 @@
 // and stopped; the camera is a real THREE.PerspectiveCamera.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 
 globalThis.location = { search: '' };   // src/settings.js and src/sound.js read these as they load
@@ -13,7 +14,7 @@ const { Sound, tryWhistles } = await import('../src/sound.js');
 const { setSetting } = await import('../src/settings.js');
 const { asBuilt } = await import('../src/roster.js');
 const { buildPackVehicle, Train } = await import('../src/train.js');
-const { DEFAULT_LAYOUT } = await import('../src/layout.js');
+const { DEFAULT_LAYOUT, locate } = await import('../src/layout.js');
 const { buildTrack } = await import('../src/world.js');
 const { tyreHum, wheelRumble } = await import('../src/voices.js');
 
@@ -420,5 +421,301 @@ test('returning from sing mid-half-turn is quiet', () => {
   const next = sounds(sound, back, 2, to(3.5));      // and the crossings after it sound, as loud as ever
   assert.equal(clanks(next).length, 1);
   assert.ok(Math.abs(clanks(next)[0].gain - 0.25) < 1e-9, 'the whole gain again');
+});
+
+// --- Task 6: the atomic engine's beats and its valve roar --------------------------------------
+// The Queen has no pack yet (Task 7): an atomic stand-in with her literal facts and only the two
+// outlets her pack will carry (a safety valve and a wisp, no steam chimney). The first wheelset
+// is a small truck wheel and the rods ride a 0.9 m driver: the beats must follow the rods' wheel.
+const ATOMIC_FACTS = { arrangement: '6-8-6', cylinders: 2, layout: 'outside', driverMm: 1800, gaugeMm: 1435, units: 1 };
+const atomicStandIn = ({ control = false, machine = { pile: 0.7, rods: 0.5, draught: 0.6 } } = {}) => {
+  const engine = { name: 'Radium Queen', facts: { ...ATOMIC_FACTS }, ...(control ? {} : { drive: 'atomic' }) };
+  const driven = { angle: 0, radius: 0.9 };
+  const wheels = [{ angle: 0, radius: 0.35 }, driven];
+  return {
+    name: 'Radium Queen', engine, speed: 0, throttle: 1, s: 0, brake: 0, dwell: 0,
+    auto: false, derailed: null, overdrive: false, home: null, safetyOpen: false, machine: { ...machine },
+    lead: {
+      position: new THREE.Vector3(),
+      userData: {
+        length: 23,
+        exhausts: [{ type: 'safety', positionM: [0, 4, 3] }, { type: 'wisp', positionM: [0, 2, -1] }],
+        wheels, rods: [{ wheel: driven }, { wheel: driven }],
+      },
+    },
+  };
+};
+const real3205 = JSON.parse(readFileSync(new URL('../voices/gwr-2251-3205.json', import.meta.url), 'utf8'));
+
+// Prime the sound at zero with the rod's wheel at `angle`, then turn the wheel by `da` each
+// frame at `speed`, recording every scheduled burst with its scheduled time (ctx time + at).
+const turnBeats = (sound, train, { angle = 0, frames = 170, speed = 2 } = {}) => {
+  const camera = new THREE.PerspectiveCamera();
+  const wasBurst = sound._burst.bind(sound);
+  const bursts = [];
+  sound._burst = (to, b) => {
+    bursts.push({ ...b, time: sound.ctx.currentTime + (b.at || 0) });
+    return wasBurst(to, b);
+  };
+  const driven = train.lead.userData.rods[0].wheel;
+  train.speed = 0; driven.angle = angle;
+  sound.ctx.currentTime += 1 / 60;
+  sound.update(1 / 60, [train], camera);             // prime at zero
+  for (let i = 0; i < frames; i++) {
+    sound.ctx.currentTime += 1 / 60;
+    const ds = speed / 60;
+    train.s += ds; train.speed = speed;
+    driven.angle += ds / driven.radius;
+    sound.update(1 / 60, [train], camera);
+  }
+  sound._burst = wasBurst;
+  return bursts;
+};
+const distinctTimes = bursts => [...new Set(bursts.map(b => b.time.toFixed(9)))].sort();
+
+test('atomic beats: four a turn off the rods\' 0.9 m driver, from safety and wisp, muffled', () => {
+  setSetting('voiceAtomic', 'pulse');
+  const matched = (entries, control) => {
+    const ctx = context();
+    const sound = new Sound({ ctx, solo: 'exhaust' });   // exhaust alone: no joints, rumble or drone
+    sound.start();
+    sound.setCatalogue(entries);
+    return turnBeats(sound, atomicStandIn({ control }));
+  };
+  // 3205 loaded: its one measured band, four beats in a complete turn.
+  const got = matched([real3205], false), ctl = matched([real3205], true);
+  assert.equal(got.length, 4, `measured beats: ${got.length} bursts`);
+  assert.equal(distinctTimes(got).length, 4, 'four distinct beat times');
+  assert.equal(ctl.length, 4);
+  for (let i = 0; i < 4; i++) {
+    assert.ok(Math.abs(got[i].freq - ctl[i].freq * 0.8) < 1e-9, `beat ${i} muffled freq`);
+    assert.ok(Math.abs(got[i].gain - ctl[i].gain * 0.35) < 1e-9, `beat ${i} muffled gain`);
+  }
+  assert.ok(Math.abs(got[0].freq - 134.4) < 1e-6, `the borrowed 168 Hz band plays muffled: ${got[0].freq}`);
+  // Empty catalogue: four beats still, each the plain voice's two bands, muffled alike.
+  const plain = matched([], false), plainCtl = matched([], true);
+  assert.equal(plain.length, 8, `plain beats: ${plain.length} bursts`);
+  assert.equal(distinctTimes(plain).length, 4, 'four distinct plain beat times');
+  assert.equal(plainCtl.length, 8);
+  const perBeat = new Map();
+  for (const b of plain) { const k = b.time.toFixed(9); perBeat.set(k, (perBeat.get(k) || 0) + 1); }
+  for (const n of perBeat.values()) assert.equal(n, 2, 'two bands for each plain beat');
+  for (let i = 0; i < 8; i++) {
+    assert.ok(Math.abs(plain[i].freq - plainCtl[i].freq * 0.8) < 1e-9, `plain burst ${i} freq`);
+    assert.ok(Math.abs(plain[i].gain - plainCtl[i].gain * 0.35) < 1e-9, `plain burst ${i} gain`);
+  }
+});
+
+test('a catalogue refit mid-turn neither loses nor duplicates a beat', () => {
+  setSetting('voiceAtomic', 'pulse');
+  const ctx = context();
+  const sound = new Sound({ ctx, solo: 'exhaust' });
+  sound.start();
+  sound.setCatalogue([real3205]);
+  const train = atomicStandIn(), camera = new THREE.PerspectiveCamera();
+  const driven = train.lead.userData.rods[0].wheel;
+  const wasBurst = sound._burst.bind(sound);
+  const bursts = [];
+  sound._burst = (to, b) => { bursts.push({ ...b, time: sound.ctx.currentTime + (b.at || 0) }); return wasBurst(to, b); };
+  train.speed = 0; driven.angle = 0;
+  sound.ctx.currentTime += 1 / 60; sound.update(1 / 60, [train], camera);     // prime at zero
+  const frame = () => {
+    sound.ctx.currentTime += 1 / 60;
+    const ds = 2 / 60;
+    train.s += ds; train.speed = 2; driven.angle += ds / driven.radius;
+    sound.update(1 / 60, [train], camera);
+  };
+  for (let i = 0; i < 84; i++) frame();              // just short of pi: after beat 1, one frame before beat 2
+  assert.equal(bursts.length, 1, 'one measured beat before the refit');
+  sound.setCatalogue([]);                             // another catalogue arrives mid-turn, on a beat's doorstep
+  for (let i = 84; i < 170; i++) frame();            // finish the one complete turn
+  sound._burst = wasBurst;
+  assert.equal(distinctTimes(bursts).length, 4, 'all four beats of the turn, none lost or doubled');
+  assert.equal(bursts.length, 1 + 3 * 2, 'one measured burst before the refit, three plain beats after');
+});
+
+// A real Train carrying the Queen's literal figures (no pack yet, Task 7): a 23 m lead with the
+// safety valve and wisp outlets, cold at 'start' plus 60 m under the player's hand with the
+// regulator shut, as tests/atomic.test.mjs builds her.
+const queenFigures = { name: 'Radium Queen', powerKW: 5220, effortKN: 400, topKmh: 150, weightT: 326.5, drive: 'atomic' };
+const wheelModel = () => {
+  const m = new THREE.Group();
+  const w = new THREE.Object3D(); w.name = 'wheel'; w.position.y = 0.5; m.add(w);
+  const b = new THREE.Object3D(); b.name = 'body'; b.position.y = 2; m.add(b);
+  return m;
+};
+const realAtomic = (exhausts = [{ type: 'safety', positionM: [0, 4, 3] }, { type: 'wisp', positionM: [0, 2, -1] }]) => {
+  const track = buildTrack(DEFAULT_LAYOUT);
+  const coach = () => {
+    const c = buildPackVehicle({ id: 'test-coach', kind: 'train', train: { lengthM: 22 } }, wheelModel());
+    c.userData.weightT = 40;
+    return c;
+  };
+  const t = new Train(track, [buildPackVehicle(
+    { id: 'test-queen', kind: 'train', train: { lengthM: 23, wheelsets: [{ node: 'wheel', radiusM: 0.5 }], exhausts } },
+    wheelModel()), ...[0, 0, 0, 0].map(coach)], []);
+  t.name = 'Radium Queen';
+  t.engine = { ...asBuilt('train-loco-pacific'), ...queenFigures };
+  t.place(locate(track, 'start'));
+  t.s = 60; t.auto = false; t.throttle = 0; t.brake = 0; t.pressure = 0.5;
+  t.update(0);
+  assert.equal(t.safetyOpen, false);
+  return t;
+};
+const droneGains = (sound, train) => {
+  const layers = sound._voice(train).drone.layers;
+  return { tones: [layers[0].gain.gain.value, layers[1].gain.gain.value], roar: layers[2].stream.gain.gain.value };
+};
+
+test('a real small pile drop opens and shuts the valve roar while both tones continue', () => {
+  const t = realAtomic();                              // no smoke pool attached
+  t.speed = 10; t.throttle = 0.5; t.dir = 1;
+  t.machine = { pile: 0.65, rods: 0.5, draught: 0.15 };
+  t._safety = { open: false, remainingS: 0 };
+  t.pressure = 0; t.blowing = false; t.heat = 0; t.ventS = 0;
+  t.dir = -1; t.update(0);                             // a small drop: pile 0.5, vent 0.8 s
+  assert.equal(t.machine.pile, 0.5);
+  assert.ok(Math.abs(t.ventS - 0.8) < 1e-9);
+  assert.equal(t.safetyOpen, true);
+  const { sound } = rig();                             // solo drone: the valves and tones alone
+  const camera = new THREE.PerspectiveCamera();
+  let sawRoar = false, sawShut = false;
+  for (let i = 0; i < 25; i++) {
+    if (i > 0) t.update(0.05);                         // ages the vent; the machine follows throttle 0.5
+    sound.ctx.currentTime += 0.05;
+    sound.update(0.05, [t], camera);
+    const g = droneGains(sound, t);
+    assert.ok(g.tones[0] > 0 && g.tones[1] > 0, `both tones continue at frame ${i}: ${g.tones}`);
+    if (t.safetyOpen) { assert.ok(g.roar > 0, `valve roar open at frame ${i}: ${g.roar}`); sawRoar = true; }
+    else { assert.equal(g.roar, 0, `valve roar shut at frame ${i}: ${g.roar}`); sawShut = true; }
+  }
+  assert.ok(sawRoar && sawShut, 'the roar rose while the vent lasted and returned to zero');
+});
+
+test('ordinary boiler lift, excess-pile lift, wreck silence and exhaust solo isolation', () => {
+  const camera = new THREE.PerspectiveCamera();
+  // Ordinary boiler blowing off, cold pile.
+  const boiler = realAtomic();
+  boiler.pressure = 1; boiler.blowing = false; boiler.throttle = 0; boiler.speed = 0;
+  boiler.machine = { pile: 0, rods: 0, draught: 0.15 };
+  boiler._safety = { open: false, remainingS: 0 }; boiler.ventS = 0; boiler.heat = 0;
+  boiler.update(0.05);
+  assert.equal(boiler.blowing, true);
+  assert.equal(boiler.pileLift, false);
+  assert.equal(boiler.safetyOpen, true);
+  const b = rig();
+  b.sound.ctx.currentTime += 0.05; b.sound.update(0.05, [boiler], camera);
+  assert.ok(droneGains(b.sound, boiler).roar > 0, 'ordinary lift opens the valve roar');
+  // Excess pile lifting the valves, pressure low.
+  const pile = realAtomic();
+  pile.pressure = 0; pile.blowing = false; pile.heat = 0; pile.throttle = 0; pile.brake = 0; pile.speed = 0;
+  pile.machine = { pile: 0.9, rods: 0, draught: 0.15 };
+  pile._safety = { open: false, remainingS: 0 }; pile.ventS = 0;
+  pile.update(0.05);
+  assert.equal(pile.pileLift, true);
+  assert.equal(pile.blowing, false);
+  assert.equal(pile.safetyOpen, true);
+  const p = rig();
+  p.sound.ctx.currentTime += 0.05; p.sound.update(0.05, [pile], camera);
+  assert.ok(droneGains(p.sound, pile).roar > 0, 'pile lift opens the valve roar');
+  // A wreck silences the whole drone, valve roar included even with the dome open.
+  const wrecked = atomicStandIn();
+  wrecked.safetyOpen = true;
+  wrecked.derailed = { v: 0 };
+  const w = rig();
+  w.sound.ctx.currentTime += 1 / 60; w.sound.update(1 / 60, [wrecked], camera);
+  const wg = droneGains(w.sound, wrecked);
+  assert.equal(wg.tones[0], 0); assert.equal(wg.tones[1], 0); assert.equal(wg.roar, 0);
+  // Exhaust solo: beats sound, but every drone layer (tones and stream) is muted.
+  const ex = new Sound({ ctx: context(), solo: 'exhaust' });
+  ex.start();
+  const soloTrain = atomicStandIn();
+  soloTrain.safetyOpen = true;
+  const beats = turnBeats(ex, soloTrain);
+  assert.ok(beats.length > 0, 'the exhaust beats still sound in exhaust solo');
+  const sg = droneGains(ex, soloTrain);
+  assert.equal(sg.tones[0], 0); assert.equal(sg.tones[1], 0); assert.equal(sg.roar, 0, 'no drone contamination in an exhaust solo');
+});
+
+test('moving the camera closer in the mix raises both oscillators\' detune', () => {
+  const ctx = context();
+  const sound = new Sound({ ctx, solo: null });
+  sound.start();
+  const train = atomicStandIn();
+  train.speed = 0; train.throttle = 0;
+  const camera = new THREE.PerspectiveCamera();
+  camera.position.set(0, 0, 50);
+  sound.ctx.currentTime += 0.05;
+  sound.update(0.05, [train], camera);                  // establishes the distance
+  for (let i = 0; i < 6; i++) {
+    camera.position.z -= 0.5;                          // 10 m/s closing
+    sound.ctx.currentTime += 0.05;
+    sound.update(0.05, [train], camera);
+  }
+  const layers = sound._voice(train).drone.layers;
+  assert.ok(layers[0].osc.detune.value > 0, `low tone detune: ${layers[0].osc.detune.value}`);
+  assert.ok(layers[1].osc.detune.value > 0, `high tone detune: ${layers[1].osc.detune.value}`);
+});
+
+test('switching the atomic variant rebuilds once, disconnects its stream, and leaves no live nodes', () => {
+  setSetting('voiceAtomic', 'pulse');
+  const { sound, ctx } = rig();
+  const train = atomicStandIn();
+  drive(sound, train, 200);
+  assert.equal(ctx.counts.made, 2);
+  assert.equal(ctx.counts.stopped, 0);
+  const first = sound._voice(train).drone;
+  assert.equal(first.layers.length, 3);
+  setSetting('voiceAtomic', 'low');
+  drive(sound, train, 200);                            // the one switch
+  assert.equal(ctx.counts.made, 4, 'two replacements, once');
+  assert.equal(ctx.counts.stopped, 2);
+  for (const layer of first.layers) {
+    const nodes = layer.kind === 'tone' ? [layer.osc, layer.gain] : [layer.stream.src, layer.stream.filter, layer.stream.gain];
+    for (const n of nodes) assert.ok(n.cut, 'old layer node disconnected');
+    if (layer.kind === 'tone') assert.ok(layer.osc.stopped, 'old oscillator stopped');
+    else assert.ok(layer.stream.src.stopped, 'old stream stopped');
+  }
+  setSetting('voiceAtomic', 'low');
+  drive(sound, train, 200);                            // the same choice again: no rebuild
+  assert.equal(ctx.counts.made, 4);
+  assert.equal(ctx.counts.stopped, 2);
+  const current = sound._voice(train).drone;
+  sound.ctx.currentTime += 1 / 60; sound.update(1 / 60, [], new THREE.PerspectiveCamera());
+  assert.ok(!sound.voices.has(train), 'the voice is forgotten');
+  for (const layer of current.layers) {
+    const nodes = layer.kind === 'tone' ? [layer.osc, layer.gain] : [layer.stream.src, layer.stream.filter, layer.stream.gain];
+    for (const n of nodes) assert.ok(n.cut, 'current layer node disconnected');
+    if (layer.kind === 'tone') assert.ok(layer.osc.stopped, 'current oscillator stopped');
+    else assert.ok(layer.stream.src.stopped, 'current stream stopped');
+  }
+  assert.equal(ctx.counts.made - ctx.counts.stopped, 0, 'no live oscillators after the train leaves');
+});
+
+test('the pre-braking trace opens no safety jet and asks for no roar in the mixer', () => {
+  const t = realAtomic();
+  t.auto = true; t.throttle = 0; t.brake = 0; t.update(0);   // prime the auto-driver
+  const rec = [];
+  t.smoke = { emit: (p, v) => rec.push({ p: { x: p.x, y: p.y, z: p.z }, v: { ...v } }) };
+  t.s = 1477.85; t._extend();
+  t.speed = 53.76701729495662 / 3.6; t.throttle = 0.23425362449991383; t.brake = 0;
+  t.pressure = 0; t.blowing = false; t.heat = 0; t.ventS = 0;
+  t.machine = { pile: 0.8301438144310196, rods: 0.5, draught: 0.15 };
+  t._safety = { open: false, remainingS: 0 };
+  const { sound } = rig();                             // solo drone: the roar target is visible
+  const camera = new THREE.PerspectiveCamera();
+  const jet = e => e.v.y >= 9 && e.v.y <= 13;
+  for (let i = 0; i < 21; i++) {
+    t.update(0.05);
+    assert.ok(t.brake > 0.3, `braking at step ${i}: ${t.brake}`);
+    assert.equal(t.pileLift, false, `no pile lift at step ${i}`);
+    assert.equal(t.safetyOpen, false, `dome shut at step ${i}`);
+    sound.ctx.currentTime += 0.05;
+    sound.update(0.05, [t], camera);
+    assert.equal(rec.filter(jet).length, 0, `no safety jet at step ${i}`);
+    const g = droneGains(sound, t);
+    assert.equal(g.roar, 0, `no positive roar target at step ${i}: ${g.roar}`);
+  }
+  assert.ok(t.machine.pile > 0.6, `the pile stayed hot: ${t.machine.pile}`);
 });
 

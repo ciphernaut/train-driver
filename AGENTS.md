@@ -160,8 +160,9 @@ steam from the scenery; V),
 player's hand flat out just before the fast line), `/?s=1560&speed=54&drive=0.6&trains=1` (derail
 at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, `/?crane=off`, `/?yard=off`,
 `/?lod=off` (far-off vehicles drawn whole, not from their lighter stand-ins),
-`/?voices=off` (every engine keeps the plain voice, for hearing it against the measured ones;
-an engine with a `drive` keeps its synthesised voice, which never came from the catalogue),
+`/?voices=off` (no measured voice parts from the catalogue, for hearing it against the measured
+ones: an engine without a drive keeps the plain voice, while one with a `drive` keeps its
+synthesised drone, the atomic engine's card saying plain muffled beats and `?voices=off`),
 `/?at=shedArr,10,-10,95,0,-89` (over the turntable), `/?at=start,545,-40,16,-20,-14` (Ashby yard),
 `/?s=1680&drive=1&points=yardIn:branch&trains=1` (flat out round to Ashby yard and through its reception road),
 `/?at=yardRoad,-60,-25,14,-150,-12&service=freight&warp=2500` (the yard, about when the first goods train is exchanging wagons).
@@ -173,7 +174,8 @@ Automated tests cover the voices, the world grower and the driving laws: `npm ru
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
 the facts in `src/roster.js`. `tools/voice-render.sh <engine> drone` renders a drive's continuous
-voice (TRY=<drive>:<variant> one of its variants) and `node tools/check-drone.mjs
+voice (TRY=<drive>:<variant> one of its variants; BLOW=1 feeds `safetyOpen` to its driven
+stand-in, e.g. with NAME=lift beside the closed control) and `node tools/check-drone.mjs
 <render .json>` compares the lines it sounds at with what its plan says, within 3 dB.
 
 `node tools/check-layout.mjs` compiles the
@@ -594,7 +596,19 @@ wheel ratio and a borrowed whistle shifted up to 3%; 1,800 mm two cylinders take
 measured or plain and after its normalisation: frequency × 0.8 and gain × 0.35, with attack,
 decay and Q unchanged (the 168 Hz band plays at 134.4 Hz). Other drives' beats, plan layers and
 exact old behaviour are unchanged; with an empty catalogue or `?voices=off` the hum plays and
-the beats are plain muffled beats.
+the beats are plain muffled beats. `src/sound.js` passes `train.safetyOpen` to `droneNow`, so
+the valve roar follows the same decision as the smoke; a wreck still silences the whole drone
+and an exhaust solo mutes it. A beat-bearing drone's card line is handled separately in
+`voiceLine(voice, { off })`: matched it reads `Voice: pile hum, synthesised ("pulse"). Muffled
+beats from GWR 2251 class No. 3205.`; with no entry, `... Plain muffled beats.`; with
+`?voices=off`, `... Plain muffled beats (?voices=off).` and no measured attribution. The
+attribution is derived from `voice.from.exhaust`, and another measured part from a different
+entry is named separately. Non-beating drone lines and the non-drive plain-off line are
+unchanged. `src/main.js` passes the explicit catalogue status. `tools/check-voices.mjs` prints
+a beat-bearing drone's synthesised label without "measured from no machine" and keeps the
+separate catalogue rows. `tools/voice-render.sh`'s `BLOW=1` sends `&blow=1` to
+`tools/voice-test.html`, which sets `safetyOpen` on the driven stand-in for that render without
+adding a `Math.random` call before the voices are fitted.
 
 ## Asset packs
 

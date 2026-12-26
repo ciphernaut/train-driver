@@ -59,8 +59,10 @@ import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 //   ?crane=off                no breakdown crane: a derailed train rights itself after five minutes
 //   ?follow=<n>               start with the cameras on the n-th train (the breakdown crane is the last)
 //   ?sound=off                start silent (U or the Sound button turns it on)
-//   ?voices=off               every engine keeps the plain voice: nothing from the measured voices of real
-//                             engines (voices/). For hearing the two against each other
+//   ?voices=off               no measured voice parts from voices/ (every engine without a drive keeps the
+//                             plain voice; a driven engine keeps its synthesised drone, and the atomic engine's
+//                             card says plain muffled beats (?voices=off) beside its variant). For hearing
+//                             the two against each other
 //   ?steam=off                no smoke from the scenery's chimneys or steam from its leaks (V or the Steam button)
 //   ?speed=<m/s>              start already moving
 //   ?drive=<0..1>             start under the player's hand with the regulator this far open
@@ -489,9 +491,12 @@ watchLevers(renderer.domElement, camera, () => levers, sw => {
 });
 const card = buildCard(engine => { for (const t of trains) if (t.engine === engine) t.name = engine.name; },
   // An engine with a drive the table knows (src/drive.js hasDrive) speaks with its own
-  // synthesised voice, catalogue on or off; one with no drive, or a drive the table does not
-  // know, is measured or plain, and with the catalogue off the card says so.
-  engine => hasDrive(engine) || voicesOn ? voiceLine(voiceFor(engine, voices, { variant: voiceChoice(engine.drive) })) : 'Voice: plain. Measured voices are switched off (?voices=off)');
+  // synthesised voice, catalogue on or off (the beat-bearing drone says plain muffled beats and
+  // ?voices=off when it is off); one with no drive, or a drive the table does not know, is
+  // measured or plain, and with the catalogue off the card says so.
+  engine => hasDrive(engine)
+    ? voiceLine(voiceFor(engine, voices, { variant: voiceChoice(engine.drive) }), { off: !voicesOn })
+    : voicesOn ? voiceLine(voiceFor(engine, voices, { variant: voiceChoice(engine.drive) })) : 'Voice: plain. Measured voices are switched off (?voices=off)');
 document.body.append(card.node);
 const ui = buildUi({ camera: id => rig.setMode(id), train: i => actions.followTrain(i),
     world: id => { setSetting('world', id); history.replaceState(null, '', plainAddress(location.href)); location.reload(); },

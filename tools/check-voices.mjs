@@ -28,7 +28,13 @@ for (const id of files) {
 
 for (const [id, engine] of Object.entries(ROSTER)) {
   const voice = voiceFor({ ...engine, id }, entries);
-  if (voice.drone) console.log(`${engine.name.padEnd(18)} ${'drone'.padEnd(8)} ${'synth'.padEnd(8)} ${`${voice.drone.drive}/${voice.drone.variant}`.padEnd(22)} ${voice.drone.label}, synthesised; measured from no machine`);
+  if (voice.drone) {
+    // A beat-bearing drone borrows the catalogue for its muffled beats: no blanket disclaimer.
+    const label = voice.drone.beats
+      ? `${voice.drone.label}, synthesised`
+      : `${voice.drone.label}, synthesised; measured from no machine`;
+    console.log(`${engine.name.padEnd(18)} ${'drone'.padEnd(8)} ${'synth'.padEnd(8)} ${`${voice.drone.drive}/${voice.drone.variant}`.padEnd(22)} ${label}`);
+  }
   for (const part of PARTS) {
     const m = voice.from[part];
     console.log(`${engine.name.padEnd(18)} ${part.padEnd(8)} ${m.how.padEnd(8)} ${(m.entry?.id || '-').padEnd(22)} ${m.why}`);
