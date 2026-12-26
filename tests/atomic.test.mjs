@@ -518,7 +518,7 @@ test("the real pack: manifest and GLB match Radium Queen's roster, brief, rods, 
     tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
     for (const m of [].concat(o.material)) rawMats.add(m.name);
   });
-  assert.equal(tris, 67400);
+  assert.equal(tris, 67396);
   assert.equal(rawMats.size, 5);
   assert.ok(rawMats.has('Glass') && rawMats.has('Lamp glass') && rawMats.has('Iron') && rawMats.has('Bright metal') && rawMats.has('Paint and masonry'));
   assert.ok(rawMats.size <= 8);

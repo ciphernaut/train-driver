@@ -116,17 +116,22 @@ function section([z,r,lo,hi],extra=0){
   return [[-w*.77,b],[w*.77,b],[w,b+.21],[w,t-.19],[w*.91,t-.062],[w*.68,t],
     [-w*.68,t],[-w*.91,t-.062],[-w,t-.19],[-w,b+.21]].map(([x,y])=>[x,y,z]);
 }
+// At the blunt tip the upper and lower bevels meet on each side. Keep
+// both stations for matching the rings, but emit the shared corner once.
+function hullFace(points,c,m){
+  face(points.filter((p,i)=>!i||p.some((v,k)=>Math.fround(v)!==Math.fround(points[i-1][k]))),c,m);
+}
 function shell(a,b,cols,m){
   a.forEach((p,i)=>{
     const j=(i+1)%a.length;
-    face([p,a[j],b[j],b[i]],cols[i%cols.length],m);
+    hullFace([p,a[j],b[j],b[i]],cols[i%cols.length],m);
   });
 }
 for(let i=1;i<stations.length;i++)shell(section(stations[i-1]),section(stations[i]),
   i===stations.length-1?[brass]:[black,navy,blue,slate,blue,navy,blue,slate,blue,navy],
   i===stations.length-1?3:1);
 face(section(stations[0]).reverse(),black,1);
-face(section(stations.at(-1)),bronze,3);
+hullFace(section(stations.at(-1)),bronze,3);
 function hullAt(z){
   const j=stations.findIndex(p=>p[0]>=z),a=stations[j-1],b=stations[j];
   return a.map((v,i)=>v+(b[i]-v)*(z-a[0])/(b[0]-a[0]));
@@ -295,7 +300,9 @@ for(const [x,y,z] of ports){
   glows.push({node:name,by:'pile',colour:'#14b84c',halo:.9});
 }
 node('fins');
-for(const [x,y,z,h] of fins)box(x,y,z,.038,h,.047,0x32282a,1);
+// The rolled lip wraps the web by 6 mm at both ends and along both
+// sides. Its outer face stands 27.5 mm proud of the web.
+for(const [x,y,z,h] of fins)box(x,y,z,.038,h+.012,.067,0x32282a,1);
 glows.push({node:'fins',by:'pile',colour:'#902411',above:.6});
 
 node('control_rods',[0,3.144,0]);
@@ -485,6 +492,7 @@ for(const part of scene.children){
     for(let i=0;i<g.index.count;i+=3){
       const f=[at(i),at(i+1),at(i+2)];
       Triangle.getNormal(...f,geometric);
+      assert(geometric.lengthSq()>0,part.name+' zero-area triangle '+i/3);
       if(f.some((_,k)=>geometric.dot(normal.fromBufferAttribute(g.attributes.normal,g.index.getX(i+k)))<0))
         folded++;
       fs.push(f);
@@ -770,6 +778,48 @@ function nearest(a,b,best){
 // drawbar, bearing or skirt exclusions. Build the local trees only once.
 const trees=new Map();
 for(const [o,fs] of faces)trees.set(o.name,tree(o,fs));
+
+// A shared edge is fine. Two parallel patches covering the same area
+// within 1 mm will fight for depth, even if their winding is opposite.
+// Compare the exported triangles in the as-built pose, before the train
+// starts moving. Allow one extra micron for GLB float rounding.
+const planeTolerance=.001001;
+function overlapsInPlane(a,b){
+  const n=Triangle.getNormal(...a,new Vector3());
+  const m=Triangle.getNormal(...b,new Vector3());
+  if(Math.abs(n.dot(m))<1-1e-8)return false;
+  if(b.some(p=>Math.abs(n.dot(p)-n.dot(a[0]))>planeTolerance)||
+     a.some(p=>Math.abs(m.dot(p)-m.dot(b[0]))>planeTolerance))return false;
+  // Separating axes of both triangles projected onto the first plane.
+  const axis=new Vector3();
+  for(const f of [a,b])for(let i=0;i<3;i++){
+    axis.subVectors(f[(i+1)%3],f[i]).cross(n).normalize();
+    const p=a.map(v=>axis.dot(v)),q=b.map(v=>axis.dot(v));
+    if(Math.min(Math.max(...p),Math.max(...q))-Math.max(Math.min(...p),Math.min(...q))<=1e-9)return false;
+  }
+  return true;
+}
+function overlapCount(a,b){
+  const A=placed(a),B=placed(b);
+  for(const k of ['x','y','z']){
+    if(A.min[k]>B.max[k]+planeTolerance||B.min[k]>A.max[k]+planeTolerance)return 0;
+  }
+  if(a.count<b.count)return overlapCount(b,a);
+  if(a.face)return Number(overlapsInPlane(a.placedFace,b.placedFace));
+  return overlapCount(a.left,b)+overlapCount(a.right,b);
+}
+scene.updateMatrixWorld(true);
+assert.equal(trees.get('fins').count,108*12);
+assert.equal(ports.length,8);
+const overlaps={fins:0,ports:0};
+for(const {node} of meta.glows){
+  const target=trees.get(node);
+  for(const other of trees.values())if(other!==target)
+    overlaps[node==='fins'?'fins':'ports']+=overlapCount(target,other);
+}
+console.log({coplanarOverlaps:overlaps});
+assert.deepEqual(overlaps,{fins:0,ports:0});
+
 const groups=meta.trucks.map(truck=>{
   const own=truck.nodes.map(n=>trees.get(n));
   const rest=[...trees.values()].filter(t=>!own.includes(t));

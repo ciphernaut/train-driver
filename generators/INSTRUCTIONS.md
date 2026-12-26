@@ -304,8 +304,8 @@ rails on them, so say which parts follow the track by themselves.
   | 9.6 m, outer | 1.01 m | 1.39 m |
 
   Keep 0.15 m clear around a truck on R144 and wider curves as the usual requirement; for the
-  Queen the measured minimum clearance on R104 is 0.05 m, with 0.15 m on R144 and no
-  intersection on either curve. A tender turns up to 25 degrees against the engine: keep 0.15 m
+  Queen the required minimum clearance is 0.05 m on R104 and 0.15 m on R144, and the measured
+  clearance is 0.176 m on both, with no intersection on either curve. A tender turns up to 25 degrees against the engine: keep 0.15 m
   clear around a truck, and nothing rigid bridging the gap between engine and tender (a drawbar
   or fall plate belongs to one of them and may overlap the other loosely).
   A pipe, trunk or hose that runs from the engine to the tender is made as two separate sections, one
