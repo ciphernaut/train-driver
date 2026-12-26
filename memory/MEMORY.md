@@ -1,5 +1,6 @@
 - [Astra 6.3 is a Paseo planner](astra-is-paseo-planner.md) — "Astra 6.3" = Paseo profile "Plan fallback (Astra)", codex/gpt-6.3-astra
-- [Commit by default](commit-by-default.md) — in train-driver, commit useful work locally without asking; never push
+- [Commit by default](commit-by-default.md) — in train-driver, commit useful work locally without asking; push only when asked
+- [Push when asked](push-when-asked.md) — "never push" means not unasked; an explicit request to push or publish is permission: do it
 - [Memory lives in the repo](memory-lives-in-repo.md) — memory/ is shared with all agents and committed; no secrets in it
 - [Track is L-gauge](track-is-l-gauge.md) — pieces in studs, invent new ones freely, may be 3D printed later
 - [User plays over the LAN](user-plays-over-lan.md) — Debian laptop, Chrome, plain http by network address: no secure context, 3D mouse is on the laptop

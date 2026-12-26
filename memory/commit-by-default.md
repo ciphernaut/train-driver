@@ -1,6 +1,6 @@
 ---
 name: commit-by-default
-description: "In the train-driver project, commit useful work locally without being asked; never push"
+description: "In the train-driver project, commit useful work locally without being asked; push only when asked"
 metadata:
   node_type: memory
   type: feedback

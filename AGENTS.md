@@ -29,8 +29,8 @@ Status: prototype. No spec has been approved; treat design choices in the code a
   and the document named in the entry.
 - **Secrets:** `.env` holds a Sketchfab API token. Never print it, commit it, or send it anywhere
   except `api.sketchfab.com`.
-- **Commit useful work locally by default** once it is done and checked. **Never push, deploy or publish.**
-- The remote is `origin` (GitHub). Before the user pushes, `npm run secrets` must pass: gitleaks
+- **Commit useful work locally by default** once it is done and checked. **Never push, deploy or publish unless the user explicitly asks;** when they do, do it (after `npm run secrets` passes).
+- The remote is `origin` (GitHub). Before any push, `npm run secrets` must pass: gitleaks
   (`.gitleaks.toml`: the default rules and one for the Sketchfab token) over every commit on every
   branch and the uncommitted changes. The hooks in `tools/hooks/` run it on commit and push once
   linked into `.git/hooks` (`tools/gitleaks-check.sh` says how); never get past them with `--no-verify`.
@@ -142,7 +142,7 @@ A public demo goes on an external static host, never through a tunnel or port in
 from the last commit, with three.js moved out of `node_modules` (hosts drop that folder), and
 zips it into `scratch/`; the user uploads it.
 
-GitHub's `main` (the user pushes, never an agent) also deploys to Vercel at
+GitHub's `main` (pushed only when the user asks) also deploys to Vercel at
 https://train-driver-demo.vercel.app/: `vercel.json` has Vercel run `npm ci` and
 `tools/build-site.sh dist` (the same copy `make-demo.sh` makes: the game only, three.js in
 `lib/three/`) and serve `dist/`. Without that step it served the bare repo, where three.js is not
