@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "plant-derelict-works",
+  "kind": "prop",
+  "displayName": "Garrow Foundry (disused)",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 108,
+    "widthM": 74,
+    "heightM": 18.77001,
+    "extentM": {
+      "min": [
+        -37,
+        -0.4,
+        -54
+      ],
+      "max": [
+        37,
+        18.77001,
+        54
+      ]
+    },
+    "moving": [],
+    "smoke": [],
+    "vents": []
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/plant-derelict-works.mjs",
+    "input": "A roofless ironworks returning to woodland, with a fallen chimney, broken crane road, grounded wagon and a gate hanging from one hinge."
+  }
+}

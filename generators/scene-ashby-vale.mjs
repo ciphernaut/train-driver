@@ -188,7 +188,8 @@ function checkVillage(scene,costs){
   const ground=makeGround(net,stopBounds.map(({x,y},i)=>({
     pos:{x,z:-y},radius:stops[i].clearM||70
   })),terrain);
-  for(const town of ground.towns)for(const p of [...ground.lakes,...ground.forests])
+  // (A small patch of ground of its own kind, under an inn or a ruin, may lie at a wood's edge; a village or anything laid level may not.)
+  for(const town of ground.towns)if(!town.ground||town.level)for(const p of [...ground.lakes,...ground.forests])
     assert(Math.hypot(town.cx-p.cx,town.cz-p.cz)>1.3*(town.r+p.r));
   const lots=[],report={triangles:0,points:0,track:Infinity,viaduct:Infinity,station:Infinity,lake:Infinity,maxTown:0};
   const [lake]=terrain.lakes;
@@ -306,8 +307,8 @@ function check({scene,meta,costs}){
     console.log(node,costs.get(node),heightM);
   }
   let clearance=Infinity,nearest='';
-  assert.deepEqual(meta.packs,packs);
-  for(const {pack,prop=pack,near,at,alongM,offsetM,scale=1} of [...meta.place,...meta.packs]){
+  assert.deepEqual(meta.packs,[...packs,...(W.packs||[])]);
+  for(const {pack,prop=pack,near,at,alongM,offsetM,scale=1} of [...meta.place,...packs]){
     const p=position(at||near,alongM,offsetM),r=pack?radius(imports.get(pack).bounds)*scale:radii.get(prop);
     if(pack)for(const other of place){
       if(village.includes(other)||crowd.includes(other))continue; // Checked by rectangles above.
@@ -2062,7 +2063,7 @@ if(W.layout){
   for(const item of gone)place.splice(place.indexOf(item),1);
   console.log('gave way to the line:',gone.map(g=>g.prop+' '+g.near+' '+g.alongM+' '+g.offsetM).join(', ')||'nothing');
 }
-await save(id,W.name||'Ashby Vale',W.input||input,{layout,terrain,scatter:rules,along,place,packs,...(W.more||{}),
+await save(id,W.name||'Ashby Vale',W.input||input,{layout,terrain,scatter:rules,along,place,packs:[...packs,...(W.packs||[])],...(W.more||{}),
   edges:[{props:['hedge','hedge','hedge_wild'],everyM:12,share:.7,maxFromTrackM:380}]});
 await assembleWorks();
 // Rebuild with independent module state, including the writer's geometry batches.

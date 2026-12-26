@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "plant-market-street",
+  "kind": "prop",
+  "displayName": "Sedgeby Market",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 98,
+    "widthM": 44,
+    "heightM": 16.06,
+    "extentM": {
+      "min": [
+        -22,
+        -0.4,
+        -49
+      ],
+      "max": [
+        22,
+        16.06,
+        49
+      ]
+    },
+    "moving": [],
+    "smoke": [],
+    "vents": []
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/plant-market-street.mjs",
+    "input": "Two facing shop terraces with a bank and coaching arch, carts and stalls on setts, a clock tower and an open iron market hall with a glazed lantern."
+  }
+}

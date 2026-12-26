@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "plant-derelict-warehouses",
+  "kind": "prop",
+  "displayName": "Sedgeby Old Warehouses",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 98,
+    "widthM": 43,
+    "heightM": 23.28889,
+    "extentM": {
+      "min": [
+        -21.5,
+        -0.4,
+        -49
+      ],
+      "max": [
+        21.5,
+        23.28889,
+        49
+      ]
+    },
+    "moving": [],
+    "smoke": [],
+    "vents": []
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/plant-derelict-warehouses.mjs",
+    "input": "A row of four derelict brick railway warehouses, three and four storeys, gables and timber hoist housings to the loading side (-X): broken, boarded and bricked-up windows, sagging holed slate roofs, one warehouse roofless with a tree growing out of it, a loading platform under a rotting canopy, abandoned goods, ivy and buddleia, a back yard with a fire escape, hand crane and old boiler, a sagging fence and gate, on its own mottled ground. Every design invented; no lettering."
+  }
+}

@@ -558,7 +558,8 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
   function cover(x, z, out = {}) {
     out.lake = Infinity; out.forest = Infinity; out.town = Infinity; out.at = null; out.dry = Infinity; out.land = null;
     for (const c of countries) { const w = c.w(x, z); if (w < out.dry) { out.dry = w; out.land = c; } }
-    for (const tn of towns) out.town = Math.min(out.town, tn.w(x, z));
+    out.burgh = null; out.paved = Infinity;      // (paved: the nearest town that paints its ground; one whose `ground` is 'none' only keeps the fields off, and may lie level)
+    for (const tn of towns) { const w = tn.w(x, z); if (w < out.town) out.town = w; if (w < out.paved && tn.ground !== 'none') { out.paved = w; out.burgh = tn; } }
     for (const l of lakes) { const w = l.w(x, z); if (w < out.lake) { out.lake = w; out.at = l; } }
     for (const fo of forests) out.forest = Math.min(out.forest, fo.w(x, z));
     return out;
@@ -616,6 +617,14 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
     // 0 on the line and all round a stop (level out to its clearing), 1 in open country
     const t = Math.min(THREE.MathUtils.smoothstep(d, flat, flat + 64), open);
     out.y = THREE.MathUtils.lerp(TRACK_Y, hills(x, z) * relief + 6, t);   // rail-top is RAIL_TOP above this
+    // A town marked `level` (a works, a street: something big stood in open country) lies flat
+    // at the height the land has at its middle, and the land comes to meet it over 45 m.
+    for (const tn of towns) if (tn.level) {
+      const k = 1 - THREE.MathUtils.smoothstep(tn.w(x, z), 1, 1 + 45 / tn.r);
+      if (k <= 0) continue;
+      if (tn.y === undefined) { tn.y = null; tn.y = base(tn.cx, tn.cz, {}).y; }     // (null while it is asked: its own middle is not levelled to itself)
+      if (tn.y !== null) out.y = THREE.MathUtils.lerp(out.y, tn.y, k);
+    }
     out.dist = d;            // metres to the nearest track
     out.open = open;         // 0 at a stop, 1 away from every stop
     out.field = d > 14 && open > 0.5 ? fieldAt(x, z) : -1;
@@ -798,6 +807,24 @@ export function buildTerrain(ground, { size = 2600, trees = true } = {}) {
   // Fields, shores and forest floor are painted in a texture; the vertices only shade it.
   const painted = ground.fields.length > 0 || ground.lakes.length > 0 || ground.rivers.length > 0 || ground.countries.length > 0 || ground.forests.length > 0 || ground.towns.length > 0 || ground.hills.length > 0;
   const setts = new THREE.Color(0x8a8378);
+  // What built-up ground is made of (a town's `ground`): one colour, or several in drifts and specks.
+  // 'setts' (the default) is a town's streets; the rest are for works, yards and what is left of them.
+  const GROUNDS = {
+    cinders: [0x4b4844, 0x5e564d, 0x3f3d3b], gravel: [0xb3a78b, 0xa39a82, 0xc0b596], yard: [0x8b7a5c, 0x7d7058, 0x988a6c],
+    rubble: [0x55504a, 0x7a5a45, 0x5f7f4a, 0x9a9384, 0x46523a], lawn: [0x6f9c50, 0x79a658, 0x67934a],
+  };
+  for (const k of Object.keys(GROUNDS)) GROUNDS[k] = GROUNDS[k].map(c => new THREE.Color(c));
+  const made = new THREE.Color();
+  const builtGround = (kind, x, z, speck) => {
+    const list = GROUNDS[kind];
+    if (!list) return setts;
+    // Broad drifts choose the colour, specks stir it with the next one: no patch is one flat tone.
+    // (A grain to each pixel breaks the drifts' outlines, which would otherwise ring each other like contours.)
+    const drift = 0.5 + 0.5 * Math.sin(x * 0.19 + 2.1 * Math.sin(z * 0.11)) * Math.sin(z * 0.17 + 1.7 * Math.sin(x * 0.083));
+    const grain = Math.sin(x * 127.1 + z * 311.7) * 43758.5453, dither = grain - Math.floor(grain);
+    const pick = Math.min(list.length - 1, Math.floor(THREE.MathUtils.clamp(drift * 0.55 + speck * 0.25 + dither * 0.3 - 0.05, 0, 0.999) * list.length));
+    return made.copy(list[pick]).lerp(list[(pick + 1) % list.length], 0.35 * speck + 0.2 * dither);
+  };
   const sand = new THREE.Color();
   const cv = {}, floor = new THREE.Color(0x3d5230), mud = new THREE.Color(0x8d8a5e), bed = new THREE.Color(0x4b5640), earth = new THREE.Color(0x7d705c);
   for (let i = 0; i < pos.count; i++) {
@@ -824,6 +851,32 @@ export function buildTerrain(ground, { size = 2600, trees = true } = {}) {
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+  // A grain over all of it, so that ground seen from a few metres is not one flat tone (the
+  // painted picture has a pixel every 1.3 m): a small tile of noise laid at two sizes, the
+  // coarser hiding the finer one's repeat, lightening and darkening by a tenth or so.
+  {
+    const N = 128, data = new Uint8Array(N * N * 4);
+    let seed = 90210;
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const soft = new Float32Array(N * N);
+    for (let i = 0; i < N * N; i++) soft[i] = rnd();
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {      // each pixel with a little of its neighbours: grit, not static
+      const at = (a, b) => soft[((b + N) % N) * N + (a + N) % N];
+      const v = 0.5 * at(i, j) + 0.125 * (at(i + 1, j) + at(i - 1, j) + at(i, j + 1) + at(i, j - 1));
+      data.set([v * 255, v * 255, v * 255, 255], (j * N + i) * 4);
+    }
+    const grain = new THREE.DataTexture(data, N, N);
+    grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
+    grain.magFilter = THREE.LinearFilter; grain.minFilter = THREE.LinearMipmapLinearFilter; grain.generateMipmaps = true;
+    grain.needsUpdate = true;
+    material.onBeforeCompile = shader => {
+      shader.uniforms.grain = { value: grain };
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGrain;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrain = position.xz;');
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D grain;\nvarying vec2 vGrain;')
+        .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 0.76 + 0.3 * texture2D(grain, vGrain * 0.11).r + 0.18 * texture2D(grain, vGrain * 0.017).r;');
+    };
+    material.customProgramCacheKey = () => 'ground-grain';
+  }
   if (painted) {
     // A picture of the fields, fine enough for crisp boundaries (about 1.3 m a pixel).
     // (No finer for a bigger world than a texture 4096 across, or 6.5 million pixels, allows.)
@@ -843,7 +896,7 @@ export function buildTerrain(ground, { size = 2600, trees = true } = {}) {
         const [u, v] = ground.toGrid(x, z);
         col.copy(ground.fields[field]).offsetHSL(0, 0, 0.018 * Math.sin((field % 2 ? u : v) * 1.4));
       } else col.setHSL(base.h + 0.03 * Math.sin(x * 0.02 + z * 0.013), base.s, base.l + 0.04);
-      if (grid(patchy, x, z) < 2.2) ground.cover(x, z, cv); else cv.lake = cv.forest = cv.town = cv.dry = Infinity;     // only where one is near
+      if (grid(patchy, x, z) < 2.2) ground.cover(x, z, cv); else cv.lake = cv.forest = cv.town = cv.paved = cv.dry = Infinity;     // only where one is near
       const speck = 0.5 + 0.5 * Math.sin(x * 1.7 + 3 * Math.sin(z * 0.9)) * Math.sin(z * 1.9 + 2 * Math.sin(x * 0.7));
       // Another country's bare ground: its two colours in broad drifts, speckled, fading into the grass at its edge.
       if (cv.dry < 1.14 && cv.land.ground) {
@@ -852,7 +905,11 @@ export function buildTerrain(ground, { size = 2600, trees = true } = {}) {
       // Leaf litter under the trees, fading out a little way past the last of them.
       if (cv.forest < 1.12) col.lerp(floor, (1 - THREE.MathUtils.smoothstep(cv.forest, 0.9, 1.12)) * (0.75 + 0.25 * speck));
       // A town stands on setts and trodden earth, not grass.
-      if (cv.town < 1.1) col.lerp(setts, (1 - THREE.MathUtils.smoothstep(cv.town, 0.92, 1.1)) * (0.8 + 0.2 * speck));
+      // (A town's `ground` may say otherwise: cinders, gravel, a trodden yard, rubble and weeds, a lawn. Those have a ragged edge.)
+      if (cv.paved < 1.1) {
+        const kind = cv.burgh?.ground;
+        col.lerp(builtGround(kind, x, z, speck), (1 - THREE.MathUtils.smoothstep(cv.paved + (GROUNDS[kind] ? 0.1 * (speck - 0.5) : 0), 0.92, 1.1)) * (0.8 + 0.2 * speck));
+      }
       // The sides of a cutting are bare earth and rock.
       if (rise > 0.6) {
         const side = (grid(dist, x, z) - CUT_FLOOR) / CUT_SLOPE;

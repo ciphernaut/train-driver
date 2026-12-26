@@ -557,6 +557,12 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
 }
 ```
 
+- `gates` (optional): `{ "hedge": [props], "wall": [props], "fill": prop, "fillM": 3 }`. Where a
+  footpath passes through a field boundary of `edges` the piece in its way is left out; with
+  `gates` the engine stands one of the `hedge` props there (one of `wall` where the piece left
+  out was a wall), where the path crosses, and closes the rest of the gap each side with panels
+  of `fill`, each `fillM` long. A gate prop runs along Z as a hedge does (a walker goes through
+  along X) and fills 3.6 m. One gate to a crossing.
 - `trails` (optional): footpaths, each `{ "name", "points": [[x, y], ...], "widthM": 1.6 }`, points on
   the plan in metres (x east, y north, from the middle of the land), smoothed by the engine. The
   engine lays a ribbon of beaten earth on the land, builds a stone footbridge wherever a path
@@ -702,6 +708,13 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
     `place`. A town may overlap a stop but must stay clear of lakes and forests. Its outline
     wavers by up to 30% of `radiusM` like a lake's: the setts reach to where the engine's
     `town` figure is 1, and scatter is kept out a little beyond (to 1.1).
+    A town may say what its ground is, `"ground"`: `"cinders"` (a works), `"gravel"`, `"yard"`
+    (trodden earth), `"rubble"` (cinders, rust, weeds and pale rubble in patches: something
+    abandoned), `"lawn"`, or `"none"` (nothing painted: it only keeps fields and scatter off, and
+    may lie level), each in drifts and specks with a ragged edge; with none it is setts.
+    `"level": true` lays the ground in it flat at the height the land has at its middle, the land
+    round about coming to meet it over 45 m: for something big stood in open country (a works, a
+    street), which would otherwise hang over a slope. May be set out by `"at": [x, y]` on the plan.
   - `forests`: woodland, each given the same way. The engine paints a forest floor and keeps
     fields, hedgerows and ordinary scatter out; fill it with `"on": "forest"` scatter rules.
     Keep the edge (centre less `1.2 × radiusM`) at least 40 m from every track.
@@ -857,7 +870,13 @@ scene's own model): build it with `generators/pack.mjs` and
 `save(id, displayName, input, { prop: true, moving: [...], smoke: [...], vents: [...] })`.
 One GLB, at most 40,000 triangles, 8 materials and 10 MB. Origin on the ground at the middle
 of the footprint, +Z the front, ground at Y = 0; it stands exactly on the ground (not sunk)
-and may reach 0.5 m below so it meets ground that is not quite level. The helper works out
+and may reach 0.5 m below so it meets ground that is not quite level (`finish` in
+`generators/plant-parts.mjs` demands a lowest point of exactly 0 and a footprint the same each
+side of the origin: a plant with a base that goes below ground calls `save` itself and makes
+`finish`'s checks its own, as `plant-cotton-mill.mjs` does). A plant in open country brings its
+own ground, a thin base under all of it, and the scene lays the land level for it (a town with
+`"level": true`). Rails that are part of a ruin (an old siding, rusted and half buried) may be
+modelled, well inside the footprint, where they cannot be taken for the line. The helper works out
 `lengthM` (along Z), `widthM` (along X), `heightM` and `extentM` and writes them under
 `"prop"`. `moving`, `smoke` and `vents` are exactly as for a scene's props ("Moving parts
 and smoke": spin, rock, slide; chimney tops; leaks), in the pack's own axes, and the same
@@ -876,7 +895,7 @@ put at the water's surface instead (so build it with its waterline at Y = 0:
 `tools/import-prop.mjs --sink`). A model that is not rigged goes through `tools/slim-glb.py`
 and `tools/import-prop.mjs` instead of `tools/blend-to-glb.py`.
 A scene stands copies about with `"packs": [ { "pack": <id>, "near", "alongM", "offsetM",
-"turnDeg", "scale" } ]`, set out as `place` is. An entry may say what the thing sounds like, `"sound": "roar"` (a furnace), `"clatter"` (a rolling mill) or `"hum"` (a power station): the engine plays it round where the copy stands, at the player's level. They are drawn one by one, not instanced: a
+"turnDeg", "scale" } ]`, set out as `place` is (by `near`, or by `"at": [x, y]` on the plan with `turnDeg` the bearing its +Z front faces, clockwise from north). An entry may say what the thing sounds like, `"sound": "roar"` (a furnace), `"clatter"` (a rolling mill) or `"hum"` (a power station): the engine plays it round where the copy stands, at the player's level. They are drawn one by one, not instanced: a
 few copies only. A scene generator may list them but must not alter them.
 
 A scene may string wires between towers it has stood (pylons, of its own model or a prop pack):

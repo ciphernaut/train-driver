@@ -6,6 +6,12 @@
 
 /** Newest first. `v` rises by one with each entry; an item is one short line. */
 export const CHANGES = [
+  { v: 3, date: '2026-12-27', items: [
+    'Thornfield: a market street by Sedgeby Goods and a working mill by the river',
+    'Thornfield: a derelict foundry, shut-up warehouses and small ruins beside the footpaths',
+    'Gates and stiles where footpaths go through hedges',
+    'Ground of its own under works, inns and ruins, and a grain to all the land',
+  ] },
   { v: 2, date: '2026-12-27', items: [
     'Semaphore signals in Thornfield: a level arm is stop, a raised arm clear',
     'At a junction the tallest post is straight on; the lower one stands on the branch side',

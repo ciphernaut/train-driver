@@ -137,6 +137,34 @@ export function buildScenery(scene, track, ground, size = 2600) {
     for (let d = -half; d <= half; d += 1) if (onWay(x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, r)) return true;
     return false;
   };
+  // How far the nearest path is from a spot (Infinity when none is within r).
+  const wayOff = (x, z, r) => {
+    let best = Infinity;
+    for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++)
+      for (const c of ways.get(i + ',' + j) || []) best = Math.min(best, Math.hypot(c.x - x, c.z - z));
+    return best < r ? best : Infinity;
+  };
+  // A gate or stile where a path passes through a field boundary (a scene's `gates`: { hedge:
+  // [props], wall: [props], fill, fillM }): it stands where the path crosses the piece left out,
+  // and panels of `fill` (`fillM` long) close what is left of the gap each side. One gate to a
+  // crossing: a second piece left out for the same path is fenced right across.
+  const gatesAt = [];
+  const gate = (x, z, yaw, len, wall) => {
+    const G = scene.gates, list = G && (wall ? G.wall || G.hedge : G.hedge);
+    if (!list?.length) return;
+    const sx = Math.sin(yaw), cz = Math.cos(yaw), half = len / 2, GATE = 1.8;
+    let d0 = 0, best = Infinity, on = 0;
+    for (let d = -half; d <= half; d += 0.5) { const r = wayOff(x + sx * d, z + cz * d, 6); if (r < best) { best = r; d0 = d; } if (r < 1.8) on++; }
+    if (on > 11) return;                      // the path runs along this boundary, not through it: the way stays open
+    d0 = Math.max(-half + GATE, Math.min(half - GATE, d0));
+    const gx = x + sx * d0, gz = z + cz * d0, again = gatesAt.some(o => Math.hypot(o[0] - gx, o[1] - gz) < 9);
+    const fill = (from, to) => { if (G.fill) for (let d = from + (G.fillM || 3) / 2; d - (G.fillM || 3) / 2 < to - 0.4; d += G.fillM || 3) put(G.fill, x + sx * d, z + cz * d, yaw, 1, 0.1); };
+    if (again) { fill(-half, half); return; }
+    gatesAt.push([gx, gz]);
+    put(list[Math.floor(hash2(gx, gz) * list.length)], gx, gz, yaw, 1, 0.06);
+    fill(-half, d0 - GATE); fill(d0 + GATE, half);
+  };
+  const hash2 = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
   const LONG = /^(hedge|wall|garden_wall|fence)/;      // placed by hand, and still gives way to a path
   let seed = 20261224;
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -216,7 +244,7 @@ export function buildScenery(scene, track, ground, size = 2600) {
 
   // Hedgerows and walls along the boundaries between fields.
   for (const rule of scene.edges || []) {
-    ground.edges(rule.everyM, rule.share ?? 1, [wide / 2 - 40, deep / 2 - 40], rule.maxFromTrackM ?? 400, (x, z, yaw, n) => { if (!acrossWay(x, z, yaw, rule.everyM / 2)) put(rule.props[n % rule.props.length], x, z, yaw, 1, 0.2); });
+    ground.edges(rule.everyM, rule.share ?? 1, [wide / 2 - 40, deep / 2 - 40], rule.maxFromTrackM ?? 400, (x, z, yaw, n) => { const prop = rule.props[n % rule.props.length]; if (!acrossWay(x, z, yaw, rule.everyM / 2)) put(prop, x, z, yaw, 1, 0.2); else gate(x, z, yaw, rule.everyM, /^wall/.test(prop)); });
   }
 
   for (const item of scene.place || []) {
@@ -273,13 +301,14 @@ export function buildScenery(scene, track, ground, size = 2600) {
     const model = scene.models?.[item.pack];
     if (!model) continue;
     try {
-      const loc = locate(track, item.near, item.alongM || 0);
-      segFrame(loc.seg, loc.d, loc.dir, f);
-      const off = item.offsetM || 0, x = f.pos.x + f.side.x * off, z = f.pos.z + f.side.z * off;
+      // By plan coordinates (`at: [x, y]`, metres east and north; `turnDeg` from north, clockwise), or set out from a label as `place` is.
+      const plan = Array.isArray(item.at);
+      if (!plan) { const loc = locate(track, item.near, item.alongM || 0); segFrame(loc.seg, loc.d, loc.dir, f); }
+      const off = item.offsetM || 0, x = plan ? item.at[0] : f.pos.x + f.side.x * off, z = plan ? -item.at[1] : f.pos.z + f.side.z * off;
       if (ground.at(x, z, g).dist < 3.5) continue;
       const copy = model.scene.clone(true);
       copy.position.set(x, model.prop.afloat && g.water != null ? g.water : g.y, z);   // a boat rides on the water
-      copy.rotation.y = Math.atan2(f.tan.x, f.tan.z) + THREE.MathUtils.degToRad(item.turnDeg || 0);
+      copy.rotation.y = plan ? Math.PI - THREE.MathUtils.degToRad(item.turnDeg || 0) : Math.atan2(f.tan.x, f.tan.z) + THREE.MathUtils.degToRad(item.turnDeg || 0);
       copy.scale.setScalar(item.scale || 1);
       copy.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; extra += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
       group.add(copy);
@@ -367,7 +396,7 @@ export function buildScenery(scene, track, ground, size = 2600) {
     });
     copies += list.length;
   }
-  group.userData = { copies, triangles: Math.round(triangles + extra), moving: movers.length + parts.length, chimneys: stacks.length, vents: vents.length, models: mixers.length, steam: true };
+  group.userData = { copies, triangles: Math.round(triangles + extra), moving: movers.length + parts.length, chimneys: stacks.length, vents: vents.length, models: mixers.length, steam: true, gates: gatesAt.map(([x, z]) => [Math.round(x), Math.round(-z)]) };   // (gates: where a path's gate or stile stands, east and north)
   /** Call before drawing: shows each patch of scenery, in full or as stand-ins, or not at all, by how far the camera is. */
   // What the plant sounds like and where it stands, for src/sound.js (a `sound` on a scene's `packs` entry).
   group.userData.plant = stood.filter(s => s.sound).map(({ copy, spec, sound }) => ({ sound, cx: copy.position.x, cz: copy.position.z, r: Math.min(spec.lengthM || 20, spec.widthM || 20) / 2 }));

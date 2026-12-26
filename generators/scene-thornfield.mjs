@@ -4,6 +4,7 @@
 // scenery itself is scene-ashby-vale.mjs, which is set out from the labels `thornfield`, `ashby`
 // and `millbrook`: here those places lie on another line. Every name is invented.
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { compile, pose } from '../src/layout.js';
 import { fouling } from '../tools/scene-layout.mjs';
 import { layout } from './thornfield-line.mjs';
@@ -123,11 +124,69 @@ const WALK = [];
   for (const at of POSTS) WALK.push({ prop: 'fingerpost', at, turnDeg: 0 });
 }
 
+// Commerce, industry and what is left of industry (the user, 2026-12-27: "More scenery in
+// Thornfield: commerce, industry, industrial decay, gates or stiles at the hedge gaps", and
+// "improve the ground texture where we have placed stuff"). Four big things, each a prop pack of
+// its own stood by plan coordinates on ground laid level for it (a town marked `level`, with
+// the ground it should have), and small ruins beside the footpaths. `turnDeg` is the bearing
+// the +Z front faces. Each site is checked below: clear of every track, of water, of the hills
+// and woods, and of each other.
+const SITES = [
+  // A market street west of Sedgeby Goods, its hall end towards the depot.
+  { pack: 'plant-market-street', name: 'Sedgeby Market', kind: 'market', at: [-262, 52], turnDeg: 270, sizeM: [44, 98], ground: 'setts' },
+  // The old warehouses, shut up, across the fields from Sedgeby Yard.
+  { pack: 'plant-derelict-warehouses', name: 'The Old Warehouses', kind: 'ruin', at: [-262, 318], turnDeg: 0, sizeM: [43, 98], ground: 'rubble' },
+  // A working mill by the river east of the line, south of Millbrook.
+  { pack: 'plant-cotton-mill', name: 'Hollin Mill', kind: 'mill', at: [1345, 105], turnDeg: 250, sizeM: [72, 94], ground: 'cinders', sound: 'clatter' },
+  // The foundry nobody has worked for years, a field away from the Heron and the Lakes Way.
+  { pack: 'plant-derelict-works', name: 'Garrow Foundry', kind: 'ruin', at: [905, 215], turnDeg: 235, sizeM: [74, 108], ground: 'rubble' },
+].filter(s => existsSync(new URL(`../packs/${s.pack}/manifest.json`, import.meta.url)))
+  // `sizeM` is the pack's footprint, across and along its front. The land is laid level in a
+  // round that holds all of it (`radiusM`), and its ground is painted in two rounds along its
+  // length, so that the paint keeps near the thing and not a field's width beyond its sides.
+  .map(s => {
+    const [w, l] = s.sizeM, t = s.turnDeg * Math.PI / 180, r = Math.max(w / 2, l / 4) + 5;
+    return { ...s, radiusM: Math.round(Math.hypot(w, l) / 2 * 0.95), paint: [-1, 1].map(e => ({ at: [Math.round(s.at[0] + Math.sin(t) * e * (l / 2 - r * 0.8)), Math.round(s.at[1] + Math.cos(t) * e * (l / 2 - r * 0.8))], radiusM: Math.round(r) })) };
+  });
+// Small ruins and leavings beside the paths, each on its own patch of trodden or broken ground.
+const RUINS = [
+  { prop: 'ruin_engine_house', at: [-585, -545], turnDeg: 140, radiusM: 16, ground: 'rubble' },
+  { prop: 'ruin_lime_kiln', at: [-800, -345], turnDeg: 80, radiusM: 12, ground: 'yard' },
+  { prop: 'ruin_barn', at: [-655, 215], turnDeg: 260, radiusM: 13, ground: 'yard' },
+  { prop: 'ruin_lime_kiln', at: [470, 655], turnDeg: 300, radiusM: 12, ground: 'yard' },
+  { prop: 'ruin_barn', at: [340, -640], turnDeg: 200, radiusM: 13, ground: 'yard' },
+  { prop: 'old_winch', at: [470, -290], turnDeg: 30, radiusM: 9, ground: 'yard' },
+  { prop: 'wagon_wreck', at: [-330, 300], turnDeg: 70, radiusM: 9, ground: 'rubble' },
+  { prop: 'scrap_heap', at: [-334, 324], turnDeg: 10, radiusM: 8, ground: 'rubble' },
+  { prop: 'scrap_heap', at: [840, 150], turnDeg: 120, radiusM: 8, ground: 'rubble' },
+  { prop: 'wagon_wreck', at: [-560, -585], turnDeg: 200, radiusM: 9, ground: 'rubble' },
+];
+{
+  const samples = net.segments.flatMap(seg => Array.from({ length: Math.ceil(seg.len / 4) + 1 }, (_, i) => pose(seg, Math.min(seg.len, i * 4))));
+  const off = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+  const bad = new Set(), ok = (fine, why) => { if (!fine) bad.add(why.replace(/ at -?\d+, -?\d+$/, '')); };
+  const check = (s, name, clear) => {
+    for (const p of samples) ok(Math.hypot(p.x - s.at[0], p.y - s.at[1]) > s.radiusM + clear, `${name} stands within ${clear} m of a track at ${Math.round(p.x)}, ${Math.round(p.y)}`);
+    for (const rv of RIVERS) for (let i = 1; i < rv.points.length; i++) ok(off(s.at, rv.points[i - 1], rv.points[i]) > s.radiusM * 1.3 + rv.widthM / 2 + 8, `${name} stands in ${rv.name}`);
+    if (s.pack) for (const h of HILLS) ok(Math.hypot(h.at[0] - s.at[0], h.at[1] - s.at[1]) > h.radiusM + s.radiusM * 1.3, `${name} stands on the hill at ${h.at}`);
+    ok(Math.hypot(TARN.at[0] - s.at[0], TARN.at[1] - s.at[1]) > TARN.radiusM * 1.8 + s.radiusM, `${name} stands in the tarn`);
+    for (const t of TRAILS) for (let i = 1; i < t.points.length; i++) ok(off(s.at, t.points[i - 1], t.points[i]) > (s.pack ? s.radiusM * 1.3 : 9), `${name} stands on ${t.name}`);
+  };
+  for (const s of SITES) check(s, s.name, 45);
+  for (const r of RUINS) check(r, r.prop, 20);
+  const all = [...SITES, ...RUINS, ...INNS.map(i => ({ ...i, radiusM: 20 }))];
+  for (const a of all) for (const b of all) if (a !== b) ok(Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) > (a.pack || b.pack ? a.radiusM + b.radiusM : 14), `${a.name || a.prop} and ${b.name || b.prop} stand on each other`);
+  assert.deepEqual([...bad], [], 'sites that will not do');
+}
+
 globalThis.SCENE_WORLD = {
   id: 'scene-thornfield', name: 'Thornfield Main Line', entry: new URL(import.meta.url),
   input: 'A bigger country railway built on the first world: a loop of twelve sides at odd headings with a line each way and a fast middle line worked either way between them, a line across the middle past a yard, a goods depot, the works where the breakdown crane lives and an engine shed, a flyover, a high line on arches through the village of Thornfield, an engine waiting on a siding by Thornfield\'s lake to be found and driven, stations at Ashby Vale and Thornfield. The same gentle farming countryside, lake, woods and village as the first world.',
-  layout, place: [...PARK, ...WALK], build, buildTriangles: 6000,
-  more: { trails: TRAILS.map(({ name, points }) => ({ name, points, widthM: 1.6 })), places: INNS.map(({ name, at }) => ({ name, kind: 'inn', at })) },
+  layout, place: [...PARK, ...WALK, ...RUINS.map(({ prop, at, turnDeg }) => ({ prop, at, turnDeg }))], build, buildTriangles: 6000,
+  packs: SITES.map(({ pack, at, turnDeg, sound }) => ({ pack, at, turnDeg, scale: 1, ...(sound ? { sound } : {}) })),
+  more: { trails: TRAILS.map(({ name, points }) => ({ name, points, widthM: 1.6 })), places: [...INNS.map(({ name, at }) => ({ name, kind: 'inn', at })), ...SITES.map(({ name, kind, at }) => ({ name, kind, at }))],
+    // A gate or a stile where a path goes through a hedge, the rest of the gap fenced.
+    gates: { hedge: ['field_gate', 'kissing_gate', 'stile', 'field_gate'], wall: ['stone_stile'], fill: 'fence_panel', fillM: 3 } },
   // A third as much land again as the first world: the same scatter to the square kilometre.
   scale: sizeM[0] * sizeM[1] / (2600 * 2600),
   terrain: {
@@ -135,7 +194,12 @@ globalThis.SCENE_WORLD = {
     // Thornfield's lake and village as in the first world.
     lakes: [{ near: 'thornfield', alongM: -140, offsetM: 230, radiusM: 120 }, { near: 'ashby', alongM: 420, offsetM: -150, radiusM: 42 }, TARN],
     rivers: RIVERS.map(({ points, widthM, depthM }) => ({ points, widthM, ...(depthM ? { depthM } : {}) })), hills: HILLS,
-    towns: [{ near: 'thornfield', alongM: 23, offsetM: 46, radiusM: 40 }, { near: 'thornfield', alongM: 88, offsetM: 78, radiusM: 62 }],
+    towns: [{ near: 'thornfield', alongM: 23, offsetM: 46, radiusM: 40 }, { near: 'thornfield', alongM: 88, offsetM: 78, radiusM: 62 },
+      // Ground for what stands in the country: level under the big things, gravel before each inn, a lawn in the park.
+      ...SITES.flatMap(({ at, radiusM, ground, paint }) => [{ at, radiusM, ground: 'none', level: true }, ...paint.map(p => ({ ...p, ground }))]),
+      ...RUINS.map(({ at, radiusM, ground }) => ({ at, radiusM, ground })),
+      ...INNS.map(({ at }) => ({ at, radiusM: 19, ground: 'gravel' })),
+      { near: 'park', alongM: -16, offsetM: 50, radiusM: 44, ground: 'lawn' }],
     forests: [{ near: 'thornfield', alongM: 330, offsetM: -290, radiusM: 200 }, { near: 'millbrook', alongM: -80, offsetM: 330, radiusM: 170 },
       { at: [650, 375], radiusM: 150 }, { at: [-725, 500], radiusM: 170 }, { at: [-1330, 1150], radiusM: 200 }],
   },

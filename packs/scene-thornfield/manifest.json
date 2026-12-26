@@ -747,6 +747,233 @@
           "alongM": 88,
           "offsetM": 78,
           "radiusM": 62
+        },
+        {
+          "at": [
+            -262,
+            52
+          ],
+          "radiusM": 51,
+          "ground": "none",
+          "level": true
+        },
+        {
+          "at": [
+            -237,
+            52
+          ],
+          "radiusM": 30,
+          "ground": "setts"
+        },
+        {
+          "at": [
+            -287,
+            52
+          ],
+          "radiusM": 30,
+          "ground": "setts"
+        },
+        {
+          "at": [
+            -262,
+            318
+          ],
+          "radiusM": 51,
+          "ground": "none",
+          "level": true
+        },
+        {
+          "at": [
+            -262,
+            293
+          ],
+          "radiusM": 30,
+          "ground": "rubble"
+        },
+        {
+          "at": [
+            -262,
+            343
+          ],
+          "radiusM": 30,
+          "ground": "rubble"
+        },
+        {
+          "at": [
+            1345,
+            105
+          ],
+          "radiusM": 56,
+          "ground": "none",
+          "level": true
+        },
+        {
+          "at": [
+            1358,
+            110
+          ],
+          "radiusM": 41,
+          "ground": "cinders"
+        },
+        {
+          "at": [
+            1332,
+            100
+          ],
+          "radiusM": 41,
+          "ground": "cinders"
+        },
+        {
+          "at": [
+            905,
+            215
+          ],
+          "radiusM": 62,
+          "ground": "none",
+          "level": true
+        },
+        {
+          "at": [
+            922,
+            227
+          ],
+          "radiusM": 42,
+          "ground": "rubble"
+        },
+        {
+          "at": [
+            888,
+            203
+          ],
+          "radiusM": 42,
+          "ground": "rubble"
+        },
+        {
+          "at": [
+            -585,
+            -545
+          ],
+          "radiusM": 16,
+          "ground": "rubble"
+        },
+        {
+          "at": [
+            -800,
+            -345
+          ],
+          "radiusM": 12,
+          "ground": "yard"
+        },
+        {
+          "at": [
+            -655,
+            215
+          ],
+          "radiusM": 13,
+          "ground": "yard"
+        },
+        {
+          "at": [
+            470,
+            655
+          ],
+          "radiusM": 12,
+          "ground": "yard"
+        },
+        {
+          "at": [
+            340,
+            -640
+          ],
+          "radiusM": 13,
+          "ground": "yard"
+        },
+        {
+          "at": [
+            470,
+            -290
+          ],
+          "radiusM": 9,
+          "ground": "yard"
+        },
+        {
+          "at": [
+            -330,
+            300
+          ],
+          "radiusM": 9,
+          "ground": "rubble"
+        },
+        {
+          "at": [
+            -334,
+            324
+          ],
+          "radiusM": 8,
+          "ground": "rubble"
+        },
+        {
+          "at": [
+            840,
+            150
+          ],
+          "radiusM": 8,
+          "ground": "rubble"
+        },
+        {
+          "at": [
+            -560,
+            -585
+          ],
+          "radiusM": 9,
+          "ground": "rubble"
+        },
+        {
+          "at": [
+            762,
+            150
+          ],
+          "radiusM": 19,
+          "ground": "gravel"
+        },
+        {
+          "at": [
+            277,
+            -917
+          ],
+          "radiusM": 19,
+          "ground": "gravel"
+        },
+        {
+          "at": [
+            -690,
+            12
+          ],
+          "radiusM": 19,
+          "ground": "gravel"
+        },
+        {
+          "at": [
+            -592,
+            466
+          ],
+          "radiusM": 19,
+          "ground": "gravel"
+        },
+        {
+          "at": [
+            175,
+            1000
+          ],
+          "radiusM": 19,
+          "ground": "gravel"
+        },
+        {
+          "near": "park",
+          "alongM": -16,
+          "offsetM": 50,
+          "radiusM": 44,
+          "ground": "lawn"
         }
       ],
       "forests": [
@@ -3373,6 +3600,86 @@
           326
         ],
         "turnDeg": 0
+      },
+      {
+        "prop": "ruin_engine_house",
+        "at": [
+          -585,
+          -545
+        ],
+        "turnDeg": 140
+      },
+      {
+        "prop": "ruin_lime_kiln",
+        "at": [
+          -800,
+          -345
+        ],
+        "turnDeg": 80
+      },
+      {
+        "prop": "ruin_barn",
+        "at": [
+          -655,
+          215
+        ],
+        "turnDeg": 260
+      },
+      {
+        "prop": "ruin_lime_kiln",
+        "at": [
+          470,
+          655
+        ],
+        "turnDeg": 300
+      },
+      {
+        "prop": "ruin_barn",
+        "at": [
+          340,
+          -640
+        ],
+        "turnDeg": 200
+      },
+      {
+        "prop": "old_winch",
+        "at": [
+          470,
+          -290
+        ],
+        "turnDeg": 30
+      },
+      {
+        "prop": "wagon_wreck",
+        "at": [
+          -330,
+          300
+        ],
+        "turnDeg": 70
+      },
+      {
+        "prop": "scrap_heap",
+        "at": [
+          -334,
+          324
+        ],
+        "turnDeg": 10
+      },
+      {
+        "prop": "scrap_heap",
+        "at": [
+          840,
+          150
+        ],
+        "turnDeg": 120
+      },
+      {
+        "prop": "wagon_wreck",
+        "at": [
+          -560,
+          -585
+        ],
+        "turnDeg": 200
       }
     ],
     "packs": [
@@ -3400,6 +3707,43 @@
         "turnDeg": 0,
         "scale": 1,
         "still": true
+      },
+      {
+        "pack": "plant-market-street",
+        "at": [
+          -262,
+          52
+        ],
+        "turnDeg": 270,
+        "scale": 1
+      },
+      {
+        "pack": "plant-derelict-warehouses",
+        "at": [
+          -262,
+          318
+        ],
+        "turnDeg": 0,
+        "scale": 1
+      },
+      {
+        "pack": "plant-cotton-mill",
+        "at": [
+          1345,
+          105
+        ],
+        "turnDeg": 250,
+        "scale": 1,
+        "sound": "clatter"
+      },
+      {
+        "pack": "plant-derelict-works",
+        "at": [
+          905,
+          215
+        ],
+        "turnDeg": 235,
+        "scale": 1
       }
     ],
     "trails": [
@@ -3682,8 +4026,53 @@
           175,
           1000
         ]
+      },
+      {
+        "name": "Sedgeby Market",
+        "kind": "market",
+        "at": [
+          -262,
+          52
+        ]
+      },
+      {
+        "name": "The Old Warehouses",
+        "kind": "ruin",
+        "at": [
+          -262,
+          318
+        ]
+      },
+      {
+        "name": "Hollin Mill",
+        "kind": "mill",
+        "at": [
+          1345,
+          105
+        ]
+      },
+      {
+        "name": "Garrow Foundry",
+        "kind": "ruin",
+        "at": [
+          905,
+          215
+        ]
       }
     ],
+    "gates": {
+      "hedge": [
+        "field_gate",
+        "kissing_gate",
+        "stile",
+        "field_gate"
+      ],
+      "wall": [
+        "stone_stile"
+      ],
+      "fill": "fence_panel",
+      "fillM": 3
+    },
     "edges": [
       {
         "props": [
@@ -4480,6 +4869,46 @@
       {
         "node": "fingerpost",
         "heightM": 3.1
+      },
+      {
+        "node": "field_gate",
+        "heightM": 1.86
+      },
+      {
+        "node": "kissing_gate",
+        "heightM": 2.36
+      },
+      {
+        "node": "stile",
+        "heightM": 2.3
+      },
+      {
+        "node": "stone_stile",
+        "heightM": 1.90514
+      },
+      {
+        "node": "ruin_engine_house",
+        "heightM": 14.5
+      },
+      {
+        "node": "ruin_lime_kiln",
+        "heightM": 8
+      },
+      {
+        "node": "ruin_barn",
+        "heightM": 6.6
+      },
+      {
+        "node": "wagon_wreck",
+        "heightM": 1.93686
+      },
+      {
+        "node": "old_winch",
+        "heightM": 4.9
+      },
+      {
+        "node": "scrap_heap",
+        "heightM": 1.76711
       }
     ]
   },

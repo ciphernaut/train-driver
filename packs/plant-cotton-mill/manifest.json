@@ -1,0 +1,59 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "plant-cotton-mill",
+  "kind": "prop",
+  "displayName": "Hollin Mill",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "prop": {
+    "lengthM": 94,
+    "widthM": 72,
+    "heightM": 45,
+    "extentM": {
+      "min": [
+        -36,
+        -0.4,
+        -47
+      ],
+      "max": [
+        36,
+        45,
+        47
+      ]
+    },
+    "moving": [
+      {
+        "node": "plant_cotton_mill_flywheel",
+        "kind": "spin",
+        "axis": "x",
+        "perMin": 32
+      }
+    ],
+    "smoke": [
+      {
+        "at": [
+          27,
+          45,
+          -19
+        ],
+        "shade": 0.34,
+        "sizeM": 2.24,
+        "perSecond": 1.24
+      }
+    ],
+    "vents": []
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/plant-cotton-mill.mjs",
+    "input": "Steam cotton mill with five spinning floors, a tank tower, rope drive, eight north lights and a mill lodge."
+  }
+}

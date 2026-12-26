@@ -149,3 +149,19 @@ test('the ways on to the north line at its south end: on the level from the down
     assert.ok(way.every((p, i) => !i || went.indexOf(way[i - 1]) < went.indexOf(p)), String(went));
   }
 });
+
+test('commerce, industry and ruins: each big thing on level ground of its own, gates where paths go through hedges', async () => {
+  const { readFileSync } = await import('node:fs');
+  const scene = JSON.parse(readFileSync(new URL('../packs/scene-thornfield/manifest.json', import.meta.url))).scene;
+  const big = scene.packs.filter(p => Array.isArray(p.at));
+  assert.deepEqual(big.map(p => p.pack).sort(), ['plant-cotton-mill', 'plant-derelict-warehouses', 'plant-derelict-works', 'plant-market-street']);
+  for (const p of big) {
+    const level = scene.terrain.towns.find(t => t.level && t.at?.[0] === p.at[0] && t.at?.[1] === p.at[1]);
+    assert.ok(level && level.ground === 'none' && level.radiusM >= 50, `${p.pack} stands on level ground`);
+    assert.ok(scene.terrain.towns.some(t => t.ground && t.ground !== 'none' && Math.hypot(t.at?.[0] - p.at[0], t.at?.[1] - p.at[1]) < 60), `${p.pack} has ground of its own`);
+    assert.ok(scene.places.some(q => q.at[0] === p.at[0] && q.at[1] === p.at[1]), `${p.pack} is on the map`);
+  }
+  const names = new Set(scene.props.map(p => p.node));
+  for (const list of [scene.gates.hedge, scene.gates.wall, [scene.gates.fill]]) for (const n of list) assert.ok(names.has(n), `${n} is a prop of the scene`);
+  assert.ok(scene.place.filter(p => /^(ruin_|wagon_wreck|old_winch|scrap_heap)/.test(p.prop)).length >= 8);
+});
