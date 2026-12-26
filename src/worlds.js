@@ -6,12 +6,16 @@ export const WORLDS = [
   { id: 'scene-thornfield', name: 'Thornfield Main Line' },
 ];
 
+/** The world a player who has chosen none opens in (the user, 2026-12-26: the newest one). */
+export const FIRST_OPENED = 'scene-thornfield';
+
 /**
  * The scene pack to open: what the address says (`none` for the plain built-in world), else the
- * world chosen before (`stored`, the `world` setting) if it is still listed, else Ashby Vale.
+ * world chosen before (`stored`, the `world` setting) if it is still listed, else Thornfield
+ * Main Line. (One that will not load falls back to Ashby Vale: src/main.js.)
  */
 export function chosenWorld(params, stored) {
-  return params.get('scene') || (WORLDS.some(w => w.id === stored) ? stored : WORLDS[0].id);
+  return params.get('scene') || (WORLDS.some(w => w.id === stored) ? stored : FIRST_OPENED);
 }
 
 /**

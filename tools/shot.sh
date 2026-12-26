@@ -8,6 +8,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 name=$1 q=${2:-}
+# A query that names no scene gets Ashby Vale (the game itself now opens a new player in the third
+# world; every documented check and the baseline are of the first).
+case "&$q" in *"&scene="*) ;; *) q="scene=scene-ashby-vale${q:+&$q}" ;; esac
 mkdir -p scratch/shots; rm -f "scratch/shots/$name.done" "scratch/shots/$name.png"
 google-chrome --headless=new --no-sandbox --enable-gpu --ignore-gpu-blocklist \
   --use-angle=vulkan --enable-features=Vulkan --user-data-dir="$PWD/scratch/chrome-shot" \

@@ -14,6 +14,9 @@ const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.crea
  */
 export function buildUi(on, get) {
   const menu = $('menu'), panel = $('settings');
+  // Pages of their own beside the settings: the keys and the credits. One thing is up at a time.
+  const pages = { keys: $('keys-page'), credits: $('credits-page') };
+  const page = which => { const p = pages[which], was = !p.hidden; for (const x of Object.values(pages)) x.hidden = true; panel.hidden = true; close(); p.hidden = was; };
   let showing = null, drawn = 0;            // 'cam' | 'train' | null
 
   const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'F'];
@@ -54,7 +57,9 @@ export function buildUi(on, get) {
     return b;
   }));
 
-  // The first world's trains and size: kept as settings, used when the game starts again.
+  // Ashby Vale's trains and size, folded away unless that is the world that is open: kept as
+  // settings, used when the game starts again.
+  if ($('ashby-choices')) $('ashby-choices').open = get.world === get.worlds[0].id && !!(settings.loco || settings.trainCount || settings.grow);
   if ($('pick-loco')) {
     const loco = $('pick-loco'), count = $('pick-trains'), seed = $('pick-seed'), long = $('pick-long');
     loco.append(el('option', { value: '', textContent: 'the usual one' }), ...(get.engines || []).map(e => el('option', { value: e.id, textContent: e.name })));
@@ -74,7 +79,7 @@ export function buildUi(on, get) {
 
   // Sliders and tick boxes: <input data-set="name">, with a <b> after it for the figure.
   const shown = { fly: v => `${v} m/s`, sprint: v => `× ${v}`, puckMove: v => `${Math.round(v * 100)}%`, puckTurn: v => `${Math.round(v * 100)}%` };
-  for (const name of ['sndBirds', 'sndWater', 'sndWind', 'sndHiss', 'sndWorks']) shown[name] = v => `${Math.round(v * 100)}%`;
+  for (const name of ['sndEngine', 'sndBirds', 'sndWater', 'sndWind', 'sndHiss', 'sndWorks']) shown[name] = v => `${Math.round(v * 100)}%`;
   shown.hour = v => `${String(Math.floor(v)).padStart(2, '0')}:${String(Math.round((v % 1) * 60)).padStart(2, '0')}`;
   shown.dayMin = v => (v ? `${v} min` : 'clock stopped');
   // The choice of a continuous voice (a drone, src/voices.js): a select for each drive there is
@@ -118,16 +123,17 @@ export function buildUi(on, get) {
       p.append(a, ` by ${row.author}, ${row.licence}`);
       box.append(p);
     }
-    if (new URLSearchParams(location.search).get('menu') === 'credits') requestAnimationFrame(() => { panel.scrollTop = panel.scrollHeight; });   // ?menu=credits: for a still
   }).catch(() => {});
 
   return {
     cameras: () => open('cam'),
     trains: () => open('train'),
-    settings: () => { panel.hidden = !panel.hidden; close(); },
+    settings: () => { const others = Object.values(pages).some(p => !p.hidden); for (const p of Object.values(pages)) p.hidden = true; panel.hidden = others ? false : !panel.hidden; close(); },
+    keys: () => page('keys'),
+    credits: () => page('credits'),
     /** Put everything away. Returns whether anything was open. */
-    closeAll() { const was = !!showing || !panel.hidden; close(); panel.hidden = true; return was; },
-    get open() { return !!showing || !panel.hidden; },
+    closeAll() { const was = !!showing || !panel.hidden || Object.values(pages).some(p => !p.hidden); close(); panel.hidden = true; for (const p of Object.values(pages)) p.hidden = true; return was; },
+    get open() { return !!showing || !panel.hidden || Object.values(pages).some(p => !p.hidden); },
     /** Call every frame: keeps the train list's speeds and statuses fresh while it is up. */
     tick(now) { if (showing === 'train' && now - drawn > 400) { drawn = now; for (const [t, line] of lines) line.textContent = doing(t); } },
   };

@@ -10,6 +10,9 @@ cd "$(dirname "$0")/.."
 port=${PORT:-8123}
 curl -sf -m 3 -o /dev/null "http://127.0.0.1:$port/index.html" || { echo "no dev server on port $port"; exit 1; }
 q=${1:-} script=$2
+# A query that names no scene gets Ashby Vale (the game itself now opens a new player in the third
+# world; every documented check and the baseline are of the first).
+case "&$q" in *"&scene="*) ;; *) q="scene=scene-ashby-vale${q:+&$q}" ;; esac
 [ -f "$script" ] || { echo "no such script: $script"; exit 1; }
 log=scratch/page-eval.log
 mkdir -p scratch/chrome-eval

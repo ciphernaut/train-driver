@@ -162,7 +162,12 @@ export function definePiece(id, def) {
   return table[id];
 }
 
+// Invented: SX<n>, a straight cut to measure, n hundredths of a stud long (SX1067 is 10.67
+// studs). For sidings between two ladders of points, whose lengths come out at no whole number
+// of studs (a ladder's points step 45.33 studs along the sidings); made when first asked for.
 export function getPiece(id) {
+  const cut = /^SX(\d+)$/.exec(id);
+  if (cut && !table[id]) add(id, { kind: 'straight', invented: true, paths: [{ to: 'b', prims: [{ len: Number(cut[1]) / 100 }] }] });
   const p = table[id];
   if (!p) throw new Error(`unknown track piece "${id}"`);
   return p;

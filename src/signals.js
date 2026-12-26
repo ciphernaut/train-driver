@@ -12,6 +12,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { segFrame } from './world.js';
 
 const SIGNAL_BACK = 4;        // a signal stands this far before the block it protects
+const SHORT = 60;             // plain line shorter than this between two sets of points is no section of its own
+const ALIGN = 45;             // and up to this much further back, to stand abreast of a neighbouring track's
 
 /**
  * Divide the network into blocks and place the signals. Trains run the way `start` faces.
@@ -27,6 +29,7 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
     if (p.y > lowest + 0.2) return true;
     return high.some(q => Math.hypot(p.x - q.x, p.z - q.z) < 60);
   };
+  const atStop = seg => { const p = segFrame(seg, seg.len / 2, 1, f).pos; return keepClear.some(k => Math.hypot(p.x - k.pos.x, p.z - k.pos.z) < k.radius); };
   const high = [];
   let lowest = Infinity;
   for (const seg of net.segments) {
@@ -34,12 +37,29 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
     if (Math.max(seg.h0, seg.h1) > 3) high.push(segFrame(seg, seg.len / 2, 1, f).pos.clone());
   }
   // Which way is forward along each segment: follow every route on from the start.
-  const todo = [[start.seg, start.dir]];
-  while (todo.length) {
-    const [seg, dir] = todo.pop();
-    if (seg.fwd) continue;
-    seg.fwd = dir;
-    for (const c of seg.ends[dir > 0 ? 1 : 0]) todo.push([c.seg, c.end === 0 ? 1 : -1]);
+  // A line of its own (a layout run with `at`) is followed the way it was laid, after the
+  // start's. The branch of `trail` points met toe first is no route: it leads on to another
+  // line against its traffic. Track a route comes on to against the way already found for it
+  // is worked both ways (`seg.both`: the middle line of three), and is followed on that way too.
+  const ways = (seg, dir) => {
+    const on = seg.ends[dir > 0 ? 1 : 0];
+    return on.length > 1 && on[0].seg.sw?.trail ? on.filter(c => c.seg.leg === 'straight') : on;
+  };
+  const against = [];
+  for (const from of [[start.seg, start.dir], ...net.segments.filter(seg => seg.own).map(seg => [seg, 1])]) {
+    const todo = [from];
+    while (todo.length) {
+      const [seg, dir] = todo.pop();
+      if (seg.fwd) { if (seg.fwd !== dir) against.push([seg, dir]); continue; }
+      seg.fwd = dir;
+      for (const c of ways(seg, dir)) todo.push([c.seg, c.end === 0 ? 1 : -1]);
+    }
+  }
+  while (against.length) {
+    const [seg, dir] = against.pop();
+    if (seg.both || seg.fwd === dir) continue;
+    seg.both = true;
+    for (const c of ways(seg, dir)) against.push([c.seg, c.end === 0 ? 1 : -1]);
   }
   // A road that only joins the line (it trails in, like the road off shed) runs towards the join.
   const known = net.segments.filter(seg => seg.fwd);
@@ -59,6 +79,9 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
   };
   // Track marked `yard` (a shunting yard) holds no blocks: trains there are not signalled.
   for (const sw of net.switches) if (!sw.yard) block('points', Object.values(sw.legs).flat(), sw);
+  // Two lines crossing on the level are one block, taken like points with the section beyond
+  // (a train never stands on a crossing); it has no points to set.
+  for (const x of net.crossings || []) block('points', [...x.segs]);
   for (const first of net.segments) {
     if (first.block || first.yard) continue;
     // Back to where this stretch of plain track begins, then forward to where it ends.
@@ -68,6 +91,14 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
     seg.block = true;
     for (let next = ahead(seg)[0]?.seg; next && !next.sw && !next.block && !next.yard; next = ahead(next)[0]?.seg) { chain.push(next); next.block = true; }
     const total = chain.reduce((n, s) => n + s.len, 0), parts = Math.max(1, Math.round(total / maxLen));
+    // A short piece of plain line from one set of points to the next holds no train clear of
+    // both: it goes with the points ahead, and no signal stands on it. (Not where a stop is.)
+    const from0 = behind(chain[0])[0]?.seg.block, to = ahead(chain.at(-1))[0]?.seg.block;
+    if (total < SHORT && from0?.kind === 'points' && to?.kind === 'points' && from0 !== to && !chain.some(s => atStop(s))) {
+      for (const s of chain) s.block = to;
+      to.segs.push(...chain); to.length += total;
+      continue;
+    }
     // Cut it into equal sections of about maxLen. A cut that falls where no signal may stand
     // is put off to the next place one may, and what is left over is not cut off short.
     let run = 0, since = 0, from = 0;
@@ -81,15 +112,71 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
 
   // A signal at every way into a set of points, and between one plain block and the next.
   // (No signal just beyond points: the section there is taken together with the points.)
+  // Nor between one set of points and the next (the two of a crossover): a train takes them
+  // all together, so it never stands there. Track worked both ways has signals facing each way.
+  // A signal: { seg, d, dir: where it stands and which way its trains run; last: the piece of
+  // track that ends at the block it protects; back: how far before its usual place it stands }.
   const signals = [];
-  for (const seg of net.segments) {
-    const on = ahead(seg)[0];
-    if (!on || !seg.block || !on.seg.block || on.seg.block === seg.block) continue;
-    const into = on.seg.block;
-    if (into.kind !== 'points' && seg.block.kind === 'points') continue;
-    const d = seg.fwd > 0 ? Math.max(seg.len - SIGNAL_BACK, 0) : Math.min(SIGNAL_BACK, seg.len);
-    signals.push({ seg, d, protects: into, clear: false, aspect: 'red' });
-    seg.block.exit = signals.at(-1);
+  const signal = (seg, dir) => {
+    const on = seg.ends[dir > 0 ? 1 : 0];
+    if (!on.length || !seg.block || !on[0].seg.block || on[0].seg.block === seg.block || seg.block.kind === 'points') return;
+    const d = dir > 0 ? Math.max(seg.len - SIGNAL_BACK, 0) : Math.min(SIGNAL_BACK, seg.len);
+    const sig = { seg, d, dir, last: seg, back: 0, protects: on[0].seg.block, clear: false, aspect: 'red', rev: dir !== seg.fwd };
+    // Facing points with a way on down each leg make it a junction signal, with a route
+    // indicator: an arm for each set met before the next section, keeping straight on at each
+    // (two crossovers close together are one block). Arms to one side stand at 45 and 90 degrees.
+    const arms = [];
+    for (let at = seg, way = dir, gone = 0; gone < 200;) {
+      const next = at.ends[way > 0 ? 1 : 0];
+      if (!next.length || next[0].seg.block?.kind !== 'points') break;
+      const sw = next.length > 1 && next[0].seg.sw;
+      if (sw && (!sw.trail || sw.escape)) {
+        const fr = segFrame(at, way > 0 ? at.len : 0, way, {}), here = fr.pos.clone();
+        const end = leg => {                        // the far end of a leg: its point furthest from the toe
+          let best = null, far = -1;
+          for (const x of sw.legs[leg]) for (const u of [0, x.len]) { const p = segFrame(x, u, 1, f).pos, r = p.distanceTo(here); if (r > far) { far = r; best = [p.x, p.z]; } }
+          return best;
+        };
+        const a = end('straight'), b = end('branch'), side = Math.sign((b[0] - a[0]) * fr.side.x + (b[1] - a[1]) * fr.side.z) || 1;
+        arms.push({ sw, side, n: arms.filter(x => x.side === side).length });
+      }
+      const c = next.find(x => x.seg.leg !== 'branch') || next[0];
+      gone += c.seg.len; at = c.seg; way = c.end === 0 ? 1 : -1;
+    }
+    if (arms.length) sig.junction = arms.filter(a => a.n < 2);
+    signals.push(sig);
+    if (sig.rev) { seg.sigBack = sig; seg.block.exitBack = sig; } else { seg.sig = sig; seg.block.exit = sig; }
+  };
+  for (const seg of net.segments) signal(seg, seg.fwd);
+  for (const seg of net.segments) if (seg.both) signal(seg, -seg.fwd);
+
+  // Signals on neighbouring tracks that would stand a little apart along the line (the two
+  // ends of a crossover are 14 m apart) are drawn back abreast of the one behind, where they
+  // share a gantry. Trains stop that much sooner (`back`; `_signals` in train.js).
+  const where = sig => { const fr = segFrame(sig.seg, sig.d, sig.dir, f); sig.at = [fr.pos.x, fr.pos.z, fr.tan.x, fr.tan.z]; };
+  signals.forEach(where);
+  const banned = (x, z) => keepClear.some(k => Math.hypot(x - k.pos.x, z - k.pos.z) < k.radius) || high.some(q => Math.hypot(x - q.x, z - q.z) < 60);
+  for (let pass = 0; pass < 3; pass++) for (const a of signals) {
+    let by = 0;
+    for (const b of signals) {
+      if (b === a || a.at[2] * b.at[2] + a.at[3] * b.at[3] < 0.9) continue;
+      const dx = b.at[0] - a.at[0], dz = b.at[1] - a.at[1], along = dx * a.at[2] + dz * a.at[3], across = Math.abs(dz * a.at[2] - dx * a.at[3]);
+      if (across > 1 && across < 20 && along < -6 && along > -ALIGN + a.back && -along > by) by = -along;
+    }
+    if (!by) continue;
+    // Back along its own section, no further than the section goes.
+    let seg = a.seg, dir = a.dir, d = dir > 0 ? a.d : seg.len - a.d, left = by;
+    while (left > d) {
+      const prev = seg.ends[dir > 0 ? 0 : 1];
+      if (prev.length !== 1 || prev[0].seg.block !== seg.block) { seg = null; break; }
+      left -= d; dir = prev[0].end === 1 ? 1 : -1; seg = prev[0].seg; d = seg.len;
+    }
+    if (!seg) continue;
+    const was = [a.seg, a.d, a.dir, a.at];
+    a.seg = seg; a.dir = dir; a.d = dir > 0 ? d - left : seg.len - (d - left);
+    where(a);
+    if (banned(a.at[0], a.at[1])) { [a.seg, a.d, a.dir, a.at] = was; continue; }
+    a.back += by;
   }
   net.blocks = blocks;
   net.signals = signals;
@@ -99,7 +186,7 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
 const LAMPS = { red: 0xff2a1a, yellow: 0xffb300, green: 0x2cff6a };
 const DARK = 0x16181a;
 
-function head() {
+function head(arms = []) {
   // Three lamps on a black backboard, facing -Z (towards an approaching train once placed).
   const g = new THREE.Group();
   const board = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.75, 0.2), new THREE.MeshStandardMaterial({ color: 0x101214, roughness: 0.8 }));
@@ -112,6 +199,24 @@ function head() {
     lamps[name].position.set(0, 0.52 - i * 0.52, -0.11);
     g.add(hood, lamps[name]);
   });
+  g.userData.routes = [];
+  for (const { side, n } of arms) {
+    // A junction signal: an arm of five white lamps slanting up towards the branch, lit when
+    // the road is set that way. (The arm is there to be seen whether lit or not.)
+    const arm = new THREE.Group(), white = new THREE.MeshStandardMaterial({ color: DARK, roughness: 0.4 });
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.5, 0.16), board.material);
+    back.position.y = 0.75;
+    arm.add(back);
+    for (let i = 0; i < 5; i++) {
+      const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.09, 12).rotateY(Math.PI), white);
+      lamp.position.set(0, 0.2 + i * 0.28, -0.09);
+      arm.add(lamp);
+    }
+    arm.position.set(0, 0.9, 0);
+    arm.rotation.z = -side * (n + 1) * Math.PI / 4;   // seen from the train, the head's +X is on its left
+    g.add(arm);
+    g.userData.routes.push(white);
+  }
   g.userData.lamps = lamps;
   return g;
 }
@@ -129,9 +234,9 @@ export function buildSignals(net, ground, others = []) {
     bars.push(new THREE.BoxGeometry(w, a.distanceTo(b), w).applyMatrix4(bm.compose(a.clone().lerp(b, 0.5), bq, one)));
   };
   for (const sig of net.signals) {
-    segFrame(sig.seg, sig.d, sig.seg.fwd, f);
+    segFrame(sig.seg, sig.d, sig.dir, f);
     sig.pos = f.pos.clone(); sig.tan = f.tan.clone(); sig.side = f.side.clone();
-    sig.head = head();
+    sig.head = head(sig.junction);
     sig.head.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.side.clone().negate(), THREE.Object3D.DEFAULT_UP, f.tan.clone()));
     group.add(sig.head);
   }
@@ -166,16 +271,18 @@ export function buildSignals(net, ground, others = []) {
     const at = (x, y) => sig.pos.clone().addScaledVector(sig.side, x).setY(sig.pos.y + y);
     const off = all.map(o => o.pos.clone().sub(sig.pos).dot(sig.side));
     const left = stand(sig, Math.min(...off) - 3.3, -0.5), right = stand(sig, Math.max(...off) + 3.3, 0.5);
+    // (The boom stands higher where a head under it has route arms, which reach above the head.)
+    const top = all.some(o => o.junction) ? TOP + 1.5 : TOP;
     const hang = () => all.forEach((o, i) => {          // a head under the boom over each track
       o.head.position.copy(at(off[i], TOP - 1.75)).addScaledVector(sig.tan, -0.3);
-      bar(at(off[i], TOP - 0.7), at(off[i], TOP - 0.9), 0.1);
+      bar(at(off[i] + (o.junction ? 0.2 : 0), top - 0.7), at(off[i] + (o.junction ? 0.2 : 0), TOP - 0.9), 0.1);
       done.add(o);
     });
     const boom = (lo, hi) => {
-      for (const y of [TOP, TOP - 0.7]) bar(at(lo, y), at(hi, y), 0.2);
-      for (let x = lo; x < hi - 0.5; x += 1.4) bar(at(x, TOP - 0.7), at(Math.min(x + 1.4, hi), TOP), 0.08);
+      for (const y of [top, top - 0.7]) bar(at(lo, y), at(hi, y), 0.2);
+      for (let x = lo; x < hi - 0.5; x += 1.4) bar(at(x, top - 0.7), at(Math.min(x + 1.4, hi), top), 0.08);
     };
-    const leg = (x, inward) => { bar(at(x, 0), at(x, TOP), 0.26); bar(at(x, TOP - 1.1), at(x + inward * 1.1, TOP), 0.12); };
+    const leg = (x, inward) => { bar(at(x, 0), at(x, top), 0.26); bar(at(x, top - 1.1), at(x + inward * 1.1, top), 0.12); };
     if (all.length === 1 && (left === -3.3 || right === 3.3)) {
       // A post beside the track, on the left for choice.
       const side = left === -3.3 ? -1 : 1, foot = at(side * 3.3, 0);
@@ -210,11 +317,21 @@ export function updateSignals(net) {
   for (const sig of net.signals) {
     const b = sig.protects, taken = b.owner && b.owner.claims.has(b);       // set for a train that has yet to pass
     // Points show clear only for the train they are set for; plain track shows clear whenever it is empty.
-    sig.clear = b.kind === 'points' ? !!taken && b.via === sig.seg : !b.owner || !!taken;
+    sig.clear = b.kind === 'points' ? !!taken && b.via === sig.last : !b.owner || !!taken;
   }
   for (const sig of net.signals) {
-    const next = sig.protects.exit;
+    const next = sig.rev ? sig.protects.exitBack : sig.protects.exit;
     const aspect = !sig.clear ? 'red' : next && !next.clear && sig.protects.kind === 'plain' ? 'yellow' : 'green';
+    // The arm of the first points set for their branch, when the signal is clear.
+    const route = sig.junction && sig.clear ? sig.junction.findIndex(a => a.sw.state === 'branch') : -1;
+    sig.route = route;
+    if (sig.head && sig.junction && route !== sig.routeShown) {
+      sig.routeShown = route;
+      sig.head.userData.routes.forEach((m, i) => {
+        const lit = i === route;
+        m.color.set(lit ? 0xf4f6ff : DARK); m.emissive.set(lit ? 0xf4f6ff : 0x000000); m.emissiveIntensity = lit ? 2.2 : 0;
+      });
+    }
     if (aspect === sig.shown || !sig.head) { sig.aspect = aspect; continue; }
     sig.aspect = sig.shown = aspect;
     for (const [name, lamp] of Object.entries(sig.head.userData.lamps)) {

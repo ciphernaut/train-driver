@@ -17,7 +17,7 @@
     "layout": {
       "runs": [
         {
-          "pieces": "S16:start S16*7 SW144L:aOut S16*5 SW144R:chordIn S16*41 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*15 SW144R@straight:bJoin S16*50 R144R*3 S16*22 R1632L*2 S16*12 R1600R*2 S16*9 R1600R*2 S16*12 R1632L*2 S16*16 R144R*2 S16*10 SW144L:cOut S16*100 SW144R@straight:dJoin S16*14 R144R*4 S16*16 R1600R*2 S16*8 R1632L*2 S16*6 R1632L*2 S16*8 R1600R*2 S16*42 S4 R144R*2 S16*70 SW144L:eOut S16*67 R144R*3 S16*12 R1632L*2 S16*6 R1600R*2 S16*4 R1600R*2 S16*6 R1632L*2 S16*23 R144R*1 S16*17 SW144R@straight:fJoin S16*4 SW144R:parkIn S16*58 S16:thornfield S16*78 SW144L@straight:lowJoin S16*13 SW144L:gOut S16*13 S1 R144R*4 S16*83 SW144R@straight:hJoin S16*25 R144R*3 S16*100 SW144L:iOut S16*47 R144R*2 S16*14 R1600R*2 S16*9 R1632L*2 S16*7 R1632L*2 S16*9 R1600R*2 S16*22 R144R*3 S16*93 SW144R@straight:jJoin S16*34 S8 S1 R144R*2 S16*30 R1632L*2 S16*14 R1600R*2 S16*10 R1600R*2 S16*14 R1632L*2 S16*13 R144R*3"
+          "pieces": "S16:start S16*7 SW144L:aOut S16*5 SW144R:chordIn S16*47 SW144L@straight:northJoin S16*3 SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*15 SW144R@straight:bJoin S16*38 R144R*3 S16*22 R1632L*2 S16*12 R1600R*2 S16*9 R1600R*2 S16*12 R1632L*2 S16*16 R144R*2 S16*10 SW144L:cOut S16*100 SW144R@straight:dJoin S16*14 R144R*4 S16*16 R1600R*2 S16*8 R1632L*2 S16*6 R1632L*2 S16*8 R1600R*2 S16*42 S4 R144R*2 S16*70 SW144L:eOut S16*67 R144R*3 S16*12 R1632L*2 S16*6 R1600R*2 S16*4 R1600R*2 S16*6 R1632L*2 S16*5 SW144R:southIn S16*15 R144R*1 S16*17 SW144R@straight:fJoin S16*4 SW144R:parkIn S16*58 S16:thornfield S16*78 SW144L@straight:lowJoin S16*13 SW144L:gOut S16*13 S1 R144R*4 S16*83 SW144R@straight:hJoin S16*25 R144R*3 S16*100 SW144L:iOut S16*47 R144R*2 S16*14 R1600R*2 S16*9 R1632L*2 S16*7 R1632L*2 S16*9 R1600R*2 S16*22 R144R*3 S16*93 SW144R@straight:jJoin S16*34 S8 S1 R144R*2 S16*30 R1632L*2 S16*14 R1600R*2 S16*10 R1600R*2 S16*14 R1632L*2 S16*13 R144R*3"
         },
         {
           "at": [
@@ -25,7 +25,7 @@
             16,
             0
           ],
-          "pieces": "S16*11 SW144L@straight:aJoin S16*11 SW144R@straight:mOut S16*98 SW144L:nJoin S16*5 SW144R:bOut S16*53 R160R*3 S16*22 R1616L*2 S16*12 R1616R*2 S16*9 R1616R*2 S16*12 R1616L*2 S16*16 R160R*2 S16*13 SW144L@straight:cJoin S16*3 SW144R@straight:oOut S16*88 SW144R:dOut S16*17 R160R*4 S16*16 R1616R*2 S16*8 R1616L*2 S16*6 R1616L*2 S16*8 R1616R*2 S16*42 S4 R160R*2 S16*14 SW144L:pJoin S16*56 SW144L@straight:eJoin S16*47 SW144R@straight:qOut S16*14 R160R*3 S16*12 R1616L*2 S16*6 R1616R*2 S16*4 R1616R*2 S16*6 R1616L*2 S16*23 R160R*1 S16*14 SW144R:fOut S16*155 SW144L:rJoin S16*8 SW144L@straight:gJoin S16*10 S1 R160R*4 S16*43 SW144R@straight:sOut S16*34 SW144R:hOut S16*28 R160R*3 S16*20 SW144L:tJoin S16*80 SW144L@straight:iJoin S16*44 R160R*2 S16*14 R1616R*2 S16*9 R1616L*2 S16*7 R1616L*2 S16*9 R1616R*2 S16*22 R160R*3 S16*33 SW144R@straight:uOut S16*54 SW144R:jOut S16*37 S8 S1 R160R*2 S16*6 SW144L:vJoin S16*21 R1616L*2 S16*14 R1616R*2 S16*10 R1616R*2 S16*14 R1616L*2 S16*13 R160R*3"
+          "pieces": "S16*11 SW144L@straight:aJoin S16*11 SW144R@straight:mOut S16*110 SW144L:nJoin S16*5 SW144R:bOut S16*41 R160R*3 S16*22 R1616L*2 S16*12 R1616R*2 S16*9 R1616R*2 S16*12 R1616L*2 S16*16 R160R*2 S16*13 SW144L@straight:cJoin S16*3 SW144R@straight:oOut S16*88 SW144R:dOut S16*17 R160R*4 S16*16 R1616R*2 S16*8 R1616L*2 S16*6 R1616L*2 S16*8 R1616R*2 S16*42 S4 R160R*2 S16*14 SW144L:pJoin S16*56 SW144L@straight:eJoin S16*47 SW144R@straight:qOut S16*14 R160R*3 S16*12 R1616L*2 S16*6 R1616R*2 S16*4 R1616R*2 S16*6 R1616L*2 S16*23 R160R*1 S16*14 SW144R:fOut S16*155 SW144L:rJoin S16*8 SW144L@straight:gJoin S16*10 S1 R160R*4 S16*43 SW144R@straight:sOut S16*34 SW144R:hOut S16*28 R160R*3 S16*20 SW144L:tJoin S16*80 SW144L@straight:iJoin S16*44 R160R*2 S16*14 R1616R*2 S16*9 R1616L*2 S16*7 R1616L*2 S16*9 R1616R*2 S16*22 R160R*3 S16*33 SW144R@straight:uOut S16*54 SW144R:jOut S16*37 S8 S1 R160R*2 S16*6 SW144L:vJoin S16*21 R1616L*2 S16*14 R1616R*2 S16*10 R1616R*2 S16*14 R1616L*2 S16*13 R160R*3"
         },
         {
           "at": [
@@ -33,7 +33,7 @@
             32,
             180
           ],
-          "pieces": "R176L*3 S16*13 R1600R*2 S16*14 R1632L*2 S16*10 R1632L*2 S16*14 R1600R*2 S16*18 SW144L:vOut S16*9 R176L*2 S1 S8 S16*97 SW144R@straight:uJoin S16*30 R176L*3 S16*22 R1632L*2 S16*9 R1600R*2 S16*7 R1600R*2 S16*9 R1632L*2 S16*14 R176L*2 S16*124 SW144L:tOut S16*23 R176L*3 S16*68 SW144R@straight:sJoin S16*40 R176L*4 S1 S16*18 SW144L:rOut S16*56 EASE600R S16*20 S16:thornfieldUp S16*19 EASE600L S16*43 SW144L@straight:highJoin S16*5 R176L*1 S16*23 R1600R*2 S16*6 R1632L*2 S16*4 R1632L*2 S16*6 R1600R*2 S16*12 R176L*3 S16*17 SW144R@straight:qJoin S16*100 SW144L:pOut S16*17 R176L*2 S4 S16*42 R1632L*2 S16*8 R1600R*2 S16*6 R1600R*2 S16*8 R1632L*2 S16*16 R176L*4 S16*11 SW144R:millIn S16*83 SW144L@straight:millOut S16*11 SW144R@straight:oJoin S16*16 R176L*2 S16*16 R1600R*2 S16*12 R1632L*2 S16*9 R1632L*2 S16*12 R1600R*2 S16*22 R176L*3 S16*25 SW144R:flyIn S16*30 SW144L:nOut S16*7 SW144R:ashbyUpIn S16*56 SW144L@straight:ashbyUpOut S16*35 SW144R@straight:mJoin S16*22"
+          "pieces": "R176L*3 S16*13 R1600R*2 S16*14 R1632L*2 S16*10 R1632L*2 S16*14 R1600R*2 S16*10 SW144L@straight:westJoin S16*5 SW144L:vOut S16*9 R176L*2 S1 S8 S16*97 SW144R@straight:uJoin S16*30 R176L*3 S16*22 R1632L*2 S16*9 R1600R*2 S16*7 R1600R*2 S16*9 R1632L*2 S16*14 R176L*2 S16*124 SW144L:tOut S16*23 R176L*3 S16*68 SW144R@straight:sJoin S16*40 R176L*4 S1 S16*18 SW144L:rOut S16*56 EASE600R S16*20 S16:thornfieldUp S16*19 EASE600L S16*43 SW144L@straight:highJoin S16*5 R176L*1 S16*1 SW144R:southFly S16*19 R1600R*2 S16*6 R1632L*2 S16*4 R1632L*2 S16*6 R1600R*2 S16*12 R176L*3 S16*17 SW144R@straight:qJoin S16*100 SW144L:pOut S16*17 R176L*2 S4 S16*42 R1632L*2 S16*8 R1600R*2 S16*6 R1600R*2 S16*8 R1632L*2 S16*16 R176L*4 S16*11 SW144R:millIn S16*83 SW144L@straight:millOut S16*11 SW144R@straight:oJoin S16*16 R176L*2 S16*16 R1600R*2 S16*12 R1632L*2 S16*9 R1632L*2 S16*12 R1600R*2 S16*22 R176L*3 S16*25 SW144R:flyIn S16*18 SW144L:nOut S16*7 SW144R:ashbyUpIn S16*56 SW144L@straight:ashbyUpOut S16*47 SW144R@straight:mJoin S16*22"
         },
         {
           "from": "ashbyIn.branch",
@@ -45,7 +45,7 @@
         },
         {
           "from": "chordIn.branch",
-          "pieces": "RS144L R144R*7 S16*100 SW144R@straight:flyJoin S16*6 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*20 S16:sedgeby S16*30 R144R S16*1 S4 S2 S1 R144R S8 R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*10 S4 S2 S1 R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*21 S8 S2 S1 SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*8 RS144R@b"
+          "pieces": "RS144L R144R*7 S16*100 SW144R@straight:flyJoin S16*8 S16:crossSouth S16*9 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*16 SW144R@straight:yardRejoin S16*17 S16:sedgeby S16*14 R144R S16*1 S4 S2 S1 R144R S8 R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*10 S4 S2 S1 R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*2 SW144L:northOut S16*4 S8 S2 S1 SW144R:lowOut S16*4 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*8 RS144R@b"
         },
         {
           "from": "flyIn.branch",
@@ -54,6 +54,22 @@
         {
           "from": "lowOut.branch",
           "pieces": "RS144L S16*1 S4 S2 R144R S16*77 R144R*3 S16*35 S8 R144R*4 S8 S4 S2 RS144R@b"
+        },
+        {
+          "from": "northOut.branch",
+          "pieces": "RS144R R144L*8 S16*4 R144L*8 S16*9 SX1841 S16*10 SW144L@straight:southJoin S16*18 R144R*4 S16*26 SX2269 S16*27 R144L*4 S16*20 SW144L:northIn S16*29 SX2866 S16*29 SW144R@straight:yardNorth S16*20 SX2432 S16*20 SW144L:westOut S16*23 SX3000 S16*23 R144R S16*34 SX2838 S16*34 R144R*8 SX2678 RS144R@b"
+        },
+        {
+          "from": "westOut.branch",
+          "pieces": "RS144R R144L*4 S16*2 S16:crossWest S16*9 SX3122 S16*10 R144R*4 S16*10 SX3158 S16*10 S16*70^26 S16*24 R144L*10 S16*2 S16*70^0 S16*7 SX1956 S16*8 R144L*4 S16*4 SX2963 S16*5 R144R*4 S16*1 RS144R@b"
+        },
+        {
+          "from": "southIn.branch",
+          "pieces": "RS144L R144R*7 S16*27 SX2000 S16*28 R144L*2 S16*7 SW144L@straight:southMerge S16*39 SX2088 S16*39 R144R*4 S16*1 SX2495 S16*1 RS144R@b"
+        },
+        {
+          "from": "southFly.branch",
+          "pieces": "RS144L R144R*8 R144L*4 S16*4 R144L*4 S16*70^26 R144L*13 S16*24 S16*70^0 S16*18 SX2317 S16*18 R144R*2 SX2966 S16*1 RS144R@b"
         },
         {
           "from": "worksIn.branch",
@@ -65,7 +81,7 @@
         },
         {
           "from": "parkIn.branch",
-          "pieces": "RS144L R144R*3 S16*16 TT96:park S16*2 BUF"
+          "pieces": "RS144L R144R*3 S16*8 TT96:park S16*2 BUF"
         },
         {
           "from": "yardIn.branch",
@@ -73,23 +89,31 @@
         },
         {
           "from": "yardFan.branch",
-          "pieces": "RS144R S16*12 SW144L:shunt1 S16*31 BUF"
+          "pieces": "RS144R S16*12 SW144L:shunt1 S16*37 SW144R@straight:far1 S16 SW144R:yardSouth"
+        },
+        {
+          "from": "yardSouth.branch",
+          "pieces": "RS144L RS144L@b"
         },
         {
           "from": "shunt1.branch",
-          "pieces": "SW144R:shunt2 SW144R:shunt3 SW144R:shunt4 RS144R S16*19 BUF"
+          "pieces": "SW144R:shunt2 SW144R:shunt3 SW144R:shunt4 RS144R SW144R@straight:yardNE S16*11 RS144L@b SW144L@straight:far4 SW144L@straight:far3 SW144L@straight:far2"
         },
         {
           "from": "shunt2.branch",
-          "pieces": "S16*28 BUF"
+          "pieces": "S16*15 SX7 S16*16"
         },
         {
           "from": "shunt3.branch",
-          "pieces": "S16*25 BUF"
+          "pieces": "S16*12 SX541 S16*13"
         },
         {
           "from": "shunt4.branch",
-          "pieces": "S16*22 BUF"
+          "pieces": "S16*9 SX1074 S16*10"
+        },
+        {
+          "from": "yardSouth.straight",
+          "pieces": "S16*5 SX1848 S16*5 R144L*2 S16*2 SX2820 S16*3 R144R*2 RS144R@b"
         },
         {
           "from": "shedIn.branch",
@@ -122,9 +146,11 @@
         "sOut",
         "hOut",
         "uOut",
-        "jOut"
+        "jOut",
+        "yardSouth"
       ],
       "trail": [
+        "northJoin",
         "aJoin",
         "mJoin",
         "nJoin",
@@ -144,7 +170,12 @@
         "iJoin",
         "uJoin",
         "jJoin",
-        "vJoin"
+        "westJoin",
+        "vJoin",
+        "yardFan",
+        "northIn",
+        "southJoin",
+        "southMerge"
       ],
       "escape": [
         "mJoin",
@@ -159,21 +190,69 @@
         "jJoin"
       ],
       "lines": "each-way",
+      "crossings": [
+        [
+          "crossSouth",
+          "crossWest"
+        ]
+      ],
+      "lie": {
+        "yardSouth": "branch"
+      },
+      "ways": {
+        "yardSouth": {
+          "straight": "to the north line, against its traffic",
+          "branch": "out to the south line"
+        },
+        "northIn": {
+          "branch": "into the yard's south end"
+        },
+        "yardNorth": {
+          "branch": "into the yard's north-east corner"
+        },
+        "westOut": {
+          "straight": "north, then east",
+          "branch": "west, over the south line"
+        },
+        "northOut": {
+          "straight": "south",
+          "branch": "the north line"
+        }
+      },
       "yard": {
         "arrive": "shedArr",
         "depart": "shedDep",
-        "stalls": 6
+        "stalls": 6,
+        "spares": "all"
       },
       "shunt": {
-        "root": "yardStem"
+        "root": "yardStem",
+        "far": [
+          "far1",
+          "far2",
+          "far3",
+          "far4"
+        ],
+        "join": [
+          "yardNE"
+        ],
+        "levers": true
       },
       "high": [
         {
           "points": [
-            "flyIn"
+            "flyIn",
+            "chordIn"
           ],
           "service": "freight",
           "every": 1
+        },
+        {
+          "points": [
+            "northOut"
+          ],
+          "service": "freight",
+          "every": 5
         },
         {
           "points": [
@@ -185,17 +264,26 @@
         },
         {
           "points": [
-            "flyIn"
+            "flyIn",
+            "chordIn"
           ],
           "service": "trip",
           "every": 1
         },
         {
           "points": [
-            "flyIn"
+            "flyIn",
+            "chordIn"
           ],
           "service": "light",
           "every": 1
+        },
+        {
+          "points": [
+            "northOut"
+          ],
+          "service": "light",
+          "every": 2
         },
         {
           "points": [
@@ -204,6 +292,20 @@
           ],
           "service": "park",
           "every": 1
+        },
+        {
+          "points": [
+            "westOut"
+          ],
+          "service": "light",
+          "every": 4
+        },
+        {
+          "points": [
+            "westOut"
+          ],
+          "service": "freight",
+          "every": 10
         }
       ],
       "stops": [
@@ -226,7 +328,7 @@
           "at": "ashbyUp"
         },
         {
-          "id": "stop-steampunk-station",
+          "id": "stop-thornfield-station",
           "name": "Thornfield",
           "type": "station",
           "serves": [
@@ -242,7 +344,8 @@
             "passenger"
           ],
           "at": "thornfieldUp",
-          "lengthM": 80
+          "lengthM": 80,
+          "bare": true
         },
         {
           "id": "stop-goods-depot",
@@ -424,6 +527,180 @@
           "alongM": 420,
           "offsetM": -150,
           "radiusM": 42
+        },
+        {
+          "at": [
+            -800,
+            -100
+          ],
+          "radiusM": 70
+        }
+      ],
+      "rivers": [
+        {
+          "points": [
+            [
+              1600,
+              130
+            ],
+            [
+              1460,
+              40
+            ],
+            [
+              1330,
+              -95
+            ],
+            [
+              1195,
+              -62
+            ],
+            [
+              1060,
+              -30
+            ],
+            [
+              900,
+              -110
+            ],
+            [
+              760,
+              -80
+            ],
+            [
+              620,
+              -190
+            ],
+            [
+              520,
+              -330
+            ],
+            [
+              380,
+              -340
+            ],
+            [
+              300,
+              -400
+            ],
+            [
+              227,
+              -460
+            ],
+            [
+              100,
+              -655
+            ],
+            [
+              50,
+              -770
+            ]
+          ],
+          "widthM": 26
+        },
+        {
+          "points": [
+            [
+              -1600,
+              -20
+            ],
+            [
+              -1420,
+              -70
+            ],
+            [
+              -1250,
+              -50
+            ],
+            [
+              -1100,
+              -35
+            ],
+            [
+              -960,
+              -110
+            ],
+            [
+              -850,
+              -95
+            ]
+          ],
+          "widthM": 12,
+          "depthM": 1.6
+        }
+      ],
+      "hills": [
+        {
+          "at": [
+            700,
+            937
+          ],
+          "radiusM": 150,
+          "heightM": 30
+        },
+        {
+          "at": [
+            -1105,
+            -600
+          ],
+          "radiusM": 110,
+          "heightM": 24
+        },
+        {
+          "at": [
+            650,
+            375
+          ],
+          "radiusM": 190,
+          "heightM": 42
+        },
+        {
+          "at": [
+            -725,
+            500
+          ],
+          "radiusM": 210,
+          "heightM": 46
+        },
+        {
+          "at": [
+            -640,
+            -560
+          ],
+          "radiusM": 170,
+          "heightM": 34
+        },
+        {
+          "at": [
+            1300,
+            1150
+          ],
+          "radiusM": 240,
+          "heightM": 60
+        },
+        {
+          "at": [
+            1330,
+            -1150
+          ],
+          "radiusM": 230,
+          "heightM": 52
+        },
+        {
+          "at": [
+            -1330,
+            1150
+          ],
+          "radiusM": 240,
+          "heightM": 58
+        },
+        {
+          "at": [
+            -1300,
+            -1180
+          ],
+          "radiusM": 220,
+          "heightM": 48
         }
       ],
       "towns": [
@@ -452,6 +729,27 @@
           "alongM": -80,
           "offsetM": 330,
           "radiusM": 170
+        },
+        {
+          "at": [
+            650,
+            375
+          ],
+          "radiusM": 150
+        },
+        {
+          "at": [
+            -725,
+            500
+          ],
+          "radiusM": 170
+        },
+        {
+          "at": [
+            -1330,
+            1150
+          ],
+          "radiusM": 200
         }
       ]
     },
@@ -2738,6 +3036,311 @@
         "alongM": 132.13,
         "offsetM": 49.43,
         "turnDeg": -90
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": -42,
+        "offsetM": 20,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": -29,
+        "offsetM": 20,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": -16,
+        "offsetM": 20,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": -3,
+        "offsetM": 20,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": 10,
+        "offsetM": 20,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "park",
+        "alongM": -36,
+        "offsetM": 14.5,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "park",
+        "alongM": -10,
+        "offsetM": 14.5,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "park",
+        "alongM": 13,
+        "offsetM": 14.5,
+        "turnDeg": 0
+      },
+      {
+        "prop": "park_bench",
+        "near": "park",
+        "alongM": -23,
+        "offsetM": 16,
+        "turnDeg": 90
+      },
+      {
+        "prop": "park_bench",
+        "near": "park",
+        "alongM": 3,
+        "offsetM": 16,
+        "turnDeg": 90
+      },
+      {
+        "prop": "bandstand",
+        "near": "park",
+        "alongM": -16,
+        "offsetM": 48,
+        "turnDeg": 0
+      },
+      {
+        "prop": "rose_bed",
+        "near": "park",
+        "alongM": -34,
+        "offsetM": 36,
+        "turnDeg": 0
+      },
+      {
+        "prop": "rose_bed",
+        "near": "park",
+        "alongM": 2,
+        "offsetM": 36,
+        "turnDeg": 0
+      },
+      {
+        "prop": "rose_bed",
+        "near": "park",
+        "alongM": -16,
+        "offsetM": 66,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": -40,
+        "offsetM": 56,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": -40,
+        "offsetM": 76,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": 8,
+        "offsetM": 56,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": 8,
+        "offsetM": 76,
+        "turnDeg": 0
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": -16,
+        "offsetM": 82,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "park",
+        "alongM": -28,
+        "offsetM": 44,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "park",
+        "alongM": -4,
+        "offsetM": 44,
+        "turnDeg": 0
+      },
+      {
+        "prop": "park_bench",
+        "near": "park",
+        "alongM": -30,
+        "offsetM": 52,
+        "turnDeg": 240
+      },
+      {
+        "prop": "park_bench",
+        "near": "park",
+        "alongM": -2,
+        "offsetM": 52,
+        "turnDeg": 120
+      },
+      {
+        "prop": "lime_tree",
+        "near": "park",
+        "alongM": 9,
+        "offsetM": -17,
+        "turnDeg": 0
+      },
+      {
+        "prop": "gas_lamp",
+        "near": "park",
+        "alongM": 12,
+        "offsetM": -14.5,
+        "turnDeg": 0
+      },
+      {
+        "prop": "park_reader",
+        "near": "park",
+        "alongM": -23,
+        "offsetM": 17.2,
+        "turnDeg": 90
+      },
+      {
+        "prop": "parasol_lady",
+        "near": "park",
+        "alongM": -6,
+        "offsetM": 40,
+        "turnDeg": 200
+      },
+      {
+        "prop": "schoolboy",
+        "near": "park",
+        "alongM": -24,
+        "offsetM": 41,
+        "turnDeg": 20
+      },
+      {
+        "prop": "schoolgirl",
+        "near": "park",
+        "alongM": -25.5,
+        "offsetM": 42,
+        "turnDeg": 300
+      },
+      {
+        "prop": "alderman",
+        "near": "park",
+        "alongM": -14,
+        "offsetM": 39,
+        "turnDeg": 160
+      },
+      {
+        "prop": "perambulator",
+        "near": "park",
+        "alongM": 0,
+        "offsetM": 30,
+        "turnDeg": 90
+      },
+      {
+        "prop": "inn_stone",
+        "at": [
+          762,
+          150
+        ],
+        "turnDeg": -71
+      },
+      {
+        "prop": "inn_white",
+        "at": [
+          277,
+          -917
+        ],
+        "turnDeg": -74
+      },
+      {
+        "prop": "inn_stone",
+        "at": [
+          -690,
+          12
+        ],
+        "turnDeg": -83
+      },
+      {
+        "prop": "inn_white",
+        "at": [
+          -592,
+          466
+        ],
+        "turnDeg": -167
+      },
+      {
+        "prop": "inn_white",
+        "at": [
+          175,
+          1000
+        ],
+        "turnDeg": -144
+      },
+      {
+        "prop": "fingerpost",
+        "at": [
+          -726,
+          -24
+        ],
+        "turnDeg": 0
+      },
+      {
+        "prop": "fingerpost",
+        "at": [
+          606,
+          -394
+        ],
+        "turnDeg": 0
+      },
+      {
+        "prop": "fingerpost",
+        "at": [
+          76,
+          1040
+        ],
+        "turnDeg": 0
+      },
+      {
+        "prop": "fingerpost",
+        "at": [
+          56,
+          -1036
+        ],
+        "turnDeg": 0
+      },
+      {
+        "prop": "fingerpost",
+        "at": [
+          -176,
+          -946
+        ],
+        "turnDeg": 0
+      },
+      {
+        "prop": "fingerpost",
+        "at": [
+          -414,
+          326
+        ],
+        "turnDeg": 0
       }
     ],
     "packs": [
@@ -2765,6 +3368,288 @@
         "turnDeg": 0,
         "scale": 1,
         "still": true
+      }
+    ],
+    "trails": [
+      {
+        "name": "The Lakes Way",
+        "points": [
+          [
+            70,
+            1045
+          ],
+          [
+            170,
+            960
+          ],
+          [
+            300,
+            860
+          ],
+          [
+            430,
+            700
+          ],
+          [
+            540,
+            520
+          ],
+          [
+            640,
+            400
+          ],
+          [
+            720,
+            260
+          ],
+          [
+            725,
+            170
+          ],
+          [
+            690,
+            40
+          ],
+          [
+            640,
+            -50
+          ],
+          [
+            690,
+            -135
+          ],
+          [
+            740,
+            -200
+          ],
+          [
+            700,
+            -300
+          ],
+          [
+            600,
+            -400
+          ],
+          [
+            470,
+            -470
+          ],
+          [
+            350,
+            -580
+          ],
+          [
+            305,
+            -700
+          ],
+          [
+            290,
+            -850
+          ],
+          [
+            240,
+            -890
+          ],
+          [
+            226,
+            -940
+          ],
+          [
+            218,
+            -975
+          ],
+          [
+            203,
+            -1000
+          ],
+          [
+            191.5,
+            -1016
+          ],
+          [
+            183,
+            -1027
+          ],
+          [
+            158,
+            -1025
+          ],
+          [
+            100,
+            -1030
+          ],
+          [
+            50,
+            -1040
+          ]
+        ],
+        "widthM": 1.6
+      },
+      {
+        "name": "The Tarn Path",
+        "points": [
+          [
+            -170,
+            -950
+          ],
+          [
+            -200,
+            -860
+          ],
+          [
+            -260,
+            -840
+          ],
+          [
+            -330,
+            -780
+          ],
+          [
+            -480,
+            -700
+          ],
+          [
+            -620,
+            -590
+          ],
+          [
+            -720,
+            -420
+          ],
+          [
+            -770,
+            -260
+          ],
+          [
+            -715,
+            -170
+          ],
+          [
+            -720,
+            -30
+          ],
+          [
+            -700,
+            120
+          ],
+          [
+            -690,
+            300
+          ],
+          [
+            -720,
+            470
+          ],
+          [
+            -560,
+            420
+          ],
+          [
+            -420,
+            330
+          ]
+        ],
+        "widthM": 1.6
+      },
+      {
+        "name": "The Crossways",
+        "points": [
+          [
+            -720,
+            -30
+          ],
+          [
+            -560,
+            -40
+          ],
+          [
+            -400,
+            -70
+          ],
+          [
+            -260,
+            -80
+          ],
+          [
+            -140,
+            -56
+          ],
+          [
+            -39,
+            -50
+          ],
+          [
+            60,
+            -64
+          ],
+          [
+            180,
+            -140
+          ],
+          [
+            330,
+            -200
+          ],
+          [
+            445,
+            -270
+          ],
+          [
+            455,
+            -400
+          ],
+          [
+            530,
+            -420
+          ],
+          [
+            600,
+            -400
+          ]
+        ],
+        "widthM": 1.6
+      }
+    ],
+    "places": [
+      {
+        "name": "The Heron",
+        "kind": "inn",
+        "at": [
+          762,
+          150
+        ]
+      },
+      {
+        "name": "The Kestrel's Rest",
+        "kind": "inn",
+        "at": [
+          277,
+          -917
+        ]
+      },
+      {
+        "name": "The Tarn House",
+        "kind": "inn",
+        "at": [
+          -690,
+          12
+        ]
+      },
+      {
+        "name": "The Shepherd's Lantern",
+        "kind": "inn",
+        "at": [
+          -592,
+          466
+        ]
+      },
+      {
+        "name": "The Vale Inn",
+        "kind": "inn",
+        "at": [
+          175,
+          1000
+        ]
       }
     ],
     "edges": [
@@ -3551,6 +4436,18 @@
             "swing": 17
           }
         ]
+      },
+      {
+        "node": "inn_stone",
+        "heightM": 10.195
+      },
+      {
+        "node": "inn_white",
+        "heightM": 10.195
+      },
+      {
+        "node": "fingerpost",
+        "heightM": 3.1
       }
     ]
   },

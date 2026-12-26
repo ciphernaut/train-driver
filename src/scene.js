@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { segFrame } from './world.js';
 import { locate } from './layout.js';
+import { course } from './trails.js';
 
 /** Load a scene pack, or return null (with a warning) so the caller can fall back to the built-in world. */
 export async function loadScene(id) {
@@ -116,6 +117,27 @@ export function buildScenery(scene, track, ground, size = 2600) {
     q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
     spots.get(name).push(m.compose(p, q, s.set(scale, scale, scale)).clone());
   };
+  // Footpaths keep a way clear (a scene's `trails`): nothing scattered stands on one, and a hedge,
+  // a wall or a fence leaves a gap where one passes. `onWay(x, z, r)`: a path within r metres;
+  // `acrossWay`: the same for something long, `half` metres each way along its length (+Z turned by yaw).
+  const ways = new Map(), CELL = 8;
+  for (const t of scene.trails || []) for (const c of course(t.points)) {
+    const k = Math.floor(c.x / CELL) + ',' + Math.floor(c.z / CELL);
+    if (!ways.has(k)) ways.set(k, []);
+    ways.get(k).push(c);
+  }
+  const onWay = (x, z, r) => {
+    if (!ways.size) return false;
+    for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++)
+      for (const c of ways.get(i + ',' + j) || []) if (Math.hypot(c.x - x, c.z - z) < r) return true;
+    return false;
+  };
+  const acrossWay = (x, z, yaw, half, r = 1.8) => {
+    if (!ways.size) return false;
+    for (let d = -half; d <= half; d += 1) if (onWay(x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, r)) return true;
+    return false;
+  };
+  const LONG = /^(hedge|wall|garden_wall|fence)/;      // placed by hand, and still gives way to a path
   let seed = 20261224;
   const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 
@@ -137,7 +159,7 @@ export function buildScenery(scene, track, ground, size = 2600) {
         x = a.cx + (rnd() * 2 - 1) * a.r * 1.4; z = a.cz + (rnd() * 2 - 1) * a.r * 1.4;
       } else { x = (rnd() - 0.5) * (wide - 60); z = (rnd() - 0.5) * (deep - 60); }
       ground.at(x, z, g);
-      if (g.dist < near || g.dist > far || g.open < 0.6) continue;
+      if (g.dist < near || g.dist > far || g.open < 0.6 || onWay(x, z, 3.5)) continue;
       if (abroad) { if (!g.arid || g.land.kind !== on) continue; }
       else if (patches) {
         if (on === 'forest' ? !g.wood || g.wet : on === 'shore' ? !g.shore : !(g.lake < 0.78)) continue;
@@ -167,7 +189,7 @@ export function buildScenery(scene, track, ground, size = 2600) {
         for (const side of sides) {
           const x = f.pos.x + f.side.x * side * rule.offsetM, z = f.pos.z + f.side.z * side * rule.offsetM;
           ground.at(x, z, g);
-          if (g.dist < rule.offsetM - 0.6 || g.open < 0.5 || g.tunnel || g.hill > 1.5 || g.stream < 2) continue;   // another track in the way, a stop, a tunnel, a cutting or a bridge
+          if (g.dist < rule.offsetM - 0.6 || g.open < 0.5 || g.tunnel || g.hill > 1.5 || g.stream < 2 || onWay(x, z, 2.6)) continue;   // another track in the way, a stop, a tunnel, a cutting or a bridge
           put(rule.prop, x, z, Math.atan2(f.tan.x, f.tan.z));
         }
       }
@@ -187,23 +209,31 @@ export function buildScenery(scene, track, ground, size = 2600) {
       const b = at(i + 1), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, span = Math.hypot(b[0] - a[0], b[1] - a[1]);
       ground.at(x, z, g);
       const inside = ground.countries.some(o => o !== c && o.kind === c.kind && o.w(x, z) < 1);
-      if (!inside && g.dist > 7 && g.open > 0.5 && !g.wet && !(g.stream < 2) && !g.tunnel) put(c.fence, x, z, Math.atan2(b[0] - a[0], b[1] - a[1]), span / len, 0.1);
+      if (!inside && g.dist > 7 && g.open > 0.5 && !g.wet && !(g.stream < 2) && !g.tunnel && !acrossWay(x, z, Math.atan2(b[0] - a[0], b[1] - a[1]), span / 2)) put(c.fence, x, z, Math.atan2(b[0] - a[0], b[1] - a[1]), span / len, 0.1);
       a = b;
     }
   }
 
   // Hedgerows and walls along the boundaries between fields.
   for (const rule of scene.edges || []) {
-    ground.edges(rule.everyM, rule.share ?? 1, [wide / 2 - 40, deep / 2 - 40], rule.maxFromTrackM ?? 400, (x, z, yaw, n) => put(rule.props[n % rule.props.length], x, z, yaw, 1, 0.2));
+    ground.edges(rule.everyM, rule.share ?? 1, [wide / 2 - 40, deep / 2 - 40], rule.maxFromTrackM ?? 400, (x, z, yaw, n) => { if (!acrossWay(x, z, yaw, rule.everyM / 2)) put(rule.props[n % rule.props.length], x, z, yaw, 1, 0.2); });
   }
 
   for (const item of scene.place || []) {
     try {
+      // By plan coordinates (`at: [x, y]`, metres east and north; `turnDeg` from north, clockwise): out in the country, away from any label.
+      if (Array.isArray(item.at)) {
+        const x = item.at[0], z = -item.at[1];
+        if (ground.at(x, z).dist >= 3.5 && !onWay(x, z, 1.5)) put(item.prop, x, z, Math.PI - THREE.MathUtils.degToRad(item.turnDeg || 0), item.scale || 1, 0.15);
+        continue;
+      }
       const loc = locate(track, item.near, item.alongM || 0);
       segFrame(loc.seg, loc.d, loc.dir, f);
       const off = item.offsetM || 0;
       // Track laid since the scene was made (a yard, a new siding) wins over a prop standing on it.
       if (ground.at(f.pos.x + f.side.x * off, f.pos.z + f.side.z * off).dist < 3.5) continue;
+      const yaw = Math.atan2(f.tan.x, f.tan.z) + THREE.MathUtils.degToRad(item.turnDeg || 0);
+      if (LONG.test(item.prop) ? acrossWay(f.pos.x + f.side.x * off, f.pos.z + f.side.z * off, yaw, /^hedge/.test(item.prop) ? 6 : 3) : onWay(f.pos.x + f.side.x * off, f.pos.z + f.side.z * off, 1.5)) continue;
       put(item.prop, f.pos.x + f.side.x * off, f.pos.z + f.side.z * off,
           Math.atan2(f.tan.x, f.tan.z) + THREE.MathUtils.degToRad(item.turnDeg || 0), item.scale || 1, 0.15);
     } catch (e) { console.warn(`scene ${scene.id}: cannot place ${item.prop}: ${e.message}`); }

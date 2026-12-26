@@ -506,6 +506,15 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
 }
 ```
 
+- `trails` (optional): footpaths, each `{ "name", "points": [[x, y], ...], "widthM": 1.6 }`, points on
+  the plan in metres (x east, y north, from the middle of the land), smoothed by the engine. The
+  engine lays a ribbon of beaten earth on the land, builds a stone footbridge wherever a path
+  meets a river and a boarded foot crossing wherever one meets a railway (`src/trails.js`), shows
+  the paths on the map and lets the player walk them (the Walking view). Let a path meet a
+  railway only on the level, on plain track well clear of points, never in a yard or over a
+  tunnel, and keep it out of lakes and well clear of a turntable and of buffers. Scenery gives way to a path (`buildScenery` in `src/scene.js`): nothing scattered stands within 3.5 m of one, and a hedge, a wall or a fence (the `along`, `edges` and country `fence` rules, and anything placed by hand whose name begins `hedge`, `wall`, `garden_wall` or `fence`) is left out where a path passes through it; other things placed by hand are left out only within 1.5 m. `places` (optional): `[{ "name", "kind", "at": [x, y] }]` are
+  listed on the map (the inns). An entry of `place` may be set out by `"at": [x, y]` in place of
+  `near`, with `turnDeg` the bearing its front faces, clockwise from north.
 - `layout`: the line, in the layout format documented at the top of `src/layout.js`, built from
   the pieces in `src/pieces.js`. It may list points as `fast` (see that file): their diverging
   route leads to an outer line that only a train driven flat out takes, and as `rejoin` the
@@ -530,7 +539,17 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   back there with a 37 m cut, and must stay clear of the line). A stop with no `id`, `type`
   `"yard"` and `serves: ["trip"]` on the reception road, 30 m or more beyond those points and
   with 120 m of road beyond it, is where goods trains stand to exchange wagons. Yard track
-  carries no blocks or signals; the engine supplies the pilot and wagons. The trains that go there,
+  carries no blocks or signals; the engine supplies the pilot and wagons. The sidings may be
+  open at both ends: gather them through a second ladder of points, met heel first, into a
+  headshunt, and name those points (`shunt: { "root", "far": [<labels>] }`; other points met
+  heel first inside the yard, where a way in from another line joins a road, go in
+  `"join": [<labels>]`; `"levers": true` gives the yard's own points levers the player can
+  throw, which they otherwise have not); the headshunt
+  ends in `BUF`, or runs on into the line, through points of its own if there are two ways out
+  (list in `trail` any points on the line that lead in to it against its traffic);
+  wagons then stand no nearer than 16 m to them. Sidings between two ladders seldom come out
+  at whole studs: `SX<n>` is a straight n hundredths of a stud long (`SX541`), put in the
+  middle of the siding, not next to the points. The trains that go there,
   after every third call at a stop of theirs, are those of service `freight`; `shunt` may name
   another (`"service": "steel"`).
   `trains: [{ "name", "service", "locos": [pack ids], "rake": [pack ids], "at": <label>, "alongM" }]`
@@ -556,11 +575,18 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   off on to the line worked either way.
   **A turntable the player works** is the piece `TT96`: 96 studs of straight track that turns end
   for end with the train standing wholly on it (27.5 m: one engine and its tender). Lay it in a
+  (A stop with no pack is drawn as a plain stand-in; `"bare": true` on it draws nothing, where
+  another stop's pack already has its platform: an island under one train shed.)
   siding with track or buffers beyond; give a stop on it `"offsetM": 13.8` so that an engine
   calling there stands on its middle. The auto-driver never turns it.
   **Lines each way.** Trains run the way a run is laid. A run with `"at": [x, y, degrees]` (studs)
   starts at a place of its own and joins nothing behind it: lay a second line the other way round
-  for traffic the other way. Points listed in `trail` are a way in only (the far end of a
+  for traffic the other way. Two lines may cross on the level where trains are slow:
+  `"crossings": [["<label>", "<label>"]]`, each label a plain piece on one of the lines within
+  80 m of where they cross, at 30 degrees or more, clear of points; the engine makes the
+  crossing one block and signals each way in. There is no crossing piece.
+  `"ways": { "<points>": { "straight": "<text>", "branch": "<text>" } }` says where a way leads
+  on the driver's desk; `"lie": { "<points>": "branch" }` is how points lie before a train sets them. Points listed in `trail` are a way in only (the far end of a
   crossover on to a line worked either way): a train that meets them toe first keeps straight on.
   `grow: [[<main label>, <outer label>], [<main label>, <outer label>]]` says where the engine
   may cut the line and lay more in to grow a bigger world from a seed (`?world=<seed>`,

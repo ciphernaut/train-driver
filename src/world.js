@@ -17,6 +17,7 @@ export const CUT_SLOPE = 1.2; // and its sides then climb 1 m in this many
 const RIVER_REACH = 140;      // m: a river changes no ground further from its middle than this
 const RIVER_BANK = 2.4;       // its banks climb 1 m in this many
 const RIVER_UNDER = 3.6;      // where a track crosses, the water is at least this far below the ground the track stands on
+export const LID_LAP = 20;    // m a tunnel's roof laps on to the hillside beyond the edge of its cutting
 export const COVER = 9;       // m of hill over the track before the cutting is roofed over as a tunnel
 
 function hills(x, z) {
@@ -354,13 +355,20 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
   }
   // Which samples are in a tunnel: the hill stands high enough over the track there.
   const covered = new Uint8Array(samples.length / 2);
-  // Two tracks abreast are judged at the point half way between them, so they go in side by side.
+  // Tracks abreast (two, or three: a neighbour within 6 m, and one as near beyond it) are judged
+  // at the point half way between the outermost, so they go in side by side. (Each judged with
+  // its one neighbour, three lines under a hillside at a slant went in 10 m and more apart, and
+  // the wall over one mouth stood across the other lines.)
   for (const a of nearHill) {
-    let x = a.x, z = a.z, best = 1.5;
+    const band = [null, null, null, null], best = [1.5, 1.5, 1.5, 1.5];       // the nearest abreast in each place: two to the left, two to the right
     for (const b of nearHill) {
-      const dx = b.x - a.x, dz = b.z - a.z, along = Math.abs(dx * a.tx + dz * a.tz), across = Math.abs(dx * a.tz - dz * a.tx);
-      if (across > 2.5 && across < 6 && along < best) { best = along; x = (a.x + b.x) / 2; z = (a.z + b.z) / 2; }
+      const dx = b.x - a.x, dz = b.z - a.z, along = Math.abs(dx * a.tx + dz * a.tz), across = dx * a.tz - dz * a.tx, far = Math.abs(across);
+      if (far <= 2.5 || far >= 12 || along >= 1.5) continue;
+      const k = (across < 0 ? 0 : 2) + (far < 6 ? 0 : 1);
+      if (along < best[k]) { best[k] = along; band[k] = across; }
     }
+    const lo = band[0] === null ? 0 : band[1] ?? band[0], hi = band[2] === null ? 0 : band[3] ?? band[2], mid = (lo + hi) / 2;
+    const x = a.x + a.tz * mid, z = a.z - a.tx * mid;
     // (As the land has it: a hill is pressed flat in the level ground round a stop, and a
     // tunnel judged by the hill as asked for stood with its mouth in a meadow.)
     let open = 1;
@@ -612,7 +620,7 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
     out.open = open;         // 0 at a stop, 1 away from every stop
     out.field = d > 14 && open > 0.5 ? fieldAt(x, z) : -1;
     // A hill of the scene's own stands on top of that, cut through for the line.
-    out.hill = 0; out.top = out.y; out.under = false; out.lid = false;
+    out.hill = 0; out.top = out.y; out.under = false; out.lid = false; out.skin = false;
     out.tunnel = covered[nearest >> 1] === 1;
     const b = mounds.length ? bump(x, z) * open : 0;
     if (b > 0.01) {
@@ -620,7 +628,11 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
       out.hill = b;
       out.top = out.y + b;
       out.under = out.tunnel && side < b;                        // in the cutting of a tunnel: roofed over
-      out.lid = out.tunnel && side < b + 3;                      // (the roof laps a little on to the hillside)
+      // (The roof laps on to the hillside by LID_LAP: the land is drawn on a 10 m mesh, which
+      // cannot follow the edge of a cutting that runs at a slant to it, and left a row of
+      // saw-tooth holes into the bore along a tunnel at an odd heading.)
+      out.skin = d - CUT_FLOOR < CUT_SLOPE * b + LID_LAP;      // where the fine skin is laid over the coarse land: roof and cutting
+      out.lid = out.tunnel && out.skin;
       out.y += Math.min(b, side);
     }
     return out;
@@ -669,7 +681,7 @@ const SHORE_W = 1.05;            // where a lake's bed meets the land, in the me
 /** How far (m) a spot lies outside a lake's shore, along the line from the lake's middle; negative inside. */
 function beyondShore(lake, x, z, w) {
   const d = Math.hypot(x - lake.cx, z - lake.cz);
-  return d - d / w * SHORE_W;
+  return d > 0 ? d - d / w * SHORE_W : -1e3;      // (at a lake's very middle w is 0 too: a corner of the land's mesh there had no height at all)
 }
 function riverBanks(ground, pos, wide, deep, segX, segZ, material) {
   const row = segX + 1, g = {};
@@ -796,7 +808,14 @@ export function buildTerrain(ground, { size = 2600, trees = true } = {}) {
     // it below show instead (see riverBanks): a corner every 10 m cannot draw a water's edge.
     let under = g.stream < Infinity ? 1 - THREE.MathUtils.smoothstep(g.flow.r, g.flow.hw + 8, g.flow.hw + BANK_OUT) : 0;
     if (g.lake < 1.8) under = Math.max(under, 1 - THREE.MathUtils.smoothstep(beyondShore(g.at, x, z, g.lake), 8, BANK_OUT));
-    pos.setY(i, y - BANK_UNDER * under);
+    // In a cutting through a hill, and under a tunnel's roof, the coarse mesh lies flat just
+    // below the floor: a corner every 10 m cannot draw the sides of a cutting three tracks wide,
+    // and stood up through the outer lines. The true ground is laid over it finely by
+    // src/tunnel.js (the skin: a tunnel's roof and a cutting's sides). Only within 4 m of the
+    // cutting's edge: the skin laps LID_LAP, so every triangle that climbs from a flattened
+    // corner to the hillside is under it.
+    const cut = g.hill > 0.01 && g.dist - CUT_FLOOR < CUT_SLOPE * g.hill + 4;
+    pos.setY(i, cut ? Math.min(y, TRACK_Y) - 0.3 * THREE.MathUtils.smoothstep(g.hill, 0.01, 1) : y - BANK_UNDER * under);
     const shade = 0.07 * Math.sin(y * 0.11) + 0.05 * Math.sin(x * 0.05) * Math.cos(z * 0.06);
     if (painted) col.setScalar(0.86 + shade * 1.6);
     else col.setHSL(base.h + 0.04 * Math.sin(x * 0.02 + z * 0.013), base.s, base.l + shade);

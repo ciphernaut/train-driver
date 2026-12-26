@@ -411,7 +411,7 @@ export class Sound {
       const cents = 1200 * Math.log2(v.pitch);
       for (const osc of v.tones) osc.detune.setTargetAtTime(cents, now, 0.05);
       for (const s of [v.hiss, v.rumble, ...(v.drone?.layers || []).filter(l => l.kind === 'noise').map(l => l.stream)]) s.src.playbackRate.setTargetAtTime(v.pitch, now, 0.05);
-      v.bus.gain.setTargetAtTime(gain, now, 0.08);
+      v.bus.gain.setTargetAtTime(gain * (solo ? 1 : settings.sndEngine), now, 0.08);   // (a render for measuring is not turned down)
       v.pan.pan.setTargetAtTime(side, now, 0.08);
       const speed = Math.abs(train.speed), wreck = !!train.derailed;
       const working = (train.throttle > 0.05 ? 0.45 + 0.55 * train.throttle : 0.18) * (train.overdrive && !train.auto ? 1.6 : 1);   // hard at work, or drifting

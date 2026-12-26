@@ -500,9 +500,13 @@ export class Train {
    */
   _pick(conns, ahead) {
     if (conns.length === 1) return conns[0];
+    // Wagons coupled to a driven train go the way it goes (`towedBy`, set by the yard): the leg its
+    // own route runs over, whatever the points would have a train running by itself do.
+    if (this.towedBy) { const c = conns.find(c => this.towedBy.path.some(e => e.seg === c.seg)); if (c) return c; }
     const sw = conns[0].seg.sw;
     let leg = sw.state;
-    if (ahead && this.toShed && sw.toShed) return conns.find(c => c.seg.leg === sw.toShed) || conns[0];   // going on shed
+    // (Under the player's hand an engine off shed goes where the points lie, like any other.)
+    if (ahead && this.toShed && this.auto && sw.toShed) return conns.find(c => c.seg.leg === sw.toShed) || conns[0];   // going on shed
     // Set by hand: but the auto-driver will not be sent up a siding to stand at the buffers for ever.
     if (sw.mode !== 'auto') leg = (sw.dead === sw.mode || (sw.trail && sw.mode === 'branch')) && this.auto && ahead ? (sw.mode === 'branch' ? 'straight' : 'branch') : sw.mode;
     // A way in only: its branch leads on to another line against its traffic. But a train driven
@@ -633,6 +637,14 @@ export class Train {
 
   /** The next points the train will meet toe-first, and how far ahead they are. */
   nextPoints() {
+    // With the reverser back under the player's hand, they are the points behind the tail.
+    if (!this.auto && this.dir < 0) {
+      for (let i = this._at(this.s - this.length); i >= 0; i--) {
+        const e = this.path[i], conns = e.seg.ends[e.dir > 0 ? 0 : 1];
+        if (conns.length > 1) return { sw: conns[0].seg.sw, distance: this.s - this.length - e.s0, leg: this.path[i - 1]?.seg.leg || conns[0].seg.sw.state };
+      }
+      return null;
+    }
     for (let i = this._at(this.s); i < this.path.length; i++) {
       const e = this.path[i], conns = e.seg.ends[e.dir > 0 ? 1 : 0];
       if (conns.length > 1) return { sw: conns[0].seg.sw, distance: e.s0 + e.seg.len - this.s, leg: this.path[i + 1]?.seg.leg || conns[0].seg.sw.state };
@@ -643,9 +655,9 @@ export class Train {
   /** The next signal the train will pass, and how far off it is: { signal, distance }, or null. */
   nextSignal() {
     for (let i = this._at(this.s); i < this.path.length; i++) {
-      const e = this.path[i], sig = e.seg.block?.exit;
-      if (!sig || sig.seg !== e.seg || e.dir !== e.seg.fwd) continue;
-      const distance = e.s0 + (e.dir > 0 ? sig.d : e.seg.len - sig.d) - this.s;
+      const e = this.path[i], sig = e.dir === e.seg.fwd ? e.seg.sig : e.seg.sigBack;
+      if (!sig) continue;
+      const distance = e.s0 + e.seg.len - 4 - sig.back - this.s;
       if (distance > -2) return { signal: sig, distance };
     }
     return null;
@@ -729,7 +741,9 @@ export class Train {
         const other = want.find(w => w[0].owner)?.[0].owner;
         if (other) { this._blocker = other; return d - 10; }
         for (const [x, seg] of want) {
-          if (x.kind === 'points') x.sw.state = seg.leg;
+          if (x.kind === 'points') {
+            for (let j = path.findIndex(p => p.seg === seg); j >= 0 && path[j].seg.block === x; j--) if (x.sw && path[j].seg.sw === x.sw) { x.sw.state = path[j].seg.leg; break; }
+          }
           x.owner = this; this.owned.add(x); this.behind.add(x);
         }
       }
@@ -776,11 +790,14 @@ export class Train {
           }
         }
         this._blocker = want.find(x => x.owner)?.owner || null;   // whose train shows us the red
-        if (this._blocker) return d - 10;
+        // (Short of the signal, which may stand further back than usual: `back` in signals.js.)
+        if (this._blocker) { const p = path[i - 1]; return d - 10 - ((p.dir === p.seg.fwd ? p.seg.sig : p.seg.sigBack)?.back || 0); }
         for (const x of want) {
           x.owner = this; this.claims.add(x); this.owned.add(x);
           x.via = path[into.get(x) - 1].seg;
-          if (x.kind === 'points') x.sw.state = path[into.get(x)].seg.leg;
+          if (x.kind === 'points') {             // (a points block may begin with a short piece of plain line)
+            for (let j = into.get(x); x.sw && j < path.length && path[j].seg.block === x; j++) if (path[j].seg.sw === x.sw) { x.sw.state = path[j].seg.leg; break; }
+          }
         }
       }
       cur = b;

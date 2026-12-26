@@ -75,6 +75,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/grow.js` | A bigger world grown from a seed: cuts the layout at its `grow` places and lays in more line, with halts, goods depots, hills, rivers, woods, lakes and a patch of dry country. Pure: no three.js, no DOM |
 | `src/tunnel.js` | Tunnels through a scene's hills: lining, portals and the hillside carried over the cutting |
 | `src/bridge.js` | Iron truss bridges where level track crosses a scene's river: deck, trusses, abutments, piers |
+| `src/trails.js` | Footpaths (a scene's `trails`): a ribbon on the land, a stone footbridge of several arches wherever one meets water, a boarded foot crossing wherever one meets a railway; the ways the Walking view and the map use |
 | `src/fleet.js` | Which trains run: the ones a layout names (`trains`), or the engine's own list, as the URL would have them. Pure: no three.js, no DOM |
 | `src/shunt.js` | The shunting yard: the pilot sorting cuts of wagons over a ladder of sidings, exchanging wagons with goods trains on the reception road, and what happens when a driven train comes in |
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse; engines going off shed for a lap of the line and coming back |
@@ -95,7 +96,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/stops.js` | Stations and depots placed on the line |
 | `src/cameras.js`, `src/input.js` | Camera modes; keyboard, gamepad and 3D-mouse input |
 | `src/map.js` | The map (L, or the Map button): land, line, stops, water and trains from above, and a list of places; a click stands the free camera there (`CameraRig.teleport`), a click on a train follows it |
-| `src/worlds.js` | The worlds listed on the settings panel, which one to open (address, then the player's stored choice, then Ashby Vale), and the address a newly chosen one opens at. Pure |
+| `src/worlds.js` | The worlds listed on the settings panel, which one to open (address, then the player's stored choice, then Thornfield Main Line: `FIRST_OPENED`), and the address a newly chosen one opens at. Pure |
 | `src/ui.js`, `src/settings.js` | The camera list, the train list and the settings panel (their frames are in `index.html`); the player's settings, kept in local storage, and the choice of a drive's drone variant (Sounds in the panel) |
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
 | `packs/<id>/` | Asset packs: `manifest.json` + `model.glb` |
@@ -130,9 +131,14 @@ https://train-driver-demo.vercel.app/: `vercel.json` has Vercel run `npm ci` and
 `lib/three/`) and serve `dist/`. Without that step it served the bare repo, where three.js is not
 reachable and nothing loads. Check a change to either script by serving the built copy alone.
 
+A player who has chosen no world opens in the third, Thornfield Main Line (the user, 2026-12-26;
+`FIRST_OPENED` in `src/worlds.js`). `tools/shot.sh` and `tools/page-eval.sh` add
+`scene=scene-ashby-vale` to a query that names no scene, so every check and address in this file
+is still of the first world; in a browser, put `scene=scene-ashby-vale` in front of them (or pick
+Ashby Vale on the panel).
 The world is picked on the settings panel (kept in the browser as the setting `world`; the page
 reloads without `scene`, `world`, `at`, `s` and `go`). `?scene=<pack>` wins over that and is not
-remembered. A chosen world that will not load is forgotten and Ashby Vale opens; a pack named in
+remembered. A world that will not load (chosen, or the one a new player opens in) gives Ashby Vale; a pack named in
 the address that will not load gives the plain built-in world. A new world is one line in `src/worlds.js`.
 The second world is `scene-steelworks` (see "The steelworks"); the third is `scene-thornfield`
 ("Thornfield Main Line": see "Track", the paragraph on lines each way).
@@ -171,7 +177,7 @@ synthesised drone, the atomic engine's card saying plain muffled beats and `?voi
 
 ## Checking your work
 
-Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: atomic, closing, check-drone, daylight, drive, fleet, grow, pack, props, routes, run-world, settings, sound-drone, steelworks, thornfield, train-parts, voices-drone, voices and worlds)
+Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: atomic, closing, check-drone, daylight, drive, fleet, grow, pack, props, routes, run-world, settings, signals, sound-drone, steelworks, thornfield, train-parts, voices-drone, voices and worlds)
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
 the facts in `src/roster.js`. `tools/voice-render.sh <engine> drone` renders a drive's continuous
@@ -270,7 +276,7 @@ arches, and an iron girder span where a pier would stand on another track). Grad
 train (`_slope` in `src/train.js`). A scene can stand hills on the line (`terrain.hills`): the track stays level,
 the ground is dug into a cutting through the hill (`makeGround` in `src/world.js`), and where
 the hill is more than 9 m over the rails the cutting is roofed as a tunnel (`src/tunnel.js`);
-tracks abreast share a bore. A hill is pressed flat in the level ground kept round a stop (a stop's `clearM`, 70 m by default, and 60 m more of fade), and a tunnel is judged by the hill as the land has it: stand a hill clear of every stop (the steelworks' mines tunnel once stood in a meadow, its hill flattened by Corvane Town's station 150 m off). No signal stands within 30 m of a tunnel. While the followed
+tracks abreast share a bore (two or three: all are judged at the point half way between the outermost, so they go in side by side; three under a hillside at a slant once went in metres apart, the wall over one mouth across the others). The land's own mesh, a corner every 10 m, lies flat just under the floor in every cutting through a hill and under every tunnel's roof, and `src/tunnel.js` lays the true ground over it finely (the skin: 2.5 m squares, the cutting's sides and the hillside over a tunnel, lapping 20 m on to the hill: `LID_LAP`); a portal's wall stands as high as the hillside across its mouth. Seen in stills at all four of the third world's mouths, the first world's and one of the steelworks'; a field's colours stop at the skin, which is plain grass. A hill is pressed flat in the level ground kept round a stop (a stop's `clearM`, 70 m by default, and 60 m more of fade), and a tunnel is judged by the hill as the land has it: stand a hill clear of every stop (the steelworks' mines tunnel once stood in a meadow, its hill flattened by Corvane Town's station 150 m off). No signal stands within 30 m of a tunnel. While the followed
 engine is in a tunnel the views keep following from above the hill (the user's choice), except the cab, and the
 front and wheels views, which stand in the bore ahead of it. The default
 scene has one hill, 26 m high, just beyond Ashby yard: about 235 m of tunnel on both running lines. Points and signals are always on the level; a stop may also stand on raised track where it is level (`railHeightM` on the stop; the viaduct leaves a gap `lengthM` long and the stop's own model, or a plain trestle stand-in, carries the rails: `src/viaduct.js`, `src/stops.js`).
@@ -319,7 +325,46 @@ past Sedgeby yard (`shunt`, set out as Ashby yard), Sedgeby Goods, Sedgeby Works
 crane's home, a loop on the left) and the engine shed's roads (`yard`), all on its left, and at
 `lowOut` either out on the level to the down line west of Thornfield (`lowRun`, `lowJoin`) or
 up the high line, through Thornfield's village as in the first world but the other way round,
-over all three lines and down into the up line (`highJoin`). Millbrook Goods is on a road of
+over all three lines and down into the up line (`highJoin`). A north line (the user, 2026-12-26: "a north line parallel to the
+south line through the centre"; `northRun`, fitted by `fitNorth`, its straights cut to measure with
+`SX` pieces): beyond the shed's roads a single line leaves the south line (the line across the
+middle) on the left (`northOut`), turns back round the east of the shed and runs north beside the
+south line, 48 m east of it past the works (clear of the works' building) and 33 m past the depot and the yard, which lies between
+the two (`EAST`), then due north beside the foot of the flyover and round into the down line just
+west of Ashby Vale (`northJoin`: its trains go on east). The crane takes it when that is the shorter
+way to a wreck, an engine off shed leaves north and south by turns (`high`: `northOut` for `light`
+every 2, counted by trips off shed) and comes home by the chord or the flyover, and a goods train
+goes north one round in three (`every: 5` of its calls), right round the down line and in by the
+chord, missing Millbrook that round. A train under the player's hand that calls nowhere is a light
+engine too, and is sent the same way where the points are left on auto. The yard's south end is
+joined to both lines: its headshunt runs out into the south line (`yardSouth` branch,
+`yardRejoin`) and on round to the north line, where a northbound train under the player's hand can
+turn in (`northIn`, set by its lever or P; `trail`, so nothing running by itself does, and
+`yardFan` likewise). Run headless (8,000 s, no clash, twelve calls at Millbrook to twenty at
+Sedgeby Goods) and in the browser by script (an engine off the north line into the yard's south
+end, on to a cut of wagons from that side, coupled, and backed out with them into the south line;
+three trips off shed, all home; a train put off and back on in 310 s; no clash); seen on the map and
+in two stills. A way west off it at the north end (`westRun`): it leaves on the left north of the
+yard (`westOut`), crosses the south line on the level at 45 degrees between the yard and the foot
+of the flyover, runs up the west side of the chord, climbs a bank, goes over all three lines west of
+the chord 7.5 m up, turns left and comes down a bank outside the up line along the `fast` side, and
+jogs in to join it short of the sway (`westJoin`). Engines off shed that go north and goods trains
+that do go west and east by turns (`high`: `westOut` every 4 for `light`, every 10 for `freight`);
+a goods train that went west goes round the up line to Millbrook. A level crossing is a layout's
+`crossings: [[label, label]]` (a plain piece on each line near where they cross): what stands
+within 4 m of the other line is one block, taken like points with the section beyond, with a signal
+at each way in; the rails just cross (no crossing piece is drawn) and the fouling check lets the
+pair be. Run headless (8,000 s, no clash, a goods train west) and in the browser by script (three
+trips off shed, home; the crane out and back); the crossing and the bank seen in two stills, the
+flyover on the map only; nobody has watched a train held at the crossing. Two ways on to the north
+line at its south end (`southRun`, `southFlyRun`): from the down line on the `bend` side east of
+Thornfield (`southIn`), north-west on the level round the north-east of the lake to the north line
+east of the shed (`southJoin`); and from the up line a little west of that (`southFly`), up a bank
+outside it, over all three lines at the corner beyond, and down a long bank into the level way
+(`southMerge`). Nothing running by itself takes either except the crane on its way to a wreck (an
+engine off shed would go round and round: its turns are counted by trips, not by where it is), so
+they are the player's: set `southIn` or `southFly` by its lever. Under test (an engine sent each
+way with the points set, to the north line and on) and seen on the map and in three stills. Millbrook Goods is on a road of
 its own 83 m outside the up line. Goods trains go round by the line across the middle, the high
 line, the up line and the flyover. Each of the three is closed by `solve` (`closed`;
 `LINE_DRAFT=low` prints where the fork and joins are when one will not close). The Copper Kestrel waits on a siding
@@ -340,18 +385,57 @@ there. Its siding ends on a turntable the player works (`TT96`, `src/table.js`: 
 the Turn button when the whole of a train under the player's hand stands on one and is at rest;
 it rides round about the table's middle in 14 s and stands the other way on the same track; a
 waiting engine left at its own buffers counts as home): turned by script headless and in the
-browser, seen at rest in one still, never watched turning. Still to come: wyes (on a line worked
+browser, seen at rest in one still, never watched turning. Thornfield's station there is a pack of its own
+(`stop-thornfield-station`, made by `generators/stop-thornfield-station.mjs` from the first
+world's station generator through `globalThis.STATION`: the train shed spans all three lines and
+is 112 m long, with an island platform between the middle and up lines and a footbridge to it;
+the up line's stop is `bare`), and the Kestrel's siding ends 65 m from the lake in a park laid
+out on the side away from the running lines (`PARK` in `generators/scene-thornfield.mjs`: limes,
+lamps, benches, rose beds, a bandstand, people). Both seen in stills (the station from one end,
+the footbridge not seen close; the park from above and from its lawn). Still to come: wyes (on a line worked
 one way a wye turns nothing: one needs the lines drawn apart round it), a table with more than
-one road, an up platform at Thornfield (a plain stand-in now), scenery of its own (the yard, Sedgeby Goods, the works and the shed stand in open
-fields; nothing but the first world's village, farm, lake and two woods is placed by hand), hills
-and a river, and the park itself: the siding ends in a meadow 30 m from the lake.
+one road, scenery of its own (the yard, Sedgeby Goods, the works and the shed stand in open
+fields; nothing but the first world's village, farm, lake and two woods is placed by hand).
+Its land (`RIVERS`, `TARN`, `HILLS` in `generators/scene-thornfield.mjs`, which fails if a river
+meets itself or the other, passes under points, a yard or raised track, or a hill stands over a
+stop, points or raised track): a river in from the east under the three lines, across the country
+inside the loop, under the level way in from the down line and into Thornfield's lake; a brook in
+from the west under the three lines to a tarn; nine hills, the three lines in a tunnel under two
+of them (north-east and south-west sides), three more woods. Seen on the map and in stills (two
+of the three bridges, one tunnel mouth and its hill; 1,500 s in the browser, no clash); the
+brook's bridge not looked at. (Tunnels and cuttings: see the paragraph on hills above.) Walking country (the user, 2026-12-26: trails between the
+points of interest, inns, stone footbridges; `TRAILS`, `INNS`, `POSTS` in the scene generator,
+which fails if a path meets raised track, points, a yard or a railway under a hill): three
+footpaths, about 6 km (the Lakes Way from Ashby Vale station to Thornfield station, the Tarn
+Path from the edge of Thornfield to a view over Sedgeby yard, the Crossways between them), two
+stone footbridges over the river, eight foot crossings, five inns of two kinds and six
+fingerposts (`generators/thornfield-scenery.mjs`: props added to the first world's library
+through `build`, with room made by `sceneBudget` in `generators/pack.mjs`), all listed on the
+map. A Walking view (last in the camera list, only where there are paths: `_walk` in
+`src/cameras.js`) strolls a path at 1.4 m/s, brisker with the forward key, the other way after
+the back key, on to a joining path at its end. `?at=@<east>_<north>,...` stands the camera at
+plan coordinates. Seen in stills (the map, one inn, a footbridge from the path and from the
+water, a foot crossing, one frame of the Walking view) and walked by script (the camera moved
+along a path and from the end of one on to another); nobody has walked it by hand, a walker
+does not wait for trains at a crossing (2026-12-26, after the user found a path through the park's turntable and through hedges: the Lakes Way now goes through the park, over the siding and beside the pit, the generator fails if a path comes within 14 m of a turntable or buffers, and scenery gives way to paths: `onWay`, `acrossWay` in `src/scene.js`; seen from above in two stills), the inns' windows light at dark but that was not looked
+at, nobody is seen on the paths, and a path over a field is one plain colour.
 
 Several trains run at once under block working (`src/signals.js`). Each set of points is a block,
 plain line is cut into sections of about 450 m, and a train must claim a block before entering
 it; points are claimed together with the section beyond, so a train never stops across them.
 A train claims no further than its next station call. No plain section ends, so no signal
 stands, within half a stop's length plus 20 m of it (stations may roof the track). Signals show red, yellow or green, and
-stand on a gantry where two roads run side by side. N or the Train button changes which train
+stand on a gantry where two roads run side by side. Each line is signalled for the way it is
+laid (a run with `at` is followed from its first piece; the branch of `trail` points met toe
+first is no route), and track a route comes on to against that (the middle line of three:
+`seg.both`) has signals facing each way. No signal stands between two sets of points less than
+60 m apart (a crossover's two, or two crossovers close together: the plain line between goes
+with the points ahead as one block), and a signal within 45 m along the line of a neighbouring
+track's is drawn back abreast of it, on one gantry (`back`: trains stop that much sooner). A
+signal before facing points is a junction signal: an arm of five white lamps for each way off
+before the next section (slanting towards the branch; a second to the same side lies level),
+lit when the signal is clear and the points lie that way; a plain signal has none
+(`tests/signals.test.mjs`; seen in one still, unlit). N or the Train button changes which train
 the cameras follow.
 
 The default line has a high line for goods trains (layout key `high`): it leaves the outer line
@@ -749,7 +833,7 @@ seasons are wanted later.
   headless Chrome (the choice stored, the page reloaded, a world that will not load forgotten). Only
   a pack that fails to load is caught: one that loads but whose layout does not compile stops the
   page, and does so again each time, until `?scene=scene-ashby-vale` and another choice.
-- Credits: at the foot of the settings panel, read from `assets/CREDITS.md` (`?menu=credits` opens it there; seen in one still, no link clicked).
+- The settings panel (2026-12-26): Ashby Vale's trains and size fold away (`<details>`, open only in that world when something is chosen there); Sounds has a level for everything a train sounds (`sndEngine`, on each train's bus in `src/sound.js`; not applied to a render for measuring; set by script, not heard); Keys (the ? key, `?menu=keys`) and Credits (`?menu=credits`, read from `assets/CREDITS.md`) are pages of their own, opened from two buttons under Switches. Seen in three stills and clicked through by script; no link clicked.
 - Controls (2026-12-25): the top bar is camera (a list drops from its name), train (a list
   with what each is doing), driver's desk and a gear; sound, steam, track look, engine card,
   scenery only, the 3D mouse and all the keys moved to the settings panel (gear or Esc;
@@ -863,6 +947,13 @@ seasons are wanted later.
   Crossings are not in the piece table.
 - Accidents are derailments only: trains cannot collide (a driven train is braked at red, which
   also makes derailing speed hard to reach with another train close ahead).
+- Engines on shed for the player (2026-12-26): the train list shows the engines on shed after the
+  trains; picking one has the shed turn it out next (`call` in `src/yard.js`; the shed sends one by itself at a time, the player may ask for more: both out and home by script; asking drops a move the shed had not begun, one begun is finished to clear the table, and the engine asked for says whose turn it waits on ("next off shed, once Gadfly is clear of the turntable")
+  ), the cameras follow it, and the player's hand does nothing until it is off the table.
+  Under the player's hand it goes where the points lie (`toShed` acts for the auto-driver only);
+  given back, it goes home. A layout's `yard.spares: 'all'` stands every kind of engine no train
+  has on shed, if it fits the table (the third world: Brindle, Gadfly and Spindle). Worked by
+  script in the browser (called, out, driven 4.7 km, given back, home; no clash); nothing clicked.
 - The engine shed beyond the works (layout key `yard`, `?yard=off`): its two roads join the
   outer line on R104 curves (the user allowed tight radii in low-speed areas), and about every
   two minutes a spare engine is turned, runs a lap of the outer line as a light engine (one more
@@ -870,12 +961,54 @@ seasons are wanted later.
   signals, the shed (not the player) drives an engine while it is on them, only single
   engines that fit the 27.6 m table use it, and the pit is painted on level ground. Run
   headless (16 trips) and seen in stills only.
+- Sedgeby yard's sidings are open at both ends (2026-12-26; `shunt.far` names the points of a
+  second ladder, the first one's mirror image, gathering them into a headshunt 55 m long; the
+  sidings between are cut to measure with `SX<hundredths of a stud>` straights, invented in
+  `src/pieces.js`). A road is then the siding as far as 16 m short of the far points (`open`),
+  the pilot works from the near end as before, and a driven engine that runs through the empty
+  road can come back on to wagons from the far side: with the reverser back, P sets the points
+  behind the tail (`nextPoints`). By script in the browser: through the empty road, back on to
+  a cut, coupled, drawn out, propelled into the empty road and set down; headless 8,000 s with
+  six exchanges, no clash. Seen in one still; never driven by hand. Ashby yard is as it was.
+  The headshunt no longer ends at buffers: it runs on through points of its own into the south
+  line and the north line (see "Track"), and a road is a siding all the same. Wagons coupled
+  from the far side face the other way from the engine (`way` on a cut in `src/shunt.js`): they
+  went the wrong way until that was added, found by script. The pilot gives way to the player
+  (2026-12-26, after the user could not couple): wagons it only meant to sort couple to a driven
+  engine that buffers up to them (its job is dropped); those it is moving, or fetching for a goods
+  train that stands waiting, do not, and the status line says so. A Couple button (and Y) appears
+  when wagons stand within 30 m ahead of or behind a driven engine on its own road at under
+  4 m/s: the yard draws the engine up at walking pace and couples (`near`, `couple` in
+  `src/shunt.js`); the status line says "Coupled: 3 wagons" or "Too fast to couple". A crossover
+  joins the north line to the yard's north-east corner (`yardNorth`, `yardNE`; `shunt.join`
+  names points met heel first inside a yard that are no far ladder): a northbound engine runs
+  past it, and backs in with P. The points button says where named ways lead (a layout's `ways`:
+  "out to the south line"), and `lie` sets how points lie before any train has set them; an
+  engine that came in from the north line still finds `yardSouth` lying that way behind it, since
+  it set them itself. By script in the browser: Couple on each of the four roads with wagons
+  from the south end, out to the south line with them; an engine backed in at the north-east
+  corner on to wagons; nine exchanges with goods trains in 4,000 s, no clash. The crossover seen
+  in one still; the button not seen, nothing clicked or driven by hand. Backing (2026-12-26, after the
+  user could not back Spindle in and could not tell what the engine was looking at): an engine
+  called off shed had no `steam` in its machine, so the turbine gave no pull under the player's
+  hand at all (`stepMachine`, `dropStored` in `src/drive.js` now start a missing state at 0); P
+  throws the next points the other way from how the train would take them on the first press,
+  then back, then auto (as a lever does); with the reverser back the desk says "Gear: REVERSE"
+  in red, the bar's button "In reverse", the points line "Points behind: …", and the repeater
+  (dashed) shows the road behind: green "behind: clear", or red and how far the tail may go.
+  Sedgeby yard's own points have levers (`shunt.levers` in a layout; a lever is locked while
+  yard stock stands on its points). The north line now passes 48 m east of the south line at
+  the works (`EAST.works` 168): at 37 m it ran through the works' building. By script in the
+  browser: Spindle on the north line, R, P once, backed through `yardNorth` into the yard; the
+  works seen from above in one still, the yard's levers in one from far off; the desk in
+  reverse not seen, nothing clicked or driven by hand. Not done: the shed
+  turning an engine out facing the other way (the user wants it).
 - Ashby yard: the exchange with goods trains has been run headless (two goods trains, 14,000
   simulated seconds, four runs, 11 exchanges each, nothing overlapping) and seen in two stills;
   a driven train coupling, setting down and crashing there has been run headless only, never
   by hand. The pilot still moves a cut by standing buffer to buffer with it, and cannot be
   followed or driven. Wagons in tow go wherever the train goes, the main line too, where they
-  hold no block. A train left in a siding under the auto-driver stands at the buffers for good
+  hold no block: at points each cut takes the leg the train's own route runs over (`towedBy`, read by `_pick` in `src/train.js`; `meet` in `src/shunt.js` lays a cut's way again when it differs) and is carried exactly as far as the train went each frame (2026-12-26, after the user's wagons went up the high line while the engine took the level way, a third cut would not stay on, and a gap opened behind the tender: cuts used to choose for themselves at points and step themselves by the train's speed). By script in the browser: three cuts coupled in turn, 1.9 km backed and 1.8 km forward through seventeen sets of points, never more than 0.6 m apart; not driven by hand. A train left in a siding under the auto-driver stands at the buffers for good
   and keeps the pilot from working until someone drives it out. Trains only collide in the
   yard, and only a driven one with something else.
 - A train the player backs asks for the blocks behind its tail and is braked short of one another

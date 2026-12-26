@@ -177,6 +177,9 @@ export function stepMachine(machine, engine, s, dt, pileThrottle) {
     const target = s.derailed ? 0 : (m.state === 'pile' && pileThrottle !== undefined
       ? clamp(Number.isFinite(pileThrottle) ? pileThrottle : 0, 0, 1)
       : m.target(t, engine));
+    // (A machine first made before the engine's drive was known lacks the drive's own states:
+    // an engine standing spare on shed. A missing state starts as a new machine's would.)
+    if (!Number.isFinite(machine[m.state])) machine[m.state] = m.stored || s.derailed ? 0 : target;
     // A state may fall more slowly than it rises: `fallSeconds` is used only when the target is
     // below where the state stands, so a rise keeps its own, quicker time constant.
     const seconds = m.fallSeconds !== undefined && target < machine[m.state] ? m.fallSeconds : m.seconds;
@@ -198,8 +201,9 @@ export function dropStored(machine, engine, throttle, onDrop) {
   const row = TABLE[hasDrive(engine) ? engine.drive : ''];
   const t = Number.isFinite(throttle) ? clamp(throttle, 0, 1) : 0;
   for (const m of row.machine) if (m.stored) {
-    const was = machine[m.state];
-    machine[m.state] = Math.min(was, t);       // exactly what an old row saw, a missing state becoming NaN
+    // (A stored state the machine lacks, or one that is not a number, counts as 0: nothing to drop.)
+    const was = Number.isFinite(machine[m.state]) ? machine[m.state] : 0;
+    machine[m.state] = Math.min(was, t);
     if (onDrop && was > t) onDrop(m.state, was - t);
   }
   return machine;

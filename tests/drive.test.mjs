@@ -740,8 +740,10 @@ test('at a stand with the brake full on it does not move, and is held on a bank'
 test('stored pull is dropped to the regulator, never raised', () => {
   assert.deepEqual(dropStored({ revs: 0.4, steam: 0.9, draught: 0.7 }, spindle, 0.2), { revs: 0.4, steam: 0.2, draught: 0.7 });
   assert.deepEqual(dropStored({ revs: 0.4, steam: 0.1, draught: 0.7 }, spindle, 0.8), { revs: 0.4, steam: 0.1, draught: 0.7 });
-  // A malformed old machine with no stored state: the old row wrote NaN from Math.min; keep that.
-  assert.deepEqual(dropStored({ revs: 0.4, draught: 0.7 }, spindle, 0.2), { revs: 0.4, draught: 0.7, steam: NaN });
+  // A machine with no stored state (made before the engine's drive was known): the state starts
+  // at 0, as a new machine's would. (It was NaN from Math.min until an engine called off shed
+  // gave no pull at all.)
+  assert.deepEqual(dropStored({ revs: 0.4, draught: 0.7 }, spindle, 0.2), { revs: 0.4, draught: 0.7, steam: 0 });
   assert.equal(dropStored(null, spindle, 0), null);
   const g = { revs: 0.9, draught: 0.9 }; assert.deepEqual(dropStored({ ...g }, gadfly, 0), g); assert.deepEqual(dropStored({ ...g }, pacific, 0), g);
   for (const bad of [NaN, Infinity, undefined, -1]) assert.equal(dropStored({ revs: 0, steam: 0.5, draught: 0.2 }, spindle, bad).steam, 0);
@@ -860,4 +862,17 @@ test('STATES names steam, and a moving part may follow it', () => {
   assert.deepEqual(checkMoving([{ node: 'fan', kind: 'spin', axis: 'y', by: 'steam', perMin: 60 }]), []);
   assert.deepEqual(checkMoving([{ node: 'fan', kind: 'spin', axis: 'y', by: 'pile', perMin: 60 }]), []);
   assert.deepEqual(checkMoving([{ node: 'lever', kind: 'slide', axis: 'z', by: 'rods', travelM: 0.6 }]), []);
+});
+
+test('a machine made before the drive was known gains the drive\'s states: steam does not stay NaN', async () => {
+  const { stepMachine, dropStored, handPull } = await import('../src/drive.js');
+  const turbine = { drive: 'turbine', powerKW: 1790, effortKN: 180, topKmh: 145, weightT: 168 };
+  let m = stepMachine(null, { powerKW: 500, effortKN: 80, topKmh: 80, weightT: 60 }, { throttle: 0, speed: 0 }, 0.05);
+  assert.equal(m.steam, undefined);
+  m = dropStored(m, turbine, 0.6);
+  assert.equal(m.steam, 0);
+  delete m.steam;
+  for (let i = 0; i < 200; i++) m = stepMachine(m, turbine, { throttle: 0.6, speed: 0 }, 0.05);
+  assert.ok(Math.abs(m.steam - 0.6) < 0.05, String(m.steam));
+  for (const dir of [1, -1]) assert.ok(handPull(turbine, { v: 0, throttle: 0.6, brake: 0, dir, trailT: 0, overdrive: false, machine: m }) > 0, 'it pulls ' + dir);
 });

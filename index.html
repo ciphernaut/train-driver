@@ -35,7 +35,12 @@
            padding: 10px 12px 12px; border-radius: 12px; background: #14212ae8; border: 1px solid #ffffff55; backdrop-filter: blur(8px);
            box-shadow: 0 8px 24px #0009; text-shadow: none; overscroll-behavior: contain; touch-action: pan-y; }
   .panel[hidden] { display: none; }
-  #settings { left: auto; right: 12px; }
+  #settings, .panel.side { left: auto; right: 12px; }
+  .panel details { margin: 12px 0 0; border: 1px solid #ffffff2a; border-radius: 8px; padding: 0 10px; }
+  .panel details[open] { padding-bottom: 10px; }
+  .panel summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .8; list-style: none; }
+  .panel summary::-webkit-details-marker { display: none; }
+  .panel summary::before { content: '▸'; } .panel details[open] summary::before { content: '▾'; }
   #credits p { margin: 0 0 6px; } #credits a { color: inherit; }
   #map { left: 12px; right: 12px; width: auto; top: 64px; bottom: 76px; max-height: none; display: flex; flex-direction: column; overflow: hidden; }
   #map[hidden] { display: none; }
@@ -119,6 +124,8 @@
   .dial.over .digits { fill: #b3261a; }
   #desk .repeater { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 9px 6px; border-radius: 10px; background: #0c1412; border: 2px solid #b08d4a; }
   #desk .repeater i { width: 26px; height: 26px; border-radius: 50%; background: #242b29; box-shadow: inset 0 2px 4px #000; }
+  #desk .repeater.astern { border-style: dashed; }
+  #desk .rev.on, button[data-act="reverse"].on { background: #7a2a1c; color: #fff; border-color: #ffb81f; }
   #desk .repeater .red.lit { background: #ff3a26; box-shadow: 0 0 12px #ff3a26; }
   #desk .repeater .yellow.lit { background: #ffb81f; box-shadow: 0 0 12px #ffb81f; }
   #desk .repeater .green.lit { background: #38f07a; box-shadow: 0 0 12px #38f07a; }
@@ -161,7 +168,8 @@
   <h4>World</h4>
   <div id="worlds" class="grid"></div>
   <p class="hint">The game starts again in the world you pick, and opens there next time.</p>
-  <h4>Ashby Vale's trains and size</h4>
+  <details id="ashby-choices">
+  <summary>Ashby Vale's trains and size</summary>
   <label class="pick">Your engine <select id="pick-loco"></select></label>
   <label class="pick">Trains running <select id="pick-trains"></select></label>
   <label class="pick">Bigger world <input id="pick-seed" type="text" maxlength="24" placeholder="none: the line as built"></label>
@@ -169,6 +177,7 @@
   <label class="pick">How much bigger <select id="pick-long"></select></label>
   <div class="grid"><button id="pick-go">Start again with these</button></div>
   <p class="hint">Any word or number grows a world of its own, the same one every time. These are kept for next time; they change Ashby Vale only.</p>
+  </details>
   <h4>Switches</h4>
   <div class="grid">
     <button id="snd" data-act="sound">Sound on</button>
@@ -177,17 +186,20 @@
     <button data-act="card">Engine card</button>
     <button data-act="scenery">Scenery only</button>
     <button id="puck" data-act="puck">Connect 3D mouse</button>
+    <button data-act="keys">Keys <kbd>?</kbd></button>
+    <button data-act="credits">Credits</button>
   </div>
   <h4>Daylight</h4>
   <label>Time <input type="range" data-set="hour" min="0" max="23.75" step="0.25"><b></b></label>
   <label>Day lasts <input type="range" data-set="dayMin" min="0" max="120" step="4"><b></b></label>
   <h4>Sounds</h4>
+  <label>Engines <input type="range" data-set="sndEngine" min="0" max="2" step="0.05"><b></b></label>
   <label>Birds <input type="range" data-set="sndBirds" min="0" max="2" step="0.05"><b></b></label>
   <label>Water <input type="range" data-set="sndWater" min="0" max="2" step="0.05"><b></b></label>
   <label>Wind <input type="range" data-set="sndWind" min="0" max="2" step="0.05"><b></b></label>
   <label>Works <input type="range" data-set="sndWorks" min="0" max="2" step="0.05"><b></b></label>
   <label>Hiss <input type="range" data-set="sndHiss" min="0" max="2" step="0.05"><b></b></label>
-  <p class="hint">Birds sing in and near woods, ducks call by the lakes. Hiss is an engine's steady steam while it runs.</p>
+  <p class="hint">Birds sing in and near woods, ducks call by the lakes. Engines is everything a train sounds; hiss is an engine's steady steam while it runs.</p>
   <div id="voice-choices"></div>
   <h4>Free camera</h4>
   <label>Speed <input type="range" data-set="fly" min="5" max="80" step="1"><b></b></label>
@@ -197,7 +209,9 @@
   <label>Turn <input type="range" data-set="puckTurn" min="0.2" max="3" step="0.1"><b></b></label>
   <label class="tick"><input type="checkbox" data-set="invert"> Tilt forward to look up</label>
   <div class="grid"><button id="set-reset">Back to defaults</button></div>
-  <h4>Keys</h4>
+</div>
+<div id="keys-page" class="panel side" hidden>
+  <h3>Keys <button class="x" data-act="keys" aria-label="Close">✕</button></h3>
   <dl id="keys">
     <dt>1–9, 0, F</dt><dd>cameras (F is the free camera); [ and ] step through them</dd>
     <dt>W A S D, Q E</dt><dd>swing round the train and zoom; in the free camera, fly</dd>
@@ -210,23 +224,29 @@
     <dt>M</dt><dd>hand the train back to its driver, or take it</dd>
     <dt>O</dt><dd>overdrive</dd>
     <dt>B</dt><dd>whistle</dd>
-    <dt>P</dt><dd>the next points ahead; or click a lever by the track</dd>
-    <dt>Y</dt><dd>set down wagons coupled in the yard</dd>
+    <dt>P</dt><dd>the next points ahead (behind, with the reverser back); or click a lever by the track</dd>
+    <dt>Y</dt><dd>in a yard: draw up to the wagons nearest the engine and couple; with wagons coupled, set them down</dd>
     <dt>J</dt><dd>turn the turntable your engine is standing on</dd>
     <dt>C, H, G</dt><dd>driver's desk, scenery only, engine card</dd>
     <dt>K, U, V</dt><dd>track look, sound, scenery steam</dd>
     <dt>L</dt><dd>the map: tap a spot to fly the free camera there, a train to follow it</dd>
-    <dt>Esc</dt><dd>this panel</dd>
+    <dt>Esc</dt><dd>the settings</dd>
+    <dt>?</dt><dd>this list</dd>
     <dt>3D mouse</dt><dd>flies the free camera and swings the others; its first button sprints, its second steps the camera</dd>
   </dl>
-  <h4>Credits</h4>
+  <div class="grid"><button data-act="settings">Back to settings</button></div>
+</div>
+<div id="credits-page" class="panel side" hidden>
+  <h3>Credits <button class="x" data-act="credits" aria-label="Close">✕</button></h3>
   <p class="hint">Most of what you see was made for this game. These were made by others and are used under their licences, changed as noted in the game's files:</p>
   <div id="credits" class="hint"></div>
+  <div class="grid"><button data-act="settings">Back to settings</button></div>
 </div>
 <div id="bottom" class="bar">
-  <span id="help">Drag to look round · ↑↓ regulator · Space brake · Esc or ⚙ for settings and all the keys</span>
+  <span id="help">Drag to look round · ↑↓ regulator · Space brake · Esc or ⚙ for settings · ? for all the keys</span>
   <span class="gap"></span>
   <button id="points" data-act="points" hidden></button>
+  <button id="couple" data-act="couple" hidden></button>
   <button id="uncouple" data-act="uncouple" hidden></button>
   <button id="turn" data-act="turn" hidden>Turn the table</button>
   <button data-act="whistle">Whistle</button>

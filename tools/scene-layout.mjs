@@ -27,7 +27,7 @@ export function fouling(net, pose, clearM = 3.4) {
     pose(seg, seg.len * i / n, o);
     const p = { seg, x: o.x, y: o.y, h: o.h }, cx = Math.floor(o.x / cell), cy = Math.floor(o.y / cell);
     for (let ax = cx - 1; ax <= cx + 1; ax++) for (let ay = cy - 1; ay <= cy + 1; ay++) for (const q of grid.get(`${ax},${ay}`) || []) {
-      if (q.seg === seg || near.get(seg).has(q.seg) || (seg.sw && seg.sw === q.seg.sw) || Math.abs(q.h - p.h) > 3) continue;
+      if (q.seg === seg || near.get(seg).has(q.seg) || (seg.sw && seg.sw === q.seg.sw) || (seg.crossing && seg.crossing === q.seg.crossing) || Math.abs(q.h - p.h) > 3) continue;
       const gapM = Math.hypot(q.x - p.x, q.y - p.y);
       if (gapM >= clearM) continue;
       const key = [net.segments.indexOf(seg), net.segments.indexOf(q.seg)].sort().join('/');

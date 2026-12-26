@@ -6,7 +6,8 @@
 // the signalling nor the trains out on the line.
 //
 // A layout asks for one with  shunt: { root: 'label' }: the labelled piece is where the yard
-// begins. Every way on from there through facing points is a road: a siding if it ends at
+// begins (and `far: [labels]` names the points of a second ladder at the sidings' far end, if
+// they have one). Every way on from there through facing points is a road: a siding if it ends at
 // buffers, the reception road if it ends at points trailing back into the line. Where anything
 // stands is its distance `u` from the root (the yard is a tree, so one number does).
 //
@@ -26,6 +27,7 @@ const LIGHT = 8.5;           // m/s: the pilot running by itself
 const GAP = 0.6;           // buffers to buffers
 const CUT_MAX = 37;        // the longest cut the pilot handles, m: it and the engine must fit the neck
 const BUMP = 4;            // m/s: meeting faster than this is an accident, as at the buffers
+const FAR_CLEAR = 16;       // m: a siding with a ladder at its far end is clear of it this far short of the points (a siding curve is 13.8 m)
 const RIGHTED = 90;        // seconds a wreck in the yard lies before it is put back on
 
 /** Find the yard in the track network: its roads, and how to set the points for one. */
@@ -44,19 +46,26 @@ export function shuntNet(track, def) {
   }
   // The roads: every way through the points, the straight way first.
   net.roads = [];
-  const walk = (seg, end, segs, set) => {
+  // (A siding may run on through a second ladder, met heel first, to a headshunt: then the
+  // road is the siding as far as those points, `open` says so, and nothing is stood beyond. The
+  // headshunt may end at buffers or run on, through points of its own or none, into the line:
+  // the road is a siding all the same.)
+  const walk = (seg, end, segs, set, far = null) => {
     for (;;) {
       const on = seg.ends[end].filter(c => c.seg.yard);
       if (!on.length) {
         const through = seg.ends[end].length > 0;          // it runs on into the line
         if (!through && seg.piece !== 'BUF') throw new Error('shunt: a road ends neither at buffers nor in the line');
-        net.roads.push({ set, segs, end: Math.max(...seg.u), through, cut: null });
+        net.roads.push({ set, segs: far ? far.segs : segs, end: far ? far.end : Math.max(...seg.u), through: through && !far, open: !!far, cut: null });
         return;
       }
+      if (on.length > 1 && far) { net.roads.push({ set, segs: far.segs, end: far.end, through: false, open: true, cut: null }); return; }
+      // (Other points met heel first are where a way in joins a road, `join`: the road runs on through them.)
+      if (on.length === 1 && on[0].seg.sw && on[0].seg.sw !== seg.sw && !far && !(def.join || []).includes(on[0].seg.sw.id)) far = { segs: [...segs], end: Math.max(...seg.u) - FAR_CLEAR };
       if (on.length > 1) {
         for (const leg of ['straight', 'branch']) {
           const c = on.find(x => x.seg.leg === leg);
-          walk(c.seg, 1 - c.end, [...segs, c.seg], [...set, [c.seg.sw, leg]]);
+          walk(c.seg, 1 - c.end, [...segs, c.seg], [...set, [c.seg.sw, leg]], far);
         }
         return;
       }
@@ -203,6 +212,41 @@ export function buildShunt(net) {
   const endsOf = t => [t.s, t.s - t.length].map(s => { const f = t.frameAt(s, {}); return { pos: f.pos, tan: f.tan }; });
   const beyond = r => { const [sw, leg] = net.roads[r].set.at(-1); return Math.max(...sw.legs[leg].at(-1).u); };   // where road r is clear of its points
   let guest = false;                               // a driven train is in the yard, or has wagons of ours
+  let said = '';                                   // a line for the player: what just happened to their train here
+  let drawUp = null;                               // { train, way, left }: a driven train being drawn up to wagons to couple (`couple`)
+  /**
+   * The wagons a driven train could couple to from where it stands: the nearest cut in line with
+   * it within 30 m of either end, as { cut, gapM, way } (`way` 1 ahead of it, -1 behind), or null.
+   */
+  function near(P) {
+    if (P.auto || P.derailed || !P.couples || !inYard(P) || Math.abs(P.speed) > BUMP) return null;
+    const mine = tow.get(P) || [], ends = endsOf(P);
+    // (On its own road only: the track the engine's route runs over, 40 m either way.)
+    const road = new Set();
+    for (const e of P.path) if (e.s0 + e.seg.len > P.s - P.length - 40 && e.s0 < P.s + 40) road.add(e.seg);
+    const on = (o, s) => road.has(o.path[o._at(s)].seg);
+    let best = null;
+    ends.forEach((e, i) => {
+      const way = i === 0 ? 1 : -1;
+      for (const o of cuts) {
+        if (mine.includes(o) || o.derailed || o.road === null) continue;
+        if (!on(o, o.s) && !on(o, o.s - o.length)) continue;
+        for (const q of endsOf(o)) {
+          const dx = q.pos.x - e.pos.x, dz = q.pos.z - e.pos.z, d = Math.hypot(dx, dz);
+          if (d > 30 || d < GAP + 0.35 || (dx * e.tan.x + dz * e.tan.z) * way < d * 0.94) continue;      // not in line ahead of this end
+          if (!best || d < best.gapM) best = { cut: o, gapM: d, way };
+        }
+      }
+    });
+    return best;
+  }
+  /** Draw a driven train up to the wagons nearest it and couple: it creeps there by itself. Gives '' or why not. */
+  function couple(P) {
+    const n = near(P);
+    if (!n) return 'no wagons within 30 m in line with the engine';
+    drawUp = { train: P, way: n.way, left: 40 };
+    return '';
+  }
   /**
    * Call every frame after the trains have moved. `trains` are those on the line: the ones the
    * player is driving are watched for meeting yard stock (and any train standing in the yard),
@@ -212,19 +256,39 @@ export function buildShunt(net) {
     guest = false;
     for (const P of trains) {
       const mine = tow.get(P) || [];
-      for (const c of mine) { c.dir = P.speed < 0 ? -1 : 1; c.speed = P.derailed ? 0 : P.speed; c.throttle = 0; c.update(dt); c.speed = 0; }
+      // What is in tow keeps to the train's own route: a cut that has laid its way down another
+      // leg of some points (they were changed, or the train's route was) lays it again. (Three
+      // cuts drawn back out of a siding once parted, the first 27 m off on the next road.)
+      if (mine.length) {
+        const route = new Set(P.path.map(e => e.seg));
+        for (const c of mine) if (c.path.some(e => e.seg.sw && !route.has(e.seg) && Object.values(e.seg.sw.legs).some(leg => leg.some(s => route.has(s))))) c.reroute();
+      }
+      // (A cut coupled from the far end of its siding faces the other way from the train: `way`.)
+      // It is carried exactly as far as the train itself went this frame. (Given the train's speed
+      // and left to step itself, a cut lost or gained a hair every frame to its own drag and
+      // gradient, and after a long run stood metres off the tender.)
+      let went = P.derailed || P._towS === undefined ? 0 : P.s - P._towS;
+      if (Math.abs(went) > Math.abs(P.speed) * dt * 3 + 2) went = P.derailed ? 0 : P.speed * dt;      // put somewhere else (a turntable, the crane): not a move
+      P._towS = mine.length ? P.s : undefined;
+      for (const c of mine) { const d = went * c.way; c.dir = d < 0 ? -1 : 1; c.speed = 0; c.throttle = 0; c.s += d; c.update(0); }
       if (mine.length || (inYard(P) && (!P.auto || P !== booked))) guest = true;   // (the goods train the yard expects is no guest)
+      if (drawUp?.train === P) {                   // creeping up to couple: the yard works the regulator
+        drawUp.left -= dt;
+        if (P.auto || P.derailed || drawUp.left <= 0 || !inYard(P)) drawUp = null;
+        else { P.dir = drawUp.way; P.brake = 0; P.throttle = Math.abs(P.speed) < 1.6 ? 0.3 : 0; }
+      }
       if (P.auto || P.derailed || !(inYard(P) || mine.some(inYard)) || Math.abs(P.speed) < 0.02) continue;
       const group = [P, ...mine], towed = [...tow.values()].flat();
       const rest = [...stock, ...trains.filter(o => inYard(o))].filter(o => !group.includes(o) && !towed.includes(o) && o.vehicles.length);
       const reach = GAP + 0.3 + Math.abs(P.speed) * dt;
-      let hit = null, apart = 0;
+      let hit = null, apart = 0, way = 1;
       for (const g of group) for (const e of endsOf(g)) for (const o of rest) for (const q of endsOf(o)) {
         const dx = q.pos.x - e.pos.x, dz = q.pos.z - e.pos.z;
-        if (!hit && Math.hypot(dx, dz) < reach && (dx * e.tan.x + dz * e.tan.z) * P.speed > 0) { hit = o; apart = Math.hypot(dx, dz); }   // close, and closing
+        if (!hit && Math.hypot(dx, dz) < reach && (dx * e.tan.x + dz * e.tan.z) * P.speed > 0) { hit = o; apart = Math.hypot(dx, dz); way = (g === P ? 1 : g.way) * (e.tan.x * q.tan.x + e.tan.z * q.tan.z < 0 ? -1 : 1); }   // close, and closing
       }
       if (!hit) continue;
       if (Math.abs(P.speed) > BUMP && P.accidents) {
+        said = 'Too fast to couple: off the road';
         const out = Math.random() < 0.5 ? 1 : -1, v = P.speed;
         P.speed = v * 0.4; P.derail(out);
         if (!hit.derailed) { hit.speed = v * 0.5; hit.derail(-out); }
@@ -232,14 +296,20 @@ export function buildShunt(net) {
       } else {
         // Buffers meet: the train (and what it has in tow) closes up to a coupling's length.
         const close = THREE.MathUtils.clamp(apart - GAP, -0.5, 0.5) * Math.sign(P.speed);
-        for (const g of group) { g.s += close; g.speed = 0; g.update(0); }
-        P.speed = 0; P.throttle = 0;
-        const cut = cuts.includes(hit) && job?.cut !== hit && !hit.derailed && P.couples;
+        for (const g of group) { g.s += close * (g === P ? 1 : g.way); g.speed = 0; g.update(0); }
+        P.speed = 0; P.throttle = 0; P._towS = P.s;       // (the closing up is done: not to be carried over again next frame)
+        if (drawUp?.train === P) drawUp = null;
+        // The pilot gives way: wagons it meant to sort are the player's for the taking (not those it
+        // is moving, nor those it is fetching for a goods train that stands waiting for them).
+        if (job?.cut === hit && !job.train && hit.road !== null) { job = null; wait = 20; }
+        const cut = cuts.includes(hit) && job?.cut !== hit && hit.road !== null && !hit.derailed && P.couples;
+        if (cuts.includes(hit) && !cut) said = !P.couples ? `${P.name} does not couple` : job?.train ? 'These wagons are for the goods train: the pilot has them in hand' : 'The pilot has these wagons in hand';
         if (cut) {                                 // buffered up to a cut of wagons: it couples
+          said = `Coupled: ${hit.vehicles.length} wagon${hit.vehicles.length === 1 ? '' : 's'}`;
           net.roads[hit.road].cut = null; hit.road = null;
           cuts.splice(cuts.indexOf(hit), 1);
-          hit.status = `coupled to ${P.name}`;
-          tow.set(P, [...mine, hit]);
+          hit.status = `coupled to ${P.name}`; hit.way = way;
+          tow.set(P, [...mine, hit]); hit.towedBy = P; hit.reroute(); P._towS = P.s;
         }
       }
     }
@@ -256,11 +326,11 @@ export function buildShunt(net) {
     if (Math.abs(train.speed) > 0.3) return 'stop first';
     const into = mine.map(c => {
       const a = c.path[c._at(c.s)].seg, b = c.path[c._at(c.s - c.length)].seg;
-      return S.find(r => !net.roads[r].cut && net.roads[r].segs.includes(a) && net.roads[r].segs.includes(b) && rear(c) >= beyond(r));
+      return S.find(r => !net.roads[r].cut && net.roads[r].segs.includes(a) && net.roads[r].segs.includes(b) && rear(c) >= beyond(r) && front(c) <= net.roads[r].end + 0.5);
     });
     if (into.includes(undefined) || new Set(into).size !== into.length) return 'wagons can only be set down in an empty siding, clear of its points';
     if (into.some(r => net.roads[r].segs.includes(engine.path[engine._at(engine.s)].seg) && front(engine) > beyond(r))) return 'the pilot is standing in that siding';
-    mine.forEach((c, i) => park(c, into[i])());
+    mine.forEach((c, i) => { c.towedBy = null; park(c, into[i])(); });
     tow.delete(train);
     return '';
   }
@@ -319,7 +389,8 @@ export function buildShunt(net) {
       if (++job.i >= job.steps.length) { if (job.clear && guest) job.i--; else { job = null; wait = 15 + Math.random() * 25; } break; }   // (standing clear lasts as long as the guest stays)
     }
   }
-  return { group, net, cuts, stock, update, addCut, addEngine, book, receive, front, rear, meet, towed, setDown, occupies, reroute,
+  return { group, net, cuts, stock, update, addCut, addEngine, book, receive, front, rear, meet, towed, setDown, occupies, reroute, near, couple,
+    get said() { const s = said; said = ''; return s; },
     get engine() { return engine; }, get job() { return job; }, get booked() { return booked; }, get pending() { return pending; },
     hurry() { wait = 0; } };
 }

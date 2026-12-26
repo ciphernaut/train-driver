@@ -92,7 +92,7 @@ export async function runWorld({ layout, trains: fleet, seconds, points = {} }) 
       return t;
     });
     for (const t of trains) t.update(0);          // take up their blocks before anything moves
-    const under = t => { const on = new Set(); for (let i = t._at(t.s - t.length); i < t.path.length && t.path[i].s0 <= t.s; i++) on.add(t.path[i].seg); return on; };
+    const under = t => { const on = new Set(); for (let i = t._at(t.s - t.length); i < t.path.length && t.path[i].s0 <= t.s; i++) { on.add(t.path[i].seg); if (t.path[i].seg.crossing) on.add(t.path[i].seg.crossing); } return on; };
     const say = t => `${t.name} (${t.service}: ${t.status})`;
     const derailed = new Set();
     // Where each train has been: the labelled pieces it stood on, and which way through each set of points.
