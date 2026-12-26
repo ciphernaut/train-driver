@@ -80,7 +80,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse; engines going off shed for a lap of the line and coming back |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks |
 | `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind), and the in-game card that changes them |
-| `src/drive.js` | Driving laws (piston, propeller, turbine, atomic), the machine state every law, moving part and voice reads, the stored states a law keeps through a change of hands (the turbine's steam, the atomic pile; lowered to the regulator when the train changes hands or the reverser moves: what is above the regulator is dropped, what is at or below it stays), and how a machine part moves. Pure: no three.js, no DOM |
+| `src/drive.js` | Driving laws (piston, propeller, turbine, atomic), the machine state every law, moving part and voice reads, the stored states a law keeps through a change of hands (the turbine's steam, the atomic pile; lowered to the regulator when the train changes hands or the reverser moves: what is above the regulator is dropped, what is at or below it stays), the safety-valve decision (`atomicSafety`, `AUTO_PILE_MODE`), and how a machine part moves. Pure: no three.js, no DOM |
 | `src/smoke.js` | Exhaust puffs |
 | `src/daylight.js`, `src/sky.js` | The time of day: the sun's path, the light and colours for each hour and the clock (pure); and the drawing of it: sky dome, sun or moon, haze, lamps, lit windows and fire at dark |
 | `src/sound.js` | All sound, synthesised with Web Audio (no recordings): exhaust beats, hiss, rail joints, rumble, the dull clank of a coupling rod at low speed, brakes, whistle, crash, and the continuous drone an engine with a drive makes (tones and noise that follow its machine, and a soft hum for wheelsets on tyres); volume by distance and Doppler shift from the camera |
@@ -508,7 +508,16 @@ a small reverse turbine of its own. The `atomic` law is the piston law times the
 control rods (`rods`, not stored) follow the regulator a second behind (see `machine` in
 `src/drive.js`). Stored pull is dropped at once when the train changes hands
 or the reverser moves: the stored state falls to the incoming regulator (`dropStored` in
-`src/drive.js`, called at the top of `Train.update`). Under the auto-driver the machine follows the regulator that would
+`src/drive.js`, called at the top of `Train.update`); every unit of dropped pile then vents up
+through the dome for half a second plus two seconds (`ventS` on the train), overlapping losses
+keeping the later expiry. The pile also lifts the safety valves while it outruns the regulator
+by more than 0.3 (`atomicSafety` in `src/drive.js`, its timing kept on `Train` outside the
+machine as `_safety`, exposed as `pileLift`): by hand strictly that excess alone at once, even
+braking; under the auto-driver only with the brake clear both before and after `_drive`, and
+then for at least one second of simulation time from the opening, never restarted while open
+and cleared on a change of hand or a wreck. The dome is open (`safetyOpen`) for ordinary
+boiler blowing, live pile lift or a vent, each independent: the boiler's old pressure latch
+stays its own. Under the auto-driver the machine follows the regulator that would
 hold the speed, not the one shown (`machineThrottle` in `src/drive.js`): the shown throttle is
 dv / (push·dt), 0 at a steady speed, so without the rule a driven machine idles while cruising. An entry may set `tipsAt` (default 1): the sideways acceleration
 that derails is times it. The player changes the figures on
@@ -565,7 +574,7 @@ Kinds so far: `kit` (the scenery of one kind of country for a grown world: props
 rules; default `scene-ashby-vale`, `?scene=none` for the plain built-in world), `train` (one vehicle, optional spinning wheelsets, a jackshaft: a wheelset marked so carries no rail wheels and turns with the wheels it is coupled to, steam rods, trucks that swing on
 curves, exhaust outlets, and machine parts: nodes that spin, rock or slide with the engine's machine state rather than with the wheels) and `stop`
 (station or depot). An exhaust outlet's `type` is one of `steam` (puffs in time with the
-wheels), `diesel`, `wisp`, `safety` (the boiler blowing off), `plume` (a steady stream whose
+wheels), `diesel`, `wisp`, `safety` (the safety valves: boiler blowing off, pile lift or vented pile steam), `plume` (a steady stream whose
 strength follows the machine's draught: a turbine's chimney) or `gush` (a low white cloud at
 starting, while the drain cocks are open). Trains call only at stops that serve their `service`. A train pack may say
 `"couples": false`: the vehicle always runs alone, nothing is put behind it and a yard will not
@@ -695,7 +704,10 @@ seasons are wanted later.
   camera change as it goes in and out. Smoke rises through the roof, the tunnel is no darker
   than its soot-coloured lining makes it, and there are no embankments.
 - Engine steam (safety valves lifting, drain cocks at starting; `?blow=1` starts with the
-  valves lifting) has been seen in stills only. A lever's third pull giving points back to the
+  valves lifting) has been seen in stills only. The safety valves now also lift for the atomic
+  pile's excess and vent dropped pile steam, each independent of the boiler's own pressure and
+  tested headless (with the auto-driver's one-second minimum and brake guard); no atomic pack
+  exists yet, so that behaviour has not been seen on a model. A lever's third pull giving points back to the
   trains has not been exercised; trailing through points set against a train has been run headless.
 - Scenery is drawn in 400 m patches with far trees as lighter stand-ins (`?hide=scenery,track,terrain,trains,stops,signals,yard`
   and the `render` figures in `tools/shot.sh`'s state measure it): 1.8 million triangles a

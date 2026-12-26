@@ -220,6 +220,41 @@ export function machineThrottle(engine, s = {}) {
   return Math.max(throttle, clamp(Math.abs(s.speed || 0) / top, 0, 1));
 }
 
+// How the reactor's safety valves are opened on auto, as one word the release policy and the
+// tests can name: 'b' is what the game runs. 'a' is the raw excess on auto too (no brake
+// guard, no minimum); 'c' has the caller supply the speed share as the pile row's target, so
+// the target no longer collapses under braking and the guard is dropped with it.
+export const AUTO_PILE_MODE = 'b';
+
+/**
+ * Whether the reactor's pile is lifting the safety valves, one frame at a time. `previous` is
+ * the last answer (`{open, remainingS}`, both kept on the Train, outside the machine); `sample`
+ * holds the stepped pile, the target the pile row follows (the machineThrottle stepMachine is
+ * fed, made before _drive), whose hand is on the regulator (`auto`), the brake either side of
+ * _drive (`brakeIn`, `brakeOut`) and whether the engine is off the road. The valves lift while
+ * the pile outruns the regulator by a full 0.3; on auto a new lift is admitted only clear of
+ * both brake readings (the flicker was the transition into braking) and then completes at least
+ * a second of simulation time, once, never restarted while open; by hand it is the strict
+ * excess alone, at every step. A wreck closes the valves and clears the timer; a frame of no
+ * time ages nothing and admits nothing.
+ */
+export function atomicSafety(previous, sample, dt, mode = AUTO_PILE_MODE) {
+  const prev = previous && Number.isFinite(previous.remainingS) ? previous : { open: false, remainingS: 0 };
+  const s = sample || {};
+  const pile = Number.isFinite(s.pile) ? clamp(s.pile, 0, 1) : 0;
+  const target = Number.isFinite(s.target) ? clamp(s.target, 0, 1) : 0;
+  const excess = pile - target > 0.3;
+  if (s.derailed) return { open: false, remainingS: 0 };
+  const guard = mode === AUTO_PILE_MODE && !!s.auto;
+  const admit = excess && !(guard && ((s.brakeIn || 0) > 0 || (s.brakeOut || 0) > 0));
+  if (!s.auto && mode === AUTO_PILE_MODE) return { open: admit, remainingS: 0 };
+  let { open, remainingS } = prev;
+  if (admit && !open) remainingS = 1;                 // a fresh lift wins its second, once
+  open = admit || remainingS > 1e-9;                  // the minimum outlives a lost eligibility
+  remainingS = Math.max(0, remainingS - dt);
+  return { open, remainingS };
+}
+
 /**
  * The machine state an engine has at rest — the starting state a new train is given on its
  * first frame. An engine put back on the rails after a wreck is given it back, rather than

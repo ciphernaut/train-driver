@@ -302,8 +302,15 @@ diesel's exhaust stack). The engine draws the smoke; never model it. The types a
 - `diesel`: a dark stream.
 - `wisp`: a lazy plume at any speed, not tied to the wheels: fumes from a load, a hot slag pot.
 - `safety`: the top of the safety valves (one entry at the middle of a pair or row). The engine
-  blows a white jet straight up from it for a few seconds when the boiler blows off: after hard
-  work, and now and then at a stand. Model the valves; a steam locomotive should have this entry.
+  draws a white jet straight up from it while any of three independent sources is open: the
+  boiler blows off under its own pressure (after hard work, and now and then at a stand); an
+  atomic engine's pile outruns its regulator by more than 0.3 (by hand at once, even braking;
+  under the auto-driver only with the brake clear before and after driving, and then for at
+  least one second from opening); or steam dropped from the pile on a change of hands or of the
+  reverser is still going up (half a second plus two seconds for every unit of pile lost,
+  overlapping losses keeping the later expiry). One source never latches another, and a wreck
+  closes the pile and vent sources at once. Model the valves; a steam locomotive should have
+  this entry.
 - `plume`: the steady stream of an engine whose machine has a draught (a turbine's chimney, say):
   its strength follows the machine's draught state, and it drifts with the vehicle. Below a
   draught of 0.02 it emits nothing. A turbine has a chimney `plume` and no `steam` entry.

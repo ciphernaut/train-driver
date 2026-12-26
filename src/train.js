@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GAUGE, RAIL_TOP, segFrame } from './world.js';
-import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, machineThrottle, partPose, takeMoving, derailPush, brakeHolds, restMachine, dropStored } from './drive.js';
+import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, machineThrottle, partPose, takeMoving, derailPush, brakeHolds, restMachine, dropStored, atomicSafety } from './drive.js';
 import { lighter } from './scene.js';
 
 const COUPLING_GAP = 0.6;
@@ -330,7 +330,10 @@ export class Train {
     this.smoke = null;   // a Smoke pool to draw exhaust into, if the scene has one
     this.heat = 0;       // 0..1: how hard the engine has been worked lately (the fire stays hot after)
     this.pressure = 0.3 + 0.6 * Math.random();   // 0..1 of what lifts the safety valves
-    this.blowing = false;                        // the safety valves are lifting
+    this.blowing = false;                        // the boiler is blowing off through them
+    this.ventS = 0;      // seconds of pile steam dropped on a change of hands, still going up
+    this.pileLift = false;                       // the pile is lifting the safety valves (src/drive.js)
+    this._safety = { open: false, remainingS: 0 };   // its timing: kept here, outside the machine
     this.stood = 20;     // seconds at a stand: long enough and the cylinders want draining
     this.drains = 0;     // metres still to run with the drain cocks open
     this._was = 0;       // last frame's speed, to tell working hard from coasting
@@ -750,6 +753,7 @@ export class Train {
   derail(out) {
     if (this.derailed) return;
     this.derailed = { t: 0, p: 0, out, v: this.speed, slide: 0, lift: false, back: 1, drag: Math.max(9, this.speed * this.speed / 90) };   // it ploughs on 45 m at most
+    this.ventS = 0;      // a wreck stops the vent at once; the machine itself is left alone
     this.speed = 0;
   }
 
@@ -1002,21 +1006,29 @@ export class Train {
     const express = !this.auto && !this.derailed && this.throttle >= (this.express ? 0.5 : 0.95);
     if (express !== this.express) { this.express = express; this.reroute(); this._extend(); }
     if (this.waiting && !was) this.holds = (this.holds || 0) + 1;
+    // Dropped pile steam ages with the simulation, to zero, before any new loss is accepted,
+    // so an old vent is never stretched by a fresh one arriving on top of it.
+    this.ventS = Math.max(0, this.ventS - dt);
     // Stored pull (steam kept at the turbine's blades after the regulator is shut) is dropped
     // when the train changes hands or the reverser moves: the incoming regulator is what counts.
     if (this._hand !== undefined && (this._hand !== this.auto || this._way !== this.dir)) {
-      this.machine = dropStored(this.machine, this.engine, this.throttle);
+      this.machine = dropStored(this.machine, this.engine, this.throttle, (state, amount) => {
+        if (state === 'pile') this.ventS = Math.max(this.ventS, 0.5 + 2 * amount);   // it is vented
+      });
     }
     this._hand = this.auto; this._way = this.dir;
     // The engine's machine state follows the regulator (or a derailment) towards what it asks.
     // Under the auto-driver an engine with a drive of its own follows the regulator that would
     // hold its speed, not the one shown, which is 0 at a steady speed (src/drive.js).
+    const pileTarget = machineThrottle(this.engine, {
+      auto: this.auto, throttle: this.throttle, speed: this.speed, brake: this.brake, derailed: !!this.derailed,
+    });
     this.machine = stepMachine(this.machine, this.engine, {
-      throttle: machineThrottle(this.engine, { auto: this.auto, throttle: this.throttle, speed: this.speed, brake: this.brake, derailed: !!this.derailed }),
-      derailed: !!this.derailed,
-      speed: this.speed,
+      throttle: pileTarget, derailed: !!this.derailed, speed: this.speed,
     }, dt);
+    const brakeIn = this.brake;
     this._drive(dt);
+    const brakeOut = this.brake;
     // Never run off either end of the line.
     const first = this.path[0], last = this.path.at(-1);
     const to = THREE.MathUtils.clamp(this.s + this.speed * dt, first.s0 + this.length + 0.5, last.s0 + last.seg.len - 0.5);
@@ -1046,6 +1058,12 @@ export class Train {
       const out = this._tooFast();
       if (out) this.derail(out);
     }
+    // The pile lifts the safety valves while it outruns the regulator (the named policy and the
+    // timing's shape are src/drive.js's; the timing itself is kept here, outside the machine).
+    this._safety = atomicSafety(this._safety, {
+      pile: this.machine?.pile, target: pileTarget, auto: this.auto, brakeIn, brakeOut, derailed: !!this.derailed,
+    }, dt);
+    this.pileLift = this._safety.open;
     const pull = dt > 0 ? (Math.abs(this.speed) - Math.abs(this._was)) / dt : 0;
     this._was = this.speed;
     // The boiler: worked hard, the fire stays hot after the regulator is shut, the pressure climbs
@@ -1054,6 +1072,10 @@ export class Train {
     this.heat += (working - this.heat) * Math.min(1, dt / 45);
     this.pressure = THREE.MathUtils.clamp(this.pressure + (this.blowing ? -0.05 : working > 0.15 ? -0.03 * working : 0.002 + 0.05 * this.heat) * dt, 0, 1);
     if (this.pressure >= 1) this.blowing = true; else if (this.pressure < 0.8) this.blowing = false;
+    // The dome is open for any of three reasons, each its own: the boiler blowing off through
+    // its own valves, the pile lifting them faster than the regulator follows, and pile steam
+    // dropped on a change of hands, still going up. The three never latch each other.
+    this.safetyOpen = this.blowing || this.pileLift || this.ventS > 0;
     // Starting after a long stand, the drain cocks are open for the first few lengths.
     if (Math.abs(this.speed) < 0.2) this.stood += dt;
     else { if (this.stood > 12) this.drains = 30; this.stood = 0; this.drains = Math.max(0, this.drains - Math.abs(ds)); }
@@ -1151,7 +1173,7 @@ export class Train {
     const speed = Math.abs(this.speed), steam = e.type !== 'diesel';
     const out = u.model.localToWorld(this._p.copy(e.at));
     if (e.type === 'safety') {
-      if (!this.blowing) return;
+      if (!this.safetyOpen) return;
       for (e.idle -= dt * 16; e.idle < 0; e.idle += 1) {
         const j = () => (Math.random() - 0.5) * 0.9;
         this.smoke.emit(out, { x: j(), y: 9 + Math.random() * 4, z: j() }, 0.25, 2.4, 1.5, 0.5, 1);
