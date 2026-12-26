@@ -12,11 +12,14 @@
 // share of the usual sideways limit at which the engine comes off (default 1).
 //
 // `kinId` and `facts` are what gives the engine its voice (src/voices.js, voices/README.md):
-// the real class, and the facts about it that say which measured voice is nearest. `cylinders`
-// is per engine unit, `units` is 2 for a Garratt, `layout` is where the cylinders are,
-// `driverMm` the driving-wheel diameter. Facts are from the infobox of the same Wikipedia
-// article (read 2026-12-25) unless marked otherwise. An engine after no real class has neither
-// and keeps the plain voice. `voice: '<entry id>'` would pin one voice whatever the facts say.
+// `kinId` names the real class when there is one, and `facts` say which measured voice is
+// nearest. `cylinders` is per engine unit, `units` is 2 for a Garratt, `layout` is where the
+// cylinders are, `driverMm` the driving-wheel diameter. Facts are from the infobox of the same
+// Wikipedia article (read 2026-12-25) unless marked otherwise. An invented engine may still
+// have `facts` of its own with no `kinId` (the Radium Queen's 6-8-6 arrangement and 1,800 mm
+// drivers) so it borrows a measured voice by likeness; one with neither keeps the plain voice
+// (or a synthesised drone if it has a `drive`). `voice: '<entry id>'` would pin one voice
+// whatever the facts say.
 export const ROSTER = {
   'train-loco-pacific': {
     name: 'Ashby Belle', wheels: '4-6-2',
@@ -116,6 +119,22 @@ export const ROSTER = {
     // lightly). No kinId or facts: it is after no one real engine, so it keeps the plain voice.
     powerKW: 1790, effortKN: 180, topKmh: 145, weightT: 168,
     drive: 'turbine',
+  },
+  'train-loco-atomic': {
+    name: 'Radium Queen', wheels: '6-8-6',
+    kin: 'Invented. Power and weight from the University of Utah X-12 study of 1954, effort and speed chosen for play.',
+    // Published secondary accounts (Atomic Skies, "To Peoria by Atom", and Ron Miller, Gizmodo,
+    // "The Days of Atomic Locomotives in America", both read 2026-12-26; the original 1954
+    // feasibility report could not be verified): the University of Utah X-12 proposal gives
+    // 7,000 hp normal output (5,219.9 kW -> 5,220) and 720,000 lb combined (326.5865 t -> 326.5,
+    // the nearest card step). Estimated: starting effort 400 kN. Rigged for play: top speed
+    // 150 km/h, and 23 m over buffers all in one vehicle so she fits the 27.6 m table (the real
+    // proposal's 160 ft would overhang it). Model figures: 6-8-6, one unit, two outside
+    // cylinders, 1,800 mm drivers. No kinId or voice pin: the figures are the study's, the
+    // engine and her voice are invented; the facts match GWR 2251 No. 3205's exhaust by likeness.
+    powerKW: 5220, effortKN: 400, topKmh: 150, weightT: 326.5,
+    drive: 'atomic',
+    facts: { arrangement: '6-8-6', cylinders: 2, layout: 'outside', driverMm: 1800, gaugeMm: 1435, units: 1 },
   },
 };
 const PLAIN = { name: 'Engine', wheels: '', kin: 'no real engine; middling figures, estimated', powerKW: 1000, effortKN: 120, topKmh: 100, weightT: 100 };

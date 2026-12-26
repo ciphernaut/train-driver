@@ -1,0 +1,248 @@
+{
+  "schemaVersion": "1.4.0",
+  "id": "train-loco-atomic",
+  "kind": "train",
+  "displayName": "Radium Queen",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "train": {
+    "role": "locomotive",
+    "service": "passenger",
+    "gaugeM": 1.435,
+    "lengthM": 23,
+    "widthM": 3.042,
+    "heightM": 4.533,
+    "railheadYM": 0,
+    "bogieCentresZM": [
+      8,
+      -8
+    ],
+    "restsOnZM": [
+      3,
+      -3
+    ],
+    "trucks": [
+      {
+        "name": "prow",
+        "restsOnZM": [
+          9.6,
+          6.4
+        ],
+        "nodes": [
+          "truck_front",
+          "wheelset_1",
+          "wheelset_2",
+          "wheelset_3"
+        ]
+      },
+      {
+        "name": "cab",
+        "restsOnZM": [
+          -6.4,
+          -9.6
+        ],
+        "nodes": [
+          "truck_rear",
+          "wheelset_8",
+          "wheelset_9",
+          "wheelset_10"
+        ]
+      }
+    ],
+    "exhausts": [
+      {
+        "type": "safety",
+        "positionM": [
+          0,
+          4.18,
+          -1.58
+        ]
+      },
+      {
+        "type": "wisp",
+        "positionM": [
+          1.31,
+          3.38,
+          5.1
+        ]
+      }
+    ],
+    "wheelsets": [
+      {
+        "node": "wheelset_1",
+        "zM": 9.6,
+        "radiusM": 0.46
+      },
+      {
+        "node": "wheelset_2",
+        "zM": 8,
+        "radiusM": 0.46
+      },
+      {
+        "node": "wheelset_3",
+        "zM": 6.4,
+        "radiusM": 0.46
+      },
+      {
+        "node": "wheelset_4",
+        "zM": 3,
+        "radiusM": 0.9
+      },
+      {
+        "node": "wheelset_5",
+        "zM": 1,
+        "radiusM": 0.9
+      },
+      {
+        "node": "wheelset_6",
+        "zM": -1,
+        "radiusM": 0.9
+      },
+      {
+        "node": "wheelset_7",
+        "zM": -3,
+        "radiusM": 0.9
+      },
+      {
+        "node": "wheelset_8",
+        "zM": -6.4,
+        "radiusM": 0.46
+      },
+      {
+        "node": "wheelset_9",
+        "zM": -8,
+        "radiusM": 0.46
+      },
+      {
+        "node": "wheelset_10",
+        "zM": -9.6,
+        "radiusM": 0.46
+      }
+    ],
+    "rods": [
+      {
+        "type": "coupling",
+        "node": "rod_coupling_R",
+        "wheelset": "wheelset_5",
+        "crankRadiusM": 0.3,
+        "phaseRad": 1.5707963267948966
+      },
+      {
+        "type": "connecting",
+        "node": "rod_main_R",
+        "wheelset": "wheelset_5",
+        "crankRadiusM": 0.3,
+        "phaseRad": 1.5707963267948966,
+        "lengthM": 3.55,
+        "axleYM": 0.9,
+        "axleZM": 1,
+        "crosshead": "crosshead_R"
+      },
+      {
+        "type": "coupling",
+        "node": "rod_coupling_L",
+        "wheelset": "wheelset_5",
+        "crankRadiusM": 0.3,
+        "phaseRad": 0
+      },
+      {
+        "type": "connecting",
+        "node": "rod_main_L",
+        "wheelset": "wheelset_5",
+        "crankRadiusM": 0.3,
+        "phaseRad": 0,
+        "lengthM": 3.55,
+        "axleYM": 0.9,
+        "axleZM": 1,
+        "crosshead": "crosshead_L"
+      }
+    ],
+    "moving": [
+      {
+        "node": "control_rods",
+        "kind": "slide",
+        "axis": "y",
+        "by": "rods",
+        "travelM": 0.6
+      },
+      {
+        "node": "governor",
+        "kind": "spin",
+        "axis": "y",
+        "by": "pile",
+        "perMin": 120
+      }
+    ],
+    "glows": [
+      {
+        "node": "port_1",
+        "by": "pile",
+        "colour": "#14b84c",
+        "halo": 0.9
+      },
+      {
+        "node": "port_2",
+        "by": "pile",
+        "colour": "#14b84c",
+        "halo": 0.9
+      },
+      {
+        "node": "port_3",
+        "by": "pile",
+        "colour": "#14b84c",
+        "halo": 0.9
+      },
+      {
+        "node": "port_4",
+        "by": "pile",
+        "colour": "#14b84c",
+        "halo": 0.9
+      },
+      {
+        "node": "port_5",
+        "by": "pile",
+        "colour": "#14b84c",
+        "halo": 0.9
+      },
+      {
+        "node": "port_6",
+        "by": "pile",
+        "colour": "#14b84c",
+        "halo": 0.9
+      },
+      {
+        "node": "port_7",
+        "by": "pile",
+        "colour": "#14b84c",
+        "halo": 0.9
+      },
+      {
+        "node": "port_8",
+        "by": "pile",
+        "colour": "#14b84c",
+        "halo": 0.9
+      },
+      {
+        "node": "fins",
+        "by": "pile",
+        "colour": "#902411",
+        "above": 0.6
+      }
+    ],
+    "animation": "rods",
+    "scaleSource": "authored"
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/train-loco-atomic.mjs",
+    "input": "A Victorian scientific romance on rails. A great riveted iron hull with a blunt projecting ram prow, brass bands following its ribs. A domed pile amidships with thick round ports in brass bezels. A ring of tall brass control rods slides up through fixed guides on the dome. Within the ring an exposed brass governor with unequal visible details whirls on a vertical spindle. Banks of narrow radiator fins run down both flanks, dark iron until the edges dull red. Leave the ports and drivers visible between them. At the very back a cramped cab with slit windows behind a thick lead wall. Two great outside cylinders and working rods, four coupled axles, a six-wheel truck under the prow and another under the cab. Deep blue-black iron, worn bright brass, copper pipes and dark steel, small white headlamp. No chimney, coal, tender, lettering, logos, face, crew or interior. Make the silhouette and the two moving parts legible from the side."
+  }
+}

@@ -80,7 +80,7 @@ file, indexed by `memory/MEMORY.md`. It is shared by every agent on every provid
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse; engines going off shed for a lap of the line and coming back |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks, and a pack's `glows` (cloned machine-lit materials, ramped each frame beside its moving parts) |
 | `src/glows.js` | Model checks for a pack's `glows` (the named root child, its meshes and their emissive materials), shared by the strict pack check and the tolerant loader. Pure: no three.js, no DOM |
-| `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind), and the in-game card that changes them |
+| `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind, or invented with its own facts as for Radium Queen), and the in-game card that changes them |
 | `src/drive.js` | Driving laws (piston, propeller, turbine, atomic), the machine state every law, moving part and voice reads, the stored states a law keeps through a change of hands (the turbine's steam, the atomic pile; lowered to the regulator when the train changes hands or the reverser moves: what is above the regulator is dropped, what is at or below it stays), the safety-valve decision and pile target (`atomicSafety`, `atomicPileTarget`, `AUTO_PILE_MODE`), how a machine part moves and how a pack's `moving` and `glows` lists are checked (`takeGlows`). Pure: no three.js, no DOM |
 | `src/smoke.js` | Exhaust puffs |
 | `src/daylight.js`, `src/sky.js` | The time of day: the sun's path, the light and colours for each hour and the clock (pure); and the drawing of it: sky dome, sun or moon, haze, lamps, lit windows, fire and a pack glow's optional halo at dark |
@@ -152,6 +152,7 @@ Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=7
 `/?world=1&loco=train-loco-prop` in a grown world; `?try=prop:rasp` for another drone variant),
 `/?loco=train-loco-saddle&consist=train-wagon-slag,train-wagon-schnabel&service=freight` (works train),
 `/?loco=train-loco-turbine&drive=1` (the steam turbine express under the player's hand; `?try=turbine:rush` for another drone variant),
+`/?loco=train-loco-atomic&drive=1` (Radium Queen under the player's hand; `?try=atomic:bell` for another pile hum variant; `&voices=off&card=1` shows plain muffled beats and `?voices=off`),
 `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,
 `/?trains=1..4` (one to four trains; default two), `/?time=20.6` (the hour of the day, clock stopped: dusk; `&day=48` starts it again, minutes to a day), `/?steam=off` (no chimney smoke or leaking
 steam from the scenery; V),
@@ -610,6 +611,29 @@ separate catalogue rows. `tools/voice-render.sh`'s `BLOW=1` sends `&blow=1` to
 `tools/voice-test.html`, which sets `safetyOpen` on the driven stand-in for that render without
 adding a `Math.random` call before the voices are fitted.
 
+Radium Queen (`train-loco-atomic`, `generators/train-loco-atomic.mjs`, schema 1.4.0) is the
+atomic 6-8-6: an invented engine and name with no `kinId` or voice pin, but `facts` of her own
+(`6-8-6`, one unit, two outside cylinders, 1,800 mm drivers, 1,435 mm gauge) so the nearest
+catalogue entry gives her piston-side voice. The figures are from the 1954 University of Utah
+X-12 proposal as reported by two secondary accounts (Atomic Skies, "To Peoria by Atom", and Ron
+Miller, Gizmodo, "The Days of Atomic Locomotives in America", read 2026-12-26): 7,000 hp normal
+(5,219.9 kW, rounded to 5,220) and 720,000 lb combined (326.5865 t, the nearest card step
+326.5 t); starting effort 400 kN is estimated, and top speed 150 km/h and 23 m over buffers
+for the 27.6 m table are rigged for play. Her pack is 23 m over the ends, 3.042 m wide, 4.533 m
+high as built (control rods raised reach 4.566 m, still under the 4.6 m brief), 67,400
+triangles, 5 materials, about 4.3 MB. Ten wheelsets in descending Z (`wheelset_1..10`: 0.46 m
+for the three-axle `prow` and `cab` trucks, 0.9 m for the four drivers), four rods all on
+`wheelset_5` (0.9 m, exactly `facts.driverMm / 2000`, the render page's radius), moving parts
+`control_rods` (slide y, by `rods`, 0.6 m) and `governor` (spin y, by `pile`, 120 a minute),
+only two outlets (`safety` at [0, 4.18, -1.58], `wisp` at [1.31, 3.38, 5.1]) and nine glows:
+`port_1`..`port_8` each its own direct root child and cloned material, colour `#14b84c` with a
+0.9 m halo, four a side, plus `fins` (`#902411`, `above` 0.6, no halo). The generator measures
+the swept clearance on eight traversals: 0.176 m minimum on both R144 (needs ≥ 0.15 m) and R104
+(needs ≥ 0.05 m). `tests/atomic.test.mjs` compares the real manifest and GLB through
+`buildPackVehicle` and exercises the assembly for the 60 s loaded window (control rods 0.379 m
+at 1 s full demand, hot ports and fins by pile); the traffic runs use the pack and
+`engineFor('train-loco-atomic')` from the start and match the plan's windows.
+
 ## Asset packs
 
 `generators/INSTRUCTIONS.md` is the contract between generator and engine. Summary: metres,
@@ -757,9 +781,10 @@ seasons are wanted later.
 - Engine steam (safety valves lifting, drain cocks at starting; `?blow=1` starts with the
   valves lifting) has been seen in stills only. The safety valves now also lift for the atomic
   pile's excess and vent dropped pile steam, each independent of the boiler's own pressure and
-  tested headless (with the auto-driver's one-second minimum and brake guard); no atomic pack
-  exists yet, so that behaviour has not been seen on a model. A lever's third pull giving points back to the
-  trains has not been exercised; trailing through points set against a train has been run headless.
+  tested headless (with the auto-driver's one-second minimum and brake guard). Radium Queen's
+  pack and roster are in the tree (Task 7); `queen-first` is one cold side still only, not opened
+  by the builder, and nobody has watched her moving, driven her by hand or ridden her. A lever's
+  third pull giving points back to the trains has not been exercised; trailing through points set against a train has been run headless.
 - Scenery is drawn in 400 m patches with far trees as lighter stand-ins (`?hide=scenery,track,terrain,trains,stops,signals,yard`
   and the `render` figures in `tools/shot.sh`'s state measure it): 1.8 million triangles a
   frame in the chase view in headless Chrome, not measured on a tablet.

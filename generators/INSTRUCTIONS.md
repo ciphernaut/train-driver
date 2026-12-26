@@ -290,8 +290,22 @@ rails on them, so say which parts follow the track by themselves.
   spin and move as described above. A wheelset goes in the truck whose own axles it is: the
   wheels under a tender belong to the tender's bogies, not to the tender body that spans them.
 - Put the frames, springs and axleboxes of a bogie in the bogie's node, not in the main body.
-- Leave room to swing. On a 30 m curve a bogie turns up to 15 degrees and slides up to 0.4 m
-  sideways under the body, and a tender turns up to 25 degrees against the engine: keep 0.15 m
+- Leave room to swing. A truck's sideways displacement under the body depends on how far its
+  axles overhang the truck's supports, the support span and the curve radius (a bogie turns
+  several degrees on a curve and a longer truck turns further), so measure the actual swept
+  clearance of the pack's own geometry rather than trusting one figure. As a layout guide for
+  the Radium Queen's 6-8-6 (supports at the first and last coupled axle, trucks at the outer
+  axles of each triple), the estimated displacement is:
+
+  | Absolute Z | R144, 41.328 m | R104, 29.848 m |
+  |---|---|---|
+  | 6.4 m, inner | 0.39 m | 0.54 m |
+  | 8.0 m, centre | 0.67 m | 0.92 m |
+  | 9.6 m, outer | 1.01 m | 1.39 m |
+
+  Keep 0.15 m clear around a truck on R144 and wider curves as the usual requirement; for the
+  Queen the measured minimum clearance on R104 is 0.05 m, with 0.15 m on R144 and no
+  intersection on either curve. A tender turns up to 25 degrees against the engine: keep 0.15 m
   clear around a truck, and nothing rigid bridging the gap between engine and tender (a drawbar
   or fall plate belongs to one of them and may overlap the other loosely).
   A pipe, trunk or hose that runs from the engine to the tender is made as two separate sections, one

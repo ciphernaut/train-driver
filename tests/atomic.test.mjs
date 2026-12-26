@@ -1,16 +1,19 @@
 // Tests for the atomic drive (src/drive.js, TABLE.atomic): the pile that rises and falls at
 // different rates, the rods that follow the same input a second behind, the piston-law pull it
-// gives, and what dropStored reports when it is lowered. Pure, in Node. Task 2 of the plan
-// (2026-12-26): the figures below are the plan's literals — the roster entry lands with the
-// pack in Task 7, so none is read here.
+// gives, and what dropStored reports when it is lowered. Pure, in Node; the integration runs use
+// the delivered pack and engineFor('train-loco-atomic'). The law figures below stay the plan's
+// independent literals, not read from the roster.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   MACHINE, STATES, DRIVES, topSpeed, pistonPull, handPull, brakeHolds, stepMachine,
   machineThrottle, restMachine, dropStored, hasDrive, resistance, atomicSafety, atomicPileTarget,
   AUTO_PILE_MODE, LIFT_EPS,
 } from '../src/drive.js';
-import { RANGE } from '../src/roster.js';
+import { RANGE, ROSTER } from '../src/roster.js';
+import { voiceFor } from '../src/voices.js';
 
 // The Radium Queen's figures, as the plan pins them: 7,000 hp normal output (5,219.9 kW), a
 // 720,000 lb weight (326.59 t), an estimated 400 kN starting effort and a service speed rigged
@@ -19,6 +22,33 @@ const queen = { powerKW: 5220, effortKN: 400, topKmh: 150, weightT: 326.5, drive
 const turbine = { powerKW: 1790, effortKN: 180, topKmh: 145, weightT: 168, drive: 'turbine' };
 
 const near = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${a} is not within ${tol} of ${b}`);
+
+test('the roster: Radium Queen is a 6-8-6 atomic with her pinned figures, sliders and 3205 beats', () => {
+  const entry = ROSTER['train-loco-atomic'];
+  assert.ok(entry, 'Radium Queen is in the roster');
+  assert.equal(entry.name, 'Radium Queen');
+  assert.equal(entry.wheels, '6-8-6');
+  assert.equal(entry.kin, 'Invented. Power and weight from the University of Utah X-12 study of 1954, effort and speed chosen for play.');
+  assert.equal(entry.drive, 'atomic');
+  assert.equal(entry.kinId, undefined);          // no fictitious real class
+  assert.equal(entry.voice, undefined);
+  assert.equal(entry.tipsAt, undefined);
+  assert.deepEqual({ powerKW: entry.powerKW, effortKN: entry.effortKN, topKmh: entry.topKmh, weightT: entry.weightT },
+    { powerKW: 5220, effortKN: 400, topKmh: 150, weightT: 326.5 });
+  for (const f of Object.keys(RANGE)) {
+    const [lo, hi, step] = RANGE[f], x = entry[f];
+    assert.ok(x >= lo && x <= hi, `${f} ${x} is inside ${lo}..${hi}`);
+    near((x - lo) / step, Math.round((x - lo) / step), 1e-9);
+    near(lo + Math.round((x - lo) / step) * step, x, 1e-9);   // the slider round-trips exactly
+  }
+  assert.deepEqual(entry.facts, { arrangement: '6-8-6', cylinders: 2, layout: 'outside', driverMm: 1800, gaugeMm: 1435, units: 1 });
+  const real = JSON.parse(readFileSync(new URL('../voices/gwr-2251-3205.json', import.meta.url), 'utf8'));
+  const v = voiceFor({ ...entry, id: 'train-loco-atomic' }, [real]);
+  assert.equal(v.from.exhaust.how, 'nearest');
+  assert.equal(v.from.exhaust.entry.id, 'gwr-2251-3205');
+  near(v.exhaust.bands[0].hz, 168, 1e-9);       // 192 * 1575 / 1800
+  assert.deepEqual(v.rhythm, { beatsPerTurn: 4, units: 1 });
+});
 
 // Step the queen's machine for `secs` from `from` (a machine at rest, as a new train is given
 // one), at the given throttle, in slices of `steps` cycled to fill the time.
@@ -416,15 +446,24 @@ test('a real Train under the default follows pure mode b frame by frame through 
 
 // --- Task 3, through a real Train: the vent and the lift -----------------------------------------
 
-// The Queen has no pack yet (Task 7): a Pacific stand-in carrying her literal figures stands
-// for her, on the default line, under the player's hand with the regulator shut — a 23 m lead
-// over four 22 m, 40 t coaches, the front at 'start' plus 60 m, cold. The exhausts, when given,
-// sit where a pack's would.
+// The delivered pack: its manifest and GLB loaded once through buildPackVehicle, as the game's
+// own loadPackVehicle does (turning the model +Z forward to +X forward). The integration runs
+// below use the real Queen and her pack length (23 m) over four 22 m, 40 t coaches, the front at
+// 'start' plus 60 m, cold under the player's hand with the regulator shut. The exhausts, when
+// given, replace the manifest's for that fixture.
 import * as THREE from 'three';
 import { buildPackVehicle, Train } from '../src/train.js';
 import { DEFAULT_LAYOUT, locate } from '../src/layout.js';
 import { buildTrack } from '../src/world.js';
 import { engineFor } from '../src/roster.js';
+
+const atomicDir = new URL('../packs/train-loco-atomic/', import.meta.url);
+const atomicMeta = JSON.parse(readFileSync(new URL('manifest.json', atomicDir), 'utf8'));
+const atomicGlb = readFileSync(new URL(atomicMeta.files.model, atomicDir));
+const atomicScene = (await new GLTFLoader().parseAsync(
+  atomicGlb.buffer.slice(atomicGlb.byteOffset, atomicGlb.byteOffset + atomicGlb.byteLength), '')).scene;
+const atomicModel = () => { const m = atomicScene.clone(true); m.rotation.y = Math.PI / 2; return m; };
+const coachLengthM = JSON.parse(readFileSync(new URL('../packs/train-coach-teak/manifest.json', import.meta.url), 'utf8')).train.lengthM;
 
 const queenModel = () => {
   const m = new THREE.Group();
@@ -433,25 +472,214 @@ const queenModel = () => {
 };
 const radium = ({ exhausts, coaches = 4, main = false, od = false } = {}) => {
   const coach = () => {
-    const c = buildPackVehicle({ id: 'test-coach', kind: 'train', train: { lengthM: 22 } }, queenModel());
+    const c = buildPackVehicle({ id: 'test-coach', kind: 'train', train: { lengthM: coachLengthM } }, queenModel());
     c.userData.weightT = 40;
     return c;
   };
   const track = buildTrack(DEFAULT_LAYOUT);
   if (main) track.switches.find(s => s.id === 'fastIn').mode = 'straight';   // held for the main line
-  const t = new Train(track, [buildPackVehicle({ id: 'test-queen', kind: 'train', train: {
-    lengthM: 23, wheelsets: [{ node: 'wheel', radiusM: 0.5 }], ...(exhausts ? { exhausts } : {}) } },
-    queenModel()), ...Array.from({ length: coaches }, coach)], []);
-  t.engine = { ...engineFor('train-loco-pacific'), ...queen };
+  const meta = exhausts ? { ...atomicMeta, train: { ...atomicMeta.train, exhausts } } : atomicMeta;
+  const t = new Train(track, [buildPackVehicle(meta, atomicModel()), ...Array.from({ length: coaches }, coach)], []);
+  t.engine = engineFor('train-loco-atomic');
   t.place(locate(track, 'start'));
   t.s = 60; t.auto = false; t.throttle = 0; t.brake = 0; t.pressure = 0.5;
   t.overdrive = od; t.accidents = true;
   t.update(0);
+  assert.equal(t.engine.name, 'Radium Queen');
+  assert.equal(t.engine.drive, 'atomic');
+  assert.equal(t.lead.userData.meta.id, 'train-loco-atomic');
   assert.equal(t.trailT, 160 * (coaches / 4));
+  assert.equal(t.length, 113.4 - (4 - coaches) * (coachLengthM + 0.6));
   assert.ok(t.speed === 0, `initial speed ${t.speed}`);
   assert.equal(t.safetyOpen, false, 'shut, cold and standing: nothing is open');
   return t;
 };
+
+// The delivered pack compared with the roster, the brief and its own manifest: loaded through
+// buildPackVehicle exactly as the game does, with nothing left out by the tolerant loader.
+test("the real pack: manifest and GLB match Radium Queen's roster, brief, rods, outlets and port glows", () => {
+  assert.equal(atomicMeta.schemaVersion, '1.4.0');
+  assert.equal(atomicMeta.id, 'train-loco-atomic');
+  assert.equal(atomicMeta.kind, 'train');
+  assert.equal(atomicMeta.displayName, 'Radium Queen');
+  assert.equal(atomicMeta.train.role, 'locomotive');
+  assert.equal(atomicMeta.train.service, 'passenger');
+  assert.equal(atomicMeta.train.lengthM, 23);
+  assert.equal(atomicMeta.train.widthM, 3.042);
+  assert.equal(atomicMeta.train.heightM, 4.533);
+  assert.equal(atomicMeta.provenance?.generator, 'generators/train-loco-atomic.mjs');
+  assert.ok(atomicGlb.length < 10_000_000, `GLB is ${atomicGlb.length} bytes (brief: under 10 MB)`);
+  // Raw geometry budget from the brief: about 68,000 triangles (62-74k preferred), at most 8 materials.
+  let tris = 0;
+  const rawMats = new Set();
+  atomicScene.traverse(o => {
+    if (!o.isMesh) return;
+    const g = o.geometry;
+    tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+    for (const m of [].concat(o.material)) rawMats.add(m.name);
+  });
+  assert.equal(tris, 67400);
+  assert.equal(rawMats.size, 5);
+  assert.ok(rawMats.has('Glass') && rawMats.has('Lamp glass') && rawMats.has('Iron') && rawMats.has('Bright metal') && rawMats.has('Paint and masonry'));
+  assert.ok(rawMats.size <= 8);
+
+  const warns = [];
+  const wasWarn = console.warn;
+  let v;
+  try {
+    console.warn = (...a) => warns.push(a.join(' '));
+    v = buildPackVehicle(atomicMeta, atomicModel());
+  } finally { console.warn = wasWarn; }
+  assert.deepEqual(warns, [], 'every moving part, rod, truck, outlet and glow loaded without a warning');
+  const u = v.userData;
+  assert.equal(u.length, 23);
+  assert.equal(u.meta.id, 'train-loco-atomic');
+  // No fallback: the manifest id is in the roster, with Radium Queen's name and atomic drive.
+  const engine = engineFor(atomicMeta.id);
+  assert.equal(engine.name, 'Radium Queen');
+  assert.equal(engine.drive, 'atomic');
+  assert.equal(engine.powerKW, 5220);
+  assert.equal(engine.effortKN, 400);
+  assert.equal(engine.topKmh, 150);
+  assert.equal(engine.weightT, 326.5);
+
+  // Ten wheelsets in descending Z, the six truck axles at 0.46 m and four drivers at 0.9 m.
+  const zs = [9.6, 8, 6.4, 3, 1, -1, -3, -6.4, -8, -9.6];
+  assert.equal(u.wheels.length, 10);
+  u.wheels.forEach((w, i) => {
+    assert.equal(w.name, `wheelset_${i + 1}`);
+    const r = Math.abs(zs[i]) > 3 ? 0.46 : 0.9;
+    assert.equal(w.radius, r, `${w.name} radius`);
+    assert.equal(w.node.parent, u.model, `${w.name} is a direct root child`);
+    near(w.node.position.x, 0, 1e-12);
+    near(w.node.position.y, r, 1e-12);
+    near(w.node.position.z, zs[i], 1e-12);
+    near(w.node.rotation.x, 0, 1e-12);
+  });
+  // Four rods, all on the one 0.9 m driver wheelset_5, each with a crosshead where it is a
+  // connecting rod. The render page's two radius sources agree exactly: facts.driverMm / 2000.
+  assert.equal(u.rods.length, 4);
+  assert.deepEqual(u.rods.map(r => r.node.name), ['rod_coupling_R', 'rod_main_R', 'rod_coupling_L', 'rod_main_L']);
+  const wheelset5 = u.wheels.find(w => w.name === 'wheelset_5');
+  assert.equal(wheelset5.radius, 0.9);
+  assert.equal(atomicMeta.train.rods[0].wheelset, 'wheelset_5');
+  assert.equal(engine.facts.driverMm / 2000, wheelset5.radius);
+  assert.equal(engine.facts.driverMm / 2000, u.rods[0].wheel.radius);
+  assert.equal(u.rods[0].wheel.radius, 0.9);
+  for (const r of u.rods) {
+    assert.equal(r.wheel, wheelset5);
+    assert.equal(r.node.parent, u.model);
+    if (r.type === 'connecting') assert.ok(r.crosshead && r.crosshead.parent === u.model, `${r.node.name} crosshead`);
+  }
+  assert.deepEqual(u.rods.filter(r => r.crosshead).map(r => r.crosshead.name).sort(), ['crosshead_L', 'crosshead_R']);
+
+  // Two machine parts: control_rods slides 0.6 m by rods; governor spins 120 a minute by pile.
+  assert.equal(u.moving.length, 2);
+  const [rods, governor] = u.moving;
+  assert.deepEqual({ node: rods.node.name, kind: rods.kind, axis: rods.axis, by: rods.by, travelM: rods.travelM },
+    { node: 'control_rods', kind: 'slide', axis: 'y', by: 'rods', travelM: 0.6 });
+  assert.deepEqual({ node: governor.node.name, kind: governor.kind, axis: governor.axis, by: governor.by, perMin: governor.perMin },
+    { node: 'governor', kind: 'spin', axis: 'y', by: 'pile', perMin: 120 });
+  for (const p of u.moving) assert.equal(p.node.parent, u.model);
+
+  // Two trucks, each with its frame and three wheelsets, on the outer axles of each triple.
+  assert.equal(u.trucks.length, 2);
+  assert.deepEqual(u.trucks.map(t => [t.name, t.zf, t.zr, t.nodes.map(n => n.node.name)]), [
+    ['prow', 9.6, 6.4, ['truck_front', 'wheelset_1', 'wheelset_2', 'wheelset_3']],
+    ['cab', -6.4, -9.6, ['truck_rear', 'wheelset_8', 'wheelset_9', 'wheelset_10']],
+  ]);
+
+  // Only two exhaust outlets: safety and wisp at the brief's coordinates; no chimney or others.
+  assert.deepEqual(u.exhausts.map(e => e.type), ['safety', 'wisp']);
+  assert.deepEqual(u.exhausts.map(e => e.at.toArray()), [[0, 4.18, -1.58], [1.31, 3.38, 5.1]]);
+  assert.deepEqual(atomicMeta.train.exhausts.map(e => e.type), ['safety', 'wisp']);
+
+  // Nine glows: each numbered port on both sides is its own root child and its own material,
+  // teal #14b84c with a 0.9 m halo; the fins are one glow #902411 above 0.6 with no halo.
+  assert.equal(u.glows.length, 9);
+  const ports = u.glows.filter(g => /^port_\d+$/.test(g.node)).sort((a, b) => Number(a.node.slice(5)) - Number(b.node.slice(5)));
+  assert.deepEqual(ports.map(g => g.node), ['port_1', 'port_2', 'port_3', 'port_4', 'port_5', 'port_6', 'port_7', 'port_8']);
+  const portMats = [];
+  const sides = { neg: [], pos: [] };
+  for (const g of ports) {
+    assert.equal(g.by, 'pile');
+    assert.equal(g.colour, '#14b84c');
+    assert.equal(g.halo, 0.9);
+    assert.equal(g.above, undefined);
+    assert.equal(g.meshes.length, 1, `${g.node} has one mesh of its own`);
+    const mesh = g.meshes[0];
+    assert.equal(mesh.parent, u.model, `${g.node} is a direct root child`);
+    assert.equal(mesh.name, g.node);
+    assert.equal(mesh.material.name, '', 'the glow clone keeps no material name for Sky');
+    assert.equal(mesh.material.emissive.getHex(), 0x14b84c);
+    assert.equal(mesh.material.emissiveIntensity, 0);
+    portMats.push(mesh.material);
+    if (mesh.position.x < 0) sides.neg.push(mesh); else sides.pos.push(mesh);
+    near(mesh.position.y, 2.555, 1e-6);
+  }
+  assert.equal(sides.neg.length, 4);
+  assert.equal(sides.pos.length, 4);
+  assert.equal(new Set(portMats).size, 8, 'each port has its own cloned material, not one batched glow');
+  for (let i = 0; i < 4; i++) {
+    near(sides.neg[i].position.x, -sides.pos[i].position.x, 1e-6);
+    near(sides.neg[i].position.y, sides.pos[i].position.y, 1e-6);
+    near(sides.neg[i].position.z, sides.pos[i].position.z, 1e-6);
+  }
+  assert.deepEqual(sides.neg.map(m => +m.position.z.toFixed(3)), [-1.77, -0.59, 0.59, 1.77]);
+  const fins = u.glows.find(g => g.node === 'fins');
+  assert.ok(fins);
+  assert.equal(fins.by, 'pile');
+  assert.equal(fins.colour, '#902411');
+  assert.equal(fins.above, 0.6);
+  assert.equal('halo' in fins, false);
+  assert.equal(fins.meshes.length, 1);
+  assert.equal(fins.meshes[0].material.emissive.getHex(), 0x902411);
+  assert.equal(fins.meshes[0].material.emissiveIntensity, 0);
+  assert.notEqual(fins.meshes[0].material, portMats[0]);
+  // The brief's overall bounds: 23 m long, at most 3.1 m wide and 4.6 m high.
+  const box = new THREE.Box3().setFromObject(v);
+  const size = box.getSize(new THREE.Vector3());
+  near(size.x, 23, 1e-3);
+  near(size.z, 3.042, 1e-3);
+  near(box.max.y, 4.533, 1e-3);
+  assert.ok(size.z <= 3.1);
+  assert.ok(box.max.y <= 4.6);
+  assert.ok(box.min.y >= -0.0251, 'nothing below the flange line');
+});
+
+test('the real assembly: the 60 s loaded window, control rods at 0.379 m after 1 s, lit ports and hot fins', () => {
+  const t = radium();
+  assert.equal(t.length, 113.4);
+  const rodsPart = t.lead.userData.moving.find(p => p.node.name === 'control_rods');
+  const govPart = t.lead.userData.moving.find(p => p.node.name === 'governor');
+  assert.ok(rodsPart && govPart);
+  for (const g of t.lead.userData.glows) assert.equal(g.meshes[0].material.emissiveIntensity, 0, 'cold at rest');
+  t.throttle = 1; t.brake = 0;
+  for (let i = 0; i < 20; i++) t.update(0.05);        // 1 s from rest at full demand
+  near(t.machine.rods, 1 - Math.exp(-1), 1e-9);
+  near(rodsPart.at, 0.379, 0.002);
+  near(rodsPart.node.position.y - rodsPart.rest.y, rodsPart.at, 1e-12);
+  for (let i = 20; i < 1200; i++) t.update(0.05);     // to 60 s loaded
+  const kmh = t.speed * 3.6;
+  assert.ok(kmh >= 101.8 && kmh <= 102.6, `speed at 60 s: ${kmh}`);
+  assert.ok(t.s >= 905 && t.s <= 916, `s at 60 s: ${t.s}`);
+  assert.ok(t.machine.pile >= 0.992 && t.machine.pile <= 0.995, `pile at 60 s: ${t.machine.pile}`);
+  assert.ok(!t.derailed);
+  assert.ok(govPart.at > 0, 'the governor has spun');
+  assert.ok(rodsPart.at > 0.599 && rodsPart.at < 0.601, `control rods raised at 60 s: ${rodsPart.at}`);
+  // The ports burn with the pile; the fins wait for 0.6 and glow red above it.
+  const pile = t.machine.pile;
+  for (const g of t.lead.userData.glows.filter(g => /^port_\d+$/.test(g.node))) {
+    near(g.level, pile, 1e-12);
+    near(g.meshes[0].material.emissiveIntensity, pile, 1e-12);
+    assert.ok(g.meshes[0].material.emissiveIntensity > 0.9);
+  }
+  const fins = t.lead.userData.glows.find(g => g.node === 'fins');
+  const wantFins = Math.max(0, Math.min(1, (pile - 0.6) / 0.4));
+  near(fins.level, wantFins, 1e-12);
+  near(fins.meshes[0].material.emissiveIntensity, wantFins, 1e-12);
+  assert.ok(fins.level > 0.9, `fins hot at 60 s: ${fins.level}`);
+});
 
 // The plan's driving runs (lines 55-65): the real Queen from the default start, manual, no brake,
 // full regulator, accidents on, at both the game's 0.05 s step and 1/60 s. `runQueen` records the
@@ -1068,16 +1296,16 @@ const radiumSlide = () => {
   const model = queenModel();
   const part = new THREE.Object3D(); part.name = 'slidePart'; part.position.set(1, 2, 3); model.add(part);
   const coach = () => {
-    const c = buildPackVehicle({ id: 'test-coach', kind: 'train', train: { lengthM: 22 } }, queenModel());
+    const c = buildPackVehicle({ id: 'test-coach', kind: 'train', train: { lengthM: coachLengthM } }, queenModel());
     c.userData.weightT = 40;
     return c;
   };
   const track = buildTrack(DEFAULT_LAYOUT);
   const t = new Train(track, [buildPackVehicle({ id: 'test-queen', kind: 'train', train: {
-    lengthM: 23, wheelsets: [{ node: 'wheel', radiusM: 0.5 }],
+    lengthM: atomicMeta.train.lengthM, wheelsets: [{ node: 'wheel', radiusM: 0.5 }],
     moving: [{ node: 'slidePart', kind: 'slide', axis: 'x', travelM: 0.6, by: 'rods' }],
   } }, model), ...[0, 0, 0, 0].map(coach)], []);
-  t.engine = { ...engineFor('train-loco-pacific'), ...queen };
+  t.engine = engineFor('train-loco-atomic');
   t.place(locate(track, 'start'));
   t.s = 60; t.auto = false; t.throttle = 0; t.brake = 0; t.pressure = 0.5;
   t.update(0);
@@ -1329,38 +1557,40 @@ test('a change of hands with the pile up vents the dropped steam, visibly, and i
 //
 // The plan's acceptance runs: the default line run headless as the game's own ?warp= runs it —
 // 3,010 s of the game's 0.05 s step, seeded as runWorld always is, two trains, the shunting yard
-// working, the unaltered works train second. The subject runs first: a Pacific stand-in fitted
-// with the Queen's literal figures and her 23 m fixture in its first hand callback (before its
-// first step), until her pack lands in Task 7; without it the unaltered Ashby Belle control.
-// The hand callback samples the state after each update (runWorld calls it before the next one),
-// and one read after the run returns gives the state after the last. Shares are over the first
-// 60,000 positive updates (3,000 s), as the plan's table is; lengths are read over the whole
-// 3,010 s, an interval still open at the end being reported, never counted among the completed.
+// working, the unaltered works train second. The subject runs first: the real pack and roster
+// (train-loco-atomic's manifest length 23 m and engineFor('train-loco-atomic') from the start);
+// without it the unaltered Ashby Belle control. The hand callback only samples the state after
+// each update (runWorld calls it before the next one), and one read after the run returns gives
+// the state after the last. Shares are over the first 60,000 positive updates (3,000 s), as the
+// plan's table is; lengths are read over the whole 3,010 s, an interval still open at the end
+// being reported, never counted among the completed.
 import { sceneLayout } from '../tools/scene-layout.mjs';
 import { runWorld } from '../tools/run-world.mjs';
 import { planFleet } from '../src/fleet.js';
 
 const traffic = async (service, asQueen) => {
   const layout = sceneLayout('default');
-  const fleet = planFleet(layout, new URLSearchParams({ trains: '2', service }), buildTrack(layout).lapM);
-  if (asQueen) fleet[0].name = 'Radium Queen';
+  const params = new URLSearchParams({ trains: '2', service });
+  if (asQueen) params.set('loco', 'train-loco-atomic');
+  const fleet = planFleet(layout, params, buildTrack(layout).lapM);
+  if (asQueen) {
+    assert.equal(fleet[0].locos[0], 'train-loco-atomic');
+    assert.equal(engineFor(fleet[0].locos[0]).name, 'Radium Queen');
+    assert.equal(JSON.parse(readFileSync(new URL('../packs/train-loco-atomic/manifest.json', import.meta.url), 'utf8')).train.lengthM, 23);
+  }
   const frames = [];
   const read = t => frames.push({
     lift: t.pileLift, blow: t.blowing, union: t.safetyOpen, pile: t.machine ? t.machine.pile : 0,
     v: t.speed, throttle: t.throttle, brake: t.brake,
   });
-  let primed = false, subject = null;
+  let subject = null, checked = false;
   fleet[0].hand = t => {
-    // Before the first step, where a hand could change anything: the Queen's own figures and
-    // fixture on the Pacific stand-in. Prime reads both the plan's pressure latch and the
-    // machine: her machine starts cold (a dt-zero update), as the plan's runs did.
-    if (asQueen && !primed) {
-      primed = true;
-      t.vehicles[0].userData.length = 23;
-      t.engine = { ...t.engine, ...queen };
-      t._measure();
-      t.machine = null;
-      t.update(0);
+    if (asQueen && !checked) {
+      checked = true;
+      assert.equal(t.engine.name, 'Radium Queen');
+      assert.equal(t.engine.drive, 'atomic');
+      assert.equal(t.vehicles[0].userData.meta.id, 'train-loco-atomic');
+      assert.equal(t.vehicles[0].userData.length, 23);
     }
     subject = t;
     read(t);                                     // the state after the previous update

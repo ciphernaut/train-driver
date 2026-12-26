@@ -221,7 +221,21 @@ test('the card line', () => {
 
 // --- the roster ------------------------------------------------------------------
 test('every roster engine with a real class has whole facts', () => {
+  assert.ok(ROSTER['train-loco-atomic'], 'Radium Queen is in the roster');
+  const real = JSON.parse(readFileSync(new URL('../voices/gwr-2251-3205.json', import.meta.url), 'utf8'));
   for (const [id, e] of Object.entries(ROSTER)) {
+    if (id === 'train-loco-atomic') {
+      // This one invented pack has whole facts of its own so its beats and whistle match 3205,
+      // with no kinId or voice pin: a fictitious class, mismatched wheel or missing fact fails here.
+      assert.equal(e.kinId, undefined, id);
+      assert.equal(e.voice, undefined, id);
+      assert.deepEqual(e.facts, { arrangement: '6-8-6', cylinders: 2, layout: 'outside', driverMm: 1800, gaugeMm: 1435, units: 1 }, id);
+      const v = voiceFor({ ...e, id }, [real]);
+      assert.equal(v.from.exhaust.how, 'nearest', id);
+      assert.equal(v.from.exhaust.entry.id, 'gwr-2251-3205', id);
+      assert.deepEqual(v.rhythm, { beatsPerTurn: 4, units: 1 }, id);
+      continue;
+    }
     if (!e.kinId) { assert.equal(e.facts, undefined, id); continue; }
     for (const f of ['cylinders', 'driverMm', 'gaugeMm', 'units']) assert.ok(e.facts[f] > 0, `${id} ${f}`);
     assert.match(e.facts.layout, /^(inside|outside)$/, id);
