@@ -421,7 +421,8 @@ const actions = {
   // (An engine on shed can be picked from the list: the shed turns it out, and keeps it until it is off the table.)
   followTrain: i => {
     const next = listed()[i];
-    if (!next || next === train) return;
+    if (!next) return;
+    if (next === train) { const again = yard?.call(train); if (again) { note = again; noteFor = 6; } return; }   // picked again while on shed: asked for again
     if (!yard?.holds(train)) Object.assign(train, { auto: true, throttle: 0, brake: 0, dir: 1, overdrive: false });
     train = next;
     const said = yard?.call(train);
