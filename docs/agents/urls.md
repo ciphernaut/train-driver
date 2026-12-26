@@ -1,0 +1,30 @@
+# Useful URLs
+Moved from AGENTS.md on 2026-12-26. Read this before working on useful URLs and running options.
+
+Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=700` for longer still; `&kits=off` for no dry country; four trains by default, `&trains=6` at most), `/?service=freight` (goods train, calls at depots), `/?cam=wheels`,
+`/?loco=<pack>&consist=<pack>,<pack>` (locomotives: `train-loco-pacific`, `train-loco-garratt`,
+`train-loco-steampunk`, `train-loco-saddle`, `train-loco-turbine`, `train-loco-atomic`, and the imported `train-loco-soviet` and `train-loco-works-tank`),
+`/?loco=train-loco-prop&drive=1` (the propeller trolley flat out under the player's hand;
+`/?world=1&loco=train-loco-prop` in a grown world; `?try=prop:rasp` for another drone variant),
+`/?loco=train-loco-saddle&consist=train-wagon-slag,train-wagon-schnabel&service=freight` (works train),
+`/?loco=train-loco-turbine&drive=1` (the steam turbine express under the player's hand; `?try=turbine:rush` for another drone variant),
+`/?loco=train-loco-atomic&drive=1` (Radium Queen under the player's hand),
+`/?loco=train-loco-atomic&try=atomic:bell` (tries another pile hum variant for the visit; the default is `pulse`),
+`/?loco=train-loco-atomic&voices=off&card=1` (the card with the synthesised pile hum and `Plain muffled beats (?voices=off)`, no measured credit),
+`/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,
+`/?trains=1..4` (one to four trains; default two), `/?time=20.6` (the hour of the day, clock stopped: dusk; `&day=48` starts it again, minutes to a day), `/?steam=off` (no chimney smoke or leaking
+steam from the scenery; V),
+`/?at=thornfield,58,78,6,-90,-4` (the market place and its hot-air engine), `/?view=console` (the driver's desk, C),
+`/?view=scenery` (nothing on screen but the view, H), `/?s=1680&drive=1` (start under the
+player's hand flat out just before the fast line), `/?s=1560&speed=54&drive=0.6&trains=1` (derail
+at the next corner and bring the crane out), `/?follow=<n>`, `/?accidents=off`, `/?crane=off`, `/?yard=off`,
+`/?lod=off` (far-off vehicles drawn whole, not from their lighter stand-ins),
+`/?voices=off` (no measured voice parts from the catalogue, for hearing it against the measured
+ones: an engine without a drive keeps the plain voice, while one with a `drive` keeps its
+synthesised drone; Radium Queen's card still names the hum and its variant and reads
+`Plain muffled beats (?voices=off).` with no measured attribution),
+`/?at=shedArr,10,-10,95,0,-89` (over the turntable), `/?at=start,545,-40,16,-20,-14` (Ashby yard),
+`/?s=1680&drive=1&points=yardIn:branch&trains=1` (flat out round to Ashby yard and through its reception road),
+`/?at=yardRoad,-60,-25,14,-150,-12&service=freight&warp=2500` (the yard, about when the first goods train is exchanging wagons).
+`?yard=off` leaves out the engine shed and the shunting yard's engine and wagons (its rails stay).
+

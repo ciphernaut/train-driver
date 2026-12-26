@@ -1,0 +1,183 @@
+# Engines
+Moved from AGENTS.md on 2026-12-26. Read this before working on engines, drives, voices, sound and the roster.
+
+Every locomotive pack has an entry in `src/roster.js`: an invented name, the real class its
+figures come from, and power, tractive effort, top speed and weight. Say in a comment which
+figures are published and which are estimates, and look published ones up rather than guess.
+The laws of driving live in `src/drive.js`: `pistonPull` is the law as it always was (effort at
+low speed, then power over speed, fading at top speed, shared by the weight of the whole train)
+and what the auto-driver always drives by, whatever a roster entry says. A `drive` in a roster
+entry names another law for the player's hand (so far `prop`, `turbine` and `atomic`); a drive the engine
+does not know falls back to the piston law. The `turbine` law (`src/drive.js`, `TURBINE`) is
+weak from rest, at full force from half speed, with steam three seconds behind the regulator
+(`steam`, a stored state: shut the regulator and it falls away, rather than cutting at once) and
+a small reverse turbine of its own. The `atomic` law is the piston law times the pile's heat
+(`pile`, a stored state rising twelve seconds and falling twenty behind the regulator); its
+control rods (`rods`, not stored) follow the regulator a second behind (see `machine` in
+`src/drive.js`). Stored pull is dropped at once when the train changes hands
+or the reverser moves: the stored state falls to the incoming regulator (`dropStored` in
+`src/drive.js`, called at the top of `Train.update`); every unit of dropped pile then vents up
+through the dome for half a second plus two seconds (`ventS` on the train), overlapping losses
+keeping the later expiry. The pile also lifts the safety valves while it outruns the regulator
+by more than 0.3 (`atomicSafety` in `src/drive.js`, its timing kept on `Train` outside the
+machine as `_safety`, exposed as `pileLift`): by hand strictly that excess alone at once, even
+braking; under the auto-driver only with the brake clear both before and after `_drive`, and
+then for at least one second of simulation time from the opening, never restarted while open
+and cleared on a change of hand or a wreck; the excess is `pile > target + 0.3 + LIFT_EPS`
+with the named constant `LIFT_EPS = 1e-9` against binary rounding. Three named pile modes
+(`AUTO_PILE_MODE` in `src/drive.js`) select both the pile's target (`atomicPileTarget`) and
+`atomicSafety`'s opening rule: `'b'` is the release policy above (ordinary `machineThrottle`
+target, brake guard, one-second minimum); `'a'` keeps the ordinary target and opens by the hand's
+plain rule (no brake guard or minimum); `'c'` has the pile follow speed over top speed alone
+throughout, including braking, and opens by the same plain excess rule (in traffic it stays
+silent because the pile follows, not because opening is forbidden). `Train` passes no mode, so
+the constant decides; only an engine with the atomic drive
+works out a pile safety at all. Under the auto-driver, how the pile behaves is a provisional
+choice the user has still to confirm: `AUTO_PILE_MODE = 'b'` in `src/drive.js` keeps the
+ordinary `machineThrottle` target and lets the valves lift only with the brake off (both brake
+readings zero) and for at least one second. Measured on the merged line (2026-12-26) in the
+deterministic 3,000 s traffic runs of `tests/atomic.test.mjs` (default line, two trains, seeded
+as `runWorld`): the Queen's pile lifted 8 times in passenger service for 69.00 s (2.30% share;
+lengths 11.25 s once and 8.25 s seven times; peak pile 0.978243; median cruising pile 0.338448;
+over the fins' 0.6 for 1,203.25 s), union 7.16% (44 starts), against her ordinary boiler's 36
+lifts for 145.80 s (4.86%); running light her pile lifted 2 times for 26.70 s (0.89%; both
+13.35 s, starting 756.55 s and 2,232.45 s; peak 0.993929; median cruising 0.274958; over fins
+1,218.45 s), union 4.40% (28 starts), against the boiler's 26 lifts for 105.30 s (3.51%). The
+Ashby Belle control's boiler lifted 36 times for 145.80 s (4.86%) passenger and 25 times for
+101.25 s (3.375%) light. No completed automatic pile lift was shorter than 1 s, every one began
+with both brake readings zero, and the Queen's pile-lift share is far below her boiler's; the
+ordinary boiler's lifts are independent of the pile's. A wreck clears `ventS`, `pileLift`, the timer and `safetyOpen`
+in the same call and a handover on a wreck vents nothing. The dome is open (`safetyOpen`) for
+ordinary boiler blowing, live pile lift or a vent, each independent: the boiler's old pressure
+latch stays its own. Under the auto-driver the machine follows the regulator that would
+hold the speed, not the one shown (`machineThrottle` in `src/drive.js`): the shown throttle is
+dv / (push·dt), 0 at a steady speed, so without the rule a driven machine idles while cruising. An entry may set `tipsAt` (default 1): the sideways acceleration
+that derails is times it. The player changes the figures on
+the engine card (G); changes are kept in the browser's local storage per pack. Overdrive (O)
+multiplies power by 2.5, effort by 1.4 and top speed by 1.7 while the player is driving, which is
+how a train gets fast enough to derail. Add a roster entry in the same change as a new
+locomotive pack; without one it runs on middling defaults and is called "Engine". The engine
+card (G) names the engine's drive beside its figures, and its sliders' ranges reach down to a
+trolley's (1 t, 20 kW, 1 kN). A train pack may say it does not couple (`couples: false`): it
+runs alone, whatever the URL asks to be put behind it, and the yard will neither couple wagons
+to it nor book it a visit.
+
+An engine's voice comes from the catalogue in `voices/`: measurements of real engines, each
+part (exhaust, whistle, hiss) saying which recording it was measured from. A roster entry's
+`kinId` and `facts` (cylinders, where they are, driving-wheel diameter, gauge, engine units:
+looked up, not guessed) decide it. An entry for the engine's own class wins; otherwise each part
+comes from the nearest entry (same number of cylinders first, then nearest driving wheels), a
+borrowed exhaust retuned by the ratio of driving wheels and a borrowed whistle shifted up to 3%;
+if the nearest has drivers more than 40% different, or the engine has no facts, that part is the
+plain voice `sound.js` always had. `voice: '<entry id>'` on a roster entry pins one (for the
+parts that entry has; a pinned whistle is not shifted). A whistle can also be worked out from
+the published size of a real one, with no recording (`calculated` in an entry): the Copper
+Kestrel has the Milwaukee Road 6-chime that way. The rhythm
+is always the engine's own: four beats to a turn for two cylinders, six for three, and a
+Garratt's two units each beating for itself. Above 4 beats a second the beats of a turn become
+unequal in strength and spacing (`gallop` in `src/voices.js`, whole from 8 a second): identical
+beats that fast blur into noise. The pattern is invented and was chosen by the user's ear, as
+was the level of the wheel rumble (`wheelRumble`); see `memory/sound-by-ear.md` before changing
+either. The engine card says whose voice it is. Adding an
+entry (see `voices/README.md`) changes the matches by itself; `node tools/check-voices.mjs`
+shows them. If `src/voices.js` and `voices/README.md` disagree, fix both in the same change.
+
+An engine with a drive also has a continuous voice (`drone` in `src/voices.js`: one per drive,
+each with named variants the player picks between) layered under its pitched one: tones and noise
+that follow the machine rather than the wheels, with the Doppler shift. `droneNow(plan, machine,
+safetyOpen = false)` reads every state in `STATES` from `src/drive.js` (clamped 0..1 if finite, 0
+if missing or NaN), derives `thrust` from `revs` as ever, looks up the chosen variant's
+definition in `DRONES[drive].variants[plan.variant]` and passes it and `safetyOpen` to the drive's
+`levels`; a missing machine silences every layer.
+The turbine's is five layers (gear whine and blade tone by road speed, fan roar and hum by the
+draught, a rush by the steam), its rods knocking dully below 32 km/h, in the mix only; `whine`
+is the default only until the user chooses. The atomic drive's is the pile hum (`DRONES.atomic`,
+label `pile hum`, `beats: true`, default `pulse`; variants `pulse` 55/58 Hz with figures
+1/0.85/1.6, `low` 43/47 Hz 1/0.65/1.6, `bell` 68/73 Hz 0.75/1/1.6), two fixed tone layers with
+harmonics 1, 0.5, 0.3 and 0.2 and one 1,200 Hz Q 0.65 bandpass valve roar, no rod knock: tone RMS
+is `plan.level × share × (0.2 + 0.8 × pile)` (20% cold floor, 60% at half pile), while the valve
+noise is its full share only while `safetyOpen`, zero shut and independent of pile. The panel's
+Sounds list chooses a variant (its own place in the panel, kept in local storage), and
+`?try=<drive>:<variant>`
+tries one for the session without saving it; the variant played is `droneVariant(drive,
+voiceChoice(drive))`. `DEFAULTS` has `voiceProp: 'putter'`, `voiceTurbine: 'whine'` and
+`voiceAtomic: 'pulse'`; the derived stored key is `voiceAtomic`, and an unknown or inherited
+variant name resolves to the default. The default `pulse` stays provisional: the user listened
+to the three hums once (2026-12-26, on a laptop over the LAN) and none was perceivable there; a
+trial an octave up (110 and 113 Hz) was perceivable and the user wants it as the default, but it
+is not in the game yet and `pulse` is still the default (see `docs/agents/known-gaps.md`). `?try=` is shared with the whistle listening test
+(`src/sound.js`): an entry without a colon is a whistle id, one with a colon a drive's variant. A
+wheelset drawn on tyres (`"tyres": true` in its manifest) hums softly
+instead of the rumble and makes no knock at the rail joints.
+
+The atomic engine's voice stands on two independent sources: the invented synthesised pile hum,
+and the ordinary catalogue match for its piston-side parts (a borrowed exhaust retuned by the
+wheel ratio and a borrowed whistle shifted up to 3%; 1,800 mm two cylinders takes GWR 2251 No.
+3205's 192 Hz band at 168 Hz). For a beat-bearing plan (`voice.drone.beats === true`),
+`exhaustBursts` applies an invented, unmeasured condenser muffle after either ordinary recipe,
+measured or plain and after its normalisation: frequency × 0.8 and gain × 0.35, with attack,
+decay and Q unchanged (the 168 Hz band plays at 134.4 Hz). Other drives' beats, plan layers and
+exact old behaviour are unchanged; with an empty catalogue or `?voices=off` the hum plays and
+the beats are plain muffled beats. `src/sound.js` passes `train.safetyOpen` to `droneNow`, so
+the valve roar follows the same decision as the smoke; a wreck still silences the whole drone
+and an exhaust solo mutes it. A beat-bearing drone's card line is handled separately in
+`voiceLine(voice, { off })`: matched it reads `Voice: pile hum, synthesised ("pulse"). Muffled
+beats from GWR 2251 class No. 3205.`; with no entry, `... Plain muffled beats.`; with
+`?voices=off`, `... Plain muffled beats (?voices=off).` and no measured attribution. The
+attribution is derived from `voice.from.exhaust`, and another measured part from a different
+entry is named separately. Non-beating drone lines and the non-drive plain-off line are
+unchanged. `src/main.js` passes the explicit catalogue status. `tools/check-voices.mjs` prints
+a beat-bearing drone's synthesised label without "measured from no machine" and keeps the
+separate catalogue rows. `tools/voice-render.sh`'s `BLOW=1` sends `&blow=1` to
+`tools/voice-test.html`, which sets `safetyOpen` on the driven stand-in for that render without
+adding a `Math.random` call before the voices are fitted.
+
+Radium Queen (`train-loco-atomic`, `generators/train-loco-atomic.mjs`, schema 1.4.0) is the
+atomic 6-8-6: an invented engine and name with no `kinId` or voice pin, but `facts` of her own
+(`6-8-6`, one unit, two outside cylinders, 1,800 mm drivers, 1,435 mm gauge) so the nearest
+catalogue entry gives her piston-side voice. The figures are from the 1954 University of Utah
+X-12 proposal as reported by two secondary accounts (Atomic Skies, "To Peoria by Atom", and Ron
+Miller, Gizmodo, "The Days of Atomic Locomotives in America", read 2026-12-26): 7,000 hp normal
+(5,219.9 kW, rounded to 5,220) and 720,000 lb combined (326.5865 t, the nearest card step
+326.5 t); starting effort 400 kN is estimated, and top speed 150 km/h and 23 m over buffers
+for the 27.6 m table are rigged for play. Her pack is 23 m over the ends, 3.042 m wide, 4.533 m
+high as built (control rods raised reach 4.566 m, still under the 4.6 m brief), 67,400
+triangles, 5 materials, about 4.3 MB. Ten wheelsets in descending Z (`wheelset_1..10`: 0.46 m
+for the three-axle `prow` and `cab` trucks, 0.9 m for the four drivers), four rods all on
+`wheelset_5` (0.9 m, exactly `facts.driverMm / 2000`, the render page's radius), moving parts
+`control_rods` (slide y, by `rods`, 0.6 m) and `governor` (spin y, by `pile`, 120 a minute),
+only two outlets (`safety` at [0, 4.18, -1.58], `wisp` at [1.31, 3.38, 5.1]) and nine glows:
+`port_1`..`port_8` each its own direct root child and cloned material, colour `#14b84c` with a
+0.9 m halo, four a side, plus `fins` (`#902411`, `above` 0.6, no halo). The generator measures
+the swept clearance on eight traversals: 0.176 m minimum on both R144 (needs ≥ 0.15 m) and R104
+(needs ≥ 0.05 m). `tests/atomic.test.mjs` compares the real manifest and GLB through
+`buildPackVehicle` and exercises the assembly for the 60 s loaded window (control rods 0.379 m
+at 1 s full demand, hot ports and fins by pile); the traffic runs use the pack and
+`engineFor('train-loco-atomic')` from the start and match the plan's windows.
+
+Her figures' standing: 7,000 hp normal output and 720,000 lb combined are published secondary
+accounts of the 1954 University of Utah X-12 proposal (Atomic Skies; Ron Miller, Gizmodo; read
+2026-12-26; the original feasibility report was not verified), converted and rounded to 5,220 kW
+and 326.5 t; the 400 kN starting effort is estimated; the 150 km/h service speed and 23 m over
+buffers are rigged for play (the proposal's 160 ft would overhang the 27.6 m table); the engine,
+name and appearance are invented, with no X-12 attribution. The pile rises twelve seconds and
+falls twenty; the control rods follow the same effective regulator one second behind both ways.
+By hand a 60 s full-regulator run shut off without brake still pulls as the pile falls: in the
+scripted browser run pile was 0.773553, 0.602444, 0.365401, 0.299165 and 0.134423 at +5, +10,
++20, +24 and +40 s while speed rose 107.183, 110.669, 114.659, 115.496 and 116.345 km/h; pile
+lift lasted 23.90 s (60.05–83.95 s, inside 23.8–24.05 s), off at +24 s, and the ordinary boiler
+lifted again at +38.30 s (inside 38.2–38.4 s) and was still blowing at +40 s. Under full brake
+from the same 60 s run she stopped 33.75 s later at s 1404.1849 m and held exact for 10 s; shut
+off early, especially a light engine or before a yard (see `docs/agents/known-gaps.md`). Changing hands at speed
+with the incoming desk shut dumps the pile (0.5 + 2 s of vent per unit dropped): scripted at
+54 km/h, manual→auto dropped 0.917915 to 0.001501 with vent 2.335830 s and auto→manual dropped
+0.918256 to 0 with vent 2.336513 s, each with a safety jet. Heated 36 s at full brake (pile
+0.950213), then shut, reversed and released the brake in one frame, s and speed stayed exactly
+unchanged, pile dropped to 0, vent was 2.400426 s with a jet then silence by 5 s, and opening
+in reverse moved 1.180 m backwards in 5 s. The auto traffic table, overdrive wrecks (89.80 s at
+s 2820.17 m on R160R fast; 89.75 s at s 2817.36 m on R144R held main), engine card/voices UI
+and measured sound are recorded in `docs/agents/known-gaps.md` and `docs/agents/checking.md`. Nothing here was driven by hand
+or heard by an agent: the fifteen Task 9 stills were seen by the orchestrator, the driving,
+traffic and UI checks were scripted in Node or headless Chrome, and the sound was measured, not
+heard.
+

@@ -1,0 +1,110 @@
+# Checking your work
+Moved from AGENTS.md on 2026-12-26. Read this before working on checks, tests, screenshots, baselines and sound measurement.
+
+Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: agents-doc, atomic, closing, check-drone, daylight, drive, fleet, grow, pack, props, routes, run-world, settings, signals, sound-drone, steelworks, thornfield, train-parts, voices-drone, voices and worlds)
+and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
+checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
+the facts in `src/roster.js`. `tools/voice-render.sh <engine> drone` renders a drive's continuous
+voice (TRY=<drive>:<variant> one of its variants; BLOW=1 feeds `safetyOpen` to its driven
+stand-in, e.g. with NAME=lift beside the closed control) and `node tools/check-drone.mjs
+<render .json>` compares the lines it sounds at with what its plan says, within 3 dB.
+
+Measured for the final Radium Queen pack (2026-12-26, measured, not heard): the closed-valve
+drone renders `pulse`, `low` and `bell` each had 8 of 8 lines readable and `check-drone` PASS
+within 0.0 dB, raw peaks 0.1276, 0.1179 and 0.1229 (lines 55/110/165/220 and 58/116/174/232 Hz;
+43/86/129/172 and 47/94/141/188; 68/136/204/272 and 73/146/219/292); the idle render used pulse
+at raw peak 0.0255, idle/full 0.1998. `TRY=atomic:nope` and `VOICES=off` pulse both rendered
+sample-identical to pulse (`uv run tools/same-sound.py`: 0 of 264,600 samples differ; peaks
+0.1276 and 0.1276). With `BLOW=1 NAME=lift` the lift render peaked at 0.287 raw, last-2 s RMS
+0.078095 against pulse 0.051219 (ratio 1.5247) and +101.88 dB in 600–2,400 Hz; `mix` was
+44,100 Hz stereo, 264,600 frames, both channels nonzero, `rodRadiusM` 0.9 (WAV channel peaks
+0.187256 and 0.899963; raw 0.023449 and 0.112695). The measured exhaust render (peak 0.1494,
+source GWR 2251 No. 3205 nearest, scale 0.875) measured 1.59 beats/s from 18 beats, fitted band
+128 Hz Q 2.68 against the entry's 134 Hz (-4.5%), attack 0.102 s vs 0.098 s, decay 0.142 s vs
+0.14 s, unevenness 0.21 vs 0.23; the plain exhaust (peak 0.1843, generic) measured 1.59
+beats/s from 19 beats at 357 Hz Q 0.65. The expected missing `/off/index.json` warning did not
+show in the captured output or logs of the explicit `VOICES=off` renders.
+
+`node tools/check-layout.mjs` compiles the
+default layout (or a scene's: `node tools/check-layout.mjs <scene pack id>`, and the same for
+the signals check below) and fails if any track end is left open or nearly meets another, or
+if two tracks that are not one junction come within 3.4 m of each other at one height
+(`fouling` in `tools/scene-layout.mjs`: a line can close perfectly and still lie across
+another, where no signal protects it and trains pass through each other; the steelworks'
+first outer line did). Run it after
+changing `src/pieces.js` or a layout, together with `node tools/check-signals.mjs`, which fails
+if a signal post or gantry leg stands within 2.3 m of any track. `tools/page-eval.sh '<query>'
+<script.js>` runs a script inside the loaded game and prints what it returns (`game.run(seconds)`
+there runs the trains, crane, shed and yard on, as `?warp=` does; `game.clashes`): use it to check
+anything the state of a still cannot say. `tools/check-alone.sh` checks that a vehicle whose
+pack says it does not couple is left alone: not booked by the yard, nothing in tow, a hard hit
+on a cut still an accident, and `?consist=` leaving it out (or leaving the wagons out behind
+it); it prints one PASS or FAIL line per case.
+
+`node tools/run-world.mjs <scene pack id|default> <seconds> [trains]` runs the trains with nothing
+drawn (hundreds of times as fast as life) and prints clashes, calls at each stop by service
+and derailments as JSON; it fails if two trains ever stood on one piece of track (which is all
+it can see: it does not notice trains passing through each other on tracks that cross, so
+it proves nothing without the layout check above). It has no
+breakdown crane, engine shed or land. Otherwise verify visually:
+
+```
+tools/shot.sh <name> 'cam=side&warp=30'     # needs the dev server on :8123
+```
+
+This saves `scratch/shots/<name>.png` (the 3D view alone) and `<name>.page.png` (the whole page,
+with buttons and the driver's desk) after everything has loaded, and prints the train's state
+(position, speed, status, how many wheelsets are spinning). `warp=<seconds>` runs the simulation
+ahead first (`WAIT=600 tools/shot.sh ...` waits five minutes for the frame, for a long warp in a grown world; the state's `clashes` must be 0 and `clashed` says who first stood on whose track). Look at the image; do not report a visual change as working without doing so.
+Screenshots are stills: say so when motion or interaction has not been watched.
+
+Two shots of unchanged code differ because the world runs on by the wall clock until the frame
+is saved. `?step=<seconds>` gives the simulation, the smoke and the cameras that many seconds
+every frame in place of the time that passed (`?step=0` holds the world still after `?warp=`,
+so the saved state is exactly what the warp left); `?od=1` starts the first train in overdrive,
+for use with `?drive=`. `tools/baseline.sh record` records what the existing engines do in
+`scratch/baseline/`: eleven shots (each its saved state and 3D view picture; the propeller trolley
+under the player's hand, on auto and wrecked, the steam turbine express and the atomic engine
+under the player's hand, are five of them), twelve solo sound renders and
+four mixed renders, made with `SEED=7` (twenty-seven items in all: the trolley's drone in each of
+its variants counts as a solo render). `tools/baseline.sh add-atomic` adds only the atomic engine's
+four items to an existing record once, refusing a missing original or an existing destination
+(including a dangling symlink) before capturing; every baseline render clears an inherited
+`BLOW`, so a valve-open render cannot leak into the record or the check.
+`PORT=8124 tools/baseline.sh check` makes the whole
+set afresh in `scratch/baseline-now/` and compares each item, printing `PASS <name>` or
+`FAIL <name>` with the difference: states with `node tools/same-state.mjs` (trains, points,
+signals, clashes, position, speed, status, the lead vehicle's wheels, rods and trucks, its
+machine (every state its drive steps) and its moving parts, and its
+place in the camera's view), pictures with
+`uv run tools/same-picture.py` (the share of pixels allowed is in `scratch/baseline/most.txt`,
+1e-5), and sounds with `uv run tools/same-sound.py`. Every picture item must show the engine:
+the state's `view` (distance from the camera, centre on screen x and y from 0 to 1, and whether
+it is in front) must be in front, between 0.1 and 0.9 on both axes and within 80 m, and
+`tools/baseline.sh record` refuses a picture item that is not. In the baseline picture
+`atomic-drive` the front third of the engine stands behind Ashby Vale's station building.
+Sound is not compared byte for byte: when the set had eight renders, rounding in Chrome's
+offline render moved 1 to 215 samples out of 264,600 or more by one step (1/32767) in four of
+the eight renders, scattered (a past observation made on that eight-render set, not a
+description of the present twenty-seven items), so a sound passes when it has the same length
+and format, no sample differs by more than one step and at most 0.5% of samples differ at all.
+Every item must PASS; run it at the end of every task that changes `src/`.
+
+`tools/shot.sh` and `tools/voice-render.sh` use the server on `$PORT` if set (a worktree runs
+its own: `node serve.mjs 8124`).
+
+Sound cannot be heard by an agent, but it can be measured. After changing how exhaust, whistle
+or hiss is made, render it and measure it with the tool that measured the recordings:
+
+```
+tools/voice-render.sh train-loco-saddle exhaust 1.61      # engine, part, speed m/s; prints whose voice and the --scale
+uv run tools/measure_voice.py scratch/voices/train-loco-saddle-exhaust.wav --part exhaust \
+    --compare voices/gwr-2251-3205.json --scale 1.2162     # the entry's numbers beside ours
+```
+
+It reports differences and judges nothing: no tolerance has been agreed. Say that it was
+measured, not heard.
+
+WebGL works in headless Chrome here with `--use-angle=vulkan --enable-features=Vulkan`.
+Do not use `--virtual-time-budget` for screenshots: model and texture loads do not finish under it.
+

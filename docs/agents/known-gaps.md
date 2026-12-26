@@ -1,0 +1,345 @@
+# Known gaps
+Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limits and unchecked things.
+
+- Daylight (2026-12-25): seen in stills only at 13:00, 16:30, 19:30, 20:18, 20:36, 21:12,
+  21:24 and 01:00 (the furnace bank, the cast house, Corvane Town, Ashby Vale). Nobody has
+  watched the light change, the fires flicker or the lamps move from fire to fire. A train's
+  head and tail lamps (seen in two stills) sit at one fixed height whatever the vehicle and light nothing, the scene's own small buildings (town, farms) and imported models keep dark
+  windows, every lit window is lit alike and all night, smoke is not lit by fire, the sky
+  photograph's clouds do not move and its own sun stays where it was photographed, the moon is a plain disc that is always full and the clouds only turn round the sky as one picture (both seen in stills, the drift not watched), and the cost of the three fire lamps has not been measured on a tablet.
+
+- The steelworks (2026-12-25) has its plant, stops, wagons and small scenery (the town and
+  the works' clutter seen in one still each; the quay wall and barges not seen at all; the
+  slag tip seen from both sides with a train on it; the slag line's return seen in three stills with no train on it (its two river bridges, the south one tall over a gully between hills, and the join under the high line's arches); its ramps sway and stand on an earth bank (`src/bank.js`, its slope eases out at the toe and is coloured from the land's own at the foot to cinders at the shoulder, seen in one still; scenery is not kept off it, and
+  the ground beside it is still dead level, so there is no fall in the land itself), and
+  `stop-slag-bank` is a pack no layout uses now): seen in
+  about twenty stills (the railway alone earlier; then the furnace bank from two sides, the
+  power station, coke ovens, cast house, ore bunkers, ore mine, wharf, mills and halt, and the
+  whole works from above) and run headless
+  (8,000 s, eight trains, no clash, every service at each of its stops) and for 3,000 s in the
+  browser. Nobody has ridden it. The high line and the works circuit have been run by the
+  auto-driver with the points forced, alone: never by hand, and never meeting a signal at danger there. The high line does not yet pass over the furnaces themselves,
+  the hot-metal train has the imported works tank "Brindle" (`train-loco-works-tank`, rigged by `tools/rig-saddle-tank.py`: seen in three stills, its rods in place in two close ones, never watched turning, its rod travel not checked by numbers, its cylinders are inclined but the engine slides the crosshead level (a few centimetres out at the ends of the stroke), and it has the plain voice because the one measured engine's drivers are too unlike), no plant's moving part or smoke has been watched
+  moving (stills only; one faint puff seen), nothing in a stop pack moves (the stop contract
+  has no moving parts), the side camera on a train in the cast house stands inside the furnace
+  bank, the coal pit, coke bunker, power stage, slag bank and melting shop stops have not been
+  looked at closely, and the frame was heavy: 2.9 million triangles with the whole works in
+  sight, 2.0 million of them trains. Now a generated vehicle more than 300 m from the camera is
+  drawn from a lighter stand-in made when its pack loads (`standIn` in `src/train.js`,
+  `?lod=off` for none; an imported, textured one is always drawn whole): 1.7 million in that
+  view, seen in one still from far off; the change from one to the other has not been watched, hills stand
+  where a works would have levelled them, and the wharf's road is 80 m from the water (a cinder yard now lies between it and the quay wall, seen in one still). Ashby Vale and
+  the lines a grown world lays are still square to the compass.
+
+- The bunkers on the steelworks' high line share one road, and stay so: the user said they unload
+  quickly enough (2026-12-26). The pits have a road each.
+
+- Choosing a world (2026-12-25): the panel seen in stills, and its buttons clicked by a script in
+  headless Chrome (the choice stored, the page reloaded, a world that will not load forgotten). Only
+  a pack that fails to load is caught: one that loads but whose layout does not compile stops the
+  page, and does so again each time, until `?scene=scene-ashby-vale` and another choice.
+- The settings panel (2026-12-26): Ashby Vale's trains and size fold away (`<details>`, open only in that world when something is chosen there); Sounds has a level for everything a train sounds (`sndEngine`, on each train's bus in `src/sound.js`; not applied to a render for measuring; set by script, not heard); Keys (the ? key, `?menu=keys`) and Credits (`?menu=credits`, read from `assets/CREDITS.md`) are pages of their own, opened from two buttons under Switches. Seen in three stills and clicked through by script; no link clicked.
+- Controls (2026-12-25): the top bar is camera (a list drops from its name), train (a list
+  with what each is doing), driver's desk and a gear; sound, steam, track look, engine card,
+  scenery only, the 3D mouse and all the keys moved to the settings panel (gear or Esc;
+  `?menu=cam|train|settings` opens one for a still). The free camera sprints (Shift held, X or
+  the Sprint button to stay: `settings.sprint` times faster, and up to four times that by
+  160 m up). Seen in three page stills; nothing clicked, dragged or flown by an agent. A 3D
+  mouse's buttons (first sprints, second next camera) follow the published report layout and
+  have never been tried on the device (the user has flown with the 3D mouse: "works wonderfully").
+- The map and its teleporting, and the loading screen (stages with a bar, how long each took
+  and a fact: `stage` and `fact` in `src/main.js`; `?hold=loading` keeps it up), have been seen
+  in stills only (`?menu=map`, `?go=river`): nothing clicked by an agent. The map has no zoom,
+  and labels can overlap. Painting the terrain is most of a grown world's load (11 s of 13 here).
+
+- Rivers, depots and dry country in a grown world: seen in stills only (bridge from the side
+  and along the track, river, dry halt, depot; worlds 1 and 3), and world 3 run headless and
+  in the browser (six trains, 6,000 s, no clashes, 13 calls at the new depot). No still of a
+  train on a bridge (the bridge itself seen in both track looks). A river follows the
+  land up and down (the built-in hills have no valleys); its banks are now drawn finely over the coarse ground (`riverBanks` in `src/world.js`: the
+  10 m mesh is held 1.3 m low beside a river and a band of true ground laid over it, so the water's edge is smooth; seen in three stills; a lake's shore is drawn the same way in rings round its outline, seen in two stills at Thornfield); dry ground is flat colour; the brick station and depot stand in the desert too;
+  not every seed gets a depot (it needs a straight of 84 pieces) or a river.
+- A grown world (`?world=`): seeds 1, 2 and 3 run headless (four and six trains, up to 8,000
+  simulated seconds, no two trains on one piece of track, trains calling at the halts, yard
+  trips and the crane's errand working) and seen in six stills. Nobody has ridden round one.
+  It takes about half as long again to load. The new line turns only through square corners,
+  has no points, loops, goods traffic or rivers, the halts all use the one station pack, and
+  with `?scene=none` a tunnel's roof is a different green from the land.
+- Landform: one hill with a cutting and a tunnel, seen in stills only (mouth, inside from the
+  cab, a train coming out; both track looks). Nobody has watched a train run through, or the
+  camera change as it goes in and out. Smoke rises through the roof, the tunnel is no darker
+  than its soot-coloured lining makes it, and there are no embankments.
+- Engine steam (safety valves lifting, drain cocks at starting; `?blow=1` starts with the
+  valves lifting) has been seen in stills only. The safety valves now also lift for the atomic
+  pile's excess and vent dropped pile steam, each independent of the boiler's own pressure and
+  tested headless (with the auto-driver's one-second minimum and brake guard). Radium Queen's
+  pack and roster are in the tree (Task 7); `queen-first` was her first cold side still; later
+  stills, scripted driving and measurements are under Radium Queen below; nobody has watched her
+  moving, driven her by hand or ridden her. A lever's
+  third pull giving points back to the trains has not been exercised; trailing through points set against a train has been run headless.
+
+- Radium Queen (`train-loco-atomic`, "Radium Queen", 2026-12-26): an invented engine and name
+  with facts of her own, no `kinId` or voice pin. Standing of the figures: 7,000 hp normal
+  output and 720,000 lb combined are published secondary accounts of the 1954 University of
+  Utah X-12 proposal (Atomic Skies, "To Peoria by Atom", and Ron Miller, Gizmodo, read
+  2026-12-26; the original feasibility report could not be verified), converted and rounded to
+  5,220 kW and 326.5 t; the 400 kN starting effort is estimated; the 150 km/h service speed and
+  23 m over buffers are rigged for play (the proposal's 160 ft would overhang the 27.6 m table);
+  no X-12 attribution is claimed. Pack: 23 m over the ends, 3.042 m wide, 4.533 m high as built
+  (4.566 m with control rods raised, still under the 4.6 m brief), 67,396 triangles, 5
+  materials, 4,336,928 bytes (about 4.3 MB); ten wheelsets, four rods all on `wheelset_5`
+  (0.9 m = `facts.driverMm / 2000`), `control_rods` slide 0.6 m by `rods`, `governor` spin 120 a
+  minute by `pile`, two outlets (`safety` and `wisp`) and nine glows (`port_1`..`port_8` green
+  `#14b84c` with 0.9 m halo, `fins` `#902411` above 0.6 no halo). The generator's clearance
+  proof measured 0.176 m minimum on all eight traversals on both R144 (needs ≥ 0.15 m) and R104
+  (needs ≥ 0.05 m), with no intersection, and maximum pin-to-rod errors under 0.00013 mm;
+  `node generators/train-loco-atomic.mjs` regenerated the whole pack byte for byte (git status
+  packs clean), and `tests/atomic.test.mjs` passes through the real manifest and GLB. Beyond
+  300 m the lighter stand-in, if shown, has no glow, halo or machine motion.
+- Radium Queen stills (2026-12-26): all fifteen Task 9 views were seen by the orchestrator (plus
+  `queen-brick-close`, a closer brick-track view because the two planned brick stills are too
+  far off to show the track); the fifteen are `queen-a`, `queen-b`, `queen-brick-a`,
+  `queen-brick-b`, `queen-roof-a`, `queen-roof-b`, `queen-gear-a`, `queen-gear-b`,
+  `queen-prow`, `queen-cold`, `queen-hot`, `queen-night`, `queen-lift`, `queen-card` and
+  `queen-off`, each with the base query
+  `loco=train-loco-atomic&n=0&trains=1&yard=off&crane=off&step=0.05` plus its plan suffix.
+  `queen-hot` with the plan's query put the side camera inside Ashby Vale's station building;
+  the orchestrator retook it with
+  `cam=side&pan=0,8,0.65&time=20.6&drive=1&warp=30&frames=40` (state 79 km/h, pile 0.9305, rods
+  1.0, view 22.7 m, x 0.47, y 0.59). In `queen-prow` the engine is small (cylinders and leading
+  truck hard to make out; seen close in earlier stills of the pack); the governor's change of
+  position between `queen-roof-a` and `queen-roof-b` cannot be made out by eye at that size
+  (the states say it turned, phase 6.074 vs 2.295). Stills are stills: nobody has watched the
+  Queen move. In the baseline picture `atomic-drive` the front third of the engine stands
+  behind Ashby Vale's station building. The green leak round the Queen's ports is invented. Its
+  soft sprites light nothing.
+- Radium Queen driving and controls (scripted in headless Chrome with `tools/page-eval.sh` and
+  in Node; nobody has driven her by hand or ridden her): from the default loaded start (four
+  teak coaches, 160 t behind, 113.4 m) under manual full regulator, first crossings of 20, 60,
+  100, 140 and 150 km/h at 15.75, 32.70, 58.20, 100.70 and 115.40 s; at 30, 60 and 120 s
+  54.166, 102.180 and 152.067 km/h (s 910.428 m and pile 0.993262 at 60 s); at 400 s 153.963
+  km/h at s 15,054.43 m, on the fast branch or held main, neither derailing; light (no coaches,
+  23 m) reached 100 km/h in 42.25 s and 154.617 km/h at 400 s on the rails. In overdrive the
+  first wreck was 89.80 s at s 2820.17 m on R160R fast and 89.75 s at s 2817.36 m on R144R held
+  main (both in the plan's acceptance windows). Shut at 60 s without brake: pile 0.773553,
+  0.602444, 0.365401, 0.299165, 0.134423 and speed 107.183, 110.669, 114.659, 115.496, 116.345
+  km/h at +5, +10, +20, +24, +40 s; pile lift 23.90 s (60.05–83.95 s), off at +24 s, ordinary
+  boiler lifting again at +38.30 s and open at +40 s; the safety outlet fired 383 jets at
+  16.025/s during the pile lift, none in the gap, 44 while the boiler blew, and the wisp went
+  on; pressure was logged separately. Shut and full-braked at 60 s she stopped 33.75 s later at
+  s 1404.1849 m and held exact 10 s. Heated 36 s at full brake (pile 0.950213), then shut,
+  reversed and released the brake in one frame: s and speed stayed exactly put, pile dropped
+  to 0, vent 2.400426 s with a jet then silence by 5 s, and opening in reverse moved 1.180 m
+  backwards in 5 s. Handovers at 54 km/h with the incoming desk shut dropped 0.917915 to
+  0.001501 (manual→auto, vent 2.335830 s) and 0.918256 to 0 (auto→manual, vent 2.336513 s),
+  each with a safety jet; a hot stationary train shut with the brake released and no direction
+  change did not start. In a 600 s normal-fleet browser run (auto, crane and yard on) she made
+  calls at Ashby Vale and Thornfield, reached s 5152.618, with zero clashes and no derailment;
+  all eight port glows read 0.9002 with fins 0.7504 in a hot interval, and a quiet cruise had
+  the desk reading 0 with `machine.rods` 0.962 and control rods 0.600 × 0.962 = 0.577 m. The
+  card and voice selectors were exercised by script (`try=atomic:bell,prop:rasp`, the three
+  `data-set` selects, choosing low and reloading without `try=`, restoring the profile), and
+  the card's per-field min/max and As built restored 5220/400/150/326.5 with facts and drive
+  kept; the 16 card-corner sweeps are in Node tests.
+- Radium Queen automatic pile lift (measured in Node on the default line, 3,000 s, two trains,
+  seeded as `runWorld`, in `tests/atomic.test.mjs`): the auto policy is a provisional choice
+  (`AUTO_PILE_MODE = 'b'` in `src/drive.js`: ordinary pile target, valves lift only with both
+  brake readings zero and for at least one second) the user has still to confirm. Passenger:
+  8 pile lifts for 69.00 s, 2.30% share (11.25 s once and 8.25 s seven times, last starting
+  2,990.65 s; peak pile 0.978243; median cruising pile 0.338448; over the fins' 0.6 for
+  1,203.25 s), union 7.16% (44 starts); the ordinary boiler lifted in addition 36 times for
+  145.80 s, 4.86% (all 4.05 s); Ashby Belle's boiler 36 times for 145.80 s, 4.86%. Light: 2
+  pile lifts for 26.70 s, 0.89% (both 13.35 s, starting 756.55 and 2,232.45 s; peak pile
+  0.993929; median cruising 0.274958; over fins 1,218.45 s), union 4.40% (28 starts); boiler 26
+  times for 105.30 s, 3.51%; Ashby Belle light boiler 25 times for 101.25 s, 3.375%. No
+  completed automatic pile lift was shorter than 1 s, every auto lift began with both brake
+  readings zero, and the Queen's pile share is far under her boiler's. The ordinary boiler's
+  lifts are independent of the pile's, and the auto-driver still uses the piston law.
+- Radium Queen sound (measured, not heard by an agent): pulse, low and bell drone renders peaked
+  raw 0.1276, 0.1179 and 0.1229 with 8 of 8 harmonic lines each within 0.0 dB of plan
+  (55/110/165/220 and 58/116/174/232 Hz; 43/86/129/172 and 47/94/141/188; 68/136/204/272 and
+  73/146/219/292); idle 0.0255 (0.1998 of full); `atomic:nope` and `VOICES=off` pulse were
+  identical to pulse (0 of 264,600 samples differ); lift peaked 0.287 raw, last-2 s RMS 0.078095
+  against 0.051219 (ratio 1.5247) and +101.88 dB in 600–2,400 Hz; mix was stereo with
+  `rodRadiusM` 0.9; the borrowed exhaust (GWR 2251 No. 3205 at 168 Hz, muffled to 134.4 Hz)
+  measured 1.59 beats/s from 18 beats, fitted band 128 Hz Q 2.68 against the entry's 134 Hz
+  (-4.5%), and the plain exhaust 1.59 beats/s from 19 beats at 357 Hz. The user heard the hum
+  once, on a laptop (2026-12-26): none of the three hums was perceivable there (measured: 72%
+  of the hum's energy under 100 Hz, nothing over 400 Hz); a trial an octave up (110 and 113 Hz)
+  was perceivable and the user wants it as the default; it is not in the game yet, and `pulse`
+  is still the default. The valves' roar and the muffled beats have not been commented on by
+  ear, and nobody has compared them on other speakers.
+- Radium Queen review findings still open (measured through a real Train in Node, 2026-12-26):
+  a hot pile out-pulls the full brake on a light Radium Queen at low speed: the pile's pull
+  ignores the brake (400 kN on 326.5 t is 1.225 m/s² at full pile, the full brake about 1.11).
+  Light, at full pile and full brake: from 3 m/s the speed first rose to 3.11 m/s and she stood
+  after 13.5 s; from 10 m/s she ran 164 m (45 m with a cold pile); from 26 m/s 515 m (300 m
+  cold). With four coaches the brake wins. So a light Queen must be shut off well before a
+  yard; whether the brake should cut the pile's steam is undecided. Taking the Queen from the
+  auto-driver at speed with O or the faster key hands her over at the auto-driver's shown
+  regulator, about 0 at a steady speed, so the pile is dropped (to 0.02 in one trial) and she
+  coasts about 12 s while it heats again; overdrive then starts with no power. The turbine does
+  the same with its steam.
+- Still to do: `safetyOpen` is undefined until a train's first update (every reader takes that
+  as false); `Sky.trainLamps` makes a new Set and closure every frame while a halo exists; the
+  pile modes 'a' and 'c' and `disposeVehicle` are used by tests only.
+- Scenery is drawn in 400 m patches with far trees as lighter stand-ins (`?hide=scenery,track,terrain,trains,stops,signals,yard`
+  and the `render` figures in `tools/shot.sh`'s state measure it): 1.8 million triangles a
+  frame in the chase view in headless Chrome, not measured on a tablet.
+
+- Sound is synthesised and has only been checked by level meter, spectrogram and measurement
+  against the catalogue: no agent can hear it. Tuning by ear is the user's. A train that leaves
+  the line (an engine going off shed) now falls silent: its gains fade out and its drone stops
+  with it (`voices` teardown in `src/sound.js`). Ambient sound is wind, birdsong (in and near woods only), and
+  lake water with ducks (an invented quack nobody has heard); no station, village or crane
+  sounds. The user found birds everywhere and a constant hiss "a bit much" (2026-12-25): the
+  settings panel now has levels for birds, water, wind and an engine's running hiss
+  (`sndBirds`, `sndWater`, `sndWind`, `sndHiss` in `src/settings.js`; wind and hiss default to 40%).
+  A works' plant sounds too (2026-12-26; `_works` in `src/sound.js`, `"sound"` on a scene's `packs`
+  entry, level `sndWorks`, 50%): the furnaces and melting shop roar, the mills clatter, the power
+  station hums. Invented and heard by nobody: rendered offline in the page and its level measured
+  only (roar about 17 dB over the wind at the furnaces, nothing 600 m away). The slag tip, the coke
+  ovens and the pits are silent. Recordings may only be played if CC0 or CC-BY (see Hard rules).
+  The steam turbine's drone (each of its three variants) has been rendered and measured against
+  its plan (`tools/check-drone.mjs`, `tools/voice-render.sh`), and an unknown variant falls back
+  to `whine` (`tools/same-sound.py`); it was measured, not heard. The rods' clank is scheduled
+  and tested in Node (its count, timing and level by `rodClank`), but has not been rendered alone
+  or measured, and nobody has heard it.
+- The catalogue of voices has one measured entry (GWR 2251 No. 3205: exhaust and whistle, no
+  hiss), so every engine with facts borrows it and they differ only by retuning; the crane has
+  the plain voice. The Copper Kestrel's whistle is the Milwaukee Road 6-chime, calculated from
+  its chamber lengths: the notes only (by the chart's own untested rule, perhaps a semitone
+  out), six equal strengths that are a guess, the plain whistle's opening and breath, and no
+  proof that the class A carried it. The user heard it and preferred it (2026-12-25). Nobody has listened to it: `?voices=off` is there so the user can hear it against the
+  plain voice. A measured exhaust is made as loud as the plain one by noise
+  power, which the ear may not agree with (this one is a single low band). The measuring tool
+  reads the sharpness of a weak band on a stronger band's skirt up to half as sharp again as it
+  is, cannot show a dip in a spectrum, and wants eight clear beats. The smoke still puffs four
+  to a turn whatever the cylinders, and the Garratt's second unit's drift is invented, not measured.
+  So is the gallop at speed: no entry holds how unequal a real engine's beats are when running
+  fast, because no recording of one at speed has been measured. The user has heard the exhaust
+  on the Ashby Belle from the cab (2026-12-25): good slow, and good at 75 km/h with the gallop
+  and the rumble halved. Rail joints are still faint: the user wants more of them at some stage.
+- The propeller trolley (`train-loco-prop`, 4.8 m long, 55,812 triangles): seen in stills only and
+  nothing driven by hand. Flat out from the default start it reaches the fast line and stays on,
+  but from other starting places, and anywhere in a grown world, it can meet an R144 corner at
+  tipping speed (wanted: `memory/accidents-wanted.md`). The margins are thin — it settles at
+  138.5 km/h and tips at 137.1 on an R144 — so changing its figures on the card changes where it
+  comes off. It has no exhaust smoke and the propeller has no blur at speed. Old engines still
+  roll at a stand with the brake full on down a slope: only an engine with a `drive` is held
+  (`brakeHolds` in `src/drive.js`), kept that way on purpose so that nothing old changes. Its drone
+  (`src/voices.js`: putter, drone, rasp) has been rendered and measured against its plan
+  (`tools/check-drone.mjs`, within 3 dB) but nobody has heard it; `putter` is the default only
+  until the user chooses (`?try=prop:<variant>`, shared with the whistle listening test), and its
+  horn is the plain steam whistle. Trains running by themselves are driven by the piston law.
+  Its drone reads `revs` only (not the draught), and beyond 300 m its lighter stand-in shows the
+  propeller still: a stand-in does not animate machine parts. With
+  `?scene=scene-steelworks&loco=train-loco-prop` the first named train becomes the trolley: it
+  runs alone as a light engine and does not work its `ore` round (the layout's other ore train
+  still does; run once in the browser, 900 s: no clash, the trolley at 8,322 m, not derailed). The stills (side, front quarter and close, both track looks, the card, a wreck in the field)
+  show the blades at different angles from frame to frame — the propeller gathering speed from a
+  stand (revs 0.49 to 0.69), not at idle; nobody has watched it turn.
+  At full revs the propeller turns exactly a quarter turn a frame at 60 frames a second (900 a
+  minute), so two blades are expected to look like a still cross, not a spin: wanted next, a
+  blur at speed. The cab view shows the track ahead and nothing of the trolley, no propeller
+  in front of the seat. `tools/check-alone.sh` checks that it is left alone in the yard and in
+  `?consist=`.
+
+- The steam turbine express (`train-loco-turbine`, "Spindle"): seen in stills only, nothing driven by hand. Its voice was measured against its plan (`tools/check-drone.mjs`), not heard, and `whine` is the default only until the user chooses; the rod clank's level and tone are invented and unmeasured; its whistle and standing hiss are the plain ones. Where a stand-in is used beyond 300 m it animates nothing: the fans, drum and rods stand still there. The exhaust trunk shows an open gap between engine and tender on straight track (the engine cannot bend a hose); the boiler bands are open rings. Whine pitch levels off above its own top speed in overdrive, while the fans keep following the draught. The auto-driver drives it by the piston law, so watched running by itself it starts as briskly as any engine. Its effort, top speed and tender weight are estimates, and the law's shape is rigged for play; as built it stayed on both tested running routes without overdrive. The reverse turbine's pull stops at 30 km/h, in overdrive too; with the card's figures dragged to extremes (very light, very strong) a single step can carry the speed far past the limit where pull stops, since only pull is limited, not speed (a card set to 20 km/h, 1 t and the most pull reached 109.6 km/h in one 0.05 s step of a warp). A wreck off the main line in overdrive can lie hidden in the hillside from the chase view (seen in the still `spin-od-main`). The plume is one grey whatever the fire; the gush comes whenever a piston engine's drain cocks would open. The light-engine performance table was worked out in Node; the close views use `n=0`.
+- A locomotive and its tender are one pack; tender, bogies, trailing axles and a Garratt's
+  engine units swing as "trucks".
+- Thornfield has a steam hammer of 1907 (a museum's scan, CC0, enlarged; `still: true` in the scene generator's `packs`: a textured model whose size is read from its manifest) at the east end of the village by the viaduct, seen in one still from a distance; it does not move.
+- Thornfield's six stationary engines (four generated, two imported prop packs) and their
+  pipes, leaks and chimney smoke have been seen in stills and pairs of stills only. The
+  generated engines' linkages are faked with spin, rock and slide; they make no sound.
+- Scenery comes from a scene pack, which can also sink lakes and plant forests, but the hills
+  themselves are still the engine's built-in ones. Photo-to-scenery is not started. The default
+  scene draws about 1.2 million scenery triangles (the user found it looks good on a tablet).
+- Points have blades, check rails and a lamp but no modelled frog (the inner rails just cross).
+  Crossings are not in the piece table.
+- Accidents are derailments only: trains cannot collide (a driven train is braked at red, which
+  also makes derailing speed hard to reach with another train close ahead).
+- Engines on shed for the player (2026-12-26): the train list shows the engines on shed after the
+  trains; picking one has the shed turn it out next (`call` in `src/yard.js`; the shed sends one by itself at a time, the player may ask for more: both out and home by script; asking drops a move the shed had not begun, one begun is finished to clear the table, and the engine asked for says whose turn it waits on ("next off shed, once Gadfly is clear of the turntable")
+  ), the cameras follow it, and the player's hand does nothing until it is off the table.
+  Under the player's hand it goes where the points lie (`toShed` acts for the auto-driver only);
+  given back, it goes home. A layout's `yard.spares: 'all'` stands every kind of engine no train
+  has on shed, if it fits the table (the third world: Brindle, Gadfly and Spindle). Worked by
+  script in the browser (called, out, driven 4.7 km, given back, home; no clash); nothing clicked.
+- The engine shed beyond the works (layout key `yard`, `?yard=off`): its two roads join the
+  outer line on R104 curves (the user allowed tight radii in low-speed areas), and about every
+  two minutes a spare engine is turned, runs a lap of the outer line as a light engine (one more
+  train until it is back) and goes on shed again. The table and shed roads have no blocks or
+  signals, the shed (not the player) drives an engine while it is on them, only single
+  engines that fit the 27.6 m table use it, and the pit is painted on level ground. Run
+  headless (16 trips) and seen in stills only.
+- Sedgeby yard's sidings are open at both ends (2026-12-26; `shunt.far` names the points of a
+  second ladder, the first one's mirror image, gathering them into a headshunt 55 m long; the
+  sidings between are cut to measure with `SX<hundredths of a stud>` straights, invented in
+  `src/pieces.js`). A road is then the siding as far as 16 m short of the far points (`open`),
+  the pilot works from the near end as before, and a driven engine that runs through the empty
+  road can come back on to wagons from the far side: with the reverser back, P sets the points
+  behind the tail (`nextPoints`). By script in the browser: through the empty road, back on to
+  a cut, coupled, drawn out, propelled into the empty road and set down; headless 8,000 s with
+  six exchanges, no clash. Seen in one still; never driven by hand. Ashby yard is as it was.
+  The headshunt no longer ends at buffers: it runs on through points of its own into the south
+  line and the north line (see `docs/agents/track.md`), and a road is a siding all the same. Wagons coupled
+  from the far side face the other way from the engine (`way` on a cut in `src/shunt.js`): they
+  went the wrong way until that was added, found by script. The pilot gives way to the player
+  (2026-12-26, after the user could not couple): wagons it only meant to sort couple to a driven
+  engine that buffers up to them (its job is dropped); those it is moving, or fetching for a goods
+  train that stands waiting, do not, and the status line says so. A Couple button (and Y) appears
+  when wagons stand within 30 m ahead of or behind a driven engine on its own road at under
+  4 m/s: the yard draws the engine up at walking pace and couples (`near`, `couple` in
+  `src/shunt.js`); the status line says "Coupled: 3 wagons" or "Too fast to couple". A crossover
+  joins the north line to the yard's north-east corner (`yardNorth`, `yardNE`; `shunt.join`
+  names points met heel first inside a yard that are no far ladder): a northbound engine runs
+  past it, and backs in with P. The points button says where named ways lead (a layout's `ways`:
+  "out to the south line"), and `lie` sets how points lie before any train has set them; an
+  engine that came in from the north line still finds `yardSouth` lying that way behind it, since
+  it set them itself. By script in the browser: Couple on each of the four roads with wagons
+  from the south end, out to the south line with them; an engine backed in at the north-east
+  corner on to wagons; nine exchanges with goods trains in 4,000 s, no clash. The crossover seen
+  in one still; the button not seen, nothing clicked or driven by hand. Backing (2026-12-26, after the
+  user could not back Spindle in and could not tell what the engine was looking at): an engine
+  called off shed had no `steam` in its machine, so the turbine gave no pull under the player's
+  hand at all (`stepMachine`, `dropStored` in `src/drive.js` now start a missing state at 0); P
+  throws the next points the other way from how the train would take them on the first press,
+  then back, then auto (as a lever does); with the reverser back the desk says "Gear: REVERSE"
+  in red, the bar's button "In reverse", the points line "Points behind: …", and the repeater
+  (dashed) shows the road behind: green "behind: clear", or red and how far the tail may go.
+  Sedgeby yard's own points have levers (`shunt.levers` in a layout; a lever is locked while
+  yard stock stands on its points). The north line now passes 48 m east of the south line at
+  the works (`EAST.works` 168): at 37 m it ran through the works' building. By script in the
+  browser: Spindle on the north line, R, P once, backed through `yardNorth` into the yard; the
+  works seen from above in one still, the yard's levers in one from far off; the desk in
+  reverse not seen, nothing clicked or driven by hand. Not done: the shed
+  turning an engine out facing the other way (the user wants it).
+- Ashby yard: the exchange with goods trains has been run headless (two goods trains, 14,000
+  simulated seconds, four runs, 11 exchanges each, nothing overlapping) and seen in two stills;
+  a driven train coupling, setting down and crashing there has been run headless only, never
+  by hand. The pilot still moves a cut by standing buffer to buffer with it, and cannot be
+  followed or driven. Wagons in tow go wherever the train goes, the main line too, where they
+  hold no block: at points each cut takes the leg the train's own route runs over (`towedBy`, read by `_pick` in `src/train.js`; `meet` in `src/shunt.js` lays a cut's way again when it differs) and is carried exactly as far as the train went each frame (2026-12-26, after the user's wagons went up the high line while the engine took the level way, a third cut would not stay on, and a gap opened behind the tender: cuts used to choose for themselves at points and step themselves by the train's speed). By script in the browser: three cuts coupled in turn, 1.9 km backed and 1.8 km forward through seventeen sets of points, never more than 0.6 m apart; not driven by hand. A train left in a siding under the auto-driver stands at the buffers for good
+  and keeps the pilot from working until someone drives it out. Trains only collide in the
+  yard, and only a driven one with something else.
+- A train the player backs asks for the blocks behind its tail and is braked short of one another
+  train holds (`_behind` in `src/train.js`; status "held: a train behind"); run headless only
+  (`tests/routes.test.mjs`), never by hand. Points behind are taken together with the section beyond
+  them, so an engine backing out of a siding waits in it for the line to clear; going forward
+  again it looks at the road afresh (it does not run back in). It is not protected on yard track,
+  which has no blocks, and the auto-driver never backs.
+- Full-size 20 m coaches still swing noticeably on the R144 corners (41 m radius at game scale).
+- `train-br01` and `train-cc0-transit-01` are rigid imports with no trucks or exhaust.
+- `train-loco-soviet` (CC-BY, 18 MB, 227 thousand triangles) is a 2-8-8 with no tender. Its
+  roster figures come from the 2-8-4 Soviet class IS. All nine axles spin, the pony and
+  four-axle trailing frame swing, and the rods, crossheads and valve gear move. Only the rear
+  coupling span was modelled, repeated forward by `tools/rig-soviet.mjs`. Rod travel checked numerically.
+  Triangle-to-triangle gaps to the body sampled through the swing in both directions on R144
+  and R104 reached a minimum of 185 mm for the frame including its shortened centre bearing
+  and 157 mm for the wheels. Seen in stills only (both track looks and a curve).
+- The slag pots tip at the steelworks' slag tip only (seen in two stills mid-tip, not watched moving): the stream is a plain glowing cone to the lip of the bank; from there what is poured runs on down the face as a glowing ribbon laid on the stop's own model (`_runDown` in `src/train.js`: found by dropping lines on the model, so any tip's face will do), creeps to the foot and cools away in 40 s (seen in three stills, day and dark, not watched moving; a flat ribbon of one colour, and it leaves nothing behind); nothing is heard, and the pots fill again at the cast house with nothing shown.
+- The saddle tank runs at the same cruising speed as the express engines (no per-locomotive top speed).
+- The user ran it on a tablet on 2026-12-24 and said it looks good; no frame rate was measured.
+- `train-br01` (CC-BY, 29 MB) and `train-cc0-transit-01` are early import tests, not defaults.
+
