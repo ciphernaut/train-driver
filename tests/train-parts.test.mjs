@@ -1071,3 +1071,26 @@ test('glows: a vehicle without glows allocates no glow list and is not visited f
   assert.equal('halosSeen' in recv, false);
   assert.equal(spritesIn(plain.userData.model).length, 0);
 });
+
+test('glows: disposing a vehicle without glows disposes nothing at all and leaves it drawable', () => {
+  const texture = new THREE.Texture();
+  const material = new THREE.MeshStandardMaterial({ map: texture });
+  const geometry = new THREE.BoxGeometry(1, 1, 1);
+  const model = new THREE.Group();
+  model.add(new THREE.Mesh(geometry, material));
+  const v = buildPackVehicle({ id: 'plain-dispose', kind: 'train', train: { lengthM: 6 } }, model);
+  assert.equal('glows' in v.userData, false);
+  const disposed = [];
+  geometry.addEventListener('dispose', () => disposed.push('geometry'));
+  material.addEventListener('dispose', () => disposed.push('material'));
+  texture.addEventListener('dispose', () => disposed.push('texture'));
+  const scene = new THREE.Group();
+  scene.add(v);
+  disposeVehicle(v);
+  assert.deepEqual(disposed, [], 'no geometry, material or texture was disposed');
+  assert.equal(v.parent, scene, 'still attached to the scene');
+  assert.equal(v.userData.model, model, 'model still in the vehicle');
+  assert.equal(material.map, texture, 'its texture map is still there');
+  assert.ok(geometry.attributes.position && geometry.attributes.position.count > 0, 'its geometry is still intact');
+  assert.ok(geometry.index && geometry.index.count > 0, 'its indices are still intact');
+});
