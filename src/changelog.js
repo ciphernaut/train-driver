@@ -1,32 +1,26 @@
 // What is new: a short list for the player, shown first on the loading screen the first time
 // the game is opened after something changed (src/main.js). Hand-kept: a change the player
-// would notice gets a line here in the same commit, in the player's words, and the newest entry
-// gets a higher `v`. The last `v` a player has seen is kept with their settings (`seen`).
-// Pure: no three.js, no DOM.
+// would notice goes in here in the same commit, and the newest entry gets a higher `v`. The
+// last `v` a player has seen is kept with their settings (`seen`). Pure: no three.js, no DOM.
+//
+// Keep it a summary (the user, 2026-12-27: "less individual details, e.g. Thornfield: added new
+// sites and improved scenery"): one line for each area that changed, three lines an entry at
+// most, saying what kind of thing changed and not listing each thing. A further change to an
+// area already in the newest entry is folded into its line; the detail belongs in the commit.
 
 /** Newest first. `v` rises by one with each entry; an item is one short line. */
 export const CHANGES = [
   { v: 3, date: '2026-12-27', items: [
-    'Thornfield: a market street by Sedgeby Goods and a working mill by the river',
-    'Thornfield: a derelict foundry, shut-up warehouses and small ruins beside the footpaths',
-    'Gates and stiles where footpaths go through hedges',
-    'Ground of its own under works, inns and ruins, and a grain to all the land',
+    'Thornfield: new sites to find and improved scenery',
   ] },
   { v: 2, date: '2026-12-27', items: [
-    'Semaphore signals in Thornfield: a level arm is stop, a raised arm clear',
-    'At a junction the tallest post is straight on; the lower one stands on the branch side',
-    'Ground discs off shed and out of sidings',
-    'Speed boards in mph at slow curves; the desk shows km/h and mph and the limit ahead',
-    'Settings: Signals chooses semaphores or colour lights',
+    'Semaphore signals and speed boards',
+    'Driver\'s desk shows km/h and mph',
   ] },
   { v: 1, date: '2026-12-26', items: [
-    'This list of what is new, shown once',
-    'Tablet, Free view: two fingers slide, a pinch flies, a twist turns, three go up and down',
-    'Branch lines curve straight out of their points',
-    'Four lines through west of Ashby Vale',
-    'Coupled wagons stay coupled at junctions',
-    'Footpaths go round the turntable; hedges leave gaps',
-    'Three lines abreast share one tunnel mouth',
+    'This list of what is new',
+    'Tablet: better touch gestures in the Free view',
+    'Thornfield: smoother junctions and assorted fixes',
   ] },
 ];
 

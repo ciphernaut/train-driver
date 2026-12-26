@@ -110,7 +110,7 @@ Keep this file under 32,768 bytes: Codex loads no more of it, and `tests/agents-
 | `src/scene.js` | Scene packs: loads the world's layout, terrain settings and scenery props, and places the props |
 | `src/stops.js` | Stations and depots placed on the line |
 | `src/cameras.js`, `src/input.js`, `src/touch.js` | Camera modes; keyboard, gamepad and 3D-mouse input; what two and three fingers do to the Free view (pure) |
-| `src/changelog.js` | What is new, for the player: shown first on the loading screen once after it changes (setting `seen`). **A change the player would notice gets a short line here in the same commit**, and a new entry a higher `v`. Pure |
+| `src/changelog.js` | What is new, for the player: shown first on the loading screen once after it changes (setting `seen`). **A change the player would notice goes in here in the same commit**, as a summary: one line an area, three an entry at most, no list of each thing (a new entry gets a higher `v`). Pure |
 | `src/map.js` | The map (L, or the Map button): land, line, stops, water and trains from above, and a list of places; a click stands the free camera there (`CameraRig.teleport`), a click on a train follows it |
 | `src/worlds.js` | The worlds listed on the settings panel, which one to open (address, then the player's stored choice, then Thornfield Main Line: `FIRST_OPENED`), and the address a newly chosen one opens at. Pure |
 | `src/ui.js`, `src/settings.js` | The camera list, the train list and the settings panel (their frames are in `index.html`); the player's settings, kept in local storage, and the choice of a drive's drone variant (Sounds in the panel) |
