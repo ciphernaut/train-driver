@@ -2,9 +2,10 @@
 // under a roundhouse, and spare engines. An engine comes on shed by one road and goes off by the
 // other, so nothing reverses on the running line: now and then one is turned, sent out, runs
 // a lap of the outer line as a light engine and comes back. Between times engines are moved
-// from one shed road to another.
+// from one shed road to another. The player may ask for an engine that is on shed (`call`): it is
+// turned out next, and is theirs to drive once it is off the table.
 //
-// A layout asks for one with  yard: { arrive: 'label', depart: 'label', stalls }: the two
+// A layout asks for one with  yard: { arrive: 'label', depart: 'label', stalls, spares }: the two
 // labels are TTE pieces (the ends of the roads on and off shed) and the turntable stands where
 // their lines cross. The table and the shed roads are not layout pieces: they are worked out
 // here, in studs like the rest (a 96-stud table: 27.6 m, long enough for a Pacific and its
@@ -145,6 +146,7 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
     free.engine = eng;
     lineUp(eng, free, true);
     train.update(0);
+    train.status = 'on shed';
     group.add(train.group);
     engines.push(eng);
     return train;
@@ -157,7 +159,16 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
   //   settle: an engine that has run on to the table from the line goes to a shed road   centre, turn, in
   // `away` is the engine out on the line (one at a time); it is the game's to move until it is
   // back on the table.
-  let job = null, wait = 6, trip = 40, away = null, joined = false;
+  // `wanted` is an engine the player has asked for: it is the next to be turned out.
+  let job = null, wait = 6, trip = 40, away = null, joined = false, wanted = null;
+  /** The player asks for an engine that is on shed. Gives a line to show: why not, or what happens next. */
+  function call(train) {
+    const eng = engines.find(e => e.train === train);
+    if (!eng) return null;
+    if (away) return `${away.train.name} is off shed: only one engine is out at a time`;
+    wanted = eng;
+    return `${train.name} is being turned out: yours to drive once it is off the turntable`;
+  }
   const say = (eng, text) => { eng.train.status = text; };
   const drive = (eng, to, dt, grip = 0.5) => {   // run the engine along its line to rho = to; true once there
     const t = eng.train, gap = (to - eng.rho) * eng.nose;          // how far to go, forwards positive
@@ -207,10 +218,12 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
     }
     if (!job) {
       trip -= dt;
+      if (wanted && !away) wait = 0;
       if ((wait -= dt) > 0 || !engines.length) return;
       if (away && away.train.path.some(e => e.seg === at.arrive.seg)) return;      // keep the table for the engine coming on shed
-      const eng = pick(engines);
-      if (!away && trip <= 0) job = { kind: 'leave', eng, from: eng.road, step: 'fetch' };
+      const asked = !away && engines.includes(wanted) ? wanted : null, eng = asked || pick(engines);
+      if (asked) wanted = null;
+      if (asked || (!away && trip <= 0)) job = { kind: 'leave', eng, from: eng.road, step: 'fetch' };
       else {
         const free = roads.filter(r => !r.engine);
         if (!free.length) return;
@@ -268,5 +281,5 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
     }
   }
 
-  return { group, engines, roads, table, at, addEngine, update, setStyle: lay, get job() { return job; }, get away() { return away?.train || null; }, hurry() { wait = 0; trip = Math.min(trip, 0); } };
+  return { group, engines, roads, table, at, addEngine, update, call, holds: train => engines.some(e => e.train === train), setStyle: lay, get job() { return job; }, get away() { return away?.train || null; }, hurry() { wait = 0; trip = Math.min(trip, 0); } };
 }

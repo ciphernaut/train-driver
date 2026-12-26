@@ -19,8 +19,9 @@
 //                                  as any train would (by default they keep to the outer line)
 //     rejoin: [ 'label', ... ],    points on the outer line whose diverging route leads back to
 //                                  the main line: taken by everything but a train driven flat out
-//     yard: { arrive: 'label', depart: 'label', stalls },   an engine shed: a turntable where the
+//     yard: { arrive: 'label', depart: 'label', stalls, spares },   an engine shed: a turntable where the
 //                                  two labelled TTE pieces point, with that many shed roads
+//                                  (spares: 'all': every kind of engine no train has stands on shed)
 //                                  (see yard.js). Engines come on shed by one and go off by the other
 //     standing: [ { at: 'label', alongM, rake: [pack ids] } ]   wagons left standing with their
 //                                  front that far beyond a label (in a siding: they block nothing)

@@ -289,12 +289,15 @@ if (params.get('crane') !== 'off' && params.get('accidents') !== 'off' && track.
   Object.assign(crane, { home: true, outer: track.layout.lines !== 'each-way', accidents: false });
   trains.push(crane);
 }
-// Spare engines on shed: two that are not out on the line, if they fit the turntable.
+// Spare engines on shed: two that are not out on the line, if they fit the turntable. A layout
+// may ask for every kind of engine no train has (`spares: 'all'`), one road left free to move them by.
 if (yard) {
-  const out = new Set(trains.map(t => t.vehicles[0].userData.meta?.id));
-  const spare = ['train-loco-steampunk', 'train-loco-saddle', 'train-loco-pacific', 'train-loco-garratt'].filter(id => !out.has(id));
-  for (const id of [...spare, 'train-loco-saddle', 'train-loco-pacific']) {
-    if (yard.engines.length >= 2) break;
+  const out = new Set(trains.flatMap(t => t.vehicles.map(v => v.userData.meta?.id)));
+  const every = yardDef.spares === 'all', most = every ? Math.max(2, yard.roads.length - 1) : 2;
+  const kinds = every ? Object.keys(ROSTER).filter(id => id.startsWith('train-loco-')) : ['train-loco-steampunk', 'train-loco-saddle', 'train-loco-pacific', 'train-loco-garratt'];
+  const spare = kinds.filter(id => !out.has(id));
+  for (const id of [...spare, ...(spare.length < 2 ? ['train-loco-saddle', 'train-loco-pacific'] : [])]) {
+    if (yard.engines.length >= most) break;
     try {
       const t = yard.addEngine(await loadPackVehicle(id));
       if (!t) continue;
@@ -382,6 +385,10 @@ function setView(v) {
   if (v === 'console' && !['cab', 'free'].includes(rig.mode)) rig.setMode('cab');
   frame();
 }
+// The trains on the list: those on the line, then the engines on shed.
+const listed = () => [...trains, ...(yard ? yard.engines.map(e => e.train).filter(t => !trains.includes(t)) : [])];
+// An engine on shed is the shed's to move: the player's hand does nothing until it is off the table.
+const shedHas = () => { if (!yard?.holds(train)) return false; note = yard.call(train) || 'The shed has this engine'; noteFor = 4; return true; };
 const actions = {
   sound: () => sound.toggle(),
   steam: () => { if (scenery) scenery.userData.steam = !scenery.userData.steam; },
@@ -389,7 +396,7 @@ const actions = {
   uncouple: () => { const why = shunt?.setDown(train); if (why) { note = why; noteFor = 4; } },
   turn: () => { const why = train.turnTable(); if (why) { note = why; noteFor = 4; } },
   // Overdrive: the engine gives far more than it was built for, as long as the player is driving.
-  overdrive: () => { train.overdrive = !train.overdrive; if (train.overdrive) { train.auto = false; train.brake = 0; } },
+  overdrive: () => { if (shedHas()) return; train.overdrive = !train.overdrive; if (train.overdrive) { train.auto = false; train.brake = 0; } },
   card: () => (card.open ? card.hide() : card.show(train.engine)),
   whistle: () => { sound.start(); sound.whistle(train); },
   console: () => setView(view === 'console' ? 'hud' : 'console'),
@@ -401,18 +408,22 @@ const actions = {
   map: () => { ui.closeAll(); map.toggle(); },
   camPrev: () => rig.cycle(-1),
   camNext: () => rig.cycle(1),
-  auto: () => { train.overdrive = false; train.auto = !train.auto; train.throttle = 0; train.brake = train.auto ? 0 : 1; if (train.auto) train.dir = 1; },
-  faster: () => { train.auto = false; train.brake = 0; train.throttle = Math.min(1, train.throttle + 0.2); },
-  slower: () => { train.auto = false; train.throttle = Math.max(0, train.throttle - 0.2); },
-  brake: on => { train.auto = false; train.brake = on ? 1 : 0; if (on) train.throttle = 0; },
-  reverse: () => { if (Math.abs(train.speed) < 0.5) { train.auto = false; train.dir *= -1; } },
+  auto: () => { if (shedHas()) return; train.overdrive = false; train.auto = !train.auto; train.throttle = 0; train.brake = train.auto ? 0 : 1; if (train.auto) train.dir = 1; },
+  faster: () => { if (shedHas()) return; train.auto = false; train.brake = 0; train.throttle = Math.min(1, train.throttle + 0.2); },
+  slower: () => { if (shedHas()) return; train.auto = false; train.throttle = Math.max(0, train.throttle - 0.2); },
+  brake: on => { if (yard?.holds(train)) return; train.auto = false; train.brake = on ? 1 : 0; if (on) train.throttle = 0; },
+  reverse: () => { if (shedHas()) return; if (Math.abs(train.speed) < 0.5) { train.auto = false; train.dir *= -1; } },
   attach: () => rig.toggleAttached(),
   // Follow and drive the next train; the one left behind carries on under its auto-driver.
-  nextTrain: () => actions.followTrain((trains.indexOf(train) + 1) % trains.length),
+  nextTrain: () => actions.followTrain((Math.max(trains.indexOf(train), -1) + 1) % trains.length),
+  // (An engine on shed can be picked from the list: the shed turns it out, and keeps it until it is off the table.)
   followTrain: i => {
-    if (!trains[i] || trains[i] === train) return;
-    Object.assign(train, { auto: true, throttle: 0, brake: 0, dir: 1, overdrive: false });
-    train = trains[i];
+    const next = listed()[i];
+    if (!next || next === train) return;
+    if (!yard?.holds(train)) Object.assign(train, { auto: true, throttle: 0, brake: 0, dir: 1, overdrive: false });
+    train = next;
+    const said = yard?.call(train);
+    if (said) { note = said; noteFor = 6; }
     rig.train = train; rig.snap = true; rig.spot = null;
     if (card.open) card.show(train.engine);
   },
@@ -496,7 +507,7 @@ document.body.append(card.node);
 const ui = buildUi({ camera: id => rig.setMode(id), train: i => actions.followTrain(i),
     world: id => { setSetting('world', id); history.replaceState(null, '', plainAddress(location.href)); location.reload(); },
     again: () => { history.replaceState(null, '', plainAddress(location.href, ['loco', 'trains', 'long'])); location.reload(); } },
-  { modes: MODES, mode: () => rig.mode, trains: () => trains, train: () => train, worlds: WORLDS, world: scenePack?.id,
+  { modes: MODES, mode: () => rig.mode, trains: listed, train: () => train, worlds: WORLDS, world: scenePack?.id,
     engines: Object.entries(ROSTER).filter(([id]) => id.startsWith('train-loco-')).map(([id, e]) => ({ id, name: `${e.name} (${e.wheels})` })) });
 // The map (L): a click stands the free camera over that spot, or beside a named place looking at it.
 const map = buildMap({ track, ground, stops: stops.filter(st => st.name), land,
@@ -521,8 +532,8 @@ if (params.get('card')) card.show(train.engine);
 // loaded, and if they never do or are switched off, every engine has the plain voice.
 if (voicesOn) loadVoices().then(list => { voices.push(...list); sound.setCatalogue(voices); if (card.open) card.show(train.engine); });
 const desk = buildConsole({
-  regulator: v => { train.auto = false; train.throttle = v; if (v > 0) train.brake = 0; },
-  brake: v => { train.auto = false; train.brake = v; if (v > 0) train.throttle = 0; },
+  regulator: v => { if (shedHas()) return; train.auto = false; train.throttle = v; if (v > 0) train.brake = 0; },
+  brake: v => { if (yard?.holds(train)) return; train.auto = false; train.brake = v; if (v > 0) train.throttle = 0; },
   act: name => actions[name](),
 });
 for (const b of document.querySelectorAll('[data-act]')) {
@@ -627,7 +638,7 @@ if (yard) for (const e of yard.engines) e.train.smoke = smoke;
 if (shunt?.engine) shunt.engine.smoke = smoke;
 for (const t of trains) t.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
 train = followed;
-window.game = { camera, sound, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt, run: runOn, get clashes() { return clashes; } };
+window.game = { camera, sound, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt, run: runOn, listed, follow: i => actions.followTrain(i), get clashes() { return clashes; } };
 
 // Dev: ?hide=scenery,track,terrain,trains,stops,signals,yard leaves those out of the picture, to see what each costs.
 for (const name of (params.get('hide') || '').split(',').filter(Boolean)) {

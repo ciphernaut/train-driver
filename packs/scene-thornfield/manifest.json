@@ -162,7 +162,8 @@
       "yard": {
         "arrive": "shedArr",
         "depart": "shedDep",
-        "stalls": 6
+        "stalls": 6,
+        "spares": "all"
       },
       "shunt": {
         "root": "yardStem"

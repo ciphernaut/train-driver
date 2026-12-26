@@ -159,7 +159,7 @@ export const layout = {
     { from: 'shedIn.branch', pieces: 'R104AL R104L S16*3 S8 S2 S1 TTE:shedArr' },
     { from: 'shedOut.branch', pieces: 'R104AR R104R S16*3 S8 S2 S1 TTE:shedDep' }],
   fast, rejoin, trail, escape, lines: 'each-way',
-  yard: { arrive: 'shedArr', depart: 'shedDep', stalls: 6 },
+  yard: { arrive: 'shedArr', depart: 'shedDep', stalls: 6, spares: 'all' },
   shunt: { root: 'yardStem' },
   // Goods trains go round by the line across the middle, the high line and the up line, and
   // back over the flyover; the crane comes home by whichever way in it meets first.

@@ -419,7 +419,8 @@ export class Train {
     if (conns.length === 1) return conns[0];
     const sw = conns[0].seg.sw;
     let leg = sw.state;
-    if (ahead && this.toShed && sw.toShed) return conns.find(c => c.seg.leg === sw.toShed) || conns[0];   // going on shed
+    // (Under the player's hand an engine off shed goes where the points lie, like any other.)
+    if (ahead && this.toShed && this.auto && sw.toShed) return conns.find(c => c.seg.leg === sw.toShed) || conns[0];   // going on shed
     // Set by hand: but the auto-driver will not be sent up a siding to stand at the buffers for ever.
     if (sw.mode !== 'auto') leg = (sw.dead === sw.mode || (sw.trail && sw.mode === 'branch')) && this.auto && ahead ? (sw.mode === 'branch' ? 'straight' : 'branch') : sw.mode;
     // A way in only: its branch leads on to another line against its traffic. But a train driven
