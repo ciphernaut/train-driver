@@ -893,6 +893,55 @@ test('an axle past the strip before the middle of a long vehicle has reached it 
   assert.ok(seen > 5);
 });
 
+// Four rails on both sides of the changer: a vehicle may come to either end of it already set as it will leave the other.
+const FOUR = { runs: [{ gauge: 'narrow', pieces: 'BUF@b S16*6 S16:mine' }, { from: 'mine.b', gauge: 'both', pieces: 'S16*6 S16:near CH16:ch S16*6 S16:far S16*4 BUF' }], stops: [] };
+/** Every wheel and guide stands where this gauge has it. */
+const allIn = (v, want, what) => { for (const p of Object.keys(PARTS)) for (const s of ['_l', '_r']) near(inBy(v, p + s), want, `${p}${s} ${what}`); };
+test('a vehicle that comes on to the strip set as it will leave it keeps its wheels where they are: standard, from the narrow end', () => {
+  for (const base of [3.4, 12]) for (const back of [false, true]) {            // backed over it, and driven over it nose first
+    const v = sliding({ base, lengthM: base + 4 }), t = standing(v, FOUR, 'far', back), way = back ? 1 : -1;
+    const stays = what => { assert.equal(v.userData.gauge, 'standard', what); assert.equal(v.userData.slide, 0, what); allIn(v, 0, what); };
+    stays('stood on four rails');
+    t.dir = way;
+    const gone = () => (way > 0 ? tailOver(t) : t.s < strip(t).s0);
+    run(t, 2 * way, gone, () => stays('going over'));
+    // Once off it, it is like any other that comes to the standard end: it changes.
+    t.dir = -way;
+    run(t, -2 * way, () => (way > 0 ? t.s < strip(t).s0 : tailOver(t)));
+    assert.equal(v.userData.gauge, 'narrow'); allIn(v, 1, 'and back over it');
+  }
+});
+test('the same set narrow, from four rails at the standard end', () => {
+  for (const base of [3.4, 12]) for (const back of [false, true]) {
+    const v = sliding({ base, lengthM: base + 4 }), t = standing(v, FOUR, 'mine', back), way = back ? -1 : 1;
+    const stays = what => { assert.equal(v.userData.gauge, 'narrow', what); assert.equal(v.userData.slide, 1, what); allIn(v, 1, what); };
+    stays('stood on narrow track');
+    t.dir = way;
+    // (The strip comes into its route only as it draws near.)
+    run(t, 2 * way, () => strip(t) && (way > 0 ? tailOver(t) : t.s < strip(t).s0), () => stays('going over'));
+    t.dir = -way;
+    run(t, -2 * way, () => (way > 0 ? t.s < strip(t).s0 : tailOver(t)));
+    assert.equal(v.userData.gauge, 'standard'); allIn(v, 0, 'and back over it');
+  }
+});
+test('stopped on the strip and taken out the way it came, such a vehicle is still set as it was, and is held to rails of that gauge', () => {
+  for (const past of [0.2, 0.8, 1.2]) {                                        // how far over its middle gets
+    const v = sliding(), t = standing(v, FOUR, 'far', true), stays = () => { assert.equal(v.userData.gauge, 'standard'); allIn(v, 0, `${past}`); };
+    run(t, 2, () => middle(t, v) >= strip(t).s0 + past * strip(t).seg.len, stays);
+    t.dir = -1;
+    run(t, -2, () => t.s < strip(t).s0, stays);
+    assert.ok(t._setsAtEnd(-1).every(g => g === 'standard'));
+  }
+  // Narrow track beyond the four rails at the narrow end is not there for one set standard, on the strip or off it.
+  const v = sliding(), t = standing(v, { runs: [{ gauge: 'both', pieces: 'BUF@b S16*6 CH16:ch S16*3 S16:far S16*4 S16:last' }, { from: 'last.b', gauge: 'narrow', pieces: 'S16*6 BUF' }], stops: [] }, 'far', true);
+  run(t, 2, () => middle(t, v) >= strip(t).s0 + 1);
+  const onlyFour = () => assert.ok(t.path.every(e => !narrowOnly(e.seg)), 'a way back on to narrow track');
+  onlyFour();
+  t.dir = -1;
+  for (let i = 0; i < 400; i++) { t.speed = -2; t.update(0.05); onlyFour(); }
+  assert.ok(t.speed === 0 && !t.derailed);
+});
+
 test('a wheel that has slid still turns, on the axle it slides on', () => {
   const v = sliding(), t = standing(v, STRIP, 'std');
   run(t, 2, tailOver);

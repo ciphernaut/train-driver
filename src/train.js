@@ -500,7 +500,7 @@ export class Train {
   _setsAtEnd(way) {
     return this.vehicles.map(({ userData: u }) => {
       let g = u.gauge;
-      for (let i = this._at(this.s - u.offset); this.path[i]; i += way) g = across(g, u.can, this.path[i].seg, this.path[i].dir * way);
+      for (let i = this._at(this.s - u.offset); this.path[i]; i += way) g = this._over(u, g, this.path[i], way);
       return g;
     });
   }
@@ -518,7 +518,7 @@ export class Train {
       let g = u.gauge;
       for (let i = this._at(mid), e; (e = this.path[i]); i += way) {
         if (!carries(e.seg, g)) { left = Math.min(left, way > 0 ? e.s0 - end : end - e.s0 - e.seg.len); break; }
-        g = across(g, u.can, e.seg, e.dir * way);
+        g = this._over(u, g, e, way);
       }
     }
     return left;
@@ -564,6 +564,7 @@ export class Train {
     const none = sets.indexOf(undefined);
     if (none >= 0) throw new NoRails(this.vehicles[none].userData.meta?.id || 'vehicle', where);
     this.vehicles.forEach((v, i) => { v.userData.gauge = sets[i]; });
+    for (const v of this.vehicles) v.userData.strips = null;      // (put down afresh: it has come on to no strip from anywhere)
     this._change(this.s);        // (and its wheels as far across as the place asks)
   }
 
@@ -1206,19 +1207,56 @@ export class Train {
   }
 
   /**
+   * What a vehicle set to `g` is set to once over an entry of the route, going ahead (`way` 1) or
+   * back (-1): as `across` says, but for a changer's strip it is on now and came on to set as it
+   * would leave it (`strips`), which leaves it as it is whichever end it goes off by.
+   */
+  _over(u, g, e, way) { return this._under(u, e) && u.strips?.get(e.seg) ? g : across(g, u.can, e.seg, e.dir * way); }
+
+  /** Is any part of a vehicle on this entry of the route, or was it with the front at `from` or on the way from there? */
+  _under(u, { s0, seg }, from = this.s) {
+    return s0 <= Math.max(this.s, from) - u.offset + u.reach && s0 + seg.len >= Math.min(this.s, from) - u.offset - u.reach;
+  }
+
+  /**
+   * A vehicle that can change keeps a note (`strips`) of each changer's strip any part of it is on:
+   * was it set, when it came on, to what crossing gives? Such a one (come to the narrow end over
+   * four rails, set standard) is not changed there, and its wheels stay where they are.
+   */
+  _meetStrips(u, from) {
+    if (!u.strips) {
+      u.strips = new Map();
+      u.reach = Math.max(u.length / 2, ...(u.sliders || []).map(p => Math.abs(p.z)));
+    }
+    const was = this._at(from - u.offset);
+    for (const way of [1, -1]) {
+      let g = u.gauge;
+      for (let i = was, e; (e = this.path[i]) && this._under(u, e, from); i += way) {
+        const over = across(g, u.can, e.seg, e.dir * way);
+        // (One its middle is on already was put down there, and is set by the half it is on.)
+        if (e.seg.changer && !u.strips.has(e.seg)) u.strips.set(e.seg, i !== was && over === g);
+        if (!u.strips.get(e.seg)) g = over;
+      }
+    }
+  }
+
+  /**
    * The vehicles as the gauge changers have them, the front having come from `from` on the route:
-   * one that can change is set for the half of the strip its middle is on, or the side it left by.
+   * one that can change is set for the half of the strip its middle is on, or the side it left by,
+   * unless it came on set as it will leave (`_meetStrips`).
    * `slide` is how far its wheels are across, 0 (standard) to 1 (narrow).
    */
   _change(from) {
     for (const { userData: u } of this.vehicles) {
       if (u.can.length > 1) {
+        this._meetStrips(u, from);
         // Every strip its middle has met on the way, in order: a long step may take it right over one.
         const mid = this.s - u.offset, at = this._at(mid), was = this._at(from - u.offset), way = at < was ? -1 : 1;
         for (let i = was; i !== at + way; i += way) {
           const { seg, dir, s0 } = this.path[i];
-          if (seg.changer) u.gauge = across(u.gauge, u.can, seg, mid > s0 + seg.len / 2 ? dir : -dir);
+          if (seg.changer && !u.strips.get(seg)) u.gauge = across(u.gauge, u.can, seg, mid > s0 + seg.len / 2 ? dir : -dir);
         }
+        for (const seg of u.strips.keys()) if (!this.path.some(e => e.seg === seg && this._under(u, e))) u.strips.delete(seg);      // (right off it)
       }
       u.slide = this._slideOf(u, 0);
     }
@@ -1227,13 +1265,14 @@ export class Train {
   /**
    * How far across a vehicle's wheels are, 0 (standard) to 1 (narrow), on an axle `z` metres ahead
    * of its middle: by the axle's own place along a changer's strip, and off the strip by the side
-   * of it the axle is on, which on a long vehicle may not be the side its middle is.
+   * of it the axle is on, which on a long vehicle may not be the side its middle is. Where the
+   * vehicle came on to the strip set as it will leave it, there is nothing to slide.
    */
   _slideOf(u, z) {
     const mid = this.s - u.offset, on = this._at(mid + z), { seg, dir, s0 } = this.path[on], along = (mid + z - s0) / seg.len;
-    if (seg.changer && u.can.length > 1) return slideAt('narrow', dir > 0 ? along : 1 - along);
+    if (seg.changer && u.can.length > 1 && !u.strips?.get(seg)) return slideAt('narrow', dir > 0 ? along : 1 - along);
     let g = u.gauge;
-    for (let i = this._at(mid), way = on < i ? -1 : 1; i !== on; i += way) g = across(g, u.can, this.path[i].seg, this.path[i].dir * way);
+    for (let i = this._at(mid), way = on < i ? -1 : 1; i !== on; i += way) g = this._over(u, g, this.path[i], way);
     return g === 'narrow' ? 1 : 0;
   }
 
