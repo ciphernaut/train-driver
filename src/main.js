@@ -426,6 +426,7 @@ const actions = {
   couple: () => { const why = shunt ? shunt.couple(train) : 'no yard here'; if (why) { note = why; noteFor = 4; } },
   turn: () => { const why = train.turnTable(); if (why) { note = why; noteFor = 4; } },
   // Overdrive: the engine gives far more than it was built for, as long as the player is driving.
+  danger: () => { if (!shedHas()) train.passDanger(); },
   overdrive: () => { if (shedHas()) return; train.overdrive = !train.overdrive; if (train.overdrive) { train.auto = false; train.brake = 0; } },
   card: () => (card.open ? card.hide() : card.show(train.engine)),
   whistle: () => { sound.start(); sound.whistle(train); },
@@ -506,6 +507,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyC') actions.console();
   else if (e.code === 'KeyB') actions.whistle();
   else if (e.code === 'KeyO') actions.overdrive();
+  else if (e.code === 'KeyZ') actions.danger();
   else if (e.code === 'KeyG') actions.card();
   else if (e.code === 'KeyU') actions.sound();
   else if (e.code === 'KeyV') actions.steam();
@@ -676,7 +678,16 @@ function gap() {
 }
 if (Number(params.get('warp'))) await stage(0.96, `Running the clocks on ${params.get('warp')} s`);
 // (Also `game.run(seconds)`, for a script in the page: tools/page-eval.sh.)
-const runOn = seconds => { for (let t = seconds; t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); breakdown(0.05); yard?.update(0.05); shunt?.meet(0.05, trains); shunt?.update(0.05); gap(); } };
+// A train taken past a signal at danger has nothing to stop it: if it comes up against another, it is off the rails.
+function struck() {
+  for (const t of trains) if (t.danger && !t.derailed && Math.abs(t.speed) > 0.5) {
+    // (On the same piece of track, or one that crosses it: a train on the next line is only passing.)
+    const mine = under(t);
+    const hit = trains.find(o => o !== t && [...under(o)].some(seg => mine.has(seg)) && o.vehicles.some(b => t.vehicles.some(a => a.position.distanceTo(b.position) < 7)));
+    if (hit) { t.derail(Math.sin(t.s) > 0 ? 1 : -1); if (t.derailed) t.derailed.into = hit.name; t.danger = false; t.dangerIn.clear(); }
+  }
+}
+const runOn = seconds => { for (let t = seconds; t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); struck(); breakdown(0.05); yard?.update(0.05); shunt?.meet(0.05, trains); shunt?.update(0.05); gap(); } };
 runOn(Number(params.get('warp') || 0));
 if (yard) for (const e of yard.engines) e.train.smoke = smoke;
 if (shunt?.engine) shunt.engine.smoke = smoke;
@@ -706,6 +717,7 @@ renderer.setAnimationLoop(() => {
   timer.update();
   const dt = params.has('step') ? Number(params.get('step')) : Math.min(timer.getDelta(), 0.1);   // ?step= holds the world still
   for (const t of trains) t.update(dt);
+  struck();
   breakdown(dt);
   yard?.update(dt);
   tables.update();

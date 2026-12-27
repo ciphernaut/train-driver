@@ -22,6 +22,8 @@ function wheelset(x, r, mat) {
   return g;
 }
 
+export const DANGER_SPEED = 6.7;   // m/s (15 mph): the most a train passing a signal at danger may do
+
 export function placeholderLoco() {
   const v = new THREE.Group();
   const green = new THREE.MeshStandardMaterial({ color: 0x1f6b4a, roughness: 0.5, metalness: 0.2 });
@@ -392,6 +394,8 @@ export class Train {
     this.waits = null;         // an engine that waits to be taken out: the service that brings it home again (a layout train's `waits`)
     this.parked = false;       // and whether it is standing there now, until the player takes the regulator
     this.waiting = false;      // standing at a signal
+    this.danger = false;       // the player is passing a signal at danger (`passDanger`): no protection, 15 mph, until clear road again
+    this.dangerIn = new Set(); // the sections gone into that way
     this.callsMade = 0;        // station calls so far: a line of its own is taken after every so many (see layout `high`)
     this.express = false;      // driven flat out: takes a fast line where there is one
     this.derailed = null;      // after an accident (see _wreck)
@@ -759,6 +763,8 @@ export class Train {
    */
   _signals() {
     const path = this.path;
+    if (this.auto) this.danger = false;
+    let passed = false;
     // Ask only as far as the train is about to run: not past a stop it will call at, and
     // nothing while it stands there, so the points beyond stay free for a train overtaking.
     let need = this.speed * this.speed / (2 * SERVICE_BRAKE * 0.8) + 150;
@@ -774,7 +780,7 @@ export class Train {
       if (!b || b === cur) continue;
       const d = e.s0 - this.s;
       if (b.owner !== this) {
-        if (d > need) return Infinity;
+        if (d > need) break;
         // Points go with whatever lies beyond them, through any further points (a crossover is
         // two sets) to the first plain section, so the train can always clear them.
         const want = [b], into = new Map([[b, i]]);
@@ -790,6 +796,12 @@ export class Train {
         }
         this._blocker = want.find(x => x.owner)?.owner || null;   // whose train shows us the red
         // (Short of the signal, which may stand further back than usual: `back` in signals.js.)
+        if (this._blocker && this.danger) {
+          // Passing at danger: the section is another train's and stays so, and its points lie as that train has them.
+          for (const x of want) this.dangerIn.add(x);
+          passed = true; cur = b;
+          continue;
+        }
         if (this._blocker) { const p = path[i - 1]; return d - 10 - ((p.dir === p.seg.fwd ? p.seg.sig : p.seg.sigBack)?.back || 0); }
         for (const x of want) {
           x.owner = this; this.claims.add(x); this.owned.add(x);
@@ -801,7 +813,25 @@ export class Train {
       }
       cur = b;
     }
+    // Clear road again once the train is out of every section it went into at danger and nothing ahead is held against it.
+    if (this.danger && !passed) {
+      let on = false;
+      for (let j = this._at(this.s - this.length); j < path.length && path[j].s0 <= this.s; j++) if (this.dangerIn.has(path[j].seg.block)) on = true;
+      if (!on) { this.danger = false; this.dangerIn.clear(); }
+    }
     return Infinity;
+  }
+
+  /**
+   * The player takes the train past the signal it is held at (a train of its own driver never
+   * does). Nothing protects it then: the section ahead is still the other train's, the points
+   * lie as that train has them, and it may run into it. It goes at `DANGER_SPEED` at most until
+   * it is out of that section with a clear road. Says whether there was a signal to pass.
+   */
+  passDanger() {
+    if (this.auto || this.derailed || !this.waiting || this.backing || !this._blocker) return false;
+    this.danger = true;
+    return true;
   }
 
   /**
@@ -1035,9 +1065,11 @@ export class Train {
       this.speed = THREE.MathUtils.clamp(this.speed, -15, TOP_SPEED);
       // Train protection: the brakes come on rather than let the driver pass a red signal.
       if (this._red < Infinity) this.speed = Math.min(this.speed, Math.sqrt(2 * 0.9 * Math.max(this._red, 0)));
+      if (this.danger) this.speed = Math.min(this.speed, DANGER_SPEED);
       if (this._back < Infinity) this.speed = Math.max(this.speed, -Math.sqrt(2 * 0.9 * Math.max(this._back, 0)));
       if (this.backing && this._back < 14 && Math.abs(this.speed) < 0.3) { this.status = 'held: a train behind'; return; }
-      if (this.waiting) { this.status = 'held at a red signal'; return; }
+      if (this.waiting) { this.status = this._blocker?.name ? `held at a red signal: ${this._blocker.name} has the line ahead` : 'held at a red signal'; return; }
+      if (this.danger) { this.status = 'passing a signal at danger'; return; }
       this.status = next ? `next: ${next.stop.name} ${Math.max(0, next.distance).toFixed(0)} m` : '';
       return;
     }

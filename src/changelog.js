@@ -11,7 +11,8 @@
 /** Newest first. `v` rises by one with each entry; an item is one short line. */
 export const CHANGES = [
   { v: 4, date: '2026-12-27', items: [
-    'Thornfield: a long-disused line to explore, through the old foundry',
+    'Thornfield: a disused line to explore, through the old foundry',
+    'Held at a red: the desk says by whom; Z passes it at your risk',
   ] },
   { v: 3, date: '2026-12-27', items: [
     'Thornfield: new sites to find and improved scenery',

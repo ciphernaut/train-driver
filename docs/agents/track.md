@@ -276,6 +276,19 @@ rail", with a long approach). What follows from it, all in the engine:
   placed `onLine` and built round the three roads (`generators/INSTRUCTIONS.md`). No timetabled
   train goes there: the player sets `foundryIn` and takes an engine down.
 
+## Passing a signal at danger
+
+A train under the player's hand is stopped short of a red signal (`_signals` in `src/train.js`),
+and the desk and the status line say whose train has the line ahead (`_blocker`). Held so, the
+player may pass it (`Train.passDanger`: Z, or "Pass at danger" on the desk, shown only then; the
+user, 2026-12-27: "a mode to ignore semaphores and risk having an accident"). The train then
+takes no section it cannot have: the other train keeps it and its points lie as that train has
+them. It goes at `DANGER_SPEED` (6.7 m/s, 15 mph) at most, and `danger` ends when it is out of
+every section it went into that way with nothing held against it ahead. While it lasts,
+`struck` in `src/main.js` puts it off the rails if it comes within 7 m of a vehicle of a train on
+the same piece of track or one crossing it (`derailed.into`, named on the desk); the train struck
+is not moved. A train with its own driver never passes a signal, and handing the train back ends it.
+
 ## Semaphores, colour lights and speed boards
 
 A world's signals are drawn as semaphores or as colour lights (`signalStyle` in `src/worlds.js`:
