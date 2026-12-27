@@ -179,6 +179,60 @@ function lantern(g, m, x, y, z) {
   g.add('lamp', new THREE.SphereGeometry(0.15, 8, 6).translate(x, y - 0.25, z), 0xffffff, m);
 }
 
+const HALF = 1.5, END_FIRST = 4.6, END_PITCH = 5.6, LIGHT_MIN = 1.5;   // half the lantern's width; the end walls' windows; the shortest rooflight worth having
+/**
+ * Where the parts of the roundhouse come, worked out from how long its roof is: distances from the
+ * middle of the table (the windows': along their own wall). What has no room is left out.
+ * `len`: a roofed road's length, m; `bays`: how many there are.
+ */
+export function shedSizes(def, len, bays) {
+  const r0 = R + def.roofFrom, r1 = R + len + 2.5, deep = r1 - r0;                       // the front and the back
+  if (deep < 12) throw new Error(`yard: look 'works' wants a roof 12 m deep or more, not ${deep.toFixed(1)} m: make \`road\` longer or \`roofFrom\` less`);
+  const rr = r0 + Math.min(13, Math.max(7.1, 0.42 * deep));                               // the lantern's middle: the front slope holds a vent at least
+  const roofY = r => (r < rr ? LOW + (RIDGE - LOW) * (r - r0) / (rr - HALF - r0) : RIDGE - (RIDGE - EAVE) * (r - rr - HALF) / (r1 - rr - HALF));
+  const light = (a, b) => (b - a >= LIGHT_MIN ? [a, b] : null);
+  const v = r1 * Math.sin(FAN / 2), backWindows = [-4.3, 0, 4.3].filter(x => Math.abs(x) + 1.5 <= v - 0.45);
+  const endWindows = [];
+  for (let x = END_FIRST; x <= deep - 2.6; x += END_PITCH) endWindows.push(x);
+  const columns = [rr - HALF, rr + HALF, r1 - 7.586].filter((r, i) => i < 2 || r > rr + HALF + 4);
+  const lamps = [Math.min(r0 + 6, rr - HALF - 1.5)];
+  for (const r of [r1 - 12.586, r1 - 5.086]) if (r >= lamps.at(-1) + 5 && columns.every(c => Math.abs(c - r) > 0.7)) lamps.push(r);
+  // A stove stands between two bays, not under the lantern nor against a column.
+  const stoveAt = [r1 - 15.086, (r0 + rr - HALF) / 2].find(r => r > r0 + 2 && Math.abs(r - rr) > HALF + 0.8 && columns.every(c => Math.abs(c - r) > 0.8));
+  const between = [...new Set(bays === 2 ? [1] : [2, bays - 2])].filter(i => i > 0 && i < bays);
+  return {
+    r0, r1, rr, roofY, vent: r0 + 4, frontLight: light(r0 + 6.2, rr - HALF - 0.7), backLight: light(rr + HALF + 1.2, r1 - 4.6),
+    backWindows, endWindows, columns, lamps, stoveAt, stoves: stoveAt ? between : [], bench: backWindows.length === 3 && (r1 - 1.7) * Math.tan(FAN / 2) > 6.12,
+  };
+}
+
+/**
+ * How a wreck lies where a pit is: `(vehicle, its length, how far over it has gone, 0 to 1)` lets it
+ * down to the pit's floor if both its ends are over the pit; tips it over the edge, one end on the
+ * floor, if its middle is; and else leaves it as it lies (its nose over the edge, or right across).
+ * `pits`: a ground's (src/world.js). Called for a derailed vehicle only (`settle` in src/train.js).
+ */
+export function wreckInPit(pits) {
+  const axis = new THREE.Vector3(), tip = new THREE.Vector3(), turn = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  return (v, length, over) => {
+    axis.set(1, 0, 0).applyQuaternion(v.quaternion).setY(0).normalize();
+    const h = length / 2;
+    for (const p of pits) {
+      const dx = v.position.x - p.x, dz = v.position.z - p.z, along = dx * axis.x + dz * axis.z, off2 = dx * dx + dz * dz - along * along, r2 = p.r * p.r;
+      if (off2 >= r2) continue;
+      const w = Math.sqrt(r2 - off2);
+      let a = -along - w, b = -along + w, way = 1;                       // the pit is from a to b along the vehicle, its middle at 0
+      if (a >= 0 || b <= 0 || (a <= -h ? false : b < h)) continue;       // its middle is on the ground, or it lies right across
+      if (b < h) { [a, b] = [-b, -a]; way = -1; }                        // it is the other end that is in
+      const flat = smooth(-h - a, 0, 2), deep = -PIT_FLOOR, slant = Math.min(0.9, deep / (h - Math.max(a, -h))) * smooth(-a, 0, 2);
+      v.position.y -= over * (flat * deep + (1 - flat) * slant * Math.min(-a, h));
+      tip.crossVectors(axis, up);
+      v.quaternion.premultiply(turn.setFromAxisAngle(tip, -way * over * (1 - flat) * Math.asin(slant)));
+      return;
+    }
+  };
+}
+
 /**
  * Draw it: { at (src/yard.js's `yardPlace`), def (`shedDef`), roads (`shedRoads`), table: { group }
  * (turned by the yard: x along the deck, y the world's), fixed (the group for all that stands still) }.
@@ -199,10 +253,33 @@ export function drawWorks({ at, def, roads, table, fixed }) {
     return new THREE.Matrix4().makeBasis(x, up, z).setPosition(p.x, TRACK_Y, -p.y);
   };
   const roofed = roads.filter(r => r.roofed), bays = roofed.length, a0 = roofed[0].angle - FAN / 2;
-  const r0 = R + def.roofFrom, r1 = R + roofed[0].len + 2.5, rr = r0 + 13, half = 1.5;      // front, back, and the lantern's middle and half width
-  const stage = beside(at.arrive, 19), tower = beside(at.depart, 18), column = beside(at.depart, 8);
+  const S = shedSizes(def, roofed[0].len, bays), { r0, r1, rr } = S, half = HALF;
+  const roofY = S.roofY;
+  const quarter = new THREE.Matrix4().makeRotationY(Math.PI / 2);                // a wall's own plane set across a road, its depth outwards
+  const chord = (r, i) => ({ m: out(a0 + (i + 0.5) * FAN, r * Math.cos(FAN / 2)).multiply(quarter), len: 2 * r * Math.sin(FAN / 2) });
+  const damp = p => 0.72 + 0.28 * smooth(p.y - TRACK_Y, 0, 1.6);                // brick darkens towards the ground
+  const sooty = p => damp(p) * (1 - 0.35 * smooth(p.y - TRACK_Y, SPRING + 0.5, FRONT));
+  // The tracks round about, a point every metre: the shed's roads, and all that the roads on and off shed lead to within 90 m.
+  const tracks = [];
+  for (const r of roads) for (let d = R; d <= R + r.len; d++) tracks.push(point(d, r.angle, 0));
+  {
+    const seen = new Set([at.arrive.seg, at.depart.seg]);
+    for (const s of seen) {                                          // (it grows as it is gone through)
+      let near = false;
+      for (let d = 0, n = Math.ceil(s.len); d <= n; d++) { const p = pose(s, s.len * d / n), q = new THREE.Vector3(p.x, TRACK_Y, -p.y); if (q.distanceTo(home) < 90) { near = true; tracks.push(q); } }
+      if (near) for (const e of s.ends.flat()) seen.add(e.seg);
+    }
+  }
+  /** Is a block of ground, from (x0, z0) to (x1, z1) in the place `m`, 2.35 m clear of every track (they are a metre between points)? */
+  const clear = (m, x0, x1, z0, z1) => {
+    const back = m.clone().invert(), q = new THREE.Vector3();
+    return tracks.every(t => { q.copy(t).applyMatrix4(back); return Math.hypot(Math.max(x0 - q.x, 0, q.x - x1), Math.max(z0 - q.z, 0, q.z - z1)) >= 2.35; });
+  };
+  // What stands beside the roads on and off shed: at the first of these distances from the pit where it has room, or not at all.
+  const room = (end, backs, ...box) => backs.map(b => beside(end, b)).find(m => clear(m, ...box)) || null;
+  const stage = room(at.arrive, [19, 16, 13, 22, 25], -6.4, 9.6, 2.45, 7.7), tower = room(at.depart, [18, 15, 21, 24], -2.7, 2.7, 2.45, 8.1), column = room(at.depart, [8, 6, 10], -0.4, 2.65, 2.4, 2.9);
 
-  pit(); turntable(); apron(); roundhouse(); inside(); openRoads(); coalStage(); waterTower();
+  pit(); turntable(); apron(); roundhouse(); inside(); openRoads(); if (stage) coalStage(); if (tower) waterTower(); if (column) waterColumn();
   g.into(fixed); deck.into(table.group);
 
   /** The pit: a brick well with a stone kerb the rails run over, a floor falling to a ring rail. (The land is cut away over it: `pits` in src/world.js.) */
@@ -228,10 +305,10 @@ export function drawWorks({ at, def, roads, table, fixed }) {
 
   /** The deck: two deep girders down in the pit on wheels that run on the ring rail, a boarded walk each side with a handrail, and the cabin. */
   function turntable() {
-    const m = new THREE.Matrix4().makeTranslation(0, TRACK_Y, 0), L = R - 0.45;
+    const m = new THREE.Matrix4().makeTranslation(0, TRACK_Y, 0), L = R - 0.45, RAIL_OUT = 2.34;      // (the handrails, clear of a train by the 2.3 m of everything else)
     deck.box('iron', C.iron, m, 2 * R - 0.04, 0.16, 2.7, 0, 0.1, 0);
     for (const s of [-1, 1]) {
-      deck.box('plain', C.timber, m, 2 * L, 0.1, 0.72, 0, 0.15, s * 1.7);
+      deck.box('plain', C.timber, m, 2 * L, 0.1, 1.1, 0, 0.15, s * 1.9);
       const side = new THREE.Shape([[-L, 0.02], [-L, -0.5], [-L * 0.55, -1.45], [L * 0.55, -1.45], [L, -0.5], [L, 0.02]].map(p => new THREE.Vector2(...p)));
       deck.add('iron', slab(side, s * 1.35 - 0.06, 0.12), C.girder, m);
       deck.box('iron', C.girder, m, 2 * L, 0.1, 0.42, 0, 0.02, s * 1.35);
@@ -239,11 +316,11 @@ export function drawWorks({ at, def, roads, table, fixed }) {
       for (let k = -8; k <= 8; k++) {
         const x = k * L / 8.6, low = Math.abs(x) < L * 0.55 ? -1.45 : -0.5 - 0.95 * (L - Math.abs(x)) / (L * 0.45);
         deck.box('iron', C.girder, m, 0.08, -low, 0.24, x, low / 2, s * 1.47);
-        deck.box('iron', C.iron, m, 0.1, 0.12, 0.8, x, 0.02, s * 1.7);
+        deck.box('iron', C.iron, m, 0.1, 0.12, 1.1, x, 0.02, s * 1.9);
         if (s > 0 && x > R - 3.6) continue;                                       // (the cabin stands here)
-        deck.rod('iron', C.cream, m, [x, 0.15, s * 2.02], [x, 1.2, s * 2.02], 0.03, 0.03, 6);
+        deck.rod('iron', C.cream, m, [x, 0.15, s * RAIL_OUT], [x, 1.2, s * RAIL_OUT], 0.03, 0.03, 6);
       }
-      for (const y of [0.7, 1.2]) deck.rod('iron', C.cream, m, [-L * 8 / 8.6, y, s * 2.02], [s > 0 ? L * 6 / 8.6 : L * 8 / 8.6, y, s * 2.02], 0.028, 0.028, 6);
+      for (const y of [0.7, 1.2]) deck.rod('iron', C.cream, m, [-L * 8 / 8.6, y, s * RAIL_OUT], [s > 0 ? L * 6 / 8.6 : L * 8 / 8.6, y, s * RAIL_OUT], 0.028, 0.028, 6);
       for (const e of [-1, 1]) {
         deck.add('iron', new THREE.CylinderGeometry(0.34, 0.34, 0.14, 16).rotateZ(Math.PI / 2).translate(e * (R - 1.23), PIT_FLOOR + 0.64, s * 1.35), 0x54595c, m);   // (the wheel's axle lies along the deck)
         deck.box('iron', C.girder, m, 0.6, 0.95, 0.5, e * (R - 1.23), -0.68, s * 1.35);
@@ -252,7 +329,7 @@ export function drawWorks({ at, def, roads, table, fixed }) {
     for (let k = -5; k <= 5; k++) deck.box('iron', C.girder, m, 0.12, 0.5, 2.6, k * L / 5.6, -0.3, 0);
     deck.add('iron', new THREE.CylinderGeometry(0.7, 1.1, 0.6, 16).translate(0, -1.35, 0), C.iron, m);
     // The cabin of whoever turns it, on brackets out from the deck: boards below, glass above, a slate roof, a lamp.
-    const x = R - 2.4, z = 2.95;
+    const x = R - 2.4, z = 3.1;
     deck.box('iron', C.iron, m, 2.1, 0.12, 1.5, x, 0.14, z - 0.05);
     deck.box('plain', C.green, m, 1.7, 1.0, 1.25, x, 0.7, z);
     deck.box('glass', 0xffffff, m, 1.62, 0.95, 1.17, x, 1.67, z);
@@ -261,25 +338,27 @@ export function drawWorks({ at, def, roads, table, fixed }) {
     for (const s of [-1, 1]) deck.box('slate', C.slateDark, m, 2.0, 0.07, 0.9, x, 2.43, z + s * 0.38, [s * 0.5, 0, 0]);
     lantern(deck, m, x - 1.15, 2.35, z);
     deck.rod('iron', C.iron, m, [x + 0.5, 2.3, z - 0.3], [x + 0.5, 3.1, z - 0.3], 0.06);
-    deck.pool(m, x - 1.1, 0.24, 1.0, 3.4, 2.2);
+    deck.pool(m, x - 1.1, 0.24, 1.2, 3.4, 2.2);
   }
 
   /** Cinders over the yard: the fan of roads, round the pit, and by the coal stage and the tower; ragged, and gone into the grass at its edge. */
   function apron() {
     const spots = [];
     for (const e of [at.arrive, at.depart]) for (let d = 2; d < 26; d += 4) spots.push([new THREE.Vector3().setFromMatrixPosition(beside(e, d)), 4.6]);
-    const heap = new THREE.Vector3(0, 0, 5).applyMatrix4(stage);
-    spots.push([heap, 9.5], [new THREE.Vector3(0, 0, 5).applyMatrix4(tower), 6.5]);
+    const heap = stage && new THREE.Vector3(0, 0, 5).applyMatrix4(stage);
+    if (stage) spots.push([heap, 9.5]);
+    if (tower) spots.push([new THREE.Vector3(0, 0, 5).applyMatrix4(tower), 6.5]);
+    const fanEdge = (roads.length - 1) / 2 * FAN + 7 * Math.PI / 180;                         // how far round the cinders go, either side of the fan's axis
     const NA = 180, rs = [R + 0.6];
     while (rs.at(-1) < r1 + 10) rs.push(rs.at(-1) + 1.6);
     const pos = [], normal = [], uv = [], color = [], index = [], c = new THREE.Color(), p = new THREE.Vector3();
     for (let i = 0; i <= NA; i++) for (const r of rs) {
-      const a = at.out + (i / NA * 2 - 1) * Math.PI, off = Math.abs(i / NA * 2 - 1) * Math.PI, edge = off - 82 * Math.PI / 180;
+      const a = at.out + (i / NA * 2 - 1) * Math.PI, off = Math.abs(i / NA * 2 - 1) * Math.PI, edge = off - fanEdge;
       p.copy(point(r, a, 0.045));
       let d = Math.min(r - R - 6, Math.max(r - r1 - 4, edge < Math.PI / 2 ? r * Math.sin(edge) : r));
       for (const [q, size] of spots) d = Math.min(d, Math.hypot(p.x - q.x, p.z - q.z) - size);
       const n = noise(p.x * 0.35, p.z * 0.35), wide = noise(p.x * 0.09 + 40, p.z * 0.09);
-      const coal = 1 - smooth(Math.hypot(p.x - heap.x, p.z - heap.z), 5, 11), oil = off < 1.35 ? 1 - smooth(r, R + 3, r0 + 3) : 0;
+      const coal = heap ? 1 - smooth(Math.hypot(p.x - heap.x, p.z - heap.z), 5, 11) : 0, oil = off < fanEdge - 0.08 ? 1 - smooth(r, R + 3, r0 + 3) : 0;
       c.setHex(C.cinder).multiplyScalar((0.8 + 0.5 * n * wide + 0.25 * wide) * (1 - 0.5 * coal) * (1 - 0.18 * oil));
       pos.push(p.x, p.y, p.z); normal.push(0, 1, 0); uv.push(p.x / 5, p.z / 5);
       color.push(c.r, c.g, c.b, 1 - smooth(d + 3.2 * (n - 0.5), -1.8, 2.6));
@@ -299,104 +378,109 @@ export function drawWorks({ at, def, roads, table, fixed }) {
 
   /** Walls, roof, lantern and vents over the roofed roads. */
   function roundhouse() {
-    const quarter = new THREE.Matrix4().makeRotationY(Math.PI / 2);                // a wall's own plane set across a road, its depth outwards
-    const chord = (r, i) => ({ m: out(a0 + (i + 0.5) * FAN, r * Math.cos(FAN / 2)).multiply(quarter), len: 2 * r * Math.sin(FAN / 2) });
-    const damp = p => 0.72 + 0.28 * smooth(p.y - TRACK_Y, 0, 1.6);                // brick darkens towards the ground
-    const sooty = p => damp(p) * (1 - 0.35 * smooth(p.y - TRACK_Y, SPRING + 0.5, FRONT));
-    // The roof's height at a distance from the table.
-    const roofY = r => (r < rr ? LOW + (RIDGE - LOW) * (r - r0) / (rr - half - r0) : RIDGE - (RIDGE - EAVE) * (r - rr - half) / (r1 - rr - half));
-    for (let i = 0; i < bays; i++) {
-      const road = a0 + (i + 0.5) * FAN, lane = out(road);
-      // The front: one arched doorway, open.
-      const f = chord(r0, i), w = f.len / 2, s = new THREE.Shape();
-      s.moveTo(-w, -0.3).lineTo(-OPENING, -0.3).lineTo(-OPENING, SPRING).absarc(0, SPRING, OPENING, Math.PI, 0, true).lineTo(OPENING, -0.3).lineTo(w, -0.3).lineTo(w, FRONT).lineTo(-w, FRONT).lineTo(-w, -0.3);
-      g.add('brick', slab(s, 0, 0.7), C.brick, f.m, sooty);
-      g.add('plain', slab(ring(0, SPRING, OPENING, 0.36), -0.09, 0.3), C.stone, f.m, p => 1 - 0.3 * smooth(p.y - TRACK_Y, SPRING + 1, SPRING + 3));
-      g.box('plain', C.stone, f.m, 0.5, 0.75, 0.42, 0, SPRING + OPENING + 0.28, -0.02);
-      for (const x of [-1, 1]) g.box('plain', C.stone, f.m, 0.5, 0.28, 0.9, x * (OPENING + 0.2), SPRING - 0.14, 0.34);
-      g.box('brick', C.brickDark, f.m, f.len, 0.22, 0.86, 0, FRONT - 0.45, 0.32);
-      g.box('plain', C.stone, f.m, f.len + 0.1, 0.24, 1.0, 0, FRONT + 0.12, 0.34);
-      // The back: three tall round-headed windows.
-      const b = chord(r1, i), v = b.len / 2, back = new THREE.Shape().moveTo(-v, -0.3).lineTo(v, -0.3).lineTo(v, EAVE - 0.13).lineTo(-v, EAVE - 0.13).lineTo(-v, -0.3);
-      for (const x of [-4.3, 0, 4.3]) back.holes.push(roundHead(new THREE.Path(), x, 1.15, 1.5, 4.1));
-      g.add('brick', slab(back, 0, 0.5), C.brick, b.m, damp);
-      for (const x of [-4.3, 0, 4.3]) windowIn(g, b.m, 0.5, x, 1.15, 1.5, 4.1);
-      g.box('brick', C.brickBlue, b.m, b.len, 0.75, 0.66, 0, 0.3, 0.25);
-      g.box('brick', C.brickDark, b.m, b.len, 0.3, 0.7, 0, EAVE - 0.6, 0.3);
-      g.box('iron', C.iron, b.m, b.len + 0.12, 0.2, 0.24, 0, EAVE - 0.12, 0.98);          // the gutter
-      // The roof, in small squares so that soot can lie on it; a rooflight over the engine on each side of the lantern.
-      const vent = r0 + 4;
-      const across = (r, t) => point(r, a0 + i * FAN, 0).lerp(point(r, a0 + (i + 1) * FAN, 0), t).setY(TRACK_Y + roofY(r));
-      const soot = p => {
-        const d = new THREE.Vector3().subVectors(p, home), x = d.x * Math.cos(road) - d.z * Math.sin(road), z = d.x * Math.sin(road) + d.z * Math.cos(road);
-        const below = x < vent ? smooth(x, vent - 6, vent - 1) : 1 - smooth(x, vent + 0.8, vent + 3);
-        return (0.86 + 0.28 * noise(p.x * 0.6, p.z * 0.6)) * (1 - 0.85 * below * (1 - smooth(Math.abs(z), 0.7, 2.4 + 0.5 * noise(p.x, p.z))));
-      };
-      const ts = [0, 0.09, 0.18, 0.27, 0.36, 0.45, 0.55, 0.64, 0.73, 0.82, 0.91, 1];
-      const slope = (from, to, rows, s0, s1, mind) => {
-        const step = (to - from) / rows, k0 = Math.round((s0 - from) / step), k1 = Math.round((s1 - from) / step), at_ = k => from + k * step;
-        for (let k = 0; k < rows; k++) for (let j = 0; j < ts.length - 1; j++) {
-          if (k >= k0 && k < k1 && j >= 3 && j <= 7) continue;
-          g.face('slate', C.slate, [across(at_(k), ts[j]), across(at_(k), ts[j + 1]), across(at_(k + 1), ts[j + 1]), across(at_(k + 1), ts[j])], mind);
-        }
-        const [q0, q1, t0, t1] = [at_(k0), at_(k1), ts[3], ts[8]], bar = (a, b, thick) => g.rod('iron', C.slateDark, null, a.toArray(), b.toArray(), thick, thick, 4);
-        g.face('glass', 0xffffff, [across(q0, t0), across(q0, t1), across(q1, t1), across(q1, t0)]);
-        for (let j = 0; j <= 5; j++) bar(across(q0, t0 + (t1 - t0) * j / 5), across(q1, t0 + (t1 - t0) * j / 5), j % 5 ? 0.04 : 0.09);
-        for (const q of [q0, (q0 + q1) / 2, q1]) bar(across(q, t0), across(q, t1), 0.07);
-      };
-      slope(r0 + 0.5, rr - half, 14, r0 + 6.2, rr - half - 0.7, soot);
-      slope(rr + half, r1 + 0.9, 16, rr + half + 1.2, r1 - 4.6, p => 0.86 + 0.28 * noise(p.x * 0.6, p.z * 0.6));
-      // The vent over the chimney of an engine that stands nose out: a louvred box with its own small roof.
-      const vy = roofY(vent);
-      for (const z of [-0.68, 0.68]) {
-        g.box('plain', C.tar, lane, 2.7, 1.0, 0.1, vent, vy + 0.05, z);
-        for (const y of [0.72, 0.95, 1.18]) g.box('plain', C.timber, lane, 2.6, 0.05, 0.26, vent, vy + y, z, [z * 0.9, 0, 0]);
-        g.box('slate', C.slateDark, lane, 3.1, 0.08, 1.15, vent, vy + 1.62, z * 0.72, [z * 0.75, 0, 0]);
+    for (let i = 0; i < bays; i++) { doorway(i); backWall(i); roofBay(i); vent(i); lanternBay(i); }
+    for (let i = 0; i <= bays; i++) pier(i);
+    for (const i of [0, bays]) endWall(i);
+  }
+  /** The front of a bay: one arched doorway, open. */
+  function doorway(i) {
+    const f = chord(r0, i), w = f.len / 2, s = new THREE.Shape();
+    s.moveTo(-w, -0.3).lineTo(-OPENING, -0.3).lineTo(-OPENING, SPRING).absarc(0, SPRING, OPENING, Math.PI, 0, true).lineTo(OPENING, -0.3).lineTo(w, -0.3).lineTo(w, FRONT).lineTo(-w, FRONT).lineTo(-w, -0.3);
+    g.add('brick', slab(s, 0, 0.7), C.brick, f.m, sooty);
+    g.add('plain', slab(ring(0, SPRING, OPENING, 0.36), -0.09, 0.3), C.stone, f.m, p => 1 - 0.3 * smooth(p.y - TRACK_Y, SPRING + 1, SPRING + 3));
+    g.box('plain', C.stone, f.m, 0.5, 0.75, 0.42, 0, SPRING + OPENING + 0.28, -0.02);
+    for (const x of [-1, 1]) g.box('plain', C.stone, f.m, 0.5, 0.28, 0.9, x * (OPENING + 0.2), SPRING - 0.14, 0.34);
+    g.box('brick', C.brickDark, f.m, f.len, 0.22, 0.86, 0, FRONT - 0.45, 0.32);
+    g.box('plain', C.stone, f.m, f.len + 0.1, 0.24, 1.0, 0, FRONT + 0.12, 0.34);
+  }
+  /** The back of a bay: tall round-headed windows (three, if there is room). */
+  function backWall(i) {
+    const b = chord(r1, i), v = b.len / 2, back = new THREE.Shape().moveTo(-v, -0.3).lineTo(v, -0.3).lineTo(v, EAVE - 0.13).lineTo(-v, EAVE - 0.13).lineTo(-v, -0.3);
+    for (const x of S.backWindows) back.holes.push(roundHead(new THREE.Path(), x, 1.15, 1.5, 4.1));
+    g.add('brick', slab(back, 0, 0.5), C.brick, b.m, damp);
+    for (const x of S.backWindows) windowIn(g, b.m, 0.5, x, 1.15, 1.5, 4.1);
+    g.box('brick', C.brickBlue, b.m, b.len, 0.75, 0.66, 0, 0.3, 0.25);
+    g.box('brick', C.brickDark, b.m, b.len, 0.3, 0.7, 0, EAVE - 0.6, 0.3);
+    g.box('iron', C.iron, b.m, b.len + 0.12, 0.2, 0.24, 0, EAVE - 0.12, 0.98);          // the gutter
+  }
+  /** A bay's roof, in small squares so that soot can lie on it; a rooflight over the engine on each side of the lantern, where the slope is long enough. */
+  function roofBay(i) {
+    const road = a0 + (i + 0.5) * FAN;
+    const across = (r, t) => point(r, a0 + i * FAN, 0).lerp(point(r, a0 + (i + 1) * FAN, 0), t).setY(TRACK_Y + roofY(r));
+    const soot = p => {
+      const d = new THREE.Vector3().subVectors(p, home), x = d.x * Math.cos(road) - d.z * Math.sin(road), z = d.x * Math.sin(road) + d.z * Math.cos(road);
+      const below = x < S.vent ? smooth(x, S.vent - 6, S.vent - 1) : 1 - smooth(x, S.vent + 0.8, S.vent + 3);
+      return (0.86 + 0.28 * noise(p.x * 0.6, p.z * 0.6)) * (1 - 0.85 * below * (1 - smooth(Math.abs(z), 0.7, 2.4 + 0.5 * noise(p.x, p.z))));
+    };
+    const ts = [0, 0.09, 0.18, 0.27, 0.36, 0.45, 0.55, 0.64, 0.73, 0.82, 0.91, 1];
+    const slope = (from, to, rows, light, mind) => {
+      const step = (to - from) / rows, [k0, k1] = light ? light.map(r => Math.round((r - from) / step)) : [0, 0], rowAt = k => from + k * step;
+      for (let k = 0; k < rows; k++) for (let j = 0; j < ts.length - 1; j++) {
+        if (k >= k0 && k < k1 && j >= 3 && j <= 7) continue;
+        g.face('slate', C.slate, [across(rowAt(k), ts[j]), across(rowAt(k), ts[j + 1]), across(rowAt(k + 1), ts[j + 1]), across(rowAt(k + 1), ts[j])], mind);
       }
-      for (const x of [-1.32, 1.32]) { g.box('plain', C.tar, lane, 0.1, 1.9, 1.4, vent + x, vy + 0.45, 0); }
-      // The lantern along the ridge: glass both sides, a slate roof.
-      const q = [rr - half, rr + half].map(r => chord(r, i));
-      q.forEach((c, k) => {
-        g.box('plain', C.cream, c.m, c.len, 0.24, 0.16, 0, RIDGE + 0.08, 0);
-        g.box('plain', C.cream, c.m, c.len, 0.16, 0.16, 0, RIDGE + 1.1, 0);
-        g.add('glass', new THREE.PlaneGeometry(c.len, 0.85).translate(0, RIDGE + 0.6, 0), 0xffffff, c.m);
-        for (let j = 0; j <= 8; j++) g.box('plain', C.cream, c.m, j % 4 ? 0.06 : 0.18, 0.95, 0.1, (j / 8 - 0.5) * c.len, RIDGE + 0.6, 0);
-        const edge = (t, r, y) => point(r, a0 + (i + t) * FAN, y), over = k ? rr + half + 0.35 : rr - half - 0.35;
-        g.face('slate', C.slate, [edge(0, over, RIDGE + 1.08), edge(1, over, RIDGE + 1.08), edge(1, rr, RIDGE + 1.85), edge(0, rr, RIDGE + 1.85)], p => 0.8 + 0.3 * noise(p.x, p.z));
-      });
-      const top = chord(rr, i);
-      g.box('iron', C.slateDark, top.m, top.len + 0.05, 0.14, 0.24, 0, RIDGE + 1.88, 0);
+      if (!light) return;
+      const [q0, q1, t0, t1] = [rowAt(k0), rowAt(k1), ts[3], ts[8]], bar = (a, b, thick) => g.rod('iron', C.slateDark, null, a.toArray(), b.toArray(), thick, thick, 4);
+      g.face('glass', 0xffffff, [across(q0, t0), across(q0, t1), across(q1, t1), across(q1, t0)]);
+      for (let j = 0; j <= 5; j++) bar(across(q0, t0 + (t1 - t0) * j / 5), across(q1, t0 + (t1 - t0) * j / 5), j % 5 ? 0.04 : 0.09);
+      for (const q of [q0, (q0 + q1) / 2, q1]) bar(across(q, t0), across(q, t1), 0.07);
+    };
+    slope(r0 + 0.5, rr - half, 14, S.frontLight, soot);
+    slope(rr + half, r1 + 0.9, 16, S.backLight, p => 0.86 + 0.28 * noise(p.x * 0.6, p.z * 0.6));
+  }
+  /** The vent over the chimney of an engine that stands nose out: a louvred box with its own small roof. */
+  function vent(i) {
+    const lane = out(a0 + (i + 0.5) * FAN), at = S.vent;
+    const vy = roofY(at);
+    for (const z of [-0.68, 0.68]) {
+      g.box('plain', C.tar, lane, 2.7, 1.0, 0.1, at, vy + 0.05, z);
+      for (const y of [0.72, 0.95, 1.18]) g.box('plain', C.timber, lane, 2.6, 0.05, 0.26, at, vy + y, z, [z * 0.9, 0, 0]);
+      g.box('slate', C.slateDark, lane, 3.1, 0.08, 1.15, at, vy + 1.62, z * 0.72, [z * 0.75, 0, 0]);
     }
-    // Piers between the doorways, each with a lamp on a bracket; pilasters and downpipes at the back.
-    for (let i = 0; i <= bays; i++) {
-      const m = out(a0 + i * FAN);
-      g.box('brick', C.brick, m, 0.9, FRONT, 0.84, r0 + 0.1, FRONT / 2 - 0.1, 0);
-      g.box('plain', C.stoneOld, m, 1.1, 0.9, 0.9, r0 + 0.1, 0.35, 0);
-      g.box('plain', C.stone, m, 1.1, 0.24, 0.96, r0 + 0.1, FRONT + 0.14, 0);
-      g.box('plain', C.stone, m, 0.7, 0.4, 0.6, r0 + 0.1, FRONT + 0.42, 0);
-      g.rod('iron', C.green, m, [r0 - 0.3, 5.3, 0], [r0 - 1.1, 5.6, 0], 0.035);
-      lantern(g, m, r0 - 1.1, 5.6, 0);
-      g.pool(m, r0 - 0.38, 4.4, 0, 3.4, 5.5, true);
-      g.pool(m, r0 - 2, 0.25, 0, 7, 7);
-      g.box('brick', C.brickDark, m, 0.9, EAVE - 0.4, 0.9, r1 + 0.3, EAVE / 2 - 0.3, 0);
-      g.box('plain', C.stone, m, 1.0, 0.2, 1.0, r1 + 0.3, EAVE - 0.4, 0);
-      g.rod('iron', C.iron, m, [r1 + 0.86, 0, 0], [r1 + 0.86, EAVE - 0.1, 0], 0.07);
-    }
-    // The two end walls, up to the roof and a little over it, with windows on to the open roads and a stone coping.
-    for (const i of [0, bays]) {
-      const wall = out(a0 + i * FAN, r0).multiply(new THREE.Matrix4().makeTranslation(0, 0, -0.25));
-      const L = r1 - r0, x1 = rr - half - r0, x2 = rr + half - r0, line = [[0, LOW + 0.45], [x1, RIDGE + 0.4], [x1, RIDGE + 1.3], [rr - r0, RIDGE + 2.1], [x2, RIDGE + 1.3], [x2, RIDGE + 0.4], [L + 0.5, EAVE + 0.35]];
-      const s = new THREE.Shape([[0, -0.3], ...line, [L + 0.5, -0.3]].map(p => new THREE.Vector2(...p)));
-      const windows = [4.6, 10.2, 15.8, 21.4, 27];
-      for (const x of windows) s.holes.push(roundHead(new THREE.Path(), x, 1.1, 1.6, 4.3));
-      g.add('brick', slab(s, 0, 0.5), C.brick, wall, damp);
-      for (const x of windows) windowIn(g, wall, 0.5, x, 1.1, 1.6, 4.3);
-      g.box('brick', C.brickBlue, wall, L, 0.75, 0.62, L / 2, 0.3, 0.25);
-      for (const x of [7.4, 13, 18.6, 24.2]) g.box('brick', C.brickDark, wall, 0.7, 5.8, 0.8, x, 2.7, 0.25);
-      for (let k = 1; k < line.length; k++) {
-        const [xa, ya] = line[k - 1], [xb, yb] = line[k];
-        g.box('plain', C.stone, wall, Math.hypot(xb - xa, yb - ya) + 0.16, 0.2, 0.74, (xa + xb) / 2, (ya + yb) / 2, 0.25, [0, 0, Math.atan2(yb - ya, xb - xa)]);
-      }
+    for (const x of [-1.32, 1.32]) { g.box('plain', C.tar, lane, 0.1, 1.9, 1.4, at + x, vy + 0.45, 0); }
+  }
+  /** A bay of the lantern along the ridge: glass both sides, a slate roof. */
+  function lanternBay(i) {
+    const q = [rr - half, rr + half].map(r => chord(r, i));
+    q.forEach((c, k) => {
+      g.box('plain', C.cream, c.m, c.len, 0.24, 0.16, 0, RIDGE + 0.08, 0);
+      g.box('plain', C.cream, c.m, c.len, 0.16, 0.16, 0, RIDGE + 1.1, 0);
+      g.add('glass', new THREE.PlaneGeometry(c.len, 0.85).translate(0, RIDGE + 0.6, 0), 0xffffff, c.m);
+      for (let j = 0; j <= 8; j++) g.box('plain', C.cream, c.m, j % 4 ? 0.06 : 0.18, 0.95, 0.1, (j / 8 - 0.5) * c.len, RIDGE + 0.6, 0);
+      const edge = (t, r, y) => point(r, a0 + (i + t) * FAN, y), over = k ? rr + half + 0.35 : rr - half - 0.35;
+      g.face('slate', C.slate, [edge(0, over, RIDGE + 1.08), edge(1, over, RIDGE + 1.08), edge(1, rr, RIDGE + 1.85), edge(0, rr, RIDGE + 1.85)], p => 0.8 + 0.3 * noise(p.x, p.z));
+    });
+    const top = chord(rr, i);
+    g.box('iron', C.slateDark, top.m, top.len + 0.05, 0.14, 0.24, 0, RIDGE + 1.88, 0);
+  }
+  /** A pier between two doorways, with a lamp on a bracket; a pilaster and a downpipe at the back. */
+  function pier(i) {
+    const m = out(a0 + i * FAN);
+    g.box('brick', C.brick, m, 0.9, FRONT, 0.84, r0 + 0.1, FRONT / 2 - 0.1, 0);
+    g.box('plain', C.stoneOld, m, 1.1, 0.9, 0.9, r0 + 0.1, 0.35, 0);
+    g.box('plain', C.stone, m, 1.1, 0.24, 0.96, r0 + 0.1, FRONT + 0.14, 0);
+    g.box('plain', C.stone, m, 0.7, 0.4, 0.6, r0 + 0.1, FRONT + 0.42, 0);
+    g.rod('iron', C.green, m, [r0 - 0.3, 5.3, 0], [r0 - 1.1, 5.6, 0], 0.035);
+    lantern(g, m, r0 - 1.1, 5.6, 0);
+    g.pool(m, r0 - 0.38, 4.4, 0, 3.4, 5.5, true);
+    g.pool(m, r0 - 2, 0.25, 0, 7, 7);
+    g.box('brick', C.brickDark, m, 0.9, EAVE - 0.4, 0.9, r1 + 0.3, EAVE / 2 - 0.3, 0);
+    g.box('plain', C.stone, m, 1.0, 0.2, 1.0, r1 + 0.3, EAVE - 0.4, 0);
+    g.rod('iron', C.iron, m, [r1 + 0.86, 0, 0], [r1 + 0.86, EAVE - 0.1, 0], 0.07);
+  }
+  /** An end wall, up to the roof and a little over it, with windows on to the open roads and a stone coping. */
+  function endWall(i) {
+    const wall = out(a0 + i * FAN, r0).multiply(new THREE.Matrix4().makeTranslation(0, 0, -0.25));
+    const L = r1 - r0, x1 = rr - half - r0, x2 = rr + half - r0, line = [[0, LOW + 0.45], [x1, RIDGE + 0.4], [x1, RIDGE + 1.3], [rr - r0, RIDGE + 2.1], [x2, RIDGE + 1.3], [x2, RIDGE + 0.4], [L + 0.5, EAVE + 0.35]];
+    const s = new THREE.Shape([[0, -0.3], ...line, [L + 0.5, -0.3]].map(p => new THREE.Vector2(...p)));
+    for (const x of S.endWindows) s.holes.push(roundHead(new THREE.Path(), x, 1.1, 1.6, 4.3));
+    g.add('brick', slab(s, 0, 0.5), C.brick, wall, damp);
+    for (const x of S.endWindows) windowIn(g, wall, 0.5, x, 1.1, 1.6, 4.3);
+    g.box('brick', C.brickBlue, wall, L, 0.75, 0.62, L / 2, 0.3, 0.25);
+    for (const x of S.endWindows.slice(1).map(x => x - END_PITCH / 2)) g.box('brick', C.brickDark, wall, 0.7, 5.8, 0.8, x, 2.7, 0.25);
+    for (let k = 1; k < line.length; k++) {
+      const [xa, ya] = line[k - 1], [xb, yb] = line[k];
+      g.box('plain', C.stone, wall, Math.hypot(xb - xa, yb - ya) + 0.16, 0.2, 0.74, (xa + xb) / 2, (ya + yb) / 2, 0.25, [0, 0, Math.atan2(yb - ya, xb - xa)]);
     }
   }
 
@@ -404,28 +488,30 @@ export function drawWorks({ at, def, roads, table, fixed }) {
   function inside() {
     for (let i = 0; i < bays; i++) {
       const road = a0 + (i + 0.5) * FAN, m = out(road), pitFrom = r0 + 1.6, pitTo = r1 - 7;
-      const at_ = (r, z) => new THREE.Vector3(r, FLOOR, z).applyMatrix4(m);
+      const onFloor = (r, z) => new THREE.Vector3(r, FLOOR, z).applyMatrix4(m);
       const stains = p => 0.6 + 0.5 * noise(p.x * 0.45, p.z * 0.45);
       const rows = 12, z = 0.6, rAt = k => r0 * Math.cos(FAN / 2) + (r1 - r0) * Math.cos(FAN / 2) * k / rows;
       for (let k = 0; k < rows; k++) {
         // (each side of the pit; the floor is one with the rails, which stand 8 cm out of it)
         const [a, b] = [rAt(k), rAt(k + 1)], ea = a * Math.tan(FAN / 2), eb = b * Math.tan(FAN / 2);
-        for (const s of [-1, 1]) g.face('plain', C.floor, [at_(a, s * z), at_(b, s * z), at_(b, s * eb), at_(a, s * ea)], stains);
+        for (const s of [-1, 1]) g.face('plain', C.floor, [onFloor(a, s * z), onFloor(b, s * z), onFloor(b, s * eb), onFloor(a, s * ea)], stains);
       }
-      for (const [a, b] of [[rAt(0), pitFrom], [pitTo, rAt(rows)]]) g.face('plain', C.floor, [at_(a, -z), at_(b, -z), at_(b, z), at_(a, z)], stains);
+      for (const [a, b] of [[rAt(0), pitFrom], [pitTo, rAt(rows)]]) g.face('plain', C.floor, [onFloor(a, -z), onFloor(b, -z), onFloor(b, z), onFloor(a, z)], stains);
       railPit(g, m, pitFrom, pitTo);
       g.box('plain', C.timber, m, 0.35, 0.5, 2.3, r1 - 2.7, 0.55, 0);                    // the stop block at the end of the road
       // A bench with a vice and a rack under a back window, clear of the road's end.
-      g.box('plain', C.timber, m, 0.8, 0.12, 3.6, r1 - 1.3, 1.1, 4.3);
-      for (const q of [-1.5, 1.5]) g.box('plain', C.tar, m, 0.6, 0.85, 0.16, r1 - 1.3, 0.65, 4.3 + q);
-      g.box('iron', C.iron, m, 0.3, 0.3, 0.3, r1 - 1.5, 1.3, 3.4);
+      if (S.bench) {
+        g.box('plain', C.timber, m, 0.8, 0.12, 3.6, r1 - 1.3, 1.1, 4.3);
+        for (const q of [-1.5, 1.5]) g.box('plain', C.tar, m, 0.6, 0.85, 0.16, r1 - 1.3, 0.65, 4.3 + q);
+        g.box('iron', C.iron, m, 0.3, 0.3, 0.3, r1 - 1.5, 1.3, 3.4);
+      }
       g.pool(m, r1 - 1.0, 3.4, 0, 13, 8, true);
       g.pool(m, r0 + 5, 0.32, 0, 11, 6);
     }
     for (let i = 0; i <= bays; i++) {
       const m = out(a0 + i * FAN), inner = i > 0 && i < bays, k = i === 0 ? -1 : 1;    // (at an end wall the lamps hang a little inside it)
       if (inner) {
-        for (const [r, h] of [[rr - half, RIDGE], [rr + half, RIDGE], [46, 8.1]]) {
+        for (const [r, h] of S.columns.map(r => [r, Math.abs(r - rr) <= half ? RIDGE : roofY(r) - 0.3406])) {
           g.rod('iron', C.green, m, [r, FLOOR, 0], [r, h - 0.2, 0], 0.15, 0.11, 10);
           g.rod('iron', C.green, m, [r, FLOOR, 0], [r, FLOOR + 0.5, 0], 0.26, 0.2, 10);
           for (const s of [-1, 1]) g.rod('iron', C.green, m, [r, h - 1.6, 0], [r, h - 0.4, s * 1.1], 0.05);
@@ -434,7 +520,7 @@ export function drawWorks({ at, def, roads, table, fixed }) {
         const rafter = (xa, ya, xb, yb) => g.box('iron', C.green, m, Math.hypot(xb - xa, yb - ya), 0.2, 0.12, (xa + xb) / 2, (ya + yb) / 2 - 0.16, 0, [0, 0, Math.atan2(yb - ya, xb - xa)]);
         rafter(r0 + 0.5, LOW, rr - half, RIDGE); rafter(rr + half, RIDGE, r1, EAVE);
       }
-      for (const r of [r0 + 6, 41, 48.5]) {
+      for (const r of S.lamps) {
         const z = inner ? 0 : k * 2.6, y = EAVE - 0.5;
         g.rod('iron', C.iron, m, [r, y, z], [r, y + 0.5, z], 0.02, 0.02, 4);
         lantern(g, m, r, y, z);
@@ -442,11 +528,11 @@ export function drawWorks({ at, def, roads, table, fixed }) {
       }
     }
     // Stoves (their coals light the engines round them at night: src/sky.js puts a lamp at the fires nearest the camera).
-    for (const i of [2, bays - 2]) {
-      const m = out(a0 + i * FAN, 38.5);
+    for (const i of S.stoves) {
+      const m = out(a0 + i * FAN, S.stoveAt), top = roofY(S.stoveAt) + 0.9396;
       g.rod('iron', C.iron, m, [0, FLOOR, 0], [0, 1.5, 0], 0.42, 0.36, 12);
-      g.rod('iron', C.iron, m, [0, 1.5, 0], [0, 11.2, 0], 0.09);
-      g.rod('iron', C.iron, m, [0, 11.2, 0], [0, 11.4, 0], 0.24, 0.05);
+      g.rod('iron', C.iron, m, [0, 1.5, 0], [0, top, 0], 0.09);
+      g.rod('iron', C.iron, m, [0, top, 0], [0, top + 0.2, 0], 0.24, 0.05);
       coals(m, -0.42, 0.75, 0, 0.16);
     }
   }
@@ -472,18 +558,27 @@ export function drawWorks({ at, def, roads, table, fixed }) {
       }
       g.add('plain', heap(3.4, 4.2, 0.95, 5), C.cinder, out(road.angle, end + 2.6));            // cinders banked behind it
     });
-    // The ash pit: on the open road next to the shed, near the turntable, with the ashes raked out beside it.
-    const m = out(roads[def.open - 1].angle), from = R + 1.6, to = R + 9.2;
-    railPit(g, m, from, to);
+    if (def.open > 0) {
+      ashPit(roads[def.open - 1].angle);
+      for (const s of [-1, 1]) {
+        const edge = at.out + s * ((bays / 2 + 1) * FAN);                                         // beyond the open road next to the shed: half way to the next, if there is one
+        for (const r of [R + 12.5, R + Math.min(31, roads[0].len - 4)]) post(out(edge, r), 1.1, 15);
+      }
+    }
+    for (const s of [-1, 1]) post(out(at.out + Math.PI - s * 0.72, R + 5.2), 0.9, 9.5);            // and two by the pit on the line's side
+  }
+  /** A lamp standard, unless it would be in the way of a track. */
+  function post(m, reach, poolM) {
+    if (!clear(m, -reach - 0.4, reach + 0.4, -0.4, 0.4)) return;
+    lampPost(g, m, 6.2, reach, poolM);
+  }
+  /** The ash pit: on an open road, near the turntable, with the ashes raked out beside it. */
+  function ashPit(angle) {
+    const m = out(angle), from = R + 1.6;
+    railPit(g, m, from, R + 9.2);
     g.add('plain', heap(4.5, 0.8, 0.1, 9), C.ash, m.clone().multiply(new THREE.Matrix4().makeTranslation(from + 3, 0.23, 0)));
     coals(m, from + 2.2, 0.21, 0.1, 0.3);
-    const side = out(roads[def.open - 1].angle - FAN / 2, R + 17);
-    g.add('plain', heap(3.4, 2.6, 0.9, 3), C.ash, side);
-    for (const s of [-1, 1]) {
-      const edge = at.out + s * ((bays / 2 + 1) * FAN);                                           // half way between the two open roads
-      for (const r of [R + 12.5, R + 31]) lampPost(g, out(edge, r), 6.2, 1.1, 15);
-      lampPost(g, out(at.out + Math.PI - s * 0.72, R + 5.2), 6.2, 0.9, 9.5);                      // and two by the pit on the line's side
-    }
+    g.add('plain', heap(3.4, 2.6, 0.9, 3), C.ash, out(angle - FAN / 2, R + 17));
   }
   /** A heap `w` by `d` and `h` high, lumpy, its middle at the origin. */
   function heap(w, d, h, seed, rough = 0.08) {
@@ -533,7 +628,7 @@ export function drawWorks({ at, def, roads, table, fixed }) {
     for (const z of [zb - 1.47, zb - 0.33]) { g.rod('plain', C.tar, m, [X + 3.1, 0.1, z], [X, D - 0.1, z], 0.08, 0.08, 4); g.rod('iron', C.iron, m, [X + 3.0, 1.1, z], [X, D + 0.95, z], 0.03, 0.03, 5); }
   }
 
-  /** The water tower beside the way out, an iron tank on a brick house, and its column by the rails. */
+  /** The water tower beside the way out, an iron tank on a brick house. */
   function waterTower() {
     const m = tower, H = 5.6, zc = 5.05, w = 2.1;
     const walls = [0, 1, 2, 3].map(k => new THREE.Matrix4().makeTranslation(0, 0, zc).premultiply(m).multiply(new THREE.Matrix4().makeRotationY(k * Math.PI / 2)).multiply(new THREE.Matrix4().makeTranslation(0, 0, w - 0.35)));
@@ -558,7 +653,9 @@ export function drawWorks({ at, def, roads, table, fixed }) {
     lantern(g, m, 0, 5.0, zc - w - 0.5);
     g.rod('iron', C.green, m, [0, 5.05, zc - w - 0.5], [0, 5.05, zc - w], 0.03);
     g.pool(m, 0, 0.24, 2, 9, 7);
-    // The column: its arm lies along the track until it is wanted.
+  }
+  /** The water column by the rails: its arm lies along the track until it is wanted. */
+  function waterColumn() {
     const c = column, z = 2.75;
     g.rod('plain', C.stone, c, [0, 0, z], [0, 0.3, z], 0.4, 0.4, 12);
     g.rod('iron', C.green, c, [0, 0.3, z], [0, 1.0, z], 0.24, 0.17, 12);

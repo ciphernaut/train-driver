@@ -407,6 +407,7 @@ export class Train {
     this.held = null;          // set to a status line, the train stays at the stop it is calling at (a yard at work on it)
     this.onCall = null;        // stop => {...}: told when the train comes to a stand at a stop
     this.overdrive = false;    // the player has the engine working beyond its figures
+    this.settle = null;        // (vehicle, length, how far over) => lay a derailed vehicle where the ground is dug out (src/shed-look.js)
     this.groundY = null;       // (x, z) => height of the land, so a derailed train can lie on it
     this.errand = null;        // { train, pos, stop, arrived }: go and stand abeam of a train in trouble
     this.accidents = true;     // whether too much speed on a curve derails this train
@@ -1281,6 +1282,7 @@ export class Train {
         if (this.groundY) v.position.y = THREE.MathUtils.lerp(track, this.groundY(v.position.x, v.position.z) + 0.75, Math.min(1, w.slide * back / 12));
         v.position.y += Math.sin(roll) * 1.3;
         v.rotateY(p * 0.16 * (i % 2 ? 1 : -1));
+        if (this.settle) this.settle(v, u.length, p);
         v.rotateX(w.out * roll);
       }
       if (u.wheels) for (const w of u.wheels) { w.angle += ds / w.radius; w.node.rotation.x = w.angle; }

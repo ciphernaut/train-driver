@@ -30,7 +30,7 @@ import { buildMap } from './map.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
 import { buildTables } from './table.js';
 import { buildYard, yardPlace } from './yard.js';
-import { landHole } from './shed-look.js';
+import { landHole, wreckInPit } from './shed-look.js';
 import { shedClear } from './shed.js';
 import { shuntNet, buildShunt } from './shunt.js';
 import { planFleet, WAGONS } from './fleet.js';
@@ -201,6 +201,7 @@ if (yardDef) clearings.push({ pos: yardPlace(track, yardDef).pos, radius: shedCl
 fact(`${stops.length} stops`);
 await stage(0.26, 'Shaping the land');
 const ground = makeGround(track, clearings, (scenePack || wild)?.terrain);
+const settle = ground.pits.length ? wreckInPit(ground.pits) : null;      // a wreck in the engine shed's pit lies on its floor
 { const [w, d] = Array.isArray(land) ? land : [land, land]; fact(`${(w / 1000).toFixed(1)} by ${(d / 1000).toFixed(1)} km`); }
 let trackStyle = TRACK_STYLES.includes(params.get('track')) ? params.get('track') : 'real';
 let trackMesh = buildTrackMesh(track, trackStyle);
@@ -267,7 +268,7 @@ async function makeTrain({ locos, rake, service, at, along, label = 'start', nam
   const t = new Train(track, vehicles, stops);
   t.service = service;
   t.accidents = params.get('accidents') !== 'off';
-  t.groundY = (x, z) => ground.at(x, z).y;
+  t.groundY = (x, z) => ground.at(x, z).y; t.settle = settle;
   const loco = (vehicles[0].userData.meta?.id || 'train').replace(/^train-(loco-)?/, '');
   // The engine's name and figures come from the roster; `duty` says what the train is for.
   t.engine = engineFor(vehicles[0].userData.meta?.id || 'none');
@@ -342,7 +343,7 @@ if (yard) {
       const t = yard.addEngine(await loadPackVehicle(id));
       if (!t) continue;
       t.engine = engineFor(id); t.name = t.engine.name;
-      t.groundY = (x, z) => ground.at(x, z).y;
+      t.groundY = (x, z) => ground.at(x, z).y; t.settle = settle;
     } catch (e) { console.warn(`shed: ${e.message}`); }
   }
 }
