@@ -300,6 +300,13 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   takes past the disc at danger and gives back while still rolling can fall into the pit under the
   auto-driver (accepted: it follows from the player's act). Every baseline item of the first world
   runs with `yard=off`, so the baseline does not prove the shed, there or here.
+- The whole engine shed checked at the end of the work (2026-12-27): `npm run test:all` (468 Node, 35
+  Python), the layout and signal checks, `run-world` on Thornfield for 3,000 s (no clash; it runs no
+  shed), all of `tools/shed-checks/`, 3,000 s in the browser with the shed working (Thornfield 3 off
+  shed and 3 home, Ashby Vale 7 and 7; no clash, no wreck) and the baseline (27 of 27). These found
+  one fault, since fixed: points changed while an engine leaving shed was wholly on the table
+  stranded it and stopped the shed for good (`tests/through.test.mjs`). The scripts throw points and
+  drive trains; no lever or button was clicked, and nothing was watched moving.
 - Thornfield's engine shed as drawn (2026-12-27, `src/shed-look.js`): the turntable's pit is truly
   sunk, 2.1 m, with the land cut away over it in the land's shader (`pit` of a clearing in
   `src/world.js`; the mesh is whole, and `ground.at` still gives the level of the yard there, so a
