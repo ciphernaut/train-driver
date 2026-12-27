@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { GAUGE_M, SLIDE_M, runGauge, gaugesOf, carries, canSet, setFor, across, NoRails, CHANGER_MAX, CHANGER_AUTO, slideAt, craneReaches, railEnds, narrowOnly } from '../src/gauge.js';
 import { compile, locate } from '../src/layout.js';
-import { buildTrack, buildTrackMesh, segFrame } from '../src/world.js';
+import { RAIL_TOP, buildTrack, buildTrackMesh, segFrame } from '../src/world.js';
 import { buildBlocks, buildSignals } from '../src/signals.js';
 import { curveLimit } from '../src/limits.js';
 import { WORLDS } from '../src/worlds.js';
@@ -721,6 +721,29 @@ test('narrow points: the crossing is found beyond the short branch, and no sleep
   for (const a of near) for (const b of near) if (a !== b) for (const p of spots(a)) {
     const d = p.sub(b.pos), on = d.dot(b.along);
     assert.ok(Math.abs(on) > b.half || d.addScaledVector(b.along, -on).length() > 0.2, 'two sleepers foul');
+  }
+});
+test('a changer\'s guides run just inside the wheels all along the strip, and nothing stands in a wheel\'s way', () => {
+  // The usual wheel of generators/INSTRUCTIONS.md as built: flange from 0.635 to 0.665 m, tread on to 0.77, rim to 0.791.
+  const INNER = 0.635, OUTER = 0.791, HIGH = 0.03;      // and how high over the rail top to look
+  for (const style of ['real', 'brick']) for (const R of [0.35, 0.99]) {
+    const { net, group } = mesh(LINE, style), seg = net.segments.find(s => s.changer), f = segFrame(seg, 0, 1);
+    group.updateMatrixWorld(true);
+    const bars = [];
+    group.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.geometry.type === 'BoxGeometry') bars.push({ half: ['width', 'height', 'depth'].map(k => o.geometry.parameters[k] / 2), to: o.matrixWorld.clone().invert() }); });
+    const p = new THREE.Vector3();
+    const barAt = (along, x) => {
+      segFrame(seg, along * seg.len, 1, f);
+      p.copy(f.pos).addScaledVector(f.side, x).y += RAIL_TOP + HIGH;
+      return bars.some(({ half, to }) => { const q = p.clone().applyMatrix4(to).toArray(); return q.every((c, i) => Math.abs(c) <= half[i]); });
+    };
+    const reach = Math.sqrt((R + 0.025) ** 2 - (R - HIGH) ** 2);      // how far fore and aft of the axle the flange is, so high
+    for (let k = 0.01; k < 1; k += 0.02) for (const side of [-1, 1]) {
+      const inBy = SLIDE_M * slideAt('narrow', k), what = `${style}, ${k.toFixed(2)} along, side ${side}`;
+      for (let x = INNER; x <= OUTER; x += 0.004) for (const z of [-reach, 0, reach])
+        assert.ok(!barAt(Math.min(1, Math.max(0, k + z / seg.len)), side * (x - inBy)), `a bar in the way of a wheel: ${what}, ${(x - inBy).toFixed(3)} m out`);
+      assert.ok(barAt(k, side * (INNER - inBy - 0.035)), `no guide by the wheel: ${what}`);
+    }
   }
 });
 test('narrow-only track is on a narrower bed', () => {

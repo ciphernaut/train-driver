@@ -39,8 +39,8 @@ above the rail, for the other gauge's vehicles to pass over; not where a changer
 their posts on the widest gauge there. At points, each leg has the rails it carries; only a gauge that
 goes both ways has blades and check rails, one that goes a single way runs through unbroken, and rails
 of different gauges just cross. `NSW36` is so short that the track beyond its branch is drawn with it
-until there is room for a sleeper under each way. A changer has both pairs right through, a dark guide each side closing
-in from the standard rail to the narrow one, and a dark check rail outside each, standing proud.
+until there is room for a sleeper under each way. A changer has both pairs right through, a dark guide each side running
+0.03 m inside the wheels as they slide (straight, over the narrow rail on the way), and a dark check rail outside each, standing proud.
 `buildSignals` in `src/signals.js` stands a speed board at each end of it (`changerBoards` in
 `src/limits.js`: 10 km/h, a 5 on the board) whatever the signal style; it limits no train. The map
 draws narrow-only track at 0.6 of a running line's width. Narrow-only track is unsignalled: it holds no blocks and gets no signals, as a shunting yard's does

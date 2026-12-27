@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { compile, pose, locate, DEFAULT_LAYOUT, lapOf } from './layout.js';
 import { buildViaduct } from './viaduct.js';
-import { GAUGE_M, gaugesOf, carries, narrowOnly, railEnds } from './gauge.js';
+import { GAUGE_M, SLIDE_M, gaugesOf, carries, narrowOnly, railEnds } from './gauge.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const GAUGE = GAUGE_M.standard;
@@ -359,26 +359,27 @@ export function buildTrackMesh(net, style = 'real') {
     group.add(new THREE.Mesh(sweep(legParts(sw.legs.straight, u - way, u + way), at(profile, -sw.hand * c), 1), railMat),
               new THREE.Mesh(sweep(legParts(sw.branchOn, along - way, along + way), at(profile, sw.hand * c), 1), railMat));
   }
-  // A gauge changer: between the two pairs of rails, which both run through, a guide each side that
-  // closes in from the standard rail to the narrow one; and outside them a check rail, standing proud.
+  // A gauge changer: both pairs of rails run through it. A guide each side runs just inside the
+  // wheels, going in with them from the standard rail to the narrow one (over the narrow rail on
+  // the way); and outside the rails stands a check rail, higher.
   const changers = net.segments.filter(seg => seg.changer);
   if (changers.length) {
     const dark = new THREE.MeshStandardMaterial({ color: brick ? 0x23282d : 0x2b2e31, roughness: 0.5, metalness: brick ? 0.1 : 0.6 });
-    const from = GAUGE_M.standard / 2 - 0.07, to = GAUGE_M.narrow / 2 + 0.07;      // the guide's middle at the standard end, and at the narrow
+    const from = 0.635 - 0.03 - 0.03;      // the guide's middle at the standard end: half its width, and 0.03 m clear, inside the usual wheel's inner face (generators/INSTRUCTIONS.md)
     for (const seg of changers) {
       segFrame(seg, seg.len / 2, 1, f);
       const strip = new THREE.Group();
       strip.position.copy(f.pos);
       strip.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.tan, THREE.Object3D.DEFAULT_UP, f.side));
       const bar = (wide, low, high, z, turn = 0) => {
-        const o = new THREE.Mesh(new THREE.BoxGeometry(seg.len, high - low, wide), dark);
+        const o = new THREE.Mesh(new THREE.BoxGeometry(seg.len / Math.cos(turn), high - low, wide), dark);
         o.position.set(0, (low + high) / 2, z);
         o.rotation.y = turn;
         o.castShadow = true;
         strip.add(o);
       };
       for (const sgn of [-1, 1]) {
-        bar(0.06, 0.2, RAIL_TOP + 0.05, sgn * (from + to) / 2, sgn * Math.atan2(from - to, seg.len));
+        bar(0.06, 0.2, RAIL_TOP + 0.05, sgn * (from - SLIDE_M / 2), sgn * Math.atan2(SLIDE_M, seg.len));      // straight, as `slideAt` moves the wheels
         bar(0.09, 0.2, RAIL_TOP + 0.12, sgn * (GAUGE_M.standard / 2 + 0.24));
       }
       group.add(strip);

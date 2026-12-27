@@ -438,8 +438,8 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   that changes gauge `generators/pack.mjs` does not check the room for wheels and gauge parts to travel, the heights over
   the changer's bars and check rails, that a guide wheel is clear of the rail top, that the shaft reaches both hubs, that a
   sliding arm has something to slide in, or that no spoke or hub was left in the axle's mesh: the instructions ask the
-  author to. By the figures the treads pass through the changer's inner bars, which stand 0.05 m above the rail
-  top in their way, all along the strip (`src/world.js`; not looked at close to). On narrow-only track, which is
+  author to. The changer's guides go in with the wheels, over the narrow rail, so a vehicle that keeps its wheels at
+  narrow gauge and runs right through one (four-rail track beyond it) is drawn through them (from the figures; no such vehicle yet). On narrow-only track, which is
   unsignalled, nothing keeps two trains apart (as in a shunting yard). The turntables (`src/table.js`) are drawn with standard rails only.
   Narrow and four-rail track has been seen in stills only, of the test line. The refusal of standing wagons has never
   been exercised: no world has any.

@@ -224,9 +224,11 @@ root
   hubs as built; at narrow gauge its bare ends stand out beyond the wheels, so finish them. With
   the usual wheel, whose innermost point is at |X| = 0.635, a gear on the shaft is clear inside |X| = 0.348.
 - **Clear the changer.** It has two dark bars each side that stand above the rail top (Y = 0). The
-  inner one, 0.06 m wide, closes in from |X| = 0.65 at the standard end to 0.50 at the narrow end
-  (its middle), so over the strip it covers |X| 0.47 to 0.68; its top is at Y = 0.05. The outer
-  one, a check rail, covers |X| 0.91 to 1.01 the whole way; its top is at Y = 0.12. So everything
+  inner one guides the wheels: it is 0.06 m wide, its top at Y = 0.05, and its outer face runs 0.03 m
+  inside the inner face of the usual wheel (|X| = 0.635 as built), going in with it all along the strip:
+  its middle goes from |X| = 0.575 at the standard end to 0.288 at the narrow end, so over the strip it covers
+  |X| 0.25 to 0.61. So below Y = 0.06 no part of a wheel may be nearer the middle than |X| = 0.635 as built. The outer
+  one, a check rail, covers |X| 0.91 to 1.01 the whole way; its top is at Y = 0.12. Everything
   but the wheels stays at or above **Y = 0.10 wherever |X| is under 0.91, and Y = 0.13 where |X| is
   0.91 to 1.01**, both as built and at every place on its way in. That goes for guide wheels too: **a
   guide wheel may not touch the rail top**. It runs 0.10 m or more above it.
@@ -236,7 +238,7 @@ root
 `save` in `pack.mjs` checks the fields, the names, that each wheelset stands at `[0, radiusM, zM]`, that
 wheelsets, wheels and gauge parts are unturned and unscaled, that each wheel and gauge part is on its own side, and the axle's
 radius; a failure names the node or the field. It does **not** check, so look to these yourself:
-the room for wheels and parts to travel, the heights over the changer, that a guide wheel is clear
+the room for wheels and parts to travel, the heights over the changer, that a wheel's flange clears its inner bar, that a guide wheel is clear
 of the rail, that the shaft reaches both hubs, that an arm has something to slide in, or that no
 spoke or hub was left behind in the axle's mesh.
 
