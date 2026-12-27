@@ -174,4 +174,6 @@ train can be now. (My call. The auto-driver does not derail, and nothing else ru
   should still join the standard grid.
 - Halcyon is big for narrow track. If stills show it clumsy in a 4.5 m bore, the remedy is a
   wider bore or a smaller explorer, and neither changes this design (the user raised a smaller
-  explorer on 2026-12-27 and left it open).
+  explorer on 2026-12-27 and left it open). Built 2026-12-28: it clears the 4.5 m bore on a radius-36
+  curve without widening it, but by only about 5 cm under the crown (5.05 m is measured from the track
+  datum, 0.35 m under the rail top, not from the rail).

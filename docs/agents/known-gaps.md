@@ -69,6 +69,13 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   cab, a train coming out; both track looks). Nobody has watched a train run through, or the
   camera change as it goes in and out. Smoke rises through the roof, the tunnel is no darker
   than its soot-coloured lining makes it, and there are no embankments.
+- The narrow bore (2026-12-28) has been seen in stills only, of the test line's one tunnel. It is sized
+  for Brass Halcyon with about 5 cm over its chimney and lantern: anything taller needs a higher crown. Nothing
+  makes a join where a bore changes size inside a tunnel (narrow-only track running on from four rails), or
+  where a narrow and a standard track share one (their roofs would not meet): no layout has either. A
+  portal's piers run straight 4.6 m into the bore, so a mouth on a radius-36 curve would put them up to
+  1 m into it; and a portal's walls are as wide as ever (some 33 m each side under a 30 m hill), whatever
+  track lies beside, so a hill has to be sited to keep them clear (the test scene's is, and a test says so).
 - Engine steam (safety valves lifting, drain cocks at starting; `?blow=1` starts with the
   valves lifting) has been seen in stills only. The safety valves now also lift for the atomic
   pile's excess and vent dropped pile steam, each independent of the boiler's own pressure and

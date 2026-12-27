@@ -9,6 +9,8 @@
 //       straight on   `deep`, whose last few metres have standard rails too, to buffers
 //       the branch    `spur`, to buffers
 //
+// The narrow road runs well away before the curve, so that the walls of the tunnel the scene puts
+// there stand clear of the other roads.
 // It lies 27 degrees off the compass, and its branches leave at angles that are square to nothing.
 export const layout = {
   runs: [
@@ -17,7 +19,7 @@ export const layout = {
     { from: 'edge.b', gauge: 'both', pieces: 'S16:scrap S16:scrapEnd' },
     { from: 'scrapEnd.b', pieces: 'S16*2 S16:std S16*13 S16:stdEnd' },
     { from: 'stdEnd.b', gauge: 'both', pieces: 'CH16:ch S16*2 S16:four S16*13 SW104L:fork S16*4 S16:stub S16 BUF' },
-    { from: 'fork.branch', gauge: 'narrow', pieces: 'S16*4 NR36L:bend NR36L*4 S16*3 NSW36R:split S16*3 S16:deep S16*2 S16:deepEnd' },
+    { from: 'fork.branch', gauge: 'narrow', pieces: 'S16*10 NR36L:bend NR36L*4 S16*3 NSW36R:split S16*3 S16:deep S16*2 S16:deepEnd' },
     { from: 'deepEnd.b', gauge: 'both', pieces: 'S16*2 BUF' },
     { from: 'split.branch', gauge: 'narrow', pieces: 'S16*3 S16:spur S16*2 BUF' },
   ],

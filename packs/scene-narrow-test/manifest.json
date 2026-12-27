@@ -45,7 +45,7 @@
         {
           "from": "fork.branch",
           "gauge": "narrow",
-          "pieces": "S16*4 NR36L:bend NR36L*4 S16*3 NSW36R:split S16*3 S16:deep S16*2 S16:deepEnd"
+          "pieces": "S16*10 NR36L:bend NR36L*4 S16*3 NSW36R:split S16*3 S16:deep S16*2 S16:deepEnd"
         },
         {
           "from": "deepEnd.b",
@@ -80,6 +80,14 @@
       "sizeM": [
         1000,
         1000
+      ],
+      "hills": [
+        {
+          "near": "bend",
+          "alongM": 4,
+          "radiusM": 25,
+          "heightM": 30
+        }
       ]
     },
     "scatter": [],
@@ -95,6 +103,6 @@
   "provenance": {
     "sourceType": "generated",
     "generator": "generators/scene-narrow-test.mjs",
-    "input": "A test line for narrow gauge: a standard road, a four-rail road, a gauge changer between them, mixed points, a narrow road round a radius-36 curve to narrow points, and every kind of rail end."
+    "input": "A test line for narrow gauge: a standard road, a four-rail road, a gauge changer between them, mixed points, a narrow road round a radius-36 curve to narrow points, a tunnel on the curve, and every kind of rail end."
   }
 }

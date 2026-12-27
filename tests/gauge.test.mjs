@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { GAUGE_M, SLIDE_M, runGauge, gaugesOf, carries, canSet, setFor, across, NoRails, CHANGER_MAX, CHANGER_AUTO, slideAt, craneReaches, railEnds, narrowOnly } from '../src/gauge.js';
 import { compile, locate } from '../src/layout.js';
-import { RAIL_TOP, buildTrack, buildTrackMesh, segFrame } from '../src/world.js';
+import { RAIL_TOP, buildTrack, buildTrackMesh, makeGround, segFrame } from '../src/world.js';
+import { boreFor, boreProfile, buildTunnels } from '../src/tunnel.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { buildBlocks, buildSignals } from '../src/signals.js';
 import { curveLimit } from '../src/limits.js';
 import { WORLDS } from '../src/worlds.js';
@@ -897,4 +899,133 @@ test('a wheel that has slid still turns, on the axle it slides on', () => {
   const [w] = v.userData.wheels;
   assert.ok(w.angle > 1 && w.node.rotation.x === w.angle);
   assert.deepEqual([w.node.position.x, w.node.getObjectByName('wheelset_1_l').position.y], [0, 0]);
+});
+
+// --- tunnels ------------------------------------------------------------------
+const STANDARD_BORE = { half: 3.2, spring: 4.6, crown: 6.5 }, SMALL_BORE = { half: 2.25, spring: 3.4, crown: 5.05 };
+
+test('a narrow-only segment is tunnelled with a smaller bore, any other with the standard one', () => {
+  assert.deepEqual(boreFor({}), STANDARD_BORE);
+  assert.deepEqual(boreFor({ gauge: 'both' }), STANDARD_BORE);
+  assert.deepEqual(boreFor({ gauge: 'narrow' }), SMALL_BORE);
+});
+
+const testScene = JSON.parse(fs.readFileSync(new URL('../packs/scene-narrow-test/manifest.json', import.meta.url), 'utf8')).scene;
+/** The test scene's line with its hill, and the tunnel built through it. */
+function tunnelled(terrain = testScene.terrain, layout = TEST_LINE) {
+  const track = buildTrack(layout), ground = makeGround(track, [], terrain);
+  return { track, ground, group: buildTunnels(track, ground) };
+}
+/** Points every 0.1 m along some segments, to find where a point lies across the track. */
+const centreline = segs => segs.flatMap(seg => Array.from({ length: Math.ceil(seg.len * 10) + 1 }, (_, i) => segFrame(seg, Math.min(i / 10, seg.len), 1, {})));
+/** How far to the side of the track and how high over its datum a point is; null past the ends of the line given. */
+function offTrack(line, p) {
+  let best = Infinity, f;
+  for (const q of line) { const d = (p.x - q.pos.x) ** 2 + (p.z - q.pos.z) ** 2; if (d < best) { best = d; f = q; } }
+  const dx = p.x - f.pos.x, dz = p.z - f.pos.z;
+  return Math.abs(dx * f.tan.x + dz * f.tan.z) > 0.2 ? null : { x: Math.abs(dx * f.side.x + dz * f.side.z), y: p.y - f.pos.y };
+}
+/** The size of the made lining (the soot-coloured meshes) as measured across the track. */
+function lining(group, line) {
+  let half = 0, crown = 0;
+  const p = new THREE.Vector3();
+  for (const m of group.children.filter(o => o.material.color.getHex() === 0x2b2624)) {
+    const a = m.geometry.attributes.position;
+    for (let i = 0; i < a.count; i++) {
+      const at = offTrack(line, p.fromBufferAttribute(a, i));
+      if (at) { half = Math.max(half, at.x); crown = Math.max(crown, at.y); }
+    }
+  }
+  return { half, crown };
+}
+const onBend = track => track.segments.filter(s => s.piece === 'NR36L');
+
+test('the test scene has a tunnel over the narrow curve, clear of the changer and of every buffer', () => {
+  const { track, ground } = tunnelled(), g = {};
+  const under = (seg, d) => { const p = segFrame(seg, d, 1, {}).pos; return { tunnel: ground.at(p.x, p.z, g).tunnel, hill: ground.bump(p.x, p.z) }; };
+  for (const seg of onBend(track)) for (const d of [0, seg.len / 2, seg.len]) assert.ok(under(seg, d).tunnel, `the curve is not all in the tunnel at ${d} m`);
+  for (const seg of track.segments) {
+    for (let d = 0; d <= seg.len; d += 0.5) if (under(seg, d).tunnel) assert.ok(narrowOnly(seg), `${seg.piece} with standard rails is in the tunnel`);
+    for (const d of [0, seg.len]) {
+      if (seg.changer || seg.piece === 'BUF') assert.ok(under(seg, d).hill < 0.5, `${seg.piece} is under the hill`);
+    }
+  }
+});
+
+test('the lining made over narrow-only track is the narrow bore, and over standard track the old one', () => {
+  const narrow = tunnelled(), small = lining(narrow.group, centreline(narrow.track.segments.filter(narrowOnly)));
+  // (A lining is straight between places up to 2 m apart, so on a curve of radius 36 it stands a few cm off.)
+  assert.ok(Math.abs(small.half - SMALL_BORE.half) < 0.05, `half width ${small.half}`);
+  assert.ok(Math.abs(small.crown - SMALL_BORE.crown) < 0.01, `crown ${small.crown}`);
+  const std = tunnelled({ hills: [{ near: 'mid', radiusM: 60, heightM: 30 }] }, { runs: [{ pieces: 'BUF@b S16*30 S16:mid S16*30 BUF' }], stops: [] });
+  const big = lining(std.group, centreline(std.track.segments));
+  assert.ok(Math.abs(big.half - STANDARD_BORE.half) < 0.01, `half width ${big.half}`);
+  assert.ok(Math.abs(big.crown - STANDARD_BORE.crown) < 0.01, `crown ${big.crown}`);
+});
+
+test('Brass Halcyon, as built, stays inside the narrow bore all round a radius-36 curve', async () => {
+  const dir = new URL('../packs/train-loco-gyro/', import.meta.url);
+  const meta = JSON.parse(fs.readFileSync(new URL('manifest.json', dir), 'utf8')), glb = fs.readFileSync(new URL(meta.files.model, dir));
+  const model = (await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength), '')).scene;
+  model.rotation.y = Math.PI / 2;                                            // as the engine loads it
+  const track = buildTrack(TEST_LINE), v = buildPackVehicle(meta, model), t = new Train(track, [v], []);
+  t.unsignalled = true; t.auto = false;
+  const run = track.segments.filter(narrowOnly), bend = onBend(track), line = centreline(run);
+  const stand = (seg, d) => { t.place({ seg, d, dir: 1 }, 0); t.update(0); v.updateMatrixWorld(true); };
+  stand(bend[2], 0);                                                          // its wheels and guides in, as on narrow track
+  assert.equal(v.userData.gauge, 'narrow');
+  // One vertex from every 3 cm cube of the car, in the car's own space (it is rigid).
+  const some = new Map(), back = v.matrixWorld.clone().invert(), p = new THREE.Vector3();
+  v.traverse(o => {
+    if (!o.isMesh) return;
+    const a = o.geometry.attributes.position, m = back.clone().multiply(o.matrixWorld);
+    for (let i = 0; i < a.count; i++) {
+      p.fromBufferAttribute(a, i).applyMatrix4(m);
+      some.set(`${Math.round(p.x / 0.03)},${Math.round(p.y / 0.03)},${Math.round(p.z / 0.03)}`, p.clone());
+    }
+  });
+  // The least room between a vertex and the lining's cross-section, negative outside it.
+  const profile = boreProfile(SMALL_BORE);
+  const room = ({ x, y }) => {
+    let near = Infinity, inside = true;
+    for (let i = 1; i < profile.length; i++) {
+      const [ax, ay] = profile[i - 1], [bx, by] = profile[i], lx = bx - ax, ly = by - ay;
+      const k = THREE.MathUtils.clamp(((x - ax) * lx + (y - ay) * ly) / (lx * lx + ly * ly), 0, 1);
+      near = Math.min(near, Math.hypot(x - ax - k * lx, y - ay - k * ly));
+      if (lx * (y - ay) - ly * (x - ax) < 0) inside = false;
+    }
+    return inside ? near : -near;
+  };
+  let least = Infinity;
+  for (let i = run.indexOf(bend[0]) - 1; i <= run.indexOf(bend.at(-1)) + 1; i++) {
+    for (let d = 0; d < run[i].len; d += 1) {
+      stand(run[i], d);
+      for (const q of some.values()) {
+        const at = offTrack(line, p.copy(q).applyMatrix4(v.matrixWorld));
+        if (at) least = Math.min(least, room(at));
+      }
+    }
+  }
+  // The least is over its topmost fittings, near the middle of the car, under the crown.
+  assert.ok(least > 0.02 && least < 0.1, `${least.toFixed(3)} m of room`);
+});
+
+test('no wall of the test scene\'s tunnel stands across a track', () => {
+  const { track, group } = tunnelled();
+  const walls = group.children.filter(o => o.geometry.parameters?.width);      // the portals' slabs: boxes
+  assert.ok(walls.length > 10);
+  const p = new THREE.Vector3(), struck = new Set();
+  for (const w of walls) w.updateMatrixWorld(true);
+  for (const seg of track.segments) for (let d = 0; d <= seg.len; d += 0.5) {
+    // A car's height over the rails, and a little to each side of the middle.
+    const f = segFrame(seg, Math.min(d, seg.len), 1, {});
+    for (const s of [-1.4, 0, 1.4]) {
+      for (const w of walls) {
+        w.worldToLocal(p.copy(f.pos).addScaledVector(f.side, s).setY(f.pos.y + 2));
+        const { width, height, depth } = w.geometry.parameters;
+        if (Math.abs(p.x) < width / 2 && Math.abs(p.y) < height / 2 && Math.abs(p.z) < depth / 2) struck.add(`${seg.piece} ${seg.gauge || 'standard'} ${track.segments.indexOf(seg)}`);
+      }
+    }
+  }
+  assert.deepEqual([...struck], []);
 });
