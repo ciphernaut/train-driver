@@ -228,7 +228,7 @@ edge of a bank of cooling fins — is listed in the `glows` array of the `train`
   glow leaves the node's transform alone, so the two coexist. Every material on its meshes must
   have an emissive property (a PBR finish, not a plain unlit basic material). Batch nothing you
   do not want lit together: a glow lights every mesh under its node.
-- `by` is the machine state (or `"throttle"`) that drives it: `"revs"`, `"draught"`, `"steam"`,
+- `by` is the machine state (or `"throttle"`) that drives it: `"spin"`, `"revs"`, `"draught"`, `"steam"`,
   `"pile"`, `"rods"` or `"throttle"` (see "Machine parts" above).
 - `colour` is the sRGB colour to emit, written `#rrggbb`.
 - With state `x`, the brightness is a linear ramp from `above` to 1: `level = clamp((x - above) /
@@ -326,6 +326,11 @@ carry people later. Two optional fields of the `train` block say where:
   `"passenger"`. Model each seat (cushion about 0.45 m square, its top 0.42 to 0.48 m above
   the floor, a back behind it) with 1.0 m of clear room above the cushion and 0.45 m of leg
   room in front, so a seated figure 1.35 m from cushion to crown fits inside the body.
+
+(The pack writer's `Glass` is opaque. A body meant to be seen into makes its own glass
+transparent in the GLB, keeping the finish's name, as `generators/train-loco-gyro.mjs` does. A
+fixed guide wheel that is only ornament keeps 0.10 m clear of the rail, as a jackshaft does.
+`Lamp glass` glows one warm colour whatever its paint: a red tail lamp is red glass, warmly lit.)
 
 ### Parts that swing on curves (bogies, pony trucks, tenders)
 
@@ -620,6 +625,7 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   on raised track where it is level: see "A stop on raised track" below), and
   keep `place`d props 3.4 m clear of raised track (12 m of track on the level, as below).
   A siding ends with the piece `BUF` (buffer stops), the one end that need not join.
+  `find: [{ "loco": <pack id>, "name", "at": <label>, "alongM", "facing" }]` leaves an engine to be found: in no list and on no map until the player comes within 40 m of it, and on shed at every start after that (its roster entry says `toFind: true`). Stand it where it can be driven away forwards.
   `standing: [{ "at": <label>, "alongM", "rake": [pack ids] }]` leaves wagons standing there, and
   `shunt: { "root": <label> }` makes a shunting yard of track you lay yourself: `root` labels
   its first piece, and everything beyond through facing points is the yard. A road ends in

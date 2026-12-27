@@ -202,3 +202,24 @@ Gadfly and Brass Halcyon both have 3, and their cards say "Rail explorer". `stea
 Every new engine has a head lamp to drive by and seats for people later
 (`memory/night-driving-lights.md`; `generators/INSTRUCTIONS.md`, "Head lamp and seats"): a pack's
 `headlamp` and `seats`. The engine does nothing with `seats` yet.
+
+## Engines to be found, and amnesia
+
+A layout's `find: [{ loco, name, at, alongM, facing }]` leaves an engine standing to be found
+(the user, 2026-12-27: "hidden from the list of trains to operate until it has been discovered;
+once found, it starts in the engine shed on future game starts"). `src/main.js` makes it a
+waiting train with `hidden` set: it is in no train list, not on the map, and `nextTrain` passes
+it by. When the camera or the player's train comes within `FIND_M` (40 m) it is found: a note
+says so, it joins the list, and its pack id goes into the setting `found` (`hasFound`,
+`markFound` in `src/settings.js`). At later starts it is not made at its place; a roster
+entry's `toFind: true` keeps it off every shed until found, and after that a shed with
+`spares: 'all'` holds it. `?found=none` or `?found=<pack>,...` overrides what is kept for a
+visit and keeps nothing (the tools' browser profiles remember, so a check that needs the engine
+where it was left must say `found=none`). Thornfield hides Brass Halcyon on the foundry's
+trailing siding (label `halcyon`).
+
+The panel's Amnesia button (`forgetAll` in `src/settings.js`, `forget` in `src/main.js`) asks
+once, removes every `train-driver:` key from local storage (settings, each engine's changed
+figures, what was found, the changes seen), stops the frame loop and the sound, and shows "All
+forgotten" with one button that opens the game afresh at its bare address. Nothing is stored
+again on that page.

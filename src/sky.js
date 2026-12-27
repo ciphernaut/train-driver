@@ -7,7 +7,7 @@ const DOME_M = 3600;          // inside the camera's far plane (4000)
 // How much brighter a glowing material is in full dark than by day, by the name the pack
 // writer gives it (generators/pack.mjs); anything else that glows gets OTHER.
 const TURN_UP = { 'Lamp glass': 7, Molten: 2.2 }, OTHER = 2.5;
-const BEAM_OIL = 260, BEAM_ARC = 1500;          // the head lamp's beam at full dark: an oil lamp's, and a carbon arc's
+const BEAM_OIL = 60, BEAM_ARC = 170;          // the head lamp's beam at full dark: an oil lamp's, and a carbon arc's
 const WINDOWS = 0xffc070, WINDOWS_LIT = 0.55;   // plain 'Glass' is lit from inside once it is half dark
 // Fire: whatever is made of the pack writer's 'Molten' gets a soft glow round it at dark, and
 // the few fires nearest the camera light what stands about them.
@@ -43,7 +43,7 @@ export class Sky {
     this.headLook = lamp(0xfff0c8); this.tailLook = lamp(0xff2a1a);
     // The beam of the head lamp of the train the player is with: one spot light, always in the
     // scene (so no shader is rebuilt when it comes on), dark by day. See `trainLamps`.
-    this.beam = new THREE.SpotLight(0xfff0c8, 0, 140, 0.38, 0.7, 1.1);
+    this.beam = new THREE.SpotLight(0xfff0c8, 0, 140, 0.38, 0.7, 0.75);
     this._from = new THREE.Vector3(); this._to = new THREE.Vector3();
     scene.add(this.beam, this.beam.target);
     this.lamps = [];

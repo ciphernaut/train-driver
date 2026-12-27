@@ -23,6 +23,7 @@
 //                                  two labelled TTE pieces point, with that many shed roads
 //                                  (spares: 'all': every kind of engine no train has stands on shed)
 //                                  (see yard.js). Engines come on shed by one and go off by the other
+//     find: [ { loco: pack id, name, at: 'label', alongM, facing } ]   an engine left to be found: hidden from lists and map till the player comes on it (src/main.js)
 //     standing: [ { at: 'label', alongM, rake: [pack ids] } ]   wagons left standing with their
 //                                  front that far beyond a label (in a siding: they block nothing)
 //     trains: [ { name, service, locos: [pack ids], rake: [pack ids], at: 'label', alongM } ]

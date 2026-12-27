@@ -27,6 +27,7 @@ export const DEFAULTS = {
   voiceProp: 'putter',   // the variant of the continuous voice for the propeller drive (src/voices.js, DRONES)
   voiceTurbine: 'whine', // the variant of the continuous voice for the steam turbine drive (src/voices.js, DRONES)
   signals: 'auto',  // how signals are drawn: 'semaphore', 'lights', or 'auto' for the world's own (src/worlds.js, signalStyle)
+  found: '',        // the packs of the engines the player has come upon (a layout's `find`), with commas between: they live on shed from then on
   seen: 0,          // the newest entry of the list of changes this player has been shown (src/changelog.js)
   voiceGyro: 'whirr',  // the variant of the continuous voice for the gyroscope drive (src/voices.js, DRONES)
   voiceAtomic: 'mid',  // the variant of the continuous voice for the atomic drive (src/voices.js, DRONES)
@@ -61,8 +62,36 @@ export function voiceChoice(drive) {
   return TRY[key] ?? settings[key];
 }
 
+// ?found=<pack>[,<pack>] (or ?found=none) says what has been found for this visit, whatever is
+// kept, and nothing found on such a visit is kept: for checks and stills that must come out the same.
+let FOUND = null;
+try { FOUND = new URLSearchParams(globalThis.location?.search || '').get('found'); } catch { /* nonsense in the URL */ }
+if (FOUND !== null) FOUND = FOUND === 'none' ? [] : FOUND.split(',').filter(Boolean);
+/** Has the player found this engine (a pack id)? */
+export const hasFound = id => (FOUND || settings.found.split(',')).includes(id);
+/** The player has come upon it: kept (unless the address says what is found). */
+export function markFound(id) {
+  if (hasFound(id)) return;
+  if (FOUND) FOUND.push(id); else setSetting('found', [...settings.found.split(',').filter(Boolean), id].join(','));
+}
+
+let forgotten = false;
+/**
+ * Forget everything this game keeps in the browser: the settings, each engine's changed figures
+ * and what has been found. Nothing is stored again on this page afterwards: the game is to be
+ * started afresh.
+ */
+export function forgetAll() {
+  forgotten = true;
+  try {
+    const store = globalThis.localStorage, mine = [];
+    for (let i = 0; i < (store?.length || 0); i++) { const k = store.key(i); if (k?.startsWith('train-driver:')) mine.push(k); }
+    for (const k of mine) store.removeItem(k);
+  } catch { /* no storage: nothing was kept */ }
+}
+
 export function setSetting(name, value) {
-  if (!(name in DEFAULTS)) return;
+  if (!(name in DEFAULTS) || forgotten) return;
   delete TRY[name];        // choosing in the panel clears the ?try= override for that setting
   settings[name] = value;
   try { globalThis.localStorage?.setItem(KEY, JSON.stringify(settings)); } catch { /* private window: kept for this visit only */ }

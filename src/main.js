@@ -23,7 +23,7 @@ import { engineFor, trailingT, ROSTER } from './roster.js';
 import { voiceChoice } from './settings.js';
 import { buildCard } from './card.js';
 import { buildUi } from './ui.js';
-import { settings, setSetting, firstVisit } from './settings.js';
+import { settings, setSetting, firstVisit, hasFound, markFound, forgetAll } from './settings.js';
 import { LATEST, news } from './changelog.js';
 import { WORLDS, FIRST_OPENED, chosenWorld, plainAddress, withChoices, signalStyle } from './worlds.js';
 import { buildMap } from './map.js';
@@ -311,13 +311,25 @@ if (params.get('crane') !== 'off' && params.get('accidents') !== 'off' && track.
   Object.assign(crane, { home: true, outer: track.layout.lines !== 'each-way', accidents: false });
   trains.push(crane);
 }
+// Engines waiting to be found (a layout's `find`): each stands where the layout says, in no list
+// and on no map, until the player's camera or train comes within FIND_M of it. Found, it is the
+// player's from then on, and at the next start it is on shed with the others.
+const FIND_M = 40;
+for (const f of track.layout.find || []) {
+  if (hasFound(f.loco)) continue;
+  try {
+    const t = await makeTrain({ locos: [f.loco], rake: [], service: 'light', label: f.at, along: f.alongM || 0, facing: f.facing, waits: true, name: f.name });
+    t.hidden = f.loco;
+    trains.push(t);
+  } catch (e) { console.warn(`find: ${e.message}`); }
+}
 // Spare engines on shed: two that are not out on the line, if they fit the turntable. A layout
 // may ask for every kind of engine no train has (`spares: 'all'`), one road left free to move them by.
 if (yard) {
   const out = new Set(trains.flatMap(t => t.vehicles.map(v => v.userData.meta?.id)));
   const every = yardDef.spares === 'all', most = every ? Math.max(2, yard.roads.length - 1) : 2;
   const kinds = every ? Object.keys(ROSTER).filter(id => id.startsWith('train-loco-')) : ['train-loco-steampunk', 'train-loco-saddle', 'train-loco-pacific', 'train-loco-garratt'];
-  const spare = kinds.filter(id => !out.has(id));
+  const spare = kinds.filter(id => !out.has(id) && (!ROSTER[id].toFind || hasFound(id)));      // (one still to be found is not on any shed)
   for (const id of [...spare, ...(spare.length < 2 ? ['train-loco-saddle', 'train-loco-pacific'] : [])]) {
     if (yard.engines.length >= most) break;
     try {
@@ -415,7 +427,7 @@ function setView(v) {
   frame();
 }
 // The trains on the list: those on the line, then the engines on shed.
-const listed = () => [...trains, ...(yard ? yard.engines.map(e => e.train).filter(t => !trains.includes(t)) : [])];
+const listed = () => [...trains.filter(t => !t.hidden), ...(yard ? yard.engines.map(e => e.train).filter(t => !trains.includes(t)) : [])];
 // An engine on shed is the shed's to move: the player's hand does nothing until it is off the table.
 const shedHas = () => { if (!yard?.holds(train)) return false; note = yard.call(train) || 'The shed has this engine'; noteFor = 4; return true; };
 const actions = {
@@ -448,7 +460,7 @@ const actions = {
   reverse: () => { if (shedHas()) return; if (Math.abs(train.speed) < 0.5) { train.auto = false; train.dir *= -1; } },
   attach: () => rig.toggleAttached(),
   // Follow and drive the next train; the one left behind carries on under its auto-driver.
-  nextTrain: () => actions.followTrain((Math.max(trains.indexOf(train), -1) + 1) % trains.length),
+  nextTrain: () => { const mine = trains.filter(t => !t.hidden); actions.followTrain(listed().indexOf(mine[(Math.max(mine.indexOf(train), -1) + 1) % mine.length])); },
   // (An engine on shed can be picked from the list: the shed turns it out, and keeps it until it is off the table.)
   followTrain: i => {
     const next = listed()[i];
@@ -546,6 +558,17 @@ const card = buildCard(engine => { for (const t of trains) if (t.engine === engi
 document.body.append(card.node);
 const ui = buildUi({ camera: id => rig.setMode(id), train: i => actions.followTrain(i),
     world: id => { setSetting('world', id); history.replaceState(null, '', plainAddress(location.href)); location.reload(); },
+    forget: () => {
+      if (!confirm('Forget every setting, every engine\'s changed figures and everything you have found?')) return;
+      forgetAll();
+      renderer.setAnimationLoop(null);                       // the game stands still
+      try { sound.ctx?.suspend(); } catch { /* no sound yet */ }
+      const veil = document.createElement('div');
+      veil.id = 'forgotten';
+      veil.innerHTML = '<div class="card"><h1>All forgotten</h1><p>Your settings, changed engines and discoveries are gone.</p><button>Start new game</button></div>';
+      veil.querySelector('button').addEventListener('click', () => { location.href = location.pathname; });
+      document.body.append(veil);
+    },
     again: () => { history.replaceState(null, '', plainAddress(location.href, ['loco', 'trains', 'long'])); location.reload(); } },
   { modes: MODES.filter(m => m.id !== 'walk' || trails.userData.ways.length), mode: () => rig.mode, trains: listed, train: () => train, worlds: WORLDS, world: scenePack?.id,
     engines: Object.entries(ROSTER).filter(([id]) => id.startsWith('train-loco-')).map(([id, e]) => ({ id, name: `${e.name} (${e.wheels})` })) });
@@ -565,7 +588,7 @@ const map = buildMap({ track, ground, stops: stops.filter(st => st.name), land, 
     rig.teleport(from, at);
   },
   train: i => { actions.followTrain(i); if (rig.mode === 'free') rig.setMode('chase'); },
-}, { trains: () => trains, train: () => train, camera: () => ({ x: camera.position.x, z: camera.position.z, heading: Math.atan2(-camera.matrixWorld.elements[8], -camera.matrixWorld.elements[10]) }) });
+}, { trains: () => trains.filter(t => !t.hidden), train: () => train, camera: () => ({ x: camera.position.x, z: camera.position.z, heading: Math.atan2(-camera.matrixWorld.elements[8], -camera.matrixWorld.elements[10]) }) });
 // A 3D mouse's buttons: the first sprints, the second steps to the next camera.
 input.onSpaceMouseButton(n => { if (n === 0) actions.sprint(); else if (n === 1) actions.camNext(); });
 if (params.get('card')) card.show(train.engine);
@@ -718,6 +741,10 @@ renderer.setAnimationLoop(() => {
   const dt = params.has('step') ? Number(params.get('step')) : Math.min(timer.getDelta(), 0.1);   // ?step= holds the world still
   for (const t of trains) t.update(dt);
   struck();
+  for (const t of trains) if (t.hidden && Math.min(t.lead.position.distanceTo(camera.position), t.lead.position.distanceTo(train.lead.position)) < FIND_M) {
+    markFound(t.hidden); t.hidden = false;
+    note = `You have found ${t.name}. It is yours to drive: pick it from the train list. From now on it lives at the engine shed.`; noteFor = 14;
+  }
   breakdown(dt);
   yard?.update(dt);
   tables.update();

@@ -163,7 +163,7 @@ const flyRun = () => ({ from: 'flyIn.branch', pieces: `RO144R R144R*6 R144L*4 ${
 // into from beyond it (`fdyB`, its points trailing).
 const G = { w1: 1000, w2: 860, s1: 420, s2: 300, e0: 640, e: 1400, ne: 900, t: 32 };   // (`e0`: the first of the way east, a touch south of east)
 const foundryRun = () => ({ from: 'foundryIn.branch', old: true, pieces: ['RO144R R144R*9', cut(G.w1), 'R144L', cut(G.w2), 'R144L*7', cut(G.s1), 'SW144R:fdyA S16*13 S16:foundry S16*13 SW144R@straight:fdyB', cut(G.s2), 'R144L*7', cut(G.e0), 'R144L', cut(G.e), 'R144L*4', cut(G.ne), 'R144R*11', cut(G.t), 'RO144R'].join(' ') });
-const foundrySidings = () => [{ from: 'fdyA.branch', old: true, pieces: 'RS144L S16*17 BUF' }, { from: 'fdyB.branch', old: true, pieces: 'RS144L S16*12 BUF' }];
+const foundrySidings = () => [{ from: 'fdyA.branch', old: true, pieces: 'RS144L S16*17 BUF' }, { from: 'fdyB.branch', old: true, pieces: 'RS144L S16*7 S16:halcyon S16*4 BUF' }];
 const L = { s: 22, a: 70 * U16, b: 30 * U16, c: 14 };
 const lowRun = () => ({ from: 'lowOut.branch', pieces: `RO600R SX3200 ${cut(L.a)} R144R*3 ${cut(L.b)} R144R*2 ${cut(L.c)} RO144R` });
 // The north line: its straights are cut to measure (SX pieces), so it stands where it is wanted
@@ -332,6 +332,9 @@ export const layout = {
     { name: 'Sedgeby Yard', type: 'yard', serves: ['trip'], at: 'yardRoad', clearM: 40 },
     { name: 'Thornfield Park', type: 'park', serves: ['park'], at: 'park', offsetM: 13.8, lengthM: 30, clearM: 40 },
   ],
+  // To be found: the explorers' car, left on the foundry's trailing siding facing the points (driven off, it runs out
+  // south through the works). In no list and on no map until the player comes upon it; after that it lives on shed.
+  find: [{ loco: 'train-loco-gyro', name: 'At the old foundry', at: 'halcyon', alongM: 0, facing: -1 }],
   trains: [
     { name: 'Down passenger', service: 'passenger', locos: ['train-loco-pacific'], rake: coaches(4), at: 'start', alongM: 60 },
     { name: 'Up passenger', service: 'passenger', locos: ['train-loco-pacific'], rake: coaches(4), at: 'ashbyUp' },

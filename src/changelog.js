@@ -10,9 +10,13 @@
 
 /** Newest first. `v` rises by one with each entry; an item is one short line. */
 export const CHANGES = [
+  { v: 5, date: '2026-12-27', items: [
+    'Rail explorers: Gadfly, and one more hidden somewhere to be found',
+    'Your train\'s head lamp lights the line at night',
+    'Settings: Amnesia forgets everything and starts a new game',
+  ] },
   { v: 4, date: '2026-12-27', items: [
     'Thornfield: a disused line to explore, through the old foundry',
-    'Gadfly is a rail explorer: 30 mph on disused track before it tips',
     'Held at a red: the desk says by whom; Z passes it at your risk',
   ] },
   { v: 3, date: '2026-12-27', items: [

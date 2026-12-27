@@ -80,7 +80,7 @@
         {
           "from": "fdyB.branch",
           "old": true,
-          "pieces": "RS144L S16*12 BUF"
+          "pieces": "RS144L S16*7 S16:halcyon S16*4 BUF"
         },
         {
           "from": "worksIn.branch",
@@ -441,6 +441,15 @@
           "offsetM": 13.8,
           "lengthM": 30,
           "clearM": 40
+        }
+      ],
+      "find": [
+        {
+          "loco": "train-loco-gyro",
+          "name": "At the old foundry",
+          "at": "halcyon",
+          "alongM": 0,
+          "facing": -1
         }
       ],
       "trains": [

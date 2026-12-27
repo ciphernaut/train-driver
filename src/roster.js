@@ -115,7 +115,8 @@ export const ROSTER = {
     // drive: the flywheel law (src/drive.js, GYRO). tipsAt: the gyroscope holds it on a curve well past the usual push.
     // oldTrack: a rail explorer, as Gadfly is (src/limits.js). steady: it barely rocks on disused track (src/train.js).
     powerKW: 90, effortKN: 14, topKmh: 70, weightT: 9,
-    drive: 'gyro', tipsAt: 1.6, oldTrack: 3, steady: true,
+    // toFind: it is on no shed until the player has found it where a layout left it (`find`; src/main.js).
+    drive: 'gyro', tipsAt: 1.6, oldTrack: 3, steady: true, toFind: true,
   },
   'train-loco-turbine': {
     name: 'Spindle', wheels: '4-6-2',

@@ -110,6 +110,7 @@ export function buildUi(on, get) {
     if (box.tagName === 'SELECT') box.blur();     // after a choice, the driving keys are the driving keys again
     show();
   });
+  $('amnesia')?.addEventListener('click', () => on.forget());
   $('set-reset')?.addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) if (!['world', 'loco', 'trainCount', 'grow', 'growLong'].includes(k)) setSetting(k, v); show(); });
   show();
 

@@ -9,6 +9,9 @@
   body { font: 14px/1.3 system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
   canvas { display: block; }
   #loading { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: linear-gradient(#7fb0dc, #cfe3b4); }
+  #forgotten { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #0b1218d9; }
+  #forgotten .card { width: min(420px, calc(100vw - 48px)); padding: 18px 22px; border-radius: 14px; background: #14212a; box-shadow: 0 8px 24px #0009; text-align: center; }
+  #forgotten button { font: inherit; padding: 10px 18px; border-radius: 10px; border: 0; background: #e3ac55; color: #14212a; cursor: pointer; }
   #loading .card { width: min(420px, calc(100vw - 48px)); padding: 18px 22px; border-radius: 14px; background: #14212ae8; box-shadow: 0 8px 24px #0009; }
   #loading h1 { margin: 0 0 12px; font-size: 22px; letter-spacing: .04em; }
   #loading .bar-track { height: 10px; border-radius: 5px; background: #ffffff22; overflow: hidden; }
@@ -221,6 +224,9 @@
   <label>Turn <input type="range" data-set="puckTurn" min="0.2" max="3" step="0.1"><b></b></label>
   <label class="tick"><input type="checkbox" data-set="invert"> Tilt forward to look up</label>
   <div class="grid"><button id="set-reset">Back to defaults</button></div>
+  <h4>Amnesia</h4>
+  <div class="grid"><button id="amnesia">Forget everything</button></div>
+  <p class="hint">Forgets every setting, every engine's changed figures and everything you have found, then starts a new game.</p>
 </div>
 <div id="keys-page" class="panel side" hidden>
   <h3>Keys <button class="x" data-act="keys" aria-label="Close">✕</button></h3>
