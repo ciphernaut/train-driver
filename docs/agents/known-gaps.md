@@ -262,8 +262,13 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   scene draws about 1.2 million scenery triangles (the user found it looks good on a tablet).
 - Points have blades, check rails and a lamp but no modelled frog (the inner rails just cross).
   Crossings are not in the piece table.
-- Accidents are derailments only: trains cannot collide (a driven train is braked at red, which
-  also makes derailing speed hard to reach with another train close ahead).
+- Trains collide only when the player has passed a signal at danger (`struck`); otherwise a driven
+  train is braked at red. Breakdown (2026-12-27): the crane reaches a far wreck in four to six
+  minutes, not the three asked for (its way round the one-way lines is 5 to 8 km); its distance
+  estimate once jumped up by a kilometre at a junction (not looked into); the same-track
+  approach was measured (9 m from the nearest vehicle) but not seen in a still, only the
+  abeam one; the gang walking forward is a status and a wait, nothing drawn. The desk's "Back on
+  the rails" button and the I key were worked by script only.
 - Engines on shed for the player (2026-12-26): the train list shows the engines on shed after the
   trains; picking one has the shed turn it out next (`call` in `src/yard.js`; the shed sends one by itself at a time, the player may ask for more: both out and home by script; asking drops a move the shed had not begun, one begun is finished to clear the table, and the engine asked for says whose turn it waits on ("next off shed, once Gadfly is clear of the turntable")
   ), the cameras follow it, and the player's hand does nothing until it is off the table.

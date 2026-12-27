@@ -241,11 +241,35 @@ depot is on the outer line, and a works siding outside it is the breakdown crane
 
 A train whose speed gives more than 58.5 m/s² sideways on a curve derails (`_tooFast`, `_wreck`
 in `src/train.js`; the figure is the user's choice, see `memory/accidents-wanted.md`): 177 km/h
-on an R144 corner. It ploughs straight on up to 45 m and lies there, keeping its blocks so the
-signals protect it. The breakdown crane (a train with `home`, `outer` and an `errand`; worked
-by `breakdown()` in `src/main.js`) runs from the works to stand abeam on the other track, swings
-its jib over, and the train is drawn back on; with no crane (`?crane=off`) it rights itself
-after five minutes. `?accidents=off` disables derailing. A driven engine tops out near
+on an R144 corner. It keeps its blocks so the signals protect it. `?accidents=off` disables
+derailing.
+
+A derailment and an accident are two things (the user, 2026-12-27; `Train.derail(out, accident)`).
+A **derailment** (`derailed.minor`) is the usual one: the engine and a vehicle or two drop beside
+the rail, upright, within 8 m, "off the rails", and are set back in 3 s once lifted. An
+**accident** is coming off far too fast (a push 2.25 times the tipping one, 1.5 times the
+tipping speed on old track, or faster than `WRECK_SPEED`, 28 m/s, on any curve) or running into
+a train after passing a signal at danger: it ploughs on up to 45 m, lies on its side, "wrecked",
+and takes 7 s to set back. A train with `accidents: false` (the crane) never comes off at all.
+
+The breakdown crane (a train with `home`, `outer` and an `errand`; worked by `breakdown()` in
+`src/main.js`) comes for both. Wrecks queue, the longest there first, and each says in its
+status how long the crane will be or its place in the queue (`rescue`). On its way the crane
+hurries (`hurrying`: `HURRY` 40 m/s, curves at `HURRY_CURVE` 2.8 times their limit, the nearer
+way at points), passes into sections held only by the wreck, and every other train with its own
+driver gives it the road (`giveWay`: it takes no section on the crane's way ahead unless
+already on it, "waiting for Old Samson to pass"). It draws up `SHORT` (14 m) from the wreck on
+the same track, or abeam on the next, swings its jib over, and the train is drawn back on. A
+queued wreck lying across its road is done first. Where a train stands held between it and the
+wreck it cannot draw up: after 6 s its gang walk forward (`errand.far`, 30 s instead of 6, the
+jib left alone, "gang walking up"). A rail explorer (an engine with `oldTrack`) may be put back
+by the player at once (`Train.recover`: I, or "Back on the rails" on the desk); the crane then
+drops that job and goes to the next, or home. With no crane (`?crane=off`), or if none has reached it, a
+train rights itself after ten minutes. Measured in Thornfield by script
+(2026-12-27, the usual traffic): a train 5.3 km round by the crane's way reached in 230 s, one
+8.0 km round in 382 s, each back on about 10 s later; two at once done in 224 s and 358 s; no
+clash. The user asked for three minutes: met only for a wreck within about 4 km by rail, since
+the crane goes round the one-way lines. A driven engine tops out near
 209 km/h; the auto-driver stays far inside the limit.
 
 The track is drawn in one of two looks, `real` (ballast, timber sleepers) or `brick` (studded

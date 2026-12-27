@@ -58,7 +58,7 @@ import { bothUnits } from './limits.js';
 //   ?points=<name>:<straight|branch>,...  set points by hand (names are labels in the layout)
 //   ?view=console|scenery     start at the driver's desk (C), or with nothing on screen but the view (H)
 //   ?accidents=off            a train taken far too fast round a curve stays on the rails
-//   ?crane=off                no breakdown crane: a derailed train rights itself after five minutes
+//   ?crane=off                no breakdown crane: a derailed train rights itself after ten minutes
 //   ?follow=<n>               start with the cameras on the n-th train (the breakdown crane is the last)
 //   ?sound=off                start silent (U or the Sound button turns it on)
 //   ?voices=off               no measured voice parts from voices/ (every engine without a drive keeps the
@@ -439,6 +439,12 @@ const actions = {
   turn: () => { const why = train.turnTable(); if (why) { note = why; noteFor = 4; } },
   // Overdrive: the engine gives far more than it was built for, as long as the player is driving.
   danger: () => { if (!shedHas()) train.passDanger(); },
+  // Off the rails: the player puts it straight back, and the crane, if it was coming, turns for its next job or for home.
+  recover: () => {
+    if (!train.derailed) return;
+    if (train.recover()) { train.auto = false; note = `${train.name} is back on the rails`; noteFor = 4; }
+    else { note = `Only a rail explorer's party can put it back themselves: ${train.name} waits for the crane`; noteFor = 5; }
+  },
   overdrive: () => { if (shedHas()) return; train.overdrive = !train.overdrive; if (train.overdrive) { train.auto = false; train.brake = 0; } },
   card: () => (card.open ? card.hide() : card.show(train.engine)),
   whistle: () => { sound.start(); sound.whistle(train); },
@@ -520,6 +526,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyB') actions.whistle();
   else if (e.code === 'KeyO') actions.overdrive();
   else if (e.code === 'KeyZ') actions.danger();
+  else if (e.code === 'KeyI') actions.recover();
   else if (e.code === 'KeyG') actions.card();
   else if (e.code === 'KeyU') actions.sound();
   else if (e.code === 'KeyV') actions.steam();
@@ -662,23 +669,39 @@ function hud() {
 const part = { yaw: 0, lift: 0 }, rel = new THREE.Vector3();
 function breakdown(dt) {
   if (!crane) return;
-  const job = crane.errand;
+  let job = crane.errand;
+  // The queue: every train lying off the rails and not yet being lifted, the longest there first (the yard rights its own).
+  const queue = trains.filter(t => t.derailed && t.derailed.v === 0 && !t.derailed.lift && !t.derailed.selfRight).sort((a, b) => b.derailed.t - a.derailed.t);
+  if (job && !queue.includes(job.train) && !job.train.derailed?.lift) job = null;      // put back by the player, or gone: the job is dropped below
+  // Another wreck lying across its road to this one is the one it does first.
+  let first = queue[0];
+  if (job && !job.arrived && crane.waiting && crane._blocker !== job.train && queue.includes(crane._blocker)) { first = crane._blocker; job = null; }
+  // What each waits to hear: how long the crane will be, or its place in the queue.
+  queue.forEach((t, i) => {
+    if (job?.train === t) {
+      const d = crane.errandDistance();
+      const s = d === null ? null : d / 27 + 8;                     // (about what it makes with its starting and stopping)
+      t.rescue = job.far ? `${crane.name}'s gang walking up` : job.arrived ? `${crane.name} is here` : s === null ? `${crane.name} is coming` : s < 50 ? `${crane.name} under a minute away` : `${crane.name} about ${Math.round(s / 60)} min away`;
+    } else { const n = queue.filter(x => x !== job?.train).indexOf(t) + (job ? 2 : 1); t.rescue = `${['', 'next', 'second', 'third', 'fourth'][n] || n + 'th'} in the queue for ${crane.name}`; }
+    if (t.selfRecovers) t.rescue += ' · press I to put it back';
+  });
+  // While the crane is on its way, the trains give it the road: none takes a section on its way ahead.
+  const road = crane.hurrying ? new Set(crane.path.slice(crane._at(crane.s)).map(e => e.seg.block).filter(Boolean)) : null;
+  for (const t of trains) t.giveWay = road && t !== crane ? { road, crane } : null;
   if (!job) {
-    const wreck = trains.find(t => t.derailed && t.derailed.v === 0 && !t.derailed.lift && !t.derailed.selfRight);   // (the yard rights its own)
+    const wreck = first;
+    if (crane.errand) { crane.errand = null; crane.reroute(); }      // the job it had is no more: on to the next, or home
     if (wreck) {
       crane.errand = { train: wreck, pos: wreck.frameAt(wreck.s - wreck.length / 2).pos.clone(), stop: { name: 'the derailment' }, arrived: false, work: 0 };
       crane.dwell = 0;
       crane.served = null;          // so it calls at the works again when it gets back
       crane.reroute();
     }
-  } else if (!job.train.derailed) {
-    crane.errand = null;
-    crane.reroute();
-  } else if (job.arrived && (job.work += dt) > 6) job.train.derailed.lift = true;
+  } else if (job.arrived && (job.work += dt) > (job.far ? 30 : 6)) job.train.derailed.lift = true;   // (far: its gang had to walk)
   const gear = crane.lead.userData.crane;
   if (!gear) return;
   let yaw = 0, lift = 0;
-  if (job?.arrived) {
+  if (job?.arrived && !job.far) {
     // Which side the work is on: the jib swings out over it, or stays ahead if it is on this track.
     const z = rel.copy(job.pos).sub(crane.lead.position).applyQuaternion(crane.lead.quaternion.clone().invert()).z;
     yaw = Math.abs(z) < 2 ? 0 : z > 0 ? -Math.PI / 2 : Math.PI / 2;

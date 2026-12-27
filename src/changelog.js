@@ -10,6 +10,11 @@
 
 /** Newest first. `v` rises by one with each entry; an item is one short line. */
 export const CHANGES = [
+  { v: 6, date: '2026-12-27', items: [
+    'Derailments are small now; only a real smash is a wreck',
+    'Old Samson hurries, comes right up, and says how long he will be',
+    'Rail explorers: press I to put yours back on the rails',
+  ] },
   { v: 5, date: '2026-12-27', items: [
     'Rail explorers: Gadfly, and one more hidden somewhere to be found',
     'Your train\'s head lamp lights the line at night',
