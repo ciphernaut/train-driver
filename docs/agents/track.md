@@ -255,21 +255,31 @@ and takes 7 s to set back. A train with `accidents: false` (the crane) never com
 The breakdown crane (a train with `home`, `outer` and an `errand`; worked by `breakdown()` in
 `src/main.js`) comes for both. Wrecks queue, the longest there first, and each says in its
 status how long the crane will be or its place in the queue (`rescue`). On its way the crane
-hurries (`hurrying`: `HURRY` 40 m/s, curves at `HURRY_CURVE` 2.8 times their limit, the nearer
-way at points), passes into sections held only by the wreck, and every other train with its own
+hurries (`hurrying`: `HURRY` 40 m/s, curves at `HURRY_CURVE` 2.8 times their limit, the shortest
+way at every points: `_seek`, a shortest-path search of the line as far as once round, never the
+branch of a way in only), passes into sections held only by the wreck, and every other train with its own
 driver gives it the road (`giveWay`: it takes no section on the crane's way ahead unless
-already on it, "waiting for Old Samson to pass"). It draws up `SHORT` (14 m) from the wreck on
-the same track, or abeam on the next, swings its jib over, and the train is drawn back on. A
+already on it, "waiting for Old Samson to pass"). Once on each errand it lights a rocket (the user,
+2026-12-27: "a single use rocket boost (per journey) along a straightish stretch would be
+hilarious"): when it is away (over 15 m/s) and `_clearRun` finds `ROCKET_RUN` (450 m) of road
+ahead with no red, no sharp curve and no stop, it goes up to `ROCKET` (75 m/s, 270 km/h) at
+`ROCKET_PUSH` (5 m/s²) for at most `ROCKET_BURN` (20 s), "rocket away", and keeps a brake as
+fierce for the rest of the errand; `burning` is the flame, which `rocketFlame` in `src/main.js`
+draws out of the tail of its train with a trail of smoke, and `Sound.rocket` the bang and roar.
+It makes for the engine of a train that is only off the rails and the middle of a wreck, and
+stands abeam on the next track if that is no more than `OWN_TRACK` (600 m) further round than
+the wreck's own, where it can only draw up `SHORT` (14 m) behind the last vehicle; it swings its
+jib over, and the train is drawn back on. A
 queued wreck lying across its road is done first. Where a train stands held between it and the
 wreck it cannot draw up: after 6 s its gang walk forward (`errand.far`, 30 s instead of 6, the
 jib left alone, "gang walking up"). A rail explorer (an engine with `oldTrack`) may be put back
 by the player at once (`Train.recover`: I, or "Back on the rails" on the desk); the crane then
 drops that job and goes to the next, or home. With no crane (`?crane=off`), or if none has reached it, a
 train rights itself after ten minutes. Measured in Thornfield by script
-(2026-12-27, the usual traffic): a train 5.3 km round by the crane's way reached in 230 s, one
-8.0 km round in 382 s, each back on about 10 s later; two at once done in 224 s and 358 s; no
-clash. The user asked for three minutes: met only for a wreck within about 4 km by rail, since
-the crane goes round the one-way lines. A driven engine tops out near
+(2026-12-27, the usual traffic, six trains derailed in turn where they were after 30 s): the
+crane's way 3.6 to 5.9 km (the shortest there is going forward out of the works: the lap is
+7.6 km), reached in 114 to 184 s, each back on about 9 s later, the rocket lit every time for
+5 to 8 s and 194 to 220 km/h; no clash. The user asked for three minutes. A driven engine tops out near
 209 km/h; the auto-driver stays far inside the limit.
 
 The track is drawn in one of two looks, `real` (ballast, timber sleepers) or `brick` (studded

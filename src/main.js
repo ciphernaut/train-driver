@@ -667,8 +667,34 @@ function hud() {
 // where it left the rails (on the other track if it can get there), swings its jib over, and
 // the train is drawn back on. Then the crane runs on round to the works.
 const part = { yaw: 0, lift: 0 }, rel = new THREE.Vector3();
+// The crane's rocket: a flame out of the back of its last vehicle while it burns, and a trail of smoke.
+let flame = null, wasBurning = false;
+const rocketAt = {};
+function rocketFlame() {
+  const burning = !!crane.burning;
+  // (Placed by the line and not in the vehicle: its tail end, at buffer height and a little over, pointing back along the track.)
+  const at = burning || flame ? crane.frameAt(crane.s - crane.length, rocketAt) : null;
+  if (burning && !flame) {
+    flame = new THREE.Group();
+    const cone = (r, len, colour, opacity) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, len, 10, 1, true), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.z = -len / 2; return m; };
+    flame.add(cone(0.75, 10, 0xff6a10, 0.8), cone(0.42, 6, 0xfff0a0, 0.95));
+    crane.group.add(flame);
+  }
+  if (flame) {
+    flame.visible = burning;
+    if (burning) { flame.position.copy(at.pos).addScaledVector(THREE.Object3D.DEFAULT_UP, 1.5); flame.lookAt(rel.copy(flame.position).add(at.tan)); }
+    if (burning) flame.scale.set(1, 1, 0.8 + 0.35 * Math.abs(Math.sin(crane.s * 0.9)));      // (it flickers with the distance run, not the clock)
+  }
+  if (burning && crane.smoke) {
+    const p = rel.copy(at.pos).addScaledVector(at.tan, -10); p.y += 1.5;
+    for (let i = 0; i < 2; i++) crane.smoke.emit(p, { x: Math.random() - 0.5, y: 0.6 + Math.random(), z: Math.random() - 0.5 }, 1.2, 9, 5, 0.5, 0.92);
+  }
+  if (burning && !wasBurning) sound.rocket?.(at.pos);
+  wasBurning = burning;
+}
 function breakdown(dt) {
   if (!crane) return;
+  rocketFlame();
   let job = crane.errand;
   // The queue: every train lying off the rails and not yet being lifted, the longest there first (the yard rights its own).
   const queue = trains.filter(t => t.derailed && t.derailed.v === 0 && !t.derailed.lift && !t.derailed.selfRight).sort((a, b) => b.derailed.t - a.derailed.t);
@@ -679,7 +705,8 @@ function breakdown(dt) {
   // What each waits to hear: how long the crane will be, or its place in the queue.
   queue.forEach((t, i) => {
     if (job?.train === t) {
-      const d = crane.errandDistance();
+      if ((job.askIn = (job.askIn || 0) - dt) <= 0) { job.askIn = 1; job.dist = crane.errandDistance(); }      // (asked once a second: it is a search of the line)
+      const d = job.dist;
       const s = d === null ? null : d / 27 + 8;                     // (about what it makes with its starting and stopping)
       t.rescue = job.far ? `${crane.name}'s gang walking up` : job.arrived ? `${crane.name} is here` : s === null ? `${crane.name} is coming` : s < 50 ? `${crane.name} under a minute away` : `${crane.name} about ${Math.round(s / 60)} min away`;
     } else { const n = queue.filter(x => x !== job?.train).indexOf(t) + (job ? 2 : 1); t.rescue = `${['', 'next', 'second', 'third', 'fourth'][n] || n + 'th'} in the queue for ${crane.name}`; }
@@ -692,7 +719,9 @@ function breakdown(dt) {
     const wreck = first;
     if (crane.errand) { crane.errand = null; crane.reroute(); }      // the job it had is no more: on to the next, or home
     if (wreck) {
-      crane.errand = { train: wreck, pos: wreck.frameAt(wreck.s - wreck.length / 2).pos.clone(), stop: { name: 'the derailment' }, arrived: false, work: 0 };
+      // (It makes for the middle of a wreck, but for the engine of a train that is only off the rails: that is the end that is off.)
+      const mid = wreck.derailed.minor ? Math.min(wreck.length, wreck.vehicles[0].userData.length || 10) / 2 : wreck.length / 2;
+      crane.errand = { train: wreck, pos: wreck.frameAt(wreck.s - mid).pos.clone(), stop: { name: 'the derailment' }, arrived: false, work: 0 };
       crane.dwell = 0;
       crane.served = null;          // so it calls at the works again when it gets back
       crane.reroute();

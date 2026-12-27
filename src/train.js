@@ -361,9 +361,17 @@ const BEHIND = 60;        // and how far behind the last vehicle
 const ease = x => x * x * (3 - 2 * x);
 const hash = i => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
 const HURRY = 40;         // m/s, 144 km/h: the breakdown crane on its way to a train in trouble, whatever its own top speed
-const HURRY_PUSH = 0.9;   // m/s²: how smartly it gets away, and pulls up for a curve
+const HURRY_PUSH = 1.2;   // m/s²: how smartly it gets away, and pulls up for a curve
+const HURRY_STOP = 1.5;   // m/s²: and pulls up at a signal or the wreck
 const HURRY_CURVE = 2.8;  // and how many times a curve's limit it takes it at (it cannot come off)
+// The crane's rocket (the user, 2026-12-27: "a single use rocket boost (per journey) along a straightish
+// stretch would be hilarious"): lit once on each errand, where the road ahead is clear and near enough straight.
+export const ROCKET = 75; // m/s, 270 km/h: what it makes under the rocket
+const ROCKET_PUSH = 5;    // m/s²: how it gets there, and how it pulls up again after
+const ROCKET_RUN = 450;   // m of clear, straightish road ahead before it is lit
+const ROCKET_BURN = 20;   // s the rocket burns for, all told
 export const WRECK_SPEED = 28;     // m/s: off the rails faster than this is an accident on any curve, however gentle
+const OWN_TRACK = 600;    // m: how much further round the crane will go to stand beside a wreck and not behind it
 const SHORT = 14;         // m: how near the crane draws up to a train in trouble on its own track
 const ABEAM = 7.5;        // two tracks side by side are closer than this, m
 
@@ -541,6 +549,21 @@ export class Train {
   /** On its way to a train in trouble: it makes haste, and the sections that train holds do not stop it. */
   get hurrying() { return !!this.errand && !this.errand.arrived && this.auto; }
 
+  /** Under its rocket: from the lighting of it until it is back down to its hurrying speed. */
+  get rocketing() { return this.hurrying && !!this.errand.rocket && !this.errand.rocket.done; }
+
+  /** How far the road ahead is clear and near enough straight for the rocket (m). */
+  _clearRun() {
+    let run = Math.min(this._red, AHEAD);
+    for (let i = this._at(this.s); i < this.path.length; i++) {
+      const e = this.path[i], d = Math.max(0, e.s0 - this.s);
+      if (d > run) break;
+      if (e.seg.old || e.seg.piece === 'TT96' || (e.seg.k && curveLimit(e.seg) * HURRY_CURVE < ROCKET * 0.6)) { run = d; break; }
+    }
+    const last = this.path.at(-1);
+    return Math.min(run, last.s0 + last.seg.len - this.s);
+  }
+
   /** On an errand: how far it has still to run to reach the train in trouble by the way it will take (m), or null if no way is found. */
   errandDistance() {
     if (!this.errand) return null;
@@ -561,29 +584,35 @@ export class Train {
     return best?.leg || 'straight';
   }
 
-  /** Follow the line on through a connection, trying both ways at points: { ok, d } where it comes abeam (ok) or is blocked. */
-  _seek(conn, gone, depth) {
-    let { seg, end } = conn;
-    const { pos, train } = this.errand;
-    while (gone < Math.max(5000, (this.track.lapM || 0) * 1.1)) {       // as far as once round
-      // (The train in trouble's own track will do: the crane draws up short of it. A little is added, so that the track beside it is taken where that is as near.)
-      if (seg.block?.owner === train && train.path.some(e => e.seg === seg && e.s0 <= train.s && e.s0 + e.seg.len >= train.s - train.length)) return { ok: true, d: gone + 60 };
+  /**
+   * The shortest way on through a connection to the train in trouble, trying both ways at every
+   * points it meets toe first (but not the branch of a way in only, which `_pick` never takes):
+   * { ok, d } where it comes abeam or on to the wreck's own track, or null if no way does.
+   */
+  _seek(conn, gone) {
+    const { pos, train } = this.errand, far = Math.max(5000, (this.track.lapM || 0) * 1.1);       // as far as once round
+    const seen = new Set(), q = [[gone, conn.seg, conn.end]];           // kept furthest first: the nearest is popped
+    let own = null;
+    while (q.length) {
+      const [d, seg, end] = q.pop(), key = seg.i * 2 + end;
+      if (own && d >= own.d) return own;
+      if (seen.has(key) || d > far) continue;
+      seen.add(key);
+      // (The train in trouble's own track will do: the crane draws up short of it. But there it stands a train's length
+      // from the engine, so the track beside it is taken unless that is `OWN_TRACK` further round.)
+      if (seg.block?.owner === train && train.path.some(e => e.seg === seg && e.s0 <= train.s && e.s0 + e.seg.len >= train.s - train.length)) { if (!own || d + OWN_TRACK < own.d) own = { ok: true, d: d + OWN_TRACK }; continue; }
       const p = segFrame(seg, end === 0 ? 0 : seg.len, 1, this._b).pos;
-      if (Math.hypot(p.x - pos.x, p.z - pos.z) < ABEAM) return { ok: true, d: gone };
-      gone += seg.len;
-      const on = seg.ends[end === 0 ? 1 : 0];
-      if (!on.length) return null;
-      if (on.length > 1 && depth < 7) {
-        let best = null;
-        for (const c of on) {
-          const r = this._seek(c, gone, depth + 1);
-          if (r && (!best || (r.ok && !best.ok) || (r.ok === best.ok && r.d < best.d))) best = r;
-        }
-        return best;
+      if (Math.hypot(p.x - pos.x, p.z - pos.z) < ABEAM) return { ok: true, d };       // (nearer than any way on to its own track, or that was returned above)
+      let on = seg.ends[end === 0 ? 1 : 0];
+      if (on.length > 1 && on[0].seg.sw?.trail) on = on.filter(c => c.seg.leg === 'straight');
+      for (const c of on) {
+        const nd = d + seg.len;
+        let i = q.length;
+        while (i > 0 && q[i - 1][0] < nd) i--;
+        q.splice(i, 0, [nd, c.seg, c.end]);
       }
-      ({ seg, end } = on[0]);
     }
-    return null;
+    return own;
   }
 
   /** On an errand: how far on the middle of this train comes abeam of the train in trouble, or null if its route never does. */
@@ -887,15 +916,17 @@ export class Train {
 
   /** The fastest the auto-driver may go now so as to be slow enough for every curve ahead. */
   _limit() {
-    let limit = this.hurrying ? HURRY : Math.min(CRUISE, this.top * 0.85);
+    // (Once the rocket has been lit its brake, as fierce, is kept for the rest of the errand: it has to pull up from that speed.)
+    const R = this.hurrying && !!this.errand.rocket, pull = R ? ROCKET_PUSH : HURRY_PUSH, stop = R ? ROCKET_PUSH : this.hurrying ? HURRY_STOP : SERVICE_BRAKE;
+    let limit = this.hurrying ? (this.rocketing && this.errand.rocket.t < ROCKET_BURN ? ROCKET : HURRY) : Math.min(CRUISE, this.top * 0.85);
     for (let i = this._at(this.s - this.length); i < this.path.length; i++) {
       const e = this.path[i], d = Math.max(0, e.s0 - this.s);
       if (d > 800) break;
-      if (e.seg.k || e.seg.old) limit = Math.min(limit, this.hurrying ? Math.sqrt((curveLimit(e.seg) * HURRY_CURVE) ** 2 + 2 * HURRY_PUSH * 0.8 * d) : Math.sqrt(curveLimit(e.seg) ** 2 + 2 * SERVICE_BRAKE * 0.8 * d));
+      if (e.seg.k || e.seg.old) limit = Math.min(limit, this.hurrying ? Math.sqrt((curveLimit(e.seg) * HURRY_CURVE) ** 2 + 2 * pull * 0.8 * d) : Math.sqrt(curveLimit(e.seg) ** 2 + 2 * SERVICE_BRAKE * 0.8 * d));
     }
     const last = this.path.at(-1), room = last.s0 + last.seg.len - this.s;
-    if (room < AHEAD - 1) limit = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * 0.8 * Math.max(room - 4, 0)));
-    if (this._red < Infinity) limit = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * 0.8 * Math.max(this._red, 0)));
+    if (room < AHEAD - 1) limit = Math.min(limit, Math.sqrt(2 * stop * 0.8 * Math.max(room - 4, 0)));
+    if (this._red < Infinity) limit = Math.min(limit, Math.sqrt(2 * stop * 0.8 * Math.max(this._red, 0)));
     return limit;
   }
 
@@ -1135,6 +1166,7 @@ export class Train {
     }
     if (this.errand?.arrived) {
       this.speed = 0; this.throttle = 0; this.brake = 1;
+      this.burning = false;
       this.status = this.errand.far ? 'breakdown gang gone forward on foot' : 'breakdown crane at work';
       return;
     }
@@ -1172,7 +1204,7 @@ export class Train {
         else { this._call(next.stop); this.served = next.stop; this.servedS = this.s; this.callsMade++; this.onCall?.(next.stop); this.reroute(); if (this.waits) this.parked = true; }   // the high line after every other call
         return;
       }
-      want = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * Math.max(d, 0)) + 0.25);
+      want = Math.min(limit, Math.sqrt(2 * (!this.hurrying ? SERVICE_BRAKE : this.errand.rocket ? ROCKET_PUSH * 0.8 : HURRY_STOP * 0.8) * Math.max(d, 0)) + 0.25);
       this.status = `next: ${next.stop.name} ${Math.max(0, d).toFixed(0)} m`;
     } else this.status = limit === 0 ? 'end of the line' : 'non-stop';
     // An engine that waits, left by the player at the buffers of its own siding, is home.
@@ -1184,8 +1216,20 @@ export class Train {
     // The auto-driver never thrashes it, except up a bank, where it gives the engine everything
     // and takes what speed that leaves (never less than a crawl).
     const climbing = fall > 0.02;
-    const push = this.hurrying ? HURRY_PUSH : climbing ? Math.min(0.32, this._pull(Math.abs(this.speed)) - fall) : Math.min(0.32, 0.85 * this._pull(Math.abs(this.speed)));
-    let dv = THREE.MathUtils.clamp(want - this.speed, -0.9 * dt, push * dt);
+    // The crane's rocket: lit once an errand, when it is well away and the road ahead is clear and straightish.
+    const rk = this.hurrying ? this.errand.rocket : null;
+    if (this.hurrying && !rk && this.rocket !== false && this.speed > 15 && Math.min(this._clearRun(), next ? next.distance : Infinity) > ROCKET_RUN) this.errand.rocket = { t: 0, peak: false, done: false };
+    this.burning = false;
+    if (rk && !rk.done) {
+      this.burning = rk.t < ROCKET_BURN && want > this.speed + 0.01;
+      if (this.burning) rk.t += dt;
+      if (this.speed > HURRY + 5) rk.peak = true;
+      if ((rk.peak || rk.t >= ROCKET_BURN) && !this.burning && this.speed <= HURRY + 0.5) rk.done = true;
+      if (this.burning) this.status = 'rocket away';
+    }
+    const R = !!rk;
+    const push = this.burning ? ROCKET_PUSH : this.hurrying ? HURRY_PUSH : climbing ? Math.min(0.32, this._pull(Math.abs(this.speed)) - fall) : Math.min(0.32, 0.85 * this._pull(Math.abs(this.speed)));
+    let dv = THREE.MathUtils.clamp(want - this.speed, -(R ? ROCKET_PUSH : this.hurrying ? HURRY_STOP : 0.9) * dt, push * dt);
     if (push < 0 && this.speed + dv < 2.5 && want > 2.5) dv = Math.max(dv, Math.min(0, 2.5 - this.speed));
     this.speed += dv;
     // Show the auto-driver's hand on the controls: the levers on the desk follow these.

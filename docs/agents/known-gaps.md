@@ -263,11 +263,15 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
 - Points have blades, check rails and a lamp but no modelled frog (the inner rails just cross).
   Crossings are not in the piece table.
 - Trains collide only when the player has passed a signal at danger (`struck`); otherwise a driven
-  train is braked at red. Breakdown (2026-12-27): the crane reaches a far wreck in four to six
-  minutes, not the three asked for (its way round the one-way lines is 5 to 8 km); its distance
-  estimate once jumped up by a kilometre at a junction (not looked into); the same-track
-  approach was measured (9 m from the nearest vehicle) but not seen in a still, only the
-  abeam one; the gang walking forward is a status and a wait, nothing drawn. The desk's "Back on
+  train is braked at red. Breakdown (2026-12-27): the crane reaches the farthest wrecks tried in
+  just over three minutes (184 s). Where there is no track beside the wreck it comes up behind
+  the train, 14 m from the last vehicle but a train's length (83 and 147 m measured) from the
+  engine that is off; it never sets back out of the works, though one wreck tried lay 244 m
+  behind it and 5.4 km ahead. The rocket: the flame is two plain cones seen in two stills by day
+  (not in motion, not at night, and it lights nothing); its sound is one burst at the lighting,
+  which stays where it was lit, invented, neither heard nor measured, and has no level of its
+  own. The same-track approach was not seen in a still, only the abeam one; the gang walking
+  forward is a status and a wait, nothing drawn. The desk's "Back on
   the rails" button and the I key were worked by script only.
 - Engines on shed for the player (2026-12-26): the train list shows the engines on shed after the
   trains; picking one has the shed turn it out next (`call` in `src/yard.js`; the shed sends one by itself at a time, the player may ask for more: both out and home by script; asking drops a move the shed had not begun, one begun is finished to clear the table, and the engine asked for says whose turn it waits on ("next off shed, once Gadfly is clear of the turntable")

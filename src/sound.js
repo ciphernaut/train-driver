@@ -366,6 +366,15 @@ export class Sound {
     this._burst(to, { freq: 1900, q: 6, gain: 0.25, decay: 0.05, at: 0.012 });
   }
 
+  /** The breakdown crane's rocket lit: a bang, and a roar that dies away over the burn (invented; heard by nobody yet). */
+  rocket(pos) {
+    if (!this.ctx) return;
+    const to = this._at(pos);
+    this._burst(to, { freq: 90, type: 'lowpass', gain: 1.8, decay: 0.5 });
+    this._burst(to, { freq: 420, q: 0.4, gain: 0.9, attack: 0.15, decay: 7 });
+    this._burst(to, { freq: 2600, q: 0.5, type: 'highpass', gain: 0.25, attack: 0.3, decay: 5 });
+  }
+
   /** A one-shot bus placed in the world (quieter with distance), for sounds that belong to no train. */
   _at(pos) {
     const ctx = this.ctx, g = ctx.createGain(), pan = ctx.createStereoPanner();

@@ -12,7 +12,7 @@
 export const CHANGES = [
   { v: 6, date: '2026-12-27', items: [
     'Derailments are small now; only a real smash is a wreck',
-    'Old Samson hurries, comes right up, and says how long he will be',
+    'Old Samson has a rocket, comes right up, and says how long he\'ll be',
     'Rail explorers: press I to put yours back on the rails',
   ] },
   { v: 5, date: '2026-12-27', items: [
