@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { GAUGE_M, SLIDE_M, runGauge, gaugesOf, carries, canSet, setFor, across, NoRails } from '../src/gauge.js';
+import { GAUGE_M, SLIDE_M, runGauge, gaugesOf, carries, canSet, setFor, across, NoRails, CHANGER_MAX, CHANGER_AUTO, slideAt, craneReaches } from '../src/gauge.js';
 import { compile, locate } from '../src/layout.js';
 import { buildTrack } from '../src/world.js';
 import { buildPackVehicle, Train } from '../src/train.js';
@@ -140,7 +140,7 @@ const STD = undefined, NARROW = [0.861], BOTH = [1.435, 0.861];
 const stock = gaugesM => buildPackVehicle({ id: `test-${gaugesM ? gaugesM.join('-') : 'std'}`, kind: 'train', train: { lengthM: 6, ...(gaugesM && { gaugesM }) } }, new THREE.Group());
 /** A train with nobody at the regulator but the test, standing with its front at a place. */
 function put(track, label, alongM, gauges, { auto = false, back = false, mode = 'auto' } = {}) {
-  track.switches[0].mode = mode;
+  if (track.switches.length) track.switches[0].mode = mode;
   const t = new Train(track, gauges.map(stock), []), loc = locate(track, label, alongM);
   t.unsignalled = true; t.auto = auto;
   t.place(back ? { ...loc, dir: -loc.dir } : loc);
@@ -334,4 +334,235 @@ test('a train put down across the end of the four rails is set for all the track
 test('a label that is not there is no refusal', () => {
   const track = buildTrack(STRIP);
   assert.throws(() => locate(track, 'nowhere'), e => !(e instanceof NoRails));
+});
+
+// --- the changer at work ---
+const gauges = t => t.vehicles.map(v => v.userData.gauge);
+const slides = t => t.vehicles.map(v => v.userData.slide);
+const middle = (t, v) => t.s - v.userData.offset;
+/** A vehicle's rails, from end to end: every segment under any part of it. */
+const beneath = (t, { userData: u }) => t.path.filter(e => e.s0 < t.s - u.offset + u.length / 2 && e.s0 + e.seg.len > t.s - u.offset - u.length / 2);
+/** Has every vehicle rails under it, as it is set? (Over the strip its ends are set by the sides they are on.) */
+function onItsRails(t) {
+  for (const v of t.vehicles) for (const { seg } of beneath(t, v)) {
+    const { can, gauge } = v.userData, strip = beneath(t, v).find(e => e.seg.changer);
+    const sets = strip && can.length > 1 ? can : [gauge];
+    assert.ok(sets.some(g => carries(seg, g)), `${v.userData.meta.id}, set to ${gauge}, over ${seg.gauge || 'standard'} track`);
+  }
+}
+/** Roll at a speed until `until` says so, never brought to a stand on the way. */
+function run(t, speed, until, look = () => {}) {
+  for (let i = 0; i < 4000; i++) {
+    t.speed = speed; t.update(0.05); look(t);
+    if (until(t)) return t;
+    assert.ok(t.derailed || t.speed !== 0, 'brought to a stand before it got there');
+  }
+  assert.fail('never got there');
+}
+const strip = t => t.path.find(e => e.seg.changer);
+const tailOver = t => t.s - t.length > strip(t).s0 + strip(t).seg.len;
+const onStrip = t => under(t).some(s => s.changer);
+
+test('slideAt: from the side it came in by to the side it is going to', () => {
+  assert.equal(CHANGER_MAX, 15 / 3.6);
+  assert.equal(CHANGER_AUTO, 8 / 3.6);
+  assert.deepEqual([-1, 0, 0.25, 1, 2].map(k => slideAt('narrow', k)), [0, 0, 0.25, 1, 1]);
+  assert.deepEqual([-1, 0, 0.25, 1, 2].map(k => slideAt('standard', k)), [1, 1, 0.75, 0, 0]);
+});
+test('over the strip towards the narrow side: set to narrow; back again: standard', () => {
+  const t = put(buildTrack(LINE), 'std', 0, [BOTH]), v = t.vehicles[0];
+  let last = 0;
+  const forward = () => {
+    const along = (middle(t, v) - strip(t).s0) / strip(t).seg.len;
+    assert.equal(v.userData.gauge, along > 0.5 ? 'narrow' : 'standard');
+    assert.ok(Math.abs(v.userData.slide - Math.min(1, Math.max(0, along))) < 1e-9 && v.userData.slide >= last);
+    last = v.userData.slide;
+  };
+  run(t, 2, tailOver, forward);
+  assert.deepEqual([gauges(t), slides(t)], [['narrow'], [1]]);
+  t.dir = -1;
+  run(t, -2, () => t.s < strip(t).s0);
+  assert.deepEqual([gauges(t), slides(t)], [['standard'], [0]]);
+});
+test('a train run the other way about over the strip is set by the side it goes to, too', () => {
+  const t = put(buildTrack(LINE), 'deep', 0, [BOTH, BOTH], { back: true, mode: 'branch' });
+  assert.deepEqual(gauges(t), ['narrow', 'narrow']);
+  run(t, 2, tailOver, () => onItsRails(t));
+  assert.deepEqual([gauges(t), slides(t)], [['standard', 'standard'], [0, 0]]);
+  t.dir = -1;
+  run(t, -2, () => t.s < strip(t).s0);
+  assert.deepEqual([gauges(t), slides(t)], [['narrow', 'narrow'], [1, 1]]);
+});
+test('stopped half-way and backed out, every vehicle is set for the side it leaves by', () => {
+  const t = put(buildTrack(LINE), 'std', 0, [BOTH, BOTH]), [a, b] = t.vehicles;
+  // One a metre on to the strip: short of its middle, it is still as it came.
+  run(t, 2, () => middle(t, a) >= strip(t).s0 + 1);
+  t.speed = 0; t.update(0.05);
+  assert.deepEqual(gauges(t), ['standard', 'standard']);
+  t.dir = -1; run(t, -2, () => t.s < strip(t).s0);
+  assert.deepEqual([gauges(t), slides(t)], [['standard', 'standard'], [0, 0]]);
+  // The first over and the second not: the one goes back to what it was, the other never left it.
+  t.dir = 1; run(t, 2, () => middle(t, b) >= strip(t).s0 + 1);
+  t.speed = 0; t.update(0.05);
+  assert.deepEqual(gauges(t), ['narrow', 'standard']);
+  t.dir = -1; run(t, -2, () => t.s < strip(t).s0, () => onItsRails(t));
+  assert.deepEqual([gauges(t), slides(t)], [['standard', 'standard'], [0, 0]]);
+});
+test('over 15 km/h a changing vehicle comes off there, and it is the small kind', () => {
+  for (const gauges of [[BOTH], [STD, BOTH]]) {
+    const t = run(put(buildTrack(LINE), 'std', 0, gauges), 5, t => t.derailed || tailOver(t));
+    assert.equal(t.derailed?.minor, true);
+    assert.ok(beneath(t, t.vehicles.at(-1)).some(e => e.seg.changer), 'the changing vehicle has reached the strip');
+  }
+  const t = put(buildTrack(LINE), 'std', 0, [BOTH]);
+  t.accidents = false;
+  run(t, 5, tailOver);
+  assert.equal(t.derailed, null);
+  assert.deepEqual(gauges(t), ['narrow']);
+  // One long step that takes it right over the strip leaves it set as any other crossing does.
+  const leap = put(buildTrack(LINE), 'std', 0, [BOTH]);
+  leap.accidents = false; leap.speed = 20; leap.update(1);
+  assert.ok(tailOver(leap));
+  assert.deepEqual([gauges(leap), slides(leap)], [['narrow'], [1]]);
+});
+test('at 15 km/h and under it passes', () => {
+  for (const speed of [4, 15 / 3.6]) {
+    const t = run(put(buildTrack(LINE), 'std', 0, [BOTH]), speed, t => t.derailed || tailOver(t));
+    assert.equal(t.derailed, null);
+    assert.deepEqual(gauges(t), ['narrow']);
+  }
+});
+test('a vehicle that cannot change crosses at any speed, untouched', () => {
+  const t = run(put(buildTrack(LINE), 'std', 0, [STD]), 12, t => t.derailed || tailOver(t), t => assert.deepEqual([gauges(t), slides(t)], [['standard'], [0]]));
+  assert.equal(t.derailed, null);
+});
+test('a mixed train: only the changers change, and the others go over at any speed', () => {
+  for (const [stockOf, set] of [[[STD, BOTH], ['standard', 'narrow']], [[BOTH, STD], ['narrow', 'standard']]]) {
+    const t = put(buildTrack(LINE), 'std', 0, stockOf), changer = t.vehicles[stockOf.indexOf(BOTH)], other = t.vehicles[stockOf.indexOf(STD)];
+    let quick = 0;
+    for (let i = 0; i < 4000 && !tailOver(t); i++) {
+      // Slowly while the one that changes is on the strip or near it, and at 12 m/s whenever it is not.
+      const slow = Math.abs(middle(t, changer) - strip(t).s0 - strip(t).seg.len / 2) < strip(t).seg.len / 2 + 4;
+      if (!slow && beneath(t, other).some(e => e.seg.changer)) quick++;
+      t.speed = slow ? 4 : 12; t.update(0.05);
+      assert.equal(t.derailed, null);
+      assert.equal(other.userData.gauge, 'standard');
+      assert.equal(other.userData.slide, 0);
+    }
+    assert.ok(quick > 0, 'the other was on the strip at speed');
+    assert.deepEqual(gauges(t), set);
+  }
+});
+test('the auto-driver crosses at 8 km/h with a changer aboard, and is not slowed without', () => {
+  const track = buildTrack({ runs: [{ pieces: 'BUF@b S16*3 S16:from S16*60 S16:std' }, { from: 'std.b', gauge: 'both', pieces: 'CH16:ch S16*60 BUF' }], stops: [] });
+  const most = gauges => {
+    const t = new Train(track, gauges.map(stock), []);
+    t.unsignalled = true;
+    t.place(locate(track, 'from'));
+    let on = 0, before = 0;
+    for (let i = 0; i < 8000 && !(strip(t) && tailOver(t)); i++) {
+      t.update(0.05);
+      if (onStrip(t)) on = Math.max(on, t.speed); else before = Math.max(before, t.speed);
+    }
+    assert.ok(tailOver(t));
+    assert.equal(t.derailed, null);
+    assert.ok(before > 3, 'it runs up to it at its usual speed');
+    return on;
+  };
+  for (const gauges of [[BOTH], [STD, BOTH]]) { const v = most(gauges); assert.ok(v <= CHANGER_AUTO + 0.2 && v > 1, `${v} m/s`); }
+  assert.ok(most([STD, STD]) > 3);
+});
+const EXPLORER = { oldTrack: 3, topKmh: 70, powerKW: 90, effortKN: 14, weightT: 9 };       // one that may be put back by hand
+const railed = t => t.vehicles.every(v => carries(t.path[t._at(middle(t, v))].seg, v.userData.gauge));
+test('put back on the rails, every vehicle has rails under it', () => {
+  // Off on the strip.
+  const t = put(buildTrack(LINE), 'std', 0, [BOTH, BOTH]);
+  t.engine = EXPLORER;
+  run(t, 5, t => t.derailed);
+  const was = gauges(t);
+  for (let i = 0; i < 100; i++) t.update(0.05);
+  assert.equal(t.recover(), true);
+  assert.ok(railed(t));
+  assert.deepEqual(gauges(t), was);
+  t.brake = 0; run(t, 2, tailOver);
+  assert.deepEqual(gauges(t), ['narrow', 'narrow']);
+  // Off on four rails: each keeps the gauge it has, for there are rails for either.
+  t.derail(1); assert.equal(t.recover(), true);
+  assert.deepEqual(gauges(t), ['narrow', 'narrow']);
+  // Set by the fall to a gauge there are no rails for, it is set right; by the player, or by the crane.
+  for (const putBack of [t => t.recover(), t => { t.derailed.lift = true; for (let i = 0; i < 200 && t.derailed; i++) t.update(0.05); }]) {
+    const deep = put(buildTrack(LINE), 'deep', 4, [BOTH, BOTH], { mode: 'branch' });
+    deep.engine = EXPLORER; deep.derail(1);
+    deep.vehicles[1].userData.gauge = 'standard';
+    assert.equal(railed(deep), false);
+    putBack(deep);
+    assert.equal(deep.derailed, null);
+    assert.ok(railed(deep));
+  }
+});
+test('the crane reaches only track with standard rails', () => {
+  const track = buildTrack(LINE);
+  assert.deepEqual(['std', 'ch', 'deep'].map(label => craneReaches(track.labels[label].at.seg)), [true, true, false]);
+  assert.equal(craneReaches({ gauge: 'both' }), true);
+});
+
+// --- no vehicle is drawn, or pushed, off its own rails ---
+// The strip again, and beyond it one narrow piece longer than a train here: its front is on the same piece all the while.
+const REACH = { runs: [{ pieces: 'BUF@b S16*7 S16:std' }, { from: 'std.b', gauge: 'both', pieces: 'CH16:ch' }, { from: 'ch.b', gauge: 'narrow', pieces: 'TT96 S16*4 BUF' }], stops: [] };
+/** Driven on until it is brought to a stand, every vehicle on its own rails all the way. */
+function drawn(t, speed) {
+  t.dir = Math.sign(speed);
+  onItsRails(t); roll(t, speed, () => onItsRails(t)); onItsRails(t);
+  return t;
+}
+const astride = (auto = false) => put(buildTrack(REACH), 'ch', 8, [BOTH, STD], { auto });     // the first beyond the strip, the second on it
+test('a train put down with one beyond the strip that can change, and one on it that cannot, stops before the second leaves its rails', () => {
+  const t = drawn(astride(), 2), end = strip(t).s0 + strip(t).seg.len, front = t.s - 6.6;
+  assert.equal(t.derailed, null);
+  assert.ok(end - front > 0.4 && end - front < 0.6, `${end - front} m short of the end of its rails`);
+  // And back again: that way there are rails for both.
+  drawn(t, -2);
+  assert.deepEqual(gauges(t), ['standard', 'standard']);
+  assert.equal(t.path[0].seg.piece, 'BUF');
+});
+test('the same the other way about: backed, it stops before the leading one leaves its rails', () => {
+  const track = buildTrack(REACH), t = put(track, 'std', 2.6, [STD, BOTH], { back: true });
+  assert.deepEqual(gauges(t), ['standard', 'narrow']);
+  drawn(t, -2);
+  assert.equal(t.derailed, null);
+  drawn(t, 2);
+  assert.deepEqual(gauges(t), ['standard', 'standard']);
+});
+test('and over 4 m/s it comes off there, by the rule for buffers', () => {
+  const t = put(buildTrack(REACH), 'ch', 10.62, [BOTH, STD]);        // the first just clear of the strip: that is not what throws it off
+  roll(t, 4.1, () => onItsRails(t));
+  assert.equal(t.derailed?.minor, true);
+});
+test('the auto-driver stops short of it by itself', () => {
+  const t = astride(true);
+  for (let i = 0; i < 1200; i++) { t.update(0.05); onItsRails(t); }
+  assert.equal(t.derailed, null);
+  assert.equal(t.speed, 0);
+});
+test('coupled to a standard vehicle on the strip, an engine beyond it that can change is held there too', () => {
+  const track = buildTrack(REACH), t = put(track, 'ch', 8, [BOTH]);
+  t.join(put(track, 'ch', 1.4, [STD]));
+  const at = t.s;
+  t.update(0);
+  assert.equal(t.s, at);
+  drawn(t, 2);
+  assert.equal(t.derailed, null);
+  assert.ok(t.s - at < 3);
+  drawn(t, -2);
+  assert.deepEqual(gauges(t), ['standard', 'standard']);
+});
+test('and so is one that is narrow only: neither is moved by the coupling, nor leaves its rails', () => {
+  const track = buildTrack(REACH), t = put(track, 'ch', 8, [NARROW]), other = put(track, 'ch', 1.4, [STD]);
+  const tail = other.frameAt(other.s - other.length).pos.clone();
+  t.join(other);
+  const at = t.s;
+  t.update(0);
+  assert.equal(t.s, at);
+  assert.ok(t.frameAt(t.s - t.length).pos.distanceTo(tail) < 0.05, 'the way behind it is the track the wagon stands on');
+  for (const speed of [2, -2, 2]) { drawn(t, speed); assert.equal(t.derailed, null); }
 });

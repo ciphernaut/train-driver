@@ -8,7 +8,7 @@ import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, mac
 import { glowTarget } from './glows.js';
 import { lighter } from './scene.js';
 import { curveLimit, limited, oldTip } from './limits.js';
-import { GAUGE_M, NoRails, canSet, setFor, carries, across } from './gauge.js';
+import { GAUGE_M, NoRails, canSet, setFor, across, carries, slideAt, CHANGER_MAX, CHANGER_AUTO } from './gauge.js';
 
 const COUPLING_GAP = 0.6;
 
@@ -496,18 +496,27 @@ export class Train {
     });
   }
 
-  /** Has the whole route worked out, ahead and behind, rails for every vehicle as it will be set on getting there? */
-  _routeFits() {
-    return this.vehicles.every(({ userData: u }) => [1, -1].every(way => {
+  /**
+   * How far the train may go along its route, ahead (`way` 1) or back (-1), before some vehicle of
+   * it runs off rails of the gauge it will be set to there (m; Infinity if none does). What lies
+   * beyond the train was laid for all of it (`_onward`), but not what it was stood or coupled on.
+   */
+  _railsLeft(way) {
+    if (!this.path.some(e => e.seg.gauge)) return Infinity;       // (standard track alone: nothing to look for)
+    let left = Infinity;
+    for (const { userData: u } of this.vehicles) {
+      const mid = this.s - u.offset, end = mid + way * u.length / 2;
       let g = u.gauge;
-      for (let i = this._at(this.s - u.offset); this.path[i]; i += way) {
-        const { seg, dir } = this.path[i];
-        if (!carries(seg, g)) return false;
-        g = across(g, u.can, seg, dir * way);
+      for (let i = this._at(mid), e; (e = this.path[i]); i += way) {
+        if (!carries(e.seg, g)) { left = Math.min(left, way > 0 ? e.s0 - end : end - e.s0 - e.seg.len); break; }
+        g = across(g, u.can, e.seg, e.dir * way);
       }
-      return true;
-    }));
+    }
+    return left;
   }
+
+  /** Has the whole route worked out, ahead and behind, rails for every vehicle as it will be set on getting there? */
+  _routeFits() { return this._railsLeft(1) === Infinity && this._railsLeft(-1) === Infinity; }
 
   /** Those of these ways on that have rails for a train set to `sets`: the others are not there for it. */
   _open(conns, sets) {
@@ -803,7 +812,8 @@ export class Train {
       const conns = e.seg.ends[e.dir > 0 ? 0 : 1];
       if (!conns.length) break;
       sets = sets ? this._crossed(sets, e.seg, -e.dir) : this._setsAtEnd(-1);
-      const c = this._onward(conns, false, sets);
+      // (What the train stands on is its way back, rails for all of it or not: a vehicle coupled on behind may be on track the others cannot follow it to.)
+      const c = this._onward(conns, false, sets) || (e.s0 > this.s - this.length ? this._pick(conns, false, sets) : null);
       if (!c) break;
       path.unshift({ seg: c.seg, dir: c.end === 1 ? 1 : -1, s0: e.s0 - c.seg.len });
     }
@@ -1095,8 +1105,9 @@ export class Train {
       const e = this.path[i], d = Math.max(0, e.s0 - this.s);
       if (d > 800) break;
       if (limited(e.seg)) limit = Math.min(limit, this.hurrying ? Math.sqrt((curveLimit(e.seg) * HURRY_CURVE) ** 2 + 2 * pull * 0.8 * d) : Math.sqrt(curveLimit(e.seg) ** 2 + 2 * SERVICE_BRAKE * 0.8 * d));
+      if (e.seg.changer && this.changes) limit = Math.min(limit, Math.sqrt(CHANGER_AUTO ** 2 + 2 * SERVICE_BRAKE * 0.8 * d));
     }
-    const last = this.path.at(-1), room = last.s0 + last.seg.len - this.s;
+    const last = this.path.at(-1), room = Math.min(last.s0 + last.seg.len - this.s, this._railsLeft(1));
     if (room < AHEAD - 1) limit = Math.min(limit, Math.sqrt(2 * stop * 0.8 * Math.max(room - 4, 0)));
     if (this._red < Infinity) limit = Math.min(limit, Math.sqrt(2 * stop * 0.8 * Math.max(this._red, 0)));
     return limit;
@@ -1126,7 +1137,7 @@ export class Train {
     if (!w.lift) { this.status = `${w.minor ? 'off the rails' : 'wrecked'}: ${this.rescue || 'waiting for the breakdown crane'}`; return; }
     this.status = 'being set back on the rails';
     w.back -= dt / (w.minor ? 3 : 7);
-    if (w.back <= 0) { this.derailed = null; this.auto = !w.selfRight; this.dir = 1; this.brake = w.selfRight ? 1 : 0; this.machine = restMachine(this.engine); }   // (in a yard it is left to whoever was driving)
+    if (w.back <= 0) { this.derailed = null; this._rerail(); this.auto = !w.selfRight; this.dir = 1; this.brake = w.selfRight ? 1 : 0; this.machine = restMachine(this.engine); }   // (in a yard it is left to whoever was driving)
   }
 
   /**
@@ -1140,7 +1151,16 @@ export class Train {
     if (!this.derailed || !this.selfRecovers) return false;
     this.derailed = null; this.speed = 0; this.throttle = 0; this.brake = 1; this.dir = 1; this.rescue = null;
     this.machine = restMachine(this.engine);
+    this._rerail();
     return true;
+  }
+
+  /** Back on the rails, each vehicle stands on rails of the gauge it is set to: set right, if it is not. */
+  _rerail() {
+    for (const { userData: u } of this.vehicles) {
+      const { seg } = this.path[this._at(this.s - u.offset)];
+      if (!carries(seg, u.gauge)) u.gauge = setFor(u.can, seg) ?? u.gauge;
+    }
   }
 
   /** Throw the train off the rails where it is, to fall to the right (+1) or left (-1). */
@@ -1162,11 +1182,38 @@ export class Train {
     this.speed = 0;
   }
 
+  /** Is any part of a vehicle that can change gauge on this entry of the route? */
+  _changingOn({ s0, seg }) {
+    return this.vehicles.some(({ userData: u }) => u.can.length > 1 && Math.abs(this.s - u.offset - s0 - seg.len / 2) < (u.length + seg.len) / 2);
+  }
+
+  /**
+   * The vehicles as the gauge changers have them, the front having come from `from` on the route:
+   * one that can change is set for the half of the strip its middle is on, or the side it left by.
+   * `slide` is how far its wheels are across, 0 (standard) to 1 (narrow).
+   */
+  _change(from) {
+    for (const { userData: u } of this.vehicles) {
+      if (u.can.length > 1) {
+        // Every strip its middle has met on the way, in order: a long step may take it right over one.
+        const mid = this.s - u.offset, at = this._at(mid), was = this._at(from - u.offset), way = at < was ? -1 : 1;
+        for (let i = was; i !== at + way; i += way) {
+          const { seg, dir, s0 } = this.path[i];
+          if (seg.changer) u.gauge = across(u.gauge, u.can, seg, mid > s0 + seg.len / 2 ? dir : -dir);
+        }
+      }
+      const { seg, dir, s0 } = this.path[this._at(this.s - u.offset)], along = (this.s - u.offset - s0) / seg.len;
+      u.slide = seg.changer && u.can.length > 1 ? slideAt('narrow', dir > 0 ? along : 1 - along) : u.gauge === 'narrow' ? 1 : 0;
+    }
+  }
+
   /** Is the train going too fast for a curve it is standing on? Returns the way it will fall (+1 right, -1 left) or 0. */
   _tooFast() {
     const v2 = this.speed * this.speed, push = derailPush(this.engine);
     for (let i = this._at(this.s - this.length); i < this.path.length && this.path[i].s0 <= this.s; i++) {
       const e = this.path[i], seg = e.seg;
+      // Over a gauge changer a vehicle that is changing must go slowly; to one that cannot change it is plain track.
+      if (seg.changer && Math.abs(this.speed) > CHANGER_MAX && this._changingOn(e)) { this._hard = false; return hash(seg.i) > 0.5 ? 1 : -1; }
       // Long-disused track throws an engine off at no great speed, curve or none: to whichever side that length leans.
       if (seg.old && Math.abs(this.speed) > oldTip(this.engine)) { this._hard = Math.abs(this.speed) > 1.5 * oldTip(this.engine); return hash(seg.i) > 0.5 ? 1 : -1; }
       if (!seg.k || v2 * Math.abs(seg.k) < push) continue;
@@ -1459,16 +1506,20 @@ export class Train {
     const brakeIn = this.brake;
     this._drive(dt);
     const brakeOut = this.brake;
-    // Never run off either end of the line.
+    // Never run off either end of the line, nor any vehicle off its own rails.
     const first = this.path[0], last = this.path.at(-1);
-    const to = THREE.MathUtils.clamp(this.s + this.speed * dt, first.s0 + this.length + 0.5, last.s0 + last.seg.len - 0.5);
+    let to = THREE.MathUtils.clamp(this.s + this.speed * dt, first.s0 + this.length + 0.5, last.s0 + last.seg.len - 0.5);
+    if (to > this.s) to = Math.min(to, this.s + Math.max(0, this._railsLeft(1) - 0.5));
+    else if (to < this.s) to = Math.max(to, this.s - Math.max(0, this._railsLeft(-1) - 0.5));
     const ds = to - this.s;
     if (Math.abs(ds - this.speed * dt) > 1e-9) {
-      // The end of a siding. Into the buffers at more than a walking pace and it comes off.
+      // The end of a siding, or of some vehicle's rails. Into the buffers at more than a walking pace and it comes off.
       const hard = Math.abs(this.speed) > 4 && this.accidents && !this.derailed;
       if (hard) { this.speed *= 0.3; this.derail(1); } else this.speed = 0;
     }
+    const from = this.s;
     this.s = to;
+    this._change(from);
     // Points under the train lie the way the train is standing on them (a wreck no longer holds them).
     for (let i = this._at(this.s - this.length); !this.derailed && i < this.path.length && this.path[i].s0 <= this.s; i++) {
       const e = this.path[i], seg = e.seg, sw = seg.sw;

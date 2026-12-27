@@ -9,7 +9,7 @@ import { buildBridges } from './bridge.js';
 import { buildTrails } from './trails.js';
 import { buildBanks } from './bank.js';
 import { locate } from './layout.js';
-import { NoRails } from './gauge.js';
+import { NoRails, craneReaches } from './gauge.js';
 import { Train, placeholderLoco, placeholderCoach, placeholderCrane, loadPackVehicle, FAR_M } from './train.js';
 import { buildStop } from './stops.js';
 import { CameraRig, MODES } from './cameras.js';
@@ -707,8 +707,8 @@ function breakdown(dt) {
   if (!crane) return;
   rocketFlame();
   let job = crane.errand;
-  // The queue: every train lying off the rails and not yet being lifted, the longest there first (the yard rights its own).
-  const queue = trains.filter(t => t.derailed && t.derailed.v === 0 && !t.derailed.lift && !t.derailed.selfRight).sort((a, b) => b.derailed.t - a.derailed.t);
+  // The queue: every train lying off the rails and not yet being lifted, the longest there first (the yard rights its own, and the crane goes to none that lies on narrow track).
+  const queue = trains.filter(t => t.derailed && t.derailed.v === 0 && !t.derailed.lift && !t.derailed.selfRight && t.path.slice(t._at(t.s - t.length), t._at(t.s) + 1).every(e => craneReaches(e.seg))).sort((a, b) => b.derailed.t - a.derailed.t);
   if (job && !queue.includes(job.train) && !job.train.derailed?.lift) job = null;      // put back by the player, or gone: the job is dropped below
   // Another wreck lying across its road to this one is the one it does first.
   let first = queue[0];

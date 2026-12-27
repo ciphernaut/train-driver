@@ -421,12 +421,18 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
 
 - Gauge (2026-12-27): a player who takes a train over from the auto-driver keeps the route it had
   planned, as in every world: with the lever already thrown to a leg the train has no rails for, it
-  runs through to the other leg with the lever still against it. A vehicle that can change gauge
-  keeps its old one over a changer, until the changer is made to work. The breakdown crane's search
+  runs through to the other leg with the lever still against it. The breakdown crane's search
   for a way (`_seek` in `src/train.js`) takes its vehicles as they are set now, and does not carry a
   change over a changer (the crane cannot change). One refused vehicle leaves out its whole train,
-  and a refused yard pilot all its yard's wagons. A train put down with vehicles on tracks of
-  different gauges (one that can change beyond a changer, one that cannot still on it) stands
-  there, but may be driven to the end of the piece its front is on: if that piece is longer than
-  the front vehicle, the next one is taken on to track it has no rails for.
+  and a refused yard pilot all its yard's wagons. A train put down, or
+  coupled, with vehicles on tracks of different gauges is brought to a stand before any of them
+  leaves its rails, but it may be stopped sooner than it need be: its route ends with the piece its
+  front is on. Wagons in tow in a shunting yard (`src/shunt.js`) are trains of their own, so they keep
+  to their rails but do not hold back the engine drawing them, which would run on without them (from
+  the code, not run: no yard has track of another gauge). The breakdown crane does not go on narrow
+  track: it is sent for no train any part of which lies on narrow-only track. Such a train is the
+  player's to put back (I), but only a rail explorer can be (`Train.selfRecovers`): any other lies
+  there ten minutes until its crew right it. The status of either says it is waiting for the crane,
+  and does not name the key. The desk's own figures (`lineLimit`) do not warn of a changer's speed. Nothing slides or
+  is drawn at a changer yet: only the number (`userData.slide`) moves.
   The refusal of standing wagons has never been exercised: no world has any.

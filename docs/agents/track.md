@@ -38,8 +38,16 @@ Track without rails for every vehicle, as each will be set on arriving there, is
 train (`_onward` in `src/train.js`): its route ends as at buffers. At points the auto-driver takes the
 other leg, whatever the lever says. A route worked out while the train is in the player's hand obeys
 the lever: thrown to a leg it has no rails for, the way ends short of the points. A route the
-auto-driver had already planned is kept when the player takes over, lever or no. Nothing changes a vehicle's
-gauge as it rolls over a changer yet.
+auto-driver had already planned is kept when the player takes over, lever or no. A train is also
+brought to a stand, as at buffers, before any vehicle of it leaves rails of the gauge it will be set
+to there (`_railsLeft`), whatever it was stood or coupled on.
+
+A vehicle that can be both gauges takes the gauge of the side it is going to as its middle passes the
+middle of a changer, either way (`Train._change`); `userData.slide` says how far across, 0 standard to
+1 narrow. Over 15 km/h with any part of such a vehicle on the strip the train comes off, the small
+kind (`CHANGER_MAX`); the auto-driver takes a train that has one over at 8 km/h (`CHANGER_AUTO`). A
+vehicle that cannot change crosses as if it were plain track. A train put back on the rails has each
+vehicle set to a gauge there are rails for under its middle.
 
 Trains follow the points. Points left on "auto" are set by the approaching train for a stop it
 serves; the player can override them (P, or the Points button), or click the lever beside any

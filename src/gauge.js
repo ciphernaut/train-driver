@@ -35,6 +35,21 @@ export function across(set, can, seg, dir) {
   return dir > 0 ? 'narrow' : 'standard';
 }
 
+export const CHANGER_MAX = 15 / 3.6;    // m/s: a vehicle changing gauge any faster comes off on the changer
+export const CHANGER_AUTO = 8 / 3.6;    // m/s: what the auto-driver takes one over at
+
+/**
+ * How far a wheel has slid, 0 (standard) to 1 (narrow): that of a vehicle going to be set to `set`,
+ * on an axle this far along the strip (0 to 1, from the side it came in by).
+ */
+export function slideAt(set, along) {
+  const k = Math.min(1, Math.max(0, along));
+  return set === 'narrow' ? k : 1 - k;
+}
+
+/** Can the breakdown crane, which is standard gauge, come to a train lying on this segment? */
+export const craneReaches = seg => carries(seg, 'standard');
+
 /** A vehicle would have been stood where it has no rails: thrown by `Train.place`, and told apart so that the game can leave it out. */
 export class NoRails extends Error {
   constructor(id, where) { super(`${id}: no rails of its gauge at ${where}, so it is not stood there`); this.name = 'NoRails'; }
