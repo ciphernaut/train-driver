@@ -434,7 +434,12 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   desk's own figures (`lineLimit`) do not warn of a changer's speed. No pack changes gauge yet:
   the sliding wheels have been seen only on a made-up vehicle, in three stills (2026-12-28). The stand-in drawn beyond
   300 m keeps its wheels at standard gauge. A pack for a vehicle that is narrow only is not provided for
-  (`gaugesM` must name both gauges), nor one with rods that changes gauge. On narrow-only track, which is
+  (`gaugesM` must name both gauges), nor one with rods that changes gauge. For a pack
+  that changes gauge `generators/pack.mjs` does not check the room for wheels and gauge parts to travel, the heights over
+  the changer's bars and check rails, that a guide wheel is clear of the rail top, that the shaft reaches both hubs, that a
+  sliding arm has something to slide in, or that no spoke or hub was left in the axle's mesh: the instructions ask the
+  author to. By the figures the treads pass through the changer's inner bars, which stand 0.05 m above the rail
+  top in their way, all along the strip (`src/world.js`; not looked at close to). On narrow-only track, which is
   unsignalled, nothing keeps two trains apart (as in a shunting yard). The turntables (`src/table.js`) are drawn with standard rails only.
   Narrow and four-rail track has been seen in stills only, of the test line. The refusal of standing wagons has never
   been exercised: no world has any.

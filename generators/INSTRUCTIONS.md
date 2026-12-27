@@ -41,7 +41,8 @@ logos or look taken from any existing game.
 - Loading gauge: at most 3.1 m wide, 4.6 m high.
 - Wheels must sit on the rails (tread centres at X = +-0.7175 +- 0.05).
 - Something that should turn with the wheels but is not a rail wheel (a flywheel, a gear) is
-  built into the mesh of a wheelset node, on that axle. A node that moves with the engine's
+  built into the mesh of a wheelset node, on that axle (on a vehicle that changes gauge, with
+  limits: see "Wheels that change gauge"). A node that moves with the engine's
   machine state instead of with the wheels — a propeller, a fan, a lever — is a machine part:
   see "Machine parts" below.
 - If you can, make each wheelset a separate named node `wheelset_<n>` whose local origin is on
@@ -196,8 +197,10 @@ root
   and has exactly two child nodes, `<node>_l` and `<node>_r` (`wheelset_1_l`, `wheelset_1_r`),
   with no rotation and unit scale. Each holds one wheel's whole mesh: tyre, flange, spokes, hub,
   hub cap and nuts. The simplest translation for them is `[0, 0, 0]`, with the wheel's geometry
-  drawn in the axle's own axes. The wheelset node keeps the axle shaft and nothing else, all of it
-  0.1 m or more inside the wheel's radius. There are no child nodes but those two.
+  drawn in the axle's own axes. The wheelset node's own mesh is the axle shaft, and anything
+  that turns with the axle without being part of a wheel (a gear, a small flywheel). All of it is at least
+  0.1 m smaller in radius than the wheel, and clear of the wheels' travel ("Leave room", below): it
+  does not slide. There are no child nodes but those two.
 - With `generators/pack.mjs`, geometry goes into the node made last, so for each axle:
   `node('wheelset_1', [0, .35, 1.7])`, draw the shaft; `node('wheelset_1_l', [0, 0, 0], 'wheelset_1')`,
   draw the +X wheel; `node('wheelset_1_r', [0, 0, 0], 'wheelset_1')`, draw the -X wheel.
@@ -206,7 +209,7 @@ root
   root with no rotation and unit scale, holding what moves and nothing that stays; `side`, `"l"`
   or `"r"`, the side it is on; and `zM`, where it is along the vehicle, by which the engine times it (within the vehicle's length). A
   part on both sides is two nodes. A gauge part may be in a truck and may glow; it may not be a
-  wheelset, or be in `moving`, and it does not turn as the vehicle rolls.
+  wheelset, be in `moving`, or be a crane's `slew` or `jib` or the `tip` node, and it does not turn as the vehicle rolls.
 - **What the engine does:** on narrow gauge it holds each `_l` wheel and each `"l"` part 0.287 m
   towards -X from where it was built, and each `_r` wheel and `"r"` part 0.287 m towards +X. On a
   changer it moves each axle, and each gauge part, by its own place along the strip, so the
@@ -218,14 +221,27 @@ root
   hub's bore out of that path, or outside the wheels altogether, and check it in your own
   generator (`pack.mjs` does not). An arm that slides needs something still to slide in or on (a
   sleeve, a rail), so that it is not left hanging at either gauge. The shaft must reach both
-  hubs as built; at narrow gauge its bare ends stand out beyond the wheels, so finish them.
-  The changer's own check rails stand up to 0.12 m above the rail top at |X| 0.91 to 1.01: keep
-  everything there, a guide wheel too, above Y = 0.13.
+  hubs as built; at narrow gauge its bare ends stand out beyond the wheels, so finish them. With
+  the usual wheel, whose innermost point is at |X| = 0.635, a gear on the shaft is clear inside |X| = 0.348.
+- **Clear the changer.** It has two dark bars each side that stand above the rail top (Y = 0). The
+  inner one, 0.06 m wide, closes in from |X| = 0.65 at the standard end to 0.50 at the narrow end
+  (its middle), so over the strip it covers |X| 0.47 to 0.68; its top is at Y = 0.05. The outer
+  one, a check rail, covers |X| 0.91 to 1.01 the whole way; its top is at Y = 0.12. So everything
+  but the wheels stays at or above **Y = 0.10 wherever |X| is under 0.91, and Y = 0.13 where |X| is
+  0.91 to 1.01**, both as built and at every place on its way in. That goes for guide wheels too: **a
+  guide wheel may not touch the rail top**. It runs 0.10 m or more above it.
 - No `rods` and no jackshaft: a rod would not follow a wheel that slides.
 - Schema version `"1.5.0"`, whatever else the pack has. `gaugeParts` without `gaugesM` is refused.
 
-`save` in `pack.mjs` checks all of this but the room to move and the check rails, and fails naming the node. It also holds the wheels to the
-rails twice, as built and again with every sliding part moved in 0.287 m:
+`save` in `pack.mjs` checks the fields, the names, that each wheelset stands at `[0, radiusM, zM]`, that
+wheelsets, wheels and gauge parts are unturned and unscaled, that each wheel and gauge part is on its own side, and the axle's
+radius; a failure names the node or the field. It does **not** check, so look to these yourself:
+the room for wheels and parts to travel, the heights over the changer, that a guide wheel is clear
+of the rail, that the shaft reaches both hubs, that an arm has something to slide in, or that no
+spoke or hub was left behind in the axle's mesh.
+
+It also holds the wheels to the rails twice, as built and again with every sliding part moved in
+0.287 m:
 
 | | As built | Moved in |
 |---|---|---|

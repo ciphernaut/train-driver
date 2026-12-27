@@ -249,7 +249,8 @@ export function checkWheelsets(scene,meta,inM=0){
     assert(w.jackshaft===true||w.jackshaft===false,'Jackshaft flag must be true or false on '+w.node);
   for(const {node,zM,radiusM} of wheels.filter(w=>w.jackshaft!==true)){
     const wheel=scene.getObjectByName(node);
-    assert.deepEqual(wheel.position.toArray(),[0,radiusM,zM]);
+    assert.deepEqual(wheel.position.toArray(),[0,radiusM,zM],
+      'Wheelset '+node+' stands at ['+wheel.position.toArray()+'], not at [0, radiusM, zM]');
     const contacts=new Set();
     if(meta.gaugesM)eachPoint(wheel,wheel,p=>{if(Math.abs(p.y+radiusM)<1e-6)contacts.add(round(p.x))});
     else wheel.traverse(o=>{
@@ -331,6 +332,7 @@ function gaugeSliders(scene,meta){
     assert(!jackshaft,node+' is a jackshaft: a vehicle that changes gauge has none');
     const axle=scene.children.find(o=>o.name===node);
     assert(axle,'Wheelset '+node+' is not a direct child of the root');
+    asBuilt(axle,'Wheelset '+node);
     const wheels=[1,-1].map(hand=>{
       const name=node+(hand>0?'_l':'_r'),wheel=axle.children.find(o=>o.name===name);
       assert(wheel,'Wheelset '+node+' has no child '+name);

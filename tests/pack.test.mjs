@@ -413,13 +413,29 @@ test('the axle left in the wheelset has a mesh, and nothing of a wheel in it', (
 });
 
 test('the treads and flanges are held to the rails at both gauges', () => {
-  refused(assert.AssertionError, by => { by.wheelset_1.remove(by.wheelset_1_l); by.wheelset_1.add(oneWheel('wheelset_1_l', 1, { tread: [.77] })); });
-  refused(assert.AssertionError, by => { by.wheelset_1.remove(by.wheelset_1_l); by.wheelset_1.add(oneWheel('wheelset_1_l', 1, { flange: .7 })); });
-  refused(assert.AssertionError, by => { by.guide_l.position.y = -.25; });       // only a wheel comes below the rail top
+  refused(/wheelset_1 has no tyre at X = 0\.665$/, by => { by.wheelset_1.remove(by.wheelset_1_l); by.wheelset_1.add(oneWheel('wheelset_1_l', 1, { tread: [.77] })); });
+  refused(/wheelset_1_l comes below the rail top at 0\.7,/, by => { by.wheelset_1.remove(by.wheelset_1_l); by.wheelset_1.add(oneWheel('wheelset_1_l', 1, { flange: .7 })); });
+  refused(/guide_l comes below the rail top/, by => { by.guide_l.position.y = -.25; });       // only a wheel comes below the rail top
   // The wheels moved in: as a check of the narrow position alone, a model already there fails at rest.
   const [scene, train] = changer(by => { for (const i of [1, 2]) { by[`wheelset_${i}_l`].position.x = -.287; by[`wheelset_${i}_r`].position.x = .287; } });
   checkWheelsets(scene, train, .287);
-  assert.throws(() => checkWheelsets(scene, train), assert.AssertionError);
+  assert.throws(() => checkWheelsets(scene, train), /wheelset_1 has no tyre at X = -0\.665$/);
+});
+
+test('a model right as built and wrong once its wheels are moved in is refused', () => {
+  // A third pair of wheels left out of the manifest: on the rails as built, and left standing there when the rest move in.
+  refused(/wheel_3 comes below the rail top at 0\.65,.*its wheels moved in$/, (by, t, scene) => {
+    const axle = new THREE.Group();
+    axle.name = 'wheelset_3'; axle.position.set(0, .35, 0);
+    axle.add(oneWheel('wheel_3', 1));
+    scene.add(axle);
+  });
+});
+
+test('a wheelset out of its place, turned or scaled is refused by name', () => {
+  refused(/wheelset_2 .*\[0, radiusM, zM\]/, by => { by.wheelset_2.position.z = -1.6; });
+  refused(/wheelset_2 is turned/, by => { by.wheelset_2.rotation.x = .1; });
+  refused(/wheelset_2 is scaled/, by => { by.wheelset_2.scale.setScalar(1.1); });
 });
 
 test('a gauge part is a direct child of the root, unturned and unscaled, on the side it says', () => {
