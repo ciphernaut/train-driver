@@ -387,10 +387,10 @@ export function locate(net, label, offsetM = 0) {
   let { seg, d, dir } = item.at, left = offsetM;
   for (;;) {
     const room = dir > 0 ? seg.len - d : d;
-    if (left <= room) return { seg, d: d + dir * left, dir };
+    if (left <= room) return { seg, d: d + dir * left, dir, label };
     left -= room;
     const next = seg.ends[dir > 0 ? 1 : 0][0];
-    if (!next) return { seg, d: dir > 0 ? seg.len : 0, dir };
+    if (!next) return { seg, d: dir > 0 ? seg.len : 0, dir, label };
     seg = next.seg; dir = next.end === 0 ? 1 : -1; d = dir > 0 ? 0 : seg.len;
   }
 }

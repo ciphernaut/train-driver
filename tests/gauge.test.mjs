@@ -4,8 +4,11 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GAUGE_M, SLIDE_M, runGauge, gaugesOf, carries } from '../src/gauge.js';
-import { compile } from '../src/layout.js';
+import * as THREE from 'three';
+import { GAUGE_M, SLIDE_M, runGauge, gaugesOf, carries, canSet, setFor, across } from '../src/gauge.js';
+import { compile, locate } from '../src/layout.js';
+import { buildTrack } from '../src/world.js';
+import { buildPackVehicle, Train } from '../src/train.js';
 import { getPiece } from '../src/pieces.js';
 import { sceneLayout } from '../tools/scene-layout.mjs';
 
@@ -126,4 +129,169 @@ test('check-layout fails on a gauge fault and prints it', () => {
   assert.equal(run.status, 1, run.stdout + run.stderr);
   assert.match(run.stdout, /^FAULT: NR36L at 68, 0 studs: a narrow-only piece/m);
   assert.doesNotMatch(run.stdout, /every end is joined|OPEN END|NEAR MISS|FOUL/);
+});
+
+// --- a train keeps to its own rails ---
+// Buffers, a standard road, the changer, four rails, points: straight
+// on to buffers on four rails, or off to a narrow road.
+const LINE = { runs: [{ pieces: 'BUF@b S16*7 S16:std' }, { from: 'std.b', gauge: 'both', pieces: 'CH16:ch S16*6 SW104L:fork S16*4 BUF' },
+  { from: 'fork.branch', gauge: 'narrow', pieces: 'S16*4 S16:deep S16*3 BUF' }], legGauge: { 'fork.branch': 'narrow' }, stops: [] };
+const STD = undefined, NARROW = [0.861], BOTH = [1.435, 0.861];
+const stock = gaugesM => buildPackVehicle({ id: `test-${gaugesM ? gaugesM.join('-') : 'std'}`, kind: 'train', train: { lengthM: 6, ...(gaugesM && { gaugesM }) } }, new THREE.Group());
+/** A train with nobody at the regulator but the test, standing with its front at a place. */
+function put(track, label, alongM, gauges, { auto = false, back = false, mode = 'auto' } = {}) {
+  track.switches[0].mode = mode;
+  const t = new Train(track, gauges.map(stock), []), loc = locate(track, label, alongM);
+  t.unsignalled = true; t.auto = auto;
+  t.place(back ? { ...loc, dir: -loc.dir } : loc);
+  t.update(0);
+  return t;
+}
+const under = t => t.path.filter(e => e.s0 < t.s && e.s0 + e.seg.len > t.s - t.length).map(e => e.seg);
+const room = t => t.path.at(-1).s0 + t.path.at(-1).seg.len - t.s;
+/** Roll on at this speed until the train is brought to a stand (or comes off), looking at the track under it all the way. */
+function roll(t, speed, look = () => {}) {
+  for (let i = 0; i < 4000; i++) {
+    t.speed = speed; t.update(0.05); look(under(t));
+    if (t.derailed || t.speed === 0) return t;
+  }
+  assert.fail('never brought to a stand');
+}
+const neverNarrow = segs => assert.ok(segs.every(s => s.gauge !== 'narrow'), 'on narrow-only track');
+
+test('canSet, setFor, across', () => {
+  assert.deepEqual(canSet({ train: {} }), ['standard']);
+  assert.deepEqual(canSet(undefined), ['standard']);
+  assert.deepEqual(canSet({ train: { gaugesM: [1.435, 0.861] } }), ['standard', 'narrow']);
+  assert.deepEqual(canSet({ train: { gaugesM: [0.861] } }), ['narrow']);
+  assert.equal(setFor(['standard'], { gauge: 'narrow' }), null);
+  assert.equal(setFor(['narrow'], {}), null);
+  assert.equal(setFor(['standard', 'narrow'], { gauge: 'both' }), 'standard');
+  assert.equal(setFor(['standard', 'narrow'], { gauge: 'narrow' }), 'narrow');
+  assert.equal(across('standard', ['standard', 'narrow'], { changer: true, gauge: 'both' }, 1), 'narrow');
+  assert.equal(across('narrow', ['standard', 'narrow'], { changer: true, gauge: 'both' }, -1), 'standard');
+  assert.equal(across('standard', ['standard'], { changer: true, gauge: 'both' }, 1), 'standard');
+  assert.equal(across('standard', ['standard', 'narrow'], { gauge: 'both' }, 1), 'standard');
+});
+test('a standard train with the lever thrown to the narrow leg stops as at buffers', () => {
+  const track = buildTrack(LINE), t = put(track, 'ch', 10, [STD], { mode: 'branch' });
+  roll(t, 2, neverNarrow);
+  assert.equal(t.speed, 0);
+  assert.equal(t.derailed, null);
+  assert.ok(room(t) < 0.6 && t.path.at(-1).seg.ends[t.path.at(-1).dir > 0 ? 1 : 0].length === 2, 'at the toe of the points');
+  // The lever put back, the straight leg is there again.
+  track.switches[0].mode = 'straight';
+  t.update(0);
+  assert.ok(room(t) > 10);
+});
+test('the same at 6 m/s comes off, by the rule for buffers', () => {
+  const t = roll(put(buildTrack(LINE), 'ch', 10, [STD], { mode: 'branch' }), 6, neverNarrow);
+  assert.ok(t.derailed);
+  assert.equal(t.derailed.minor, true);
+});
+test('the auto-driver never takes a leg its train has no rails for, whatever the lever says', () => {
+  for (const mode of ['auto', 'branch']) {
+    const t = roll(put(buildTrack(LINE), 'ch', 10, [STD], { auto: true, mode }), 2, neverNarrow);
+    assert.equal(t.path.at(-1).seg.piece, 'BUF', mode);
+    assert.equal(t.path.at(-1).seg.gauge, 'both', mode);
+    assert.equal(t.derailed, null, mode);
+  }
+});
+test('a stop beyond a gauge a train cannot run on does not draw it up that leg', () => {
+  // The branch is standard at first, then narrow, with a stop on the narrow: not for a standard train.
+  const track = buildTrack({ runs: [{ gauge: 'both', pieces: 'BUF@b S16*5 S16:a SW104L:fork S16*4 BUF' }, { from: 'fork.branch', gauge: 'both', pieces: 'S16 S16:join' },
+    { from: 'join.b', gauge: 'narrow', pieces: 'S16*4 S16:deep S16*3 BUF' }], stops: [] });
+  track.labels.deep.at.seg.stops.push({ name: 'Deep', serves: ['passenger'], d: 1 });
+  for (const [gauges, leg] of [[[STD], 'straight'], [[NARROW], 'branch']]) {
+    const t = put(track, 'a', 0, gauges, { auto: true });
+    assert.equal(t.path.find(e => e.seg.sw).seg.leg, leg);
+  }
+});
+test('a narrow train takes the narrow leg, and meets the end of its rails at the changer', () => {
+  const track = buildTrack(LINE), t = put(track, 'ch', 10, [NARROW], { mode: 'branch' });
+  assert.equal(t.changes, false);
+  roll(t, 2);
+  assert.ok(under(t).every(s => s.gauge === 'narrow'));
+  t.dir = -1; roll(t, -2);
+  assert.equal(t.derailed, null);
+  assert.ok(under(t).some(s => s.changer) && under(t).every(s => s.gauge === 'both'));
+});
+test('a train that can change has a way over the changer, on to the narrow and back to the standard', () => {
+  const track = buildTrack(LINE), t = put(track, 'std', 0, [BOTH, BOTH], { mode: 'branch' });
+  assert.equal(t.changes, true);
+  assert.deepEqual(t.vehicles.map(v => v.userData.gauge), ['standard', 'standard']);
+  assert.equal(t.path.at(-1).seg.gauge, 'narrow');
+  const home = put(track, 'deep', 0, [BOTH, BOTH], { back: true, mode: 'branch' });
+  assert.deepEqual(home.vehicles.map(v => v.userData.gauge), ['narrow', 'narrow']);
+  assert.equal(home.path.at(-1).seg.gauge, undefined);
+  // One that cannot change, coupled behind, holds it to the four rails.
+  const mixed = put(track, 'std', 0, [BOTH, STD]);
+  assert.equal(mixed.path.at(-1).seg.gauge, 'both');
+  assert.ok(!mixed.path.some(e => e.seg.gauge === 'narrow'));
+  mixed.auto = true; track.switches[0].mode = 'branch'; mixed.reroute();
+  assert.ok(!mixed.path.some(e => e.seg.gauge === 'narrow'));
+});
+test('a train that can change, stood across the changer, is set each vehicle for its own side of it', () => {
+  // On narrow alone beyond the strip, so the two sides are two gauges.
+  const track = buildTrack({ runs: [{ pieces: 'BUF@b S16*7 S16:std' }, { from: 'std.b', gauge: 'both', pieces: 'CH16:ch' }, { from: 'ch.b', gauge: 'narrow', pieces: 'S16*8 BUF' }], stops: [] });
+  const t = new Train(track, [stock(BOTH), stock(BOTH)], []);
+  t.unsignalled = true; t.auto = false;
+  t.place(locate(track, 'ch', 8)); t.update(0);          // their middles 5 m beyond the start of the strip, and 1.6 m short of it
+  assert.deepEqual(t.vehicles.map(v => v.userData.gauge), ['narrow', 'standard']);
+  assert.ok(t._routeFits());
+  t.place({ ...locate(track, 'std', 0.5), dir: -1 }); t.update(0);
+  assert.deepEqual(t.vehicles.map(v => v.userData.gauge), ['standard', 'narrow']);
+  assert.ok(t._routeFits());
+});
+test('a vehicle is not stood where it has no rails', () => {
+  const track = buildTrack(LINE), t = new Train(track, [stock(STD)], []);
+  assert.throws(() => t.place(locate(track, 'deep', 10)), /test-std.*rails.*deep/);
+  assert.deepEqual(t.path, []);
+  const { seg, d, dir } = locate(track, 'deep');
+  assert.throws(() => t.place({ seg, d, dir }), /test-std.*rails.*S16 at -?\d+, -?\d+ m/);
+  // Any vehicle of the train, not the first alone; and nothing is changed by the refusal.
+  const two = put(track, 'ch', 12, [BOTH, STD]);
+  const was = [two.s, two.path.length];
+  assert.throws(() => two.place(locate(track, 'deep')), /test-std/);
+  assert.deepEqual([two.s, two.path.length], was);
+  assert.deepEqual(two.vehicles.map(v => v.userData.gauge), ['standard', 'standard']);
+});
+test('two gauges coupled on four-rail track are held to track with both', () => {
+  const track = buildTrack(LINE), t = put(track, 'ch', 20, [NARROW], { mode: 'branch' });
+  assert.ok(t.path.some(e => e.seg.gauge === 'narrow'));
+  const other = put(track, 'ch', 20 - t.length - 0.6, [STD], { mode: 'branch' });
+  t.join(other);
+  assert.ok(!t.path.some(e => e.seg.gauge !== 'both'), 'the route it had, on to the narrow leg, is given up');
+  assert.equal(t.fits(track.labels.ch.at.seg), true);
+  assert.equal(t.fits(track.labels.std.at.seg), false);
+  assert.equal(t.fits(track.labels.deep.at.seg), false);
+  const both = segs => assert.ok(segs.every(s => s.gauge === 'both'));
+  for (const mode of ['branch', 'straight']) {
+    track.switches[0].mode = mode; t.reroute();
+    t.dir = 1; roll(t, 2, both);
+    assert.equal(t.derailed, null);
+    t.dir = -1; roll(t, -2, both);
+    assert.equal(t.derailed, null);
+    assert.ok(under(t).some(s => s.changer), 'backed to the end of the narrow rails');
+  }
+});
+test('turned on a turntable, a vehicle stays set as it was', () => {
+  const track = buildTrack({ runs: [{ gauge: 'both', pieces: 'BUF@b S16*4 TT96:table S16*4 BUF' }], stops: [] });
+  const t = new Train(track, [stock(BOTH)], []);
+  t.unsignalled = true; t.auto = false;
+  t.place(locate(track, 'table', 15)); t.vehicles[0].userData.gauge = 'narrow'; t.update(0);
+  assert.equal(t.turnTable(), '');
+  for (let i = 0; i < 400 && t.turning; i++) t.update(0.05);
+  assert.equal(t.turning, null);
+  assert.equal(t.vehicles[0].userData.gauge, 'narrow');
+});
+test('the way to a train in trouble is looked for on rails of its own gauge only', () => {
+  const track = buildTrack({ ...LINE, runs: [LINE.runs[0], LINE.runs[1], { from: 'fork.branch', gauge: 'narrow', pieces: 'S16*30 S16:deep S16*3 BUF' }] });
+  const wreck = put(track, 'deep', 4, [NARROW]);
+  for (const [gauges, found] of [[[STD], false], [[NARROW], true]]) {
+    const t = put(track, 'ch', 10, gauges, { auto: true });
+    t.errand = { train: wreck, pos: wreck.frameAt(wreck.s - 3).pos.clone(), stop: { name: 'the derailment' }, arrived: false, work: 0 };
+    t.reroute();
+    assert.equal(t.errandDistance() !== null, found);
+  }
 });

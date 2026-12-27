@@ -28,8 +28,16 @@ its standard side, end 1 its narrow side). `NR36` and `NSW36` are narrow-only. A
 in `net.faults`, saying what and where in studs as laid) is a narrow-only piece in track that
 carries standard, or a changer without the right gauge on a side. `tools/check-layout.mjs` prints
 each as a `FAULT:` line and fails on any; it takes a scene pack id, or the path of a `.mjs` module
-that exports `layout`. So far only the compiler and that check know about gauge: nothing is drawn
-or refused by it.
+that exports `layout`. Nothing is drawn by gauge yet.
+
+A vehicle can be set to the gauges its manifest's `train.gaugesM` lists (none: standard only), and
+is set to one of them (`userData.can`, `userData.gauge`). `Train.place` sets it for the track it is
+stood on, and throws if there are no rails for it: the game reports that and leaves the train out.
+Track without rails for every vehicle, as each will be set on arriving there, is not there for that
+train (`_onward` in `src/train.js`): its route ends as at buffers. At points the auto-driver takes the
+other leg, whatever the lever says; a train in the player's hand goes where the lever is thrown, so
+thrown to a leg it has no rails for, the way ends short of the points. Nothing changes a vehicle's
+gauge as it rolls over a changer yet.
 
 Trains follow the points. Points left on "auto" are set by the approaching train for a stop it
 serves; the player can override them (P, or the Points button), or click the lever beside any

@@ -138,11 +138,12 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
     else { t.path = [{ seg: r.seg, dir: -1, s0: 0 }, { seg: table.seg, dir: -same, s0: r.len }]; t.s = R + r.len - eng.rho + half; }
   };
   const parkAt = (eng, r) => parkRho(eng.len, r, shed);
-  /** Stand an engine (a loaded vehicle) on the first free shed road: its Train, or null if it is too long for the table. */
+  /** Stand an engine (a loaded vehicle) on the first free shed road: its Train, or null if it is too long for the table. Throws if it has no rails there. */
   function addEngine(vehicle, smoke = null) {
     const len = vehicle.userData.length, free = order.map(i => roads[i]).find(r => !r.engine);
     if (len > 2 * R - 1 || !free) return null;
     const train = new Train(track, [vehicle], []);
+    train.setOn(free.seg, 'the engine shed');
     Object.assign(train, { auto: false, accidents: false, smoke, service: 'light', duty: 'light engine', status: 'on shed' });
     const eng = { train, len, road: free, rho: 0, nose: engines.length % 2 ? 1 : -1, e: 1 };
     eng.rho = parkAt(eng, free);

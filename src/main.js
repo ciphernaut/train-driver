@@ -307,17 +307,19 @@ await stage(0.75, 'Raising steam');
 // the cameras open on the first. That one goes its own route to where it starts on the engine's own line.
 const trains = [];
 for (const [i, { label, alongM, ...what }] of planFleet(track.layout, params, track.lapM).entries()) {
-  trains.push(await makeTrain({ ...what, label, ...(i === 0 && !track.layout.trains?.length ? { at: alongM } : { along: alongM }) }));
+  try { trains.push(await makeTrain({ ...what, label, ...(i === 0 && !track.layout.trains?.length ? { at: alongM } : { along: alongM }) })); }
+  catch (e) { console.warn(`train left out: ${e.message}`); }
 }
+if (!trains.length) trains.push(await makeTrain({ locos: [], service: 'light' }));      // every one refused: the plain stand-in engine, so there is something to follow
 // The breakdown crane waits in steam at the works (a stop that serves 'breakdown') until a train
 // comes off the rails; see breakdown() below.
 let crane = null;
 if (params.get('crane') !== 'off' && params.get('accidents') !== 'off' && track.layout.stops.some(st => st.serves?.includes('breakdown'))) {
   const home = track.layout.stops.find(st => st.serves.includes('breakdown'));
-  crane = await makeTrain({ locos: ['train-crane-steam'], lead: placeholderCrane, rake: ['train-wagon-van'], service: 'breakdown', label: home.at, name: 'Breakdown crane' });
+  try { crane = await makeTrain({ locos: ['train-crane-steam'], lead: placeholderCrane, rake: ['train-wagon-van'], service: 'breakdown', label: home.at, name: 'Breakdown crane' }); }
+  catch (e) { console.warn(`crane left out: ${e.message}`); }
   // (It keeps to the outer line, unless there are lines each way: then it goes home as any train would.)
-  Object.assign(crane, { home: true, outer: track.layout.lines !== 'each-way', accidents: false });
-  trains.push(crane);
+  if (crane) trains.push(Object.assign(crane, { home: true, outer: track.layout.lines !== 'each-way', accidents: false }));
 }
 // Engines waiting to be found (a layout's `find`): each stands where the layout says, in no list
 // and on no map, until the player's camera or train comes within FIND_M of it. Found, it is the

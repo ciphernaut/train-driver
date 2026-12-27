@@ -19,3 +19,18 @@ export function runGauge(value) {
 export const gaugesOf = seg => (seg.gauge === 'both' ? ['standard', 'narrow'] : [seg.gauge || 'standard']);
 
 export const carries = (seg, g) => gaugesOf(seg).includes(g);
+
+/** The gauges a vehicle can be set to, by its manifest (`train.gaugesM`, rail to rail in metres); one that says nothing is standard only. */
+export function canSet(meta) {
+  const said = meta?.train?.gaugesM;
+  return said ? Object.keys(GAUGE_M).filter(g => said.includes(GAUGE_M[g])) : ['standard'];
+}
+
+/** The gauge a vehicle that can be set to `can` takes when it is stood on a segment: standard if it may, or null if there are no rails for it. */
+export const setFor = (can, seg) => ['standard', 'narrow'].find(g => can.includes(g) && carries(seg, g)) ?? null;
+
+/** The gauge of a vehicle set to `set` once it has crossed a segment (`dir` +1: end 0 to end 1). Only a changer changes it, and only if it can be both. */
+export function across(set, can, seg, dir) {
+  if (!seg.changer || can.length < 2) return set;
+  return dir > 0 ? 'narrow' : 'standard';
+}

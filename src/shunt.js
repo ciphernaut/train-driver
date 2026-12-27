@@ -110,9 +110,9 @@ export function buildShunt(net) {
   const stand = (vehicles, r, u, extra) => {       // put vehicles on road r with their front at u
     const t = new Train(net.track, vehicles, []);
     Object.assign(t, { auto: false, accidents: false, unsignalled: true, service: 'wagons', ...extra });
-    stock.add(t);
     net.setRoad(r);
-    t.place(net.spot(r, u));
+    t.place(net.spot(r, u));        // (throws if a vehicle has no rails there)
+    stock.add(t);
     t.update(0);
     group.add(t.group);
     return t;

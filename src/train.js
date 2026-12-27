@@ -8,6 +8,7 @@ import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, mac
 import { glowTarget } from './glows.js';
 import { lighter } from './scene.js';
 import { curveLimit, limited, oldTip } from './limits.js';
+import { canSet, setFor, carries, across } from './gauge.js';
 
 const COUPLING_GAP = 0.6;
 
@@ -380,6 +381,8 @@ export class Train {
   constructor(track, vehicles, stops = []) {
     this.track = track;
     this.vehicles = vehicles;
+    // The gauges each vehicle can be set to, and the one it is set to: `place` sets it for the track it is stood on.
+    for (const { userData: u } of vehicles) { u.can ??= canSet(u.meta); u.gauge ??= u.can[0]; }
     this.stops = stops;
     this.service = vehicles[0].userData.meta?.train?.service || 'passenger';
     this.group = new THREE.Group();
@@ -466,11 +469,73 @@ export class Train {
     other.vehicles = [];
     other.group.removeFromParent();
     this._measure();
-    this._extend();
+    // (What has been coupled on may have no rails on the way the train was going to take.)
+    if (this._routeFits()) this._extend(); else this.reroute();
   }
 
-  /** Put the front of the train at a place on the line: { seg, d, dir } (see layout.js `locate`). */
+  /** Can any vehicle of this train be set to either gauge? */
+  get changes() { return this.vehicles.some(v => v.userData.can.length > 1); }
+
+  /** Has a segment rails for every vehicle? `sets`: the gauge each is set to, in order (as they are now, if not given). */
+  fits(seg, sets = this._sets()) { return sets.every(g => carries(seg, g)); }
+
+  /** The gauge each vehicle is set to now, in order. */
+  _sets() { return this.vehicles.map(v => v.userData.gauge); }
+
+  /** What vehicles set to `sets` are set to once they have crossed a segment (`dir` +1: end 0 to end 1). */
+  _crossed(sets, seg, dir) {
+    return seg.changer ? sets.map((g, i) => across(g, this.vehicles[i].userData.can, seg, dir)) : sets;
+  }
+
+  /** What each vehicle will be set to once off the end of the route: its far end (`way` 1), or the end behind the train (-1). */
+  _setsAtEnd(way) {
+    return this.vehicles.map(({ userData: u }) => {
+      let g = u.gauge;
+      for (let i = this._at(this.s - u.offset); this.path[i]; i += way) g = across(g, u.can, this.path[i].seg, this.path[i].dir * way);
+      return g;
+    });
+  }
+
+  /** Has the whole route worked out, ahead and behind, rails for every vehicle as it will be set on getting there? */
+  _routeFits() {
+    return this.vehicles.every(({ userData: u }) => [1, -1].every(way => {
+      let g = u.gauge;
+      for (let i = this._at(this.s - u.offset); this.path[i]; i += way) {
+        const { seg, dir } = this.path[i];
+        if (!carries(seg, g)) return false;
+        g = across(g, u.can, seg, dir * way);
+      }
+      return true;
+    }));
+  }
+
+  /** Those of these ways on that have rails for a train set to `sets`: the others are not there for it. */
+  _open(conns, sets) {
+    const open = conns.filter(c => this.fits(c.seg, sets));
+    return open.length < conns.length ? open : conns;
+  }
+
+  /**
+   * Set every vehicle for the track it is stood on. Throws, and leaves the train as it was, if a
+   * vehicle has no rails there. `where` names the place in the error.
+   */
+  setOn(seg, where = `${seg.piece} at ${seg.x.toFixed(0)}, ${seg.y.toFixed(0)} m`) {
+    const sets = this.vehicles.map(({ userData: u }) => {
+      const g = setFor(u.can, seg);
+      if (!g) throw new Error(`${u.meta?.id || 'vehicle'}: no rails of its gauge at ${where}, so it is not stood there`);
+      return g;
+    });
+    this.vehicles.forEach((v, i) => { v.userData.gauge = sets[i]; });
+  }
+
+  /** Put the front of the train at a place on the line: { seg, d, dir } (see layout.js `locate`). Throws if a vehicle has no rails there. */
   place(loc) {
+    this.setOn(loc.seg, loc.label && `"${loc.label}"`);
+    this._stand(loc);
+  }
+
+  /** The front of the train is at a place on the line, every vehicle set as it is. */
+  _stand(loc) {
     this.path = [{ seg: loc.seg, dir: loc.dir, s0: -(loc.dir > 0 ? loc.d : loc.seg.len - loc.d) }];
     this.s = 0;
   }
@@ -505,7 +570,7 @@ export class Train {
     const e = this.path[this._at(this.s)], front = e.dir > 0 ? this.s - e.s0 : seg.len - (this.s - e.s0);
     for (const b of this.claims) { b.owner = null; this.owned.delete(b); }
     this.claims.clear(); this.behind.clear();
-    this.place({ seg, d: seg.len - front, dir: -e.dir });
+    this._stand({ seg, d: seg.len - front, dir: -e.dir });
     this.served = null; this.dir = 1; this.turning = null;
     seg.turned = 0; seg.turnedBy = ((seg.turnedBy || 0) + Math.PI) % (2 * Math.PI);
     this.group.rotation.y = 0; this.group.position.set(0, 0, 0);
@@ -517,7 +582,7 @@ export class Train {
    * "auto" the route to a stop this train serves. This only plans the route; the points are
    * moved when the train is given the block (see `_signals`).
    */
-  _pick(conns, ahead) {
+  _pick(conns, ahead, sets) {
     if (conns.length === 1) return conns[0];
     // Wagons coupled to a driven train go the way it goes (`towedBy`, set by the yard): the leg its
     // own route runs over, whatever the points would have a train running by itself do.
@@ -541,7 +606,7 @@ export class Train {
       let best = Infinity;
       leg = 'straight';
       for (const c of conns) {
-        const d = this._stopBeyond(c);
+        const d = this._stopBeyond(c, sets);
         if (d < best - 1) { best = d; leg = c.seg.leg; }
       }
     }
@@ -596,7 +661,7 @@ export class Train {
    */
   _seek(conn, gone) {
     const { pos, train } = this.errand, far = Math.max(5000, (this.track.lapM || 0) * 1.1);       // as far as once round
-    const seen = new Set(), q = [[gone, conn.seg, conn.end]];           // kept furthest first: the nearest is popped
+    const sets = this._sets(), seen = new Set(), q = [[gone, conn.seg, conn.end]];           // kept furthest first: the nearest is popped
     let own = null;
     while (q.length) {
       const [d, seg, end] = q.pop(), key = seg.i * 2 + end;
@@ -608,7 +673,7 @@ export class Train {
       if (seg.block?.owner === train && train.path.some(e => e.seg === seg && e.s0 <= train.s && e.s0 + e.seg.len >= train.s - train.length)) { if (!own || d + OWN_TRACK < own.d) own = { ok: true, d: d + OWN_TRACK }; continue; }
       const p = segFrame(seg, end === 0 ? 0 : seg.len, 1, this._b).pos;
       if (Math.hypot(p.x - pos.x, p.z - pos.z) < ABEAM) return { ok: true, d };       // (nearer than any way on to its own track, or that was returned above)
-      let on = seg.ends[end === 0 ? 1 : 0];
+      let on = this._open(seg.ends[end === 0 ? 1 : 0], sets);
       if (on[0]?.seg.piece === 'yard') continue;                        // (not over an engine shed's turntable)
       if (on.length > 1 && on[0].seg.sw?.trail) on = on.filter(c => c.seg.leg === 'straight');
       for (const c of on) {
@@ -644,33 +709,62 @@ export class Train {
   }
 
   /** Distance to the first stop this train serves going on through a connection, by whichever way at further points is nearer. */
-  _stopBeyond(conn, reach = 1200, gone = 0, depth = 0) {
+  _stopBeyond(conn, sets, reach = 1200, gone = 0, depth = 0) {
     let { seg, end } = conn;
     while (gone < reach) {
       for (const st of seg.stops) if (st.serves.includes(this.service)) return gone + (end === 0 ? st.d : seg.len - st.d);
       gone += seg.len;
-      const on = seg.ends[end === 0 ? 1 : 0];
+      sets = this._crossed(sets, seg, end === 0 ? 1 : -1);
+      const on = this._open(seg.ends[end === 0 ? 1 : 0], sets);
       if (!on.length || on[0].seg.piece === 'yard') break;            // (an engine shed's turntable is no way to a stop)
-      if (on.length > 1 && depth < 4) return Math.min(...on.map(c => this._stopBeyond(c, reach, gone, depth + 1)));
+      if (on.length > 1 && depth < 4) return Math.min(...on.map(c => this._stopBeyond(c, sets, reach, gone, depth + 1)));
       ({ seg, end } = on.find(c => c.seg.leg === c.seg.sw?.state) || on[0]);
     }
     return Infinity;
   }
 
+  /**
+   * Which way the route goes on through these connections (`_pick`), or null if there is none.
+   * Track without rails for every vehicle, as `sets` has them on arriving there, is not there for
+   * this train. At points the auto-driver takes the other leg; a train in the player's hand goes
+   * where the lever is thrown, so if that is to a leg it has no rails for, the way ends there.
+   */
+  _onward(conns, ahead, sets) {
+    const open = this._open(conns, sets), mode = conns.length > 1 ? conns[0].seg.sw.mode : 'auto';
+    if (!open.length || (open !== conns && !this.auto && mode !== 'auto' && !open.some(c => c.seg.leg === mode))) return null;
+    return this._pick(open, ahead, sets);
+  }
+
+  /** A vehicle stood clear of where the train was put takes the gauge of its own side of a changer, as the route reaches it. */
+  _reached(e, sets) {
+    this.vehicles.forEach(({ userData: u }, i) => {
+      const mid = this.s - u.offset;
+      if (mid >= e.s0 && mid < e.s0 + e.seg.len) u.gauge = sets[i];
+    });
+  }
+
   /** Keep the path covering from behind the train to well ahead of it. */
   _extend() {
     const path = this.path, front = this.s + AHEAD, back = this.s - this.length - (this.backing ? 260 : BEHIND);
+    let sets = null;             // what each vehicle is set to on arriving at the end of the path
     for (let e = path.at(-1); e.s0 + e.seg.len < front; e = path.at(-1)) {
       const conns = e.seg.ends[e.dir > 0 ? 1 : 0];
       if (!conns.length) break;                                  // end of the line
-      const c = this._pick(conns, true);
+      sets = sets ? this._crossed(sets, e.seg, e.dir) : this._setsAtEnd(1);
+      const c = this._onward(conns, true, sets);
+      if (!c) break;                                             // or of this train's rails
       path.push({ seg: c.seg, dir: c.end === 0 ? 1 : -1, s0: e.s0 + e.seg.len });
+      this._reached(path.at(-1), sets);
     }
+    sets = null;
     for (let e = path[0]; e.s0 > back; e = path[0]) {
       const conns = e.seg.ends[e.dir > 0 ? 0 : 1];
       if (!conns.length) break;
-      const c = this._pick(conns, false);
+      sets = sets ? this._crossed(sets, e.seg, -e.dir) : this._setsAtEnd(-1);
+      const c = this._onward(conns, false, sets);
+      if (!c) break;
       path.unshift({ seg: c.seg, dir: c.end === 1 ? 1 : -1, s0: e.s0 - c.seg.len });
+      this._reached(path[0], sets);
     }
     while (path.length > 1 && path[0].s0 + path[0].seg.len < back - 200) path.shift();
     while (path.length > 1 && path.at(-1).s0 > front + 400) path.pop();
