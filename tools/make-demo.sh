@@ -15,7 +15,7 @@ out="scratch/demo-$(date +%Y%m%d-%H%M%S)"
 [ -e "$out" ] && { echo "$out already exists" >&2; exit 1; }
 stage="$out.src"
 mkdir -p "$stage"
-git archive HEAD index.html src packs assets voices | tar -x -C "$stage"
+git archive HEAD index.html src packs assets voices LICENSE LICENSE-CC-BY-SA-4.0 LICENSING.md | tar -x -C "$stage"
 tools/build-site.sh "$out" "$stage"
 rm -r "$stage"
 

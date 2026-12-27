@@ -126,6 +126,7 @@ Keep this file under 32,768 bytes: Codex loads no more of it, and `tests/agents-
 | `memory/` | Shared agent memory (see above) |
 | `docs/agents/` | Agent reference files split out of this one: track, the steelworks, grown worlds, engines, daylight, known gaps, useful URLs and checking |
 | `serve.mjs` | Static dev server |
+| `LICENSING.md`, `LICENSE`, `LICENSE-CC-BY-SA-4.0` | Which licence covers what: the program AGPL v3 only, our own packs and docs CC BY-SA 4.0, `voices/` CC0, third-party files as `assets/CREDITS.md` lists them. The public build carries all three |
 
 
 ## Running

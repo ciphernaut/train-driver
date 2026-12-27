@@ -4,7 +4,8 @@
 # <from-dir> (default: this repo's working tree). Used by Vercel (vercel.json: the build of a push
 # to main, served from dist/) and by tools/make-demo.sh (from the last commit, zipped).
 #
-# - Only the game goes in: index.html, src, packs, assets, voices.
+# - Only the game goes in: index.html, src, packs, assets, voices, and the licences (LICENSE,
+#   LICENSE-CC-BY-SA-4.0, LICENSING.md).
 # - three.js is copied to lib/three/ and the copy's import map pointed there: hosts do not serve a
 #   folder named node_modules (tmp.now dropped it on upload; Vercel does not serve it).
 # - train-br01 (29 MB, an early import test, not a default) is left out.
@@ -18,7 +19,7 @@ from=${2:-$repo}
 [ -e "$out" ] && { echo "$out already exists" >&2; exit 1; }
 mkdir -p "$out"
 
-(cd "$from" && tar -c index.html src packs assets voices) | tar -x -C "$out"
+(cd "$from" && tar -c index.html src packs assets voices LICENSE LICENSE-CC-BY-SA-4.0 LICENSING.md) | tar -x -C "$out"
 rm -rf "$out/packs/train-br01"
 
 mkdir -p "$out/lib/three/examples"
