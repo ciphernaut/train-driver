@@ -316,12 +316,17 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   takes past the disc at danger and gives back while still rolling can fall into the pit under the
   auto-driver (accepted: it follows from the player's act). Every baseline item of the first world
   runs with `yard=off`, so the baseline does not prove the shed, there or here.
-- The whole engine shed checked at the end of the work (2026-12-27): `npm run test:all` (468 Node, 35
-  Python), the layout and signal checks, `run-world` on Thornfield for 3,000 s (no clash; it runs no
-  shed), all of `tools/shed-checks/`, 3,000 s in the browser with the shed working (Thornfield 3 off
-  shed and 3 home, Ashby Vale 7 and 7; no clash, no wreck) and the baseline (27 of 27). These found
-  one fault, since fixed: points changed while an engine leaving shed was wholly on the table
-  stranded it and stopped the shed for good (`tests/through.test.mjs`). The scripts throw points and
+- The whole engine shed checked at the end of the work, merged with the new breakdowns (2026-12-27):
+  `npm run test:all` (477 Node, 35 Python), the layout and signal checks (the turntable's disc 2.9 m
+  from track), `run-world` on Thornfield for 3,000 s (no clash; it runs no shed), all of
+  `tools/shed-checks/`, 3,000 s in the browser with the shed working (Thornfield 3 off shed and 3
+  home, Ashby Vale 7 and 6, one still out; no clash, no wreck) and the baseline against a record made
+  from `master` (27 of 27). Faults found on the way and fixed: points changed while an engine leaving
+  shed was wholly on the table stranded it; an engine given back past the middle of the table was
+  refused the road to back up by a train at the disc; the crane ran through a train it had just set
+  back on the rails while that waited for the table (`tests/through.test.mjs` has all three). The last
+  is put right at the shed only: elsewhere the crane, let into a wreck's section, still has no
+  signal between it and that train if it stands at a red afterwards. The scripts throw points and
   drive trains; no lever or button was clicked, and nothing was watched moving.
 - Thornfield's engine shed as drawn (2026-12-27, `src/shed-look.js`): the turntable's pit is truly
   sunk, 2.1 m, with the land cut away over it in the land's shader (`pit` of a clearing in
