@@ -19,10 +19,16 @@
 //                                  as any train would (by default they keep to the outer line)
 //     rejoin: [ 'label', ... ],    points on the outer line whose diverging route leads back to
 //                                  the main line: taken by everything but a train driven flat out
-//     yard: { arrive: 'label', depart: 'label', stalls, spares },   an engine shed: a turntable where the
-//                                  two labelled TTE pieces point, with that many shed roads
+//     yard: { arrive: 'label', depart: 'label', stalls, open, road, roofFrom, look, side, spares },
+//                                  an engine shed: a turntable where the lines of the two labelled TTE
+//                                  pieces cross, or midway where they face each other on one line 96
+//                                  studs apart (a through shed, the fan away from the running line;
+//                                  `side`: 'left' | 'right' of the road on shed says otherwise).
+//                                  `stalls` shed roads (6), `open` of them at each end with no roof (0),
+//                                  each `road` studs long (112), roofed from `roofFrom` m up (16);
+//                                  `look`: 'plain' or 'works' (where an engine stands; see shed.js).
 //                                  (spares: 'all': every kind of engine no train has stands on shed)
-//                                  (see yard.js). Engines come on shed by one and go off by the other
+//                                  Engines come on shed by one road and go off by the other (yard.js)
 //     find: [ { loco: pack id, name, at: 'label', alongM, facing } ]   an engine left to be found: hidden from lists and map till the player comes on it (src/main.js)
 //     standing: [ { at: 'label', alongM, rake: [pack ids] } ]   wagons left standing with their
 //                                  front that far beyond a label (in a siding: they block nothing)

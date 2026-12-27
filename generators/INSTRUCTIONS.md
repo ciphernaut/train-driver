@@ -697,8 +697,13 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   `yard: { "arrive": <label>, "depart": <label>, "stalls" }` asks for an engine shed: the labels
   are two `TTE` pieces, the ends of a road on shed (off facing points) and a road off shed
   (into trailing points). The turntable stands where their lines cross, which must be 48 studs
-  beyond each end; the engine builds it and that many shed roads fanned away from the line, and
-  levels 56 m of ground round its middle. See the default layout in `src/layout.js` for the
+  beyond each end, or midway where the two face each other on one line 96 studs apart (a through
+  shed; the fan is on the side away from the line, or the side of the road on shed that
+  `"side": "left" | "right"` names). The engine builds it and that many shed roads (default 6),
+  and levels the ground round its middle (56 m for the default road length). It may also say
+  `"open"` (roads at each end of the fan with no roof, 0), `"road"` (length in studs, 112),
+  `"roofFrom"` (metres up a road where the roof begins, 16) and `"look"` (`"plain"`, the default,
+  or `"works"`; for now it changes only where an engine stands). See the default layout in `src/layout.js` for the
   R104 arrangement that does this, and keep the shed clear of stops, lakes, forests and props.
   `high: { "points": [...], "service": "freight", "every": 2 }` names points that lead to a line of its
   own, which trains of that service take after every `every`-th call (1: always; default 2). It

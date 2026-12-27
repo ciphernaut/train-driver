@@ -5,56 +5,36 @@
 // from one shed road to another. The player may ask for an engine that is on shed (`call`): it is
 // turned out next, and is theirs to drive once it is off the table.
 //
-// A layout asks for one with  yard: { arrive: 'label', depart: 'label', stalls, spares }: the two
-// labels are TTE pieces (the ends of the roads on and off shed) and the turntable stands where
-// their lines cross. The table and the shed roads are not layout pieces: they are worked out
-// here, in studs like the rest (a 96-stud table: 27.6 m, long enough for a Pacific and its
-// tender; shed roads of 112 studs set 15 degrees apart). The table has no blocks or signals;
-// the roads on and off shed are ordinary signalled track.
+// A layout asks for one with  yard: { arrive: 'label', depart: 'label', stalls, open, road,
+// roofFrom, spares }: the two labels are TTE pieces (the ends of the roads on and off shed) and
+// the rest sizes the shed (all may be left out: six roads under one roof). The table and the shed
+// roads are not layout pieces: they are worked out (src/shed.js), in studs like the rest (a
+// 96-stud table: 27.6 m, long enough for a Pacific and its tender; shed roads of 112 studs set
+// 15 degrees apart). The table has no blocks or signals; the roads on and off shed are ordinary
+// signalled track.
 import * as THREE from 'three';
-import { STUD_M, pose } from './layout.js';
+import { TABLE_R as R, FAN, shedDef, shedPlace, shedRoads, fillOrder, parkRho } from './shed.js';
 import { segFrame, buildTrackMesh, TRACK_Y, RAIL_TOP } from './world.js';
 import { Train } from './train.js';
 
-const R = 48 * STUD_M;            // half the turntable
-const STALL = 112 * STUD_M;
-const FAN = THREE.MathUtils.degToRad(15);
-const ROOF_FROM = 16;             // the shed roof begins this far up a shed road, so half of each road is in the open
 const TURN = 0.085;               // rad/s: about half a turn in 40 s
 const CRAWL = 2.2;                // m/s on shed roads
-export const YARD_CLEAR = R + STALL + 10;   // the ground is levelled this far round the turntable
 
 const seg = (x, y, th, len) => ({ i: 0, x, y, th, len, k: 0, h0: 0, h1: 0, ends: [[], []], piece: 'yard', sw: null, leg: null, stops: [] });
 const turnTo = (from, to) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from));   // `to`, by the shorter way round
 
-/**
- * Where a layout's yard stands: the middle of the turntable is where the lines of the two
- * approach roads cross. { pos (world), x, y, out (the angle the shed roads fan about, layout
- * coordinates), arrive, depart: { seg, th (heading at the table end, towards the table) } }.
- */
+/** Where a layout's yard stands: src/shed.js's `shedPlace`, with `pos` (world) for the middle of the turntable. */
 export function yardPlace(track, def) {
-  const end = label => {
-    const item = track.labels[label];
-    if (!item || item.id !== 'TTE') throw new Error(`yard: "${label}" is not a TTE piece`);
-    const s = item.paths.b[0], p = pose(s, s.len);
-    return { seg: s, x: p.x, y: p.y, th: p.th };
-  };
-  const a = end(def.arrive), b = end(def.depart);
-  const ux = Math.cos(a.th), uy = Math.sin(a.th), vx = Math.cos(b.th), vy = Math.sin(b.th), det = vx * uy - ux * vy;
-  if (Math.abs(det) < 0.05) throw new Error('yard: the two roads do not cross');
-  const t = (vx * (b.y - a.y) - vy * (b.x - a.x)) / det, x = a.x + ux * t, y = a.y + uy * t;
-  for (const e of [a, b]) if (Math.abs(Math.hypot(x - e.x, y - e.y) - R) > 0.3) throw new Error('yard: the roads do not end at the edge of a 96-stud turntable');
-  return { pos: new THREE.Vector3(x, TRACK_Y, -y), x, y, out: Math.atan2(y - (a.y + b.y) / 2, x - (a.x + b.x) / 2), arrive: a, depart: b };
+  const at = shedPlace(track, def);
+  return { pos: new THREE.Vector3(at.x, TRACK_Y, -at.y), ...at };
 }
 
 /** hooks: { leave(train), arrive(train) } tell the game when an engine goes out on the line and when it is back on the table. */
 export function buildYard(track, def, style = 'real', hooks = {}) {
   const at = yardPlace(track, def), group = new THREE.Group();
-  const n = def.stalls || 6;
+  const shed = shedDef(def), n = shed.stalls, order = fillOrder(n, shed.open);
   // The shed roads, fanned away from the line.
-  const roads = [];
-  const road = (angle, len, shed) => roads.push({ angle, len, shed, seg: seg(at.x + R * Math.cos(angle), at.y + R * Math.sin(angle), angle, len), engine: null });
-  for (let i = 0; i < n; i++) road(at.out + (i - (n - 1) / 2) * FAN, STALL, true);
+  const roads = shedRoads(shed, at.out).map(r => ({ ...r, seg: seg(at.x + R * Math.cos(r.angle), at.y + R * Math.sin(r.angle), r.angle, r.len), engine: null }));
   const table = { angle: at.arrive.th, seg: seg(0, 0, 0, 2 * R), group: new THREE.Group(), engine: null };
   const setTable = angle => {
     table.angle = angle;
@@ -84,13 +64,14 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
   box(table.group, slate, 1.9, 0.14, 1.6, R - 2.4, TRACK_Y + 2.7, 2.95);
   const pivot = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.9, 0.5, 16), iron);
   pivot.position.set(0, TRACK_Y - 0.1, 0); table.group.add(pivot);
-  // The roundhouse over the far end of the shed roads: back and end walls, a pitched roof with
+  // The roundhouse over the far end of the roofed shed roads: back and end walls, a pitched roof with
   // a smoke vent over each road, and a pillar between each pair of doorways.
-  const shed = roads, a0 = shed[0].angle - FAN / 2, r0 = R + ROOF_FROM, r1 = R + STALL + 2.5;
+  const roofed = roads.filter(r => r.roofed), bays = roofed.length;
+  const a0 = roofed[0].angle - FAN / 2, r0 = R + shed.roofFrom, r1 = R + roofed[0].len + 2.5;
   const tris = { brick: [], slate: [] };
   const quad = (list, a, b, c, d) => list.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z);
   const EAVE = 6.4, RIDGE = 8.2, rm = (r0 + r1) / 2;
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < bays; i++) {
     const a = a0 + i * FAN, b = a + FAN;
     quad(tris.slate, world(r0, a, EAVE + 0.5), world(r0, b, EAVE + 0.5), world(rm, b, RIDGE), world(rm, a, RIDGE));
     quad(tris.slate, world(rm, a, RIDGE), world(rm, b, RIDGE), world(r1, b, EAVE), world(r1, a, EAVE));
@@ -99,10 +80,10 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
     const vent = box(fixed, iron, 1.1, 1.3, 2.4, 0, 0, 0);
     vent.position.copy(world(rm - 4, a + FAN / 2, RIDGE + 0.2)); vent.rotation.y = a + FAN / 2;
   }
-  for (let i = 0; i <= n; i++) {
+  for (let i = 0; i <= bays; i++) {
     const a = a0 + i * FAN, p = box(fixed, brick, 0.8, 6.4, 0.8, 0, 0, 0);
     p.position.copy(world(r0, a, 2.9)); p.rotation.y = a;
-    if (i > 0 && i < n) continue;
+    if (i > 0 && i < bays) continue;
     quad(tris.brick, world(r0, a, -0.3), world(r1, a, -0.3), world(r1, a, EAVE), world(r0, a, EAVE + 0.5));     // end wall
     tris.brick.push(...[world(r0, a, EAVE + 0.5), world(r1, a, EAVE), world(rm, a, RIDGE)].flatMap(v => [v.x, v.y, v.z]));   // its gable
   }
@@ -133,11 +114,10 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
     else if (eng.nose > 0) { t.path = [{ seg: table.seg, dir: same, s0: 0 }, { seg: r.seg, dir: 1, s0: 2 * R }]; t.s = eng.rho + R + half; }
     else { t.path = [{ seg: r.seg, dir: -1, s0: 0 }, { seg: table.seg, dir: -same, s0: r.len }]; t.s = R + r.len - eng.rho + half; }
   };
-  // Where an engine stands on a shed road: half in at the door.
-  const parkAt = (eng, r) => R + Math.min(ROOF_FROM + 2, r.len - 2 - eng.len / 2);
+  const parkAt = (eng, r) => parkRho(eng.len, r, shed);
   /** Stand an engine (a loaded vehicle) on the first free shed road: its Train, or null if it is too long for the table. */
   function addEngine(vehicle, smoke = null) {
-    const len = vehicle.userData.length, free = [1, 4, 2, 3, 0, 5].map(i => roads[i]).find(r => r && !r.engine);
+    const len = vehicle.userData.length, free = order.map(i => roads[i]).find(r => !r.engine);
     if (len > 2 * R - 1 || !free) return null;
     const train = new Train(track, [vehicle], []);
     Object.assign(train, { auto: false, accidents: false, smoke, service: 'light', duty: 'light engine', status: 'on shed' });

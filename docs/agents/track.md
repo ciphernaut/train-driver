@@ -227,6 +227,15 @@ goes with the train until set down in an empty siding (Y, or the button that app
 stops work while such a train is in the yard and, if it had nothing in hand, stands clear on the
 wagons in one of the sidings.
 
+The engine shed (layout key `yard`) is sized and placed by `src/shed.js` (pure): `stalls` roads
+(6), `open` of them at each end of the fan with no roof (0), each `road` studs long (112) and
+roofed from `roofFrom` m up (16). The table stands where the lines of the two `TTE` pieces cross,
+or midway where they face each other on one line 96 studs apart (a through shed: the fan on the
+side away from the running line, or as `side` says). `look: 'works'` changes only where an engine
+stands (nose 2 m out of the doorway, 3 m clear of the pit; the middle of an open road); the
+buildings are the same either way so far. Six roads or fewer with none open fill as they always
+did (`[1, 4, 2, 3, 0, 5]`); otherwise from the middle outwards, two roofed then one open.
+
 The engine shed's roads end at the turntable with the `TTE` piece (the other end a layout may
 leave unjoined). Points with one way leading to a turntable are `toShed`; a train with
 `toShed` set takes them. A route may run from signalled track on to track with no blocks and
