@@ -517,7 +517,9 @@ export const DRONES = {
     },
   },
   gyro: {
-    label: 'gyroscope', beats: false, default: 'whirr',
+    // gain: the whole voice stands at this share of what a drone usually has (the user, 2026-12-27: all three
+    // "get overwhelming quickly, let's wind them back a bit"; they stood at 1 and sang at full strength at a stand).
+    label: 'gyroscope', beats: false, default: 'whirr', gain: 0.5,
     variants: {
       // Nobody has heard these: the wheel's own note at full spin (`hz`), and how the three layers stand.
       whirr: { hz: 420, figures: [0.80, 0.45, 0.40] },
@@ -533,11 +535,13 @@ export const DRONES = {
       // All invented: the note falls with the wheel as the regulator draws on it and climbs again
       // under the brake; the ring is not a whole multiple of it, so the two beat like a bowl
       // rubbed. A stopped wheel still turns over a little (the boiler never lets it stand).
-      const sp = m.spin, turn = 0.35 + 0.65 * sp;
+      // It is quiet while nothing is asked of it (a wound-up wheel at a stand only murmurs, at
+      // `rest` of its strength) and speaks up as the regulator draws on it (the draught follows that).
+      const sp = m.spin, turn = 0.35 + 0.65 * sp, rest = 0.3, work = rest + (1 - rest) * clamp((m.draught - MACHINE.stand) / (1 - MACHINE.stand), 0, 1);
       return [
-        { hz: Math.max(1, def.hz * turn), rms: level * shares[0] * (0.25 + 0.75 * sp) },
-        { hz: Math.max(1, def.hz * 2.76 * turn), rms: level * shares[1] * sp * sp },
-        { hz: 900 + 1400 * sp, rms: level * shares[2] * sp ** 1.5 },
+        { hz: Math.max(1, def.hz * turn), rms: level * shares[0] * (0.25 + 0.75 * sp) * work },
+        { hz: Math.max(1, def.hz * 2.76 * turn), rms: level * shares[1] * sp * sp * work },
+        { hz: 900 + 1400 * sp, rms: level * shares[2] * sp ** 1.5 * work },
       ];
     },
   },
@@ -575,7 +579,7 @@ export function dronePlan(engine, variant, { big = 0, kind = 0, sampleRate = 441
     share: def.figures[i] / root,
   }));
   return { drive: engine.drive, variant: name, clank: def.clank ?? 0, label: d.label, beats: d.beats,
-    level: 0.5 * plainRms(big, kind, sampleRate), sampleRate, layers };
+    level: 0.5 * plainRms(big, kind, sampleRate) * (d.gain ?? 1), sampleRate, layers };
 }
 
 /**

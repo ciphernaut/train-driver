@@ -191,8 +191,10 @@ over 16 s, a shut regulator lets its boiler wind it up over 25 s, and the brake 
 winds it over 5 s (the row's `seconds` is a function, the only one; `stepMachine` is given the
 brake for it). Its voice is `DRONES.gyro` (label `gyroscope`; variants `whirr` 420 Hz, the
 default until the user chooses, `sing` 640 Hz, `deep` 230 Hz): the wheel's note and a ring
-2.76 times above it, both falling to 35% with the wheel, and wind. Nobody has heard it, and it
-has not been measured.
+2.76 times above it, both falling to 35% with the wheel, and wind. The user heard all three on 2026-12-27 and found
+them overwhelming: the whole voice now stands at half a drone's usual level (`gain: 0.5`, read
+by `dronePlan`) and at 0.3 of that while nothing is asked of it, rising with the draught as the
+regulator opens. That change has not been heard or measured.
 
 A rail explorer is an engine whose roster entry gives `oldTrack` (how many times the limit of
 disused track it stands: `oldTip` in `src/limits.js`; `docs/agents/track.md`, "Disused track").
