@@ -27,7 +27,10 @@ show in the captured output or logs of the explicit `VOICES=off` renders.
 
 `node tools/check-layout.mjs` compiles the
 default layout (or a scene's: `node tools/check-layout.mjs <scene pack id>`, and the same for
-the signals check below) and fails if any track end is left open or nearly meets another, or
+the signals check below; or the `layout` a module exports: `node tools/check-layout.mjs
+generators/narrow-test-line.mjs`) and fails if any track end is left open or nearly meets another,
+if there is a gauge fault (a narrow-only piece in track that carries standard gauge, or a changer
+without the right gauge on a side: a `FAULT:` line each), or
 if two tracks that are not one junction come within 3.4 m of each other at one height
 (`fouling` in `tools/scene-layout.mjs`: a line can close perfectly and still lie across
 another, where no signal protects it and trains pass through each other; the steelworks'

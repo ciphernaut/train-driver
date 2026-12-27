@@ -28,7 +28,22 @@ its standard side, end 1 its narrow side). `NR36` and `NSW36` are narrow-only. A
 in `net.faults`, saying what and where in studs as laid) is a narrow-only piece in track that
 carries standard, or a changer without the right gauge on a side. `tools/check-layout.mjs` prints
 each as a `FAULT:` line and fails on any; it takes a scene pack id, or the path of a `.mjs` module
-that exports `layout`. Nothing is drawn by gauge yet.
+that exports `layout`.
+
+How it is drawn (`buildTrackMesh` in `src/world.js`, in both looks): a pair of rails for each gauge a
+segment carries, on standard sleepers wherever standard is carried and on shorter ones (1.7 m; 6
+studs in brick) on narrow-only track. The bed is as wide under any gauge. Where one gauge's rails end
+and the other's go on (`railEnds` in `src/gauge.js`) a low red chock stands on each of the two, 0.14 m
+above the rail, for the other gauge's vehicles to pass over; not where a changer joins. Buffers have
+their posts on the widest gauge there. At points, each leg has the rails it carries; only a gauge that
+goes both ways has blades and check rails, one that goes a single way runs through unbroken, and rails
+of different gauges just cross. A changer has both pairs right through, a dark guide each side closing
+in from the standard rail to the narrow one, and a dark check rail outside each, standing proud.
+`buildSignals` in `src/signals.js` stands a speed board at each end of it (`changerBoards` in
+`src/limits.js`: 10 km/h, a 5 on the board) whatever the signal style; it limits no train. The map
+draws narrow-only track at 0.6 of a running line's width. The line to see it all on is
+`generators/narrow-test-line.mjs`, made a scene pack by `generators/scene-narrow-test.mjs`:
+`?scene=scene-narrow-test`, in no list of worlds.
 
 A vehicle can be set to the gauges its manifest's `train.gaugesM` lists (none: standard only), and
 is set to one of them (`userData.can`, `userData.gauge`). `Train.place` sets each vehicle for the

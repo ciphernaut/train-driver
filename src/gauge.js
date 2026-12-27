@@ -47,6 +47,26 @@ export function slideAt(set, along) {
   return set === 'narrow' ? k : 1 - k;
 }
 
+/**
+ * Where the rails of one gauge end and the track goes on without them: [{ seg, end, gauge }], once
+ * for each pair of rails. Not where a changer joins (there the rails are its own to end), nor at an
+ * end that joins nothing (buffers).
+ */
+export function railEnds(net) {
+  const out = [];
+  for (const seg of net.segments) for (const end of [0, 1]) {
+    const on = seg.ends[end];
+    if (!on.length || seg.changer || on.some(c => c.seg.changer)) continue;
+    for (const gauge of gaugesOf(seg)) {
+      if (on.some(c => carries(c.seg, gauge))) continue;
+      // The two ways out of a set of points share the rails at the toe: only the first of them says so.
+      const abreast = on[0].seg.ends[on[0].end];
+      if (abreast.find(c => carries(c.seg, gauge)).seg === seg) out.push({ seg, end, gauge });
+    }
+  }
+  return out;
+}
+
 /** Can the breakdown crane, which is standard gauge, come to a train lying on this segment? */
 export const craneReaches = seg => carries(seg, 'standard');
 

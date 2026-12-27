@@ -5,12 +5,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { GAUGE_M, SLIDE_M, runGauge, gaugesOf, carries, canSet, setFor, across, NoRails, CHANGER_MAX, CHANGER_AUTO, slideAt, craneReaches } from '../src/gauge.js';
+import { GAUGE_M, SLIDE_M, runGauge, gaugesOf, carries, canSet, setFor, across, NoRails, CHANGER_MAX, CHANGER_AUTO, slideAt, craneReaches, railEnds } from '../src/gauge.js';
 import { compile, locate } from '../src/layout.js';
-import { buildTrack } from '../src/world.js';
+import { buildTrack, buildTrackMesh, segFrame } from '../src/world.js';
+import { buildBlocks, buildSignals } from '../src/signals.js';
+import { curveLimit } from '../src/limits.js';
+import { WORLDS } from '../src/worlds.js';
 import { buildPackVehicle, Train } from '../src/train.js';
 import { getPiece } from '../src/pieces.js';
 import { sceneLayout } from '../tools/scene-layout.mjs';
+import { runWorld } from '../tools/run-world.mjs';
+import { layout as TEST_LINE } from '../generators/narrow-test-line.mjs';
 
 test('the two gauges, and how far a wheel slides between them', () => {
   assert.deepEqual(GAUGE_M, { standard: 1.435, narrow: 0.861 });
@@ -612,4 +617,92 @@ test('where the crane can come the same train waits for it, as ever', () => {
   assert.ok(t.derailed);
   t.rescue = 'next in the queue'; t.update(0.05);
   assert.equal(t.status, 'off the rails: next in the queue');
+});
+
+// --- drawing, and the line to see it on ---
+test('the test line is sound, by the tool a layout author runs', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const run = spawnSync(process.execPath, ['tools/check-layout.mjs', 'generators/narrow-test-line.mjs'], { cwd: root, encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.match(run.stdout, /every end is joined/);
+});
+test('the test line is a scene pack that is in no list of worlds, and the pack holds the line as it is now', () => {
+  const pack = JSON.parse(fs.readFileSync(new URL('../packs/scene-narrow-test/manifest.json', import.meta.url), 'utf8'));
+  assert.equal(pack.kind, 'scene');
+  assert.deepEqual(pack.scene.layout, TEST_LINE);
+  assert.equal(WORLDS.some(w => w.id === 'scene-narrow-test'), false);
+});
+test('left to the auto-driver for 300 s, a vehicle that changes gauge crosses the changer and stays on the rails', async () => {
+  const { at, ...halcyon } = TEST_LINE.trains[0], able = { id: 'test-able', kind: 'train', train: { lengthM: 7.5, gaugesM: BOTH } };
+  const visits = async from => {
+    const run = await runWorld({ layout: TEST_LINE, seconds: 300, trains: [{ ...halcyon, locos: [able], label: from }] });
+    assert.deepEqual(run.derailed, []);
+    return run.visited[halcyon.name];
+  };
+  const out = await visits(at);
+  assert.ok(out.includes('ch') && out.includes('stub'), String(out));
+  const round = await visits('bend');                          // and, stood on the narrow road, round the curve and through the narrow points
+  assert.ok(round.includes('split.straight') && round.includes('deepEnd'), String(round));
+});
+test('railEnds: the rails that end where the other gauge goes on, and not at a changer or buffers', () => {
+  const said = net => railEnds(net).map(r => `${r.gauge} of ${r.seg.leg || r.seg.piece} ${r.end}`);
+  assert.deepEqual(said(compile(LINE)), []);
+  // A scrap of four rails in standard track ends the narrow pair twice; where the gauges meet with no changer both end.
+  const run = (gauge, pieces, from) => ({ ...(from && { from }), gauge, pieces });
+  assert.deepEqual(said(compile({ runs: [run('standard', 'BUF@b S16:a'), run('both', 'S16:b', 'a.b'), run('standard', 'BUF', 'b.b')], stops: [] })), ['narrow of S16 0', 'narrow of S16 1']);
+  assert.deepEqual(said(compile({ runs: [run('standard', 'BUF@b S16:a'), run('narrow', 'BUF', 'a.b')], stops: [] })), ['standard of S16 1', 'narrow of BUF 0']);
+  // Points whose two ways both have the rails that end at the toe have one pair there, not two.
+  assert.deepEqual(said(compile({ runs: [run('standard', 'BUF@b S16:a'), run('both', 'SW104L:p BUF', 'a.b'), run('both', 'BUF', 'p.branch')], stops: [] })), ['narrow of straight 0']);
+});
+
+const mesh = (layout, style = 'real') => { const net = compile(layout); return { net, group: buildTrackMesh(net, style) }; };
+/** How far from the centre line each rail of a straight line laid along +x is drawn, by the bright tops. */
+function railsAt(group, x) {
+  const out = new Set();
+  group.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || o.material.color.getHex() !== 0xc4c8cc) return;
+    const p = o.geometry.attributes.position, i = o.geometry.index;
+    for (let t = 0; t < i.count; t += 6) {
+      const k = [0, 1, 2, 3, 4, 5].map(n => i.getX(t + n)), xs = k.map(n => p.getX(n)), zs = k.map(n => p.getZ(n));
+      if (Math.min(...xs) <= x && Math.max(...xs) >= x) out.add(((Math.min(...zs) + Math.max(...zs)) / 2).toFixed(3));
+    }
+  });
+  return [...out].map(Number).sort((a, b) => a - b);
+}
+test('each gauge has its own pair of rails, and shorter sleepers where there is only narrow', () => {
+  for (const [gauge, rails, sleeper] of [['standard', [-0.718, 0.717], 2.5], ['narrow', [-0.43, 0.43], 1.7], ['both', [-0.718, -0.43, 0.43, 0.717], 2.5]]) {
+    const { group } = mesh({ runs: [{ gauge, pieces: 'BUF@b S16*3 BUF' }], stops: [] });
+    const got = railsAt(group, 0.3);
+    assert.equal(got.length, rails.length, `${gauge}: ${got}`);
+    got.forEach((z, i) => assert.ok(Math.abs(z - rails[i]) < 0.002, `${gauge}: ${got}`));
+    const sleepers = group.children.find(o => o.isInstancedMesh), m = new THREE.Matrix4(), size = new THREE.Vector3();
+    sleepers.getMatrixAt(5, m); size.setFromMatrixScale(m);
+    assert.ok(Math.abs(size.z * 2.5 - sleeper) < 1e-6, gauge);
+  }
+});
+test('a gauge that has a choice at points has blades there; one that goes a single way runs through', () => {
+  const { net } = mesh(LINE), sw = net.switches[0];
+  assert.deepEqual(sw.gauges, ['narrow']);
+  assert.equal(sw.blades.meshes.length, 4);                    // two blades, each a rail and its bright top
+  const four = mesh({ ...LINE, legGauge: {} }).net.switches[0];           // four rails both ways
+  assert.deepEqual(four.gauges, ['standard', 'narrow']);
+  assert.equal(four.blades.meshes.length, 8);
+});
+test('an open narrow blade stands inside its stock rail at the tip and meets its own rail at the heel', () => {
+  const { net } = mesh({ runs: [{ gauge: 'narrow', pieces: 'BUF@b S16:a NSW36L:p BUF' }, { from: 'p.branch', gauge: 'narrow', pieces: 'BUF' }], stops: [] });
+  const sw = net.switches[0], toe = segFrame(sw.legs.straight[0], 0, 1, {});
+  assert.equal(sw.state, 'straight');                          // so the branch's blade, on the right, is the open one
+  const p = sw.blades.meshes[3].geometry.attributes.position, at = i => new THREE.Vector3().fromBufferAttribute(p, i).sub(toe.pos).dot(toe.side) + 0.03;
+  assert.ok(Math.abs(at(0) - (0.4305 - 0.14)) < 1e-3, `tip ${at(0)}`);
+  const heel = segFrame(sw.legs.branch[0], sw.bladeM, 1, {}), end = new THREE.Vector3().fromBufferAttribute(p, p.count - 2).sub(heel.pos).dot(heel.side) + 0.03;
+  assert.ok(Math.abs(end - 0.4305) < 1e-3, `heel ${end}`);
+});
+test('a gauge changer has a 10 km/h board at each end, in either style of signals, and limits nothing', () => {
+  for (const style of ['lights', 'semaphore']) {
+    const track = buildTrack(LINE);
+    buildBlocks(track, locate(track, 'std'));
+    const boards = buildSignals(track, null, [], style).userData.boards.filter(b => b.seg.changer);
+    assert.deepEqual(boards.map(b => [b.d === 0 ? 0 : 1, b.dir, b.mph]), [[0, 1, 5], [1, -1, 5]], style);
+  }
+  assert.equal(curveLimit(compile(LINE).segments.find(s => s.changer)), Infinity);
 });

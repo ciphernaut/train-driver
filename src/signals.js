@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { segFrame } from './world.js';
 import { semaphoreHead, showSemaphore, speedBoard } from './semaphore.js';
-import { speedBoards } from './limits.js';
+import { speedBoards, changerBoards } from './limits.js';
 
 const SIGNAL_BACK = 4;        // a signal stands this far before the block it protects
 const SHORT = 60;             // plain line shorter than this between two sets of points is no section of its own
@@ -249,7 +249,8 @@ function head(arms = []) {
  * Draw the signals: a post beside the track, or one gantry over tracks whose signals stand side
  * by side. `style` is 'lights' (colour lights, hung under the gantry) or 'semaphore' (arms on
  * posts, on dolls standing on the gantry, and ground discs: src/semaphore.js), which also
- * stands a board at the start of each speed restriction (src/limits.js).
+ * stands a board at the start of each speed restriction (src/limits.js). A gauge changer has
+ * its boards in either style: they are all a driver has to go by there.
  */
 export function buildSignals(net, ground, others = [], style = 'lights') {
   const sem = style === 'semaphore';
@@ -356,7 +357,7 @@ export function buildSignals(net, ground, others = [], style = 'lights') {
     }
   }
   // Speed boards, on the left for choice, facing the trains they are for.
-  if (sem) for (const b of speedBoards(net)) {
+  for (const b of [...(sem ? speedBoards(net) : []), ...changerBoards(net)]) {
     segFrame(b.seg, b.d, b.dir, f);
     // Not up against a signal: the first clear place of left, right, and further out on each side.
     const here = { pos: f.pos.clone(), side: f.side.clone() }, spot = x => here.pos.clone().addScaledVector(here.side, x);

@@ -119,7 +119,7 @@ Keep this file under 32,768 bytes: Codex loads no more of it, and `tests/agents-
 | `src/ui.js`, `src/settings.js` | The camera list, the train list and the settings panel (their frames are in `index.html`); the player's settings, kept in local storage, and the choice of a drive's drone variant (Sounds in the panel) |
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
 | `packs/<id>/` | Asset packs: `manifest.json` + `model.glb` |
-| `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack; `closing.mjs` closes a line that is not square; `thornfield-line.mjs` is the third world's line |
+| `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack; `closing.mjs` closes a line that is not square; `thornfield-line.mjs` is the third world's line; `narrow-test-line.mjs` the gauge test line (`?scene=scene-narrow-test`) |
 | `tools/` | Dev tools: screenshots, importing and slimming third-party models (`import-prop.mjs` makes a slimmed GLB into a prop pack's model: scaled, turned, stood on the ground), measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), checks |
 | `tools/route-curves.mjs` | Lists the curves and points a train meets from the start on the main or flat-out route, in the default line or a grown world; pure, used by the tests |
 | `tests/`, `tools/tests/` | Automated tests (Node, under `tests/`): voices and drone plans, world grower, driving laws, atomic engine, pack checks, props, routes, signals, worlds, fleet, settings, sound drone, train parts, daylight, closing, run-world, steelworks, thornfield, changelog, touch, limits, breakdown, the engine shed and its look; and `tools/measure_voice.py` (Python, under `tools/tests/`) |
@@ -179,7 +179,7 @@ Useful URLs (every `?option`, places to stand, ways to start a train): `docs/age
 
 - `npm run test:all` — runs `npm test` (Node, every `tests/*.test.mjs`) and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`).
 - `node tools/check-voices.mjs` — checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or the facts in `src/roster.js`.
-- `node tools/check-layout.mjs [scene]` — compiles the default layout (or a scene's) and fails if any track end is left open or nearly meets another, or if two tracks foul each other.
+- `node tools/check-layout.mjs [scene | path/to/module.mjs]` — compiles the default layout (or a scene's, or the `layout` a module exports) and fails if any track end is left open or nearly meets another, if two tracks foul each other, or on a gauge fault (a narrow-only piece where standard runs, a changer without the right gauge on a side).
 - `node tools/check-signals.mjs` — fails if a signal post, gantry leg or ground disc stands within 2.3 m of any track.
 - `node tools/run-world.mjs <scene pack id|default> <seconds> [trains]` — runs the trains with nothing drawn and prints clashes, calls at each stop and derailments as JSON.
 - `tools/page-eval.sh '<query>' <script.js>` — runs a script inside the loaded game and prints what it returns (`game.run(seconds)` runs the trains, crane, shed and yard on; `game.clashes`): use it to check anything the state of a still cannot say.

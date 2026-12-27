@@ -24,6 +24,9 @@ export const boardMph = v => Math.max(5, Math.floor(v * MPH / 5 + 1e-6) * 5);
 /** A speed in both units, for the desk: "48 km/h · 30 mph". */
 export const bothUnits = v => `${(Math.abs(v) * 3.6).toFixed(0)} km/h · ${(Math.abs(v) * MPH).toFixed(0)} mph`;
 
+/** A board at each way on to a gauge changer, for a driver whose vehicle changes there: 10 km/h, which is 5 on a board. It is advice: the changer limits no train by itself (src/gauge.js). */
+export const changerBoards = net => net.segments.filter(seg => seg.changer).flatMap(seg => [{ seg, d: 0, dir: 1, mph: boardMph(10 / 3.6) }, { seg, d: seg.len, dir: -1, mph: boardMph(10 / 3.6) }]);
+
 /**
  * Where the boards stand: one at the way on to each curve slower than `line` m/s, unless a
  * curve as slow or slower lies within 250 m behind (a run of curves has one board, at its
