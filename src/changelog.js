@@ -12,6 +12,7 @@
 export const CHANGES = [
   { v: 4, date: '2026-12-27', items: [
     'Thornfield: a disused line to explore, through the old foundry',
+    'Gadfly is a rail explorer: 30 mph on disused track before it tips',
     'Held at a red: the desk says by whom; Z passes it at your risk',
   ] },
   { v: 3, date: '2026-12-27', items: [

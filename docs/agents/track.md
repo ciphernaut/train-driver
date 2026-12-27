@@ -264,7 +264,8 @@ rail", with a long approach). What follows from it, all in the engine:
   `src/scene.js` leaves two fence panels in five beside it and none on built ground.
 - `curveLimit` (`src/limits.js`) gives `OLD_LIMIT` (4.5 m/s, a "10" board at the way on) on every
   piece, straight or curved; above `OLD_TIP` (9.5 m/s) `_tooFast` in `src/train.js` derails the
-  train; vehicles lurch and dip with distance run, not with time, so it holds under `?step=0`.
+  train (`oldTip(engine)`: an engine whose roster entry gives `oldTrack` stands that many times the
+  limit instead; Gadfly 3, so 13.5 m/s, 30 mph; such engines are the "rail explorers", the user's name for the class, and say so on their card); vehicles lurch and dip with distance run, not with time, so it holds under `?step=0`.
 - A signal standing on old track that guards a section wholly of old track is a relic in either
   style (`sig.dead`: a leaning grey post, arm hanging, no lamp). It still guards its section.
 - Thornfield's is the foundry line (`foundryRun`, `foundrySidings` in

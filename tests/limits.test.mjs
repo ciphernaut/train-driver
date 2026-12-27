@@ -67,6 +67,11 @@ test('Thornfield\'s disused line: ten miles an hour on every piece of it, a boar
   assert.ok(OLD_TIP > OLD_LIMIT * 2, 'room between the limit and coming off');
   for (const s of old) assert.ok(curveLimit(s) <= OLD_LIMIT);
   assert.equal(curveLimit({ k: 0, old: true }), OLD_LIMIT);
+  // Gadfly, light and on tyres, stands three times the limit; anything else a little over twice.
+  const { oldTip } = await import('../src/limits.js'), { ROSTER } = await import('../src/roster.js');
+  assert.equal(oldTip(ROSTER['train-loco-prop']), OLD_LIMIT * 3);
+  for (const [id, e] of Object.entries(ROSTER)) if (id !== 'train-loco-prop') assert.equal(oldTip(e), OLD_TIP, id);
+  assert.equal(oldTip(null), OLD_TIP);
   // The points at each end are the running line's own, and sound.
   for (const id of ['foundryIn', 'foundryOut']) assert.ok(!track.switches.find(x => x.id === id).legs.straight.some(s => s.old), id);
   const boards = speedBoards(track).filter(b => b.seg.old);

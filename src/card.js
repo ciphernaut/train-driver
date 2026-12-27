@@ -1,5 +1,6 @@
 // The engine card: a panel naming the engine being followed, the real class its figures come
 // from, whose voice it has, and sliders to change the figures. Plain DOM, styled in index.html.
+import { oldTip, MPH } from './limits.js';
 import { FIELDS, RANGE, asBuilt, keep } from './roster.js';
 import { DRIVES } from './drive.js';
 
@@ -23,7 +24,7 @@ export function buildCard(onChange, voiceLineFor = () => '') {
   const paint = () => {
     const built = asBuilt(engine.id);
     q('.name').value = engine.name;
-    q('.kin').textContent = `${engine.wheels ? engine.wheels + ' · ' : ''}Figures from: ${engine.kin}`
+    q('.kin').textContent = `${engine.oldTrack ? `Rail explorer: stands ${Math.floor(oldTip(engine) * MPH / 5) * 5} mph on disused track · ` : ''}${engine.wheels ? engine.wheels + ' · ' : ''}Figures from: ${engine.kin}`
       + (engine.drive && Object.hasOwn(DRIVES, engine.drive) ? ` · Drive: ${DRIVES[engine.drive]}` : '');
     q('.voice').textContent = voiceLineFor(engine);
     for (const f of FIELDS) {

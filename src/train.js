@@ -7,7 +7,7 @@ import { GAUGE, RAIL_TOP, segFrame } from './world.js';
 import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, machineThrottle, partPose, takeMoving, takeGlows, derailPush, brakeHolds, restMachine, dropStored, atomicSafety, atomicPileTarget, hasDrive } from './drive.js';
 import { glowTarget } from './glows.js';
 import { lighter } from './scene.js';
-import { curveLimit, OLD_TIP } from './limits.js';
+import { curveLimit, oldTip } from './limits.js';
 
 const COUPLING_GAP = 0.6;
 
@@ -911,7 +911,7 @@ export class Train {
     for (let i = this._at(this.s - this.length); i < this.path.length && this.path[i].s0 <= this.s; i++) {
       const e = this.path[i], seg = e.seg;
       // Long-disused track throws an engine off at no great speed, curve or none: to whichever side that length leans.
-      if (seg.old && Math.abs(this.speed) > OLD_TIP) return hash(seg.i) > 0.5 ? 1 : -1;
+      if (seg.old && Math.abs(this.speed) > oldTip(this.engine)) return hash(seg.i) > 0.5 ? 1 : -1;
       if (!seg.k || v2 * Math.abs(seg.k) < push) continue;
       const a = segFrame(seg, e.dir > 0 ? 0 : seg.len, e.dir, this._a), b = segFrame(seg, e.dir > 0 ? seg.len : 0, e.dir, this._b);
       this._z.crossVectors(a.tan, THREE.Object3D.DEFAULT_UP);           // the right-hand side going in

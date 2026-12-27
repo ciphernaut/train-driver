@@ -103,7 +103,9 @@ export const ROSTER = {
     // No kinId or facts: it is no steam engine, and its voice is synthesised (src/voices.js, DRONES).
     // drive: which law drives it (src/drive.js). tipsAt: the share of the usual sideways limit at which it comes off.
     powerKW: 30, effortKN: 2, topKmh: 140, weightT: 1.5,
-    drive: 'prop', tipsAt: 0.6,
+    // oldTrack: how many times the limit of disused track it stands before it comes off (src/limits.js; 2.1 for anything else):
+    // a ton and a half on tyres rides what an engine cannot (the user, 2026-12-27: a bonus for exploring by rail).
+    drive: 'prop', tipsAt: 0.6, oldTrack: 3,
   },
   'train-loco-turbine': {
     name: 'Spindle', wheels: '4-6-2',

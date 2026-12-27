@@ -12,6 +12,8 @@ const SAME = 250;                // a curve this near behind, as slow or slower,
 /** The speed a piece of track may be taken at, m/s (no limit of its own on the straight). */
 export const OLD_LIMIT = 4.5;    // m/s (10 mph): all that long-disused track (`seg.old`) is fit for, straight or curved
 export const OLD_TIP = 9.5;      // m/s: and at this an engine is off it
+/** The speed, m/s, at which this engine comes off disused track: `oldTrack` in its roster entry is how many times the limit it will stand (Gadfly, light and on tyres: 3). */
+export const oldTip = engine => (Number.isFinite(engine?.oldTrack) && engine.oldTrack > 0 ? OLD_LIMIT * engine.oldTrack : OLD_TIP);
 export const curveLimit = seg => Math.min(seg.k ? Math.sqrt(CURVE_PUSH / Math.abs(seg.k)) : Infinity, seg.old ? OLD_LIMIT : Infinity);
 
 /** What a board says for a limit in m/s: miles an hour, in fives, never more than the limit (5 at least). */
