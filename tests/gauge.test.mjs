@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { GAUGE_M, SLIDE_M, runGauge, gaugesOf, carries, canSet, setFor, across, NoRails, CHANGER_MAX, CHANGER_AUTO, slideAt, craneReaches, railEnds, narrowOnly } from '../src/gauge.js';
+import { GAUGE_M, SLIDE_M, runGauge, gaugesOf, carries, canSet, setFor, across, NoRails, CHANGER_MAX, CHANGER_AUTO, slideAt, craneReaches, railEnds, narrowOnly, blockFor } from '../src/gauge.js';
 import { compile, locate } from '../src/layout.js';
 import { RAIL_TOP, buildTrack, buildTrackMesh, makeGround, segFrame } from '../src/world.js';
 import { boreFor, boreProfile, buildTunnels } from '../src/tunnel.js';
@@ -776,13 +776,42 @@ function signalled(...at) {
   for (const t of trains) t.update(0);
   return { track, trains, run: (seconds, look = () => {}) => { for (let i = 0; i < seconds * 20; i++) { for (const t of trains) t.update(0.05); look(); } } };
 }
-test('narrow-only track holds no blocks and has no signals; four-rail track and the changer do', () => {
-  const { track } = signalled(), narrow = track.segments.filter(narrowOnly);
-  assert.ok(narrow.length > 15);
-  for (const seg of narrow) assert.ok(!seg.block && !seg.sig && !seg.sigBack, seg.piece);
-  assert.ok(track.blocks.every(b => !b.segs.some(narrowOnly)));
-  assert.ok(track.signals.length && track.signals.every(sig => !narrowOnly(sig.seg)));
-  for (const seg of track.segments) if (!narrowOnly(seg)) assert.ok(seg.block, seg.piece);
+/** The blocks of a layout, for a train that starts at a label. */
+const blocked = (layout, start) => { const track = buildTrack(layout); buildBlocks(track, locate(track, start)); return track; };
+test('a connected stretch of narrow-only track is one plain block with no signal; four-rail track and the changer are signalled as ever', () => {
+  const { track } = signalled(), fork = track.switches.find(x => x.id === 'fork');
+  const narrow = track.segments.filter(seg => narrowOnly(seg) && seg.sw !== fork), [first] = narrow;
+  assert.ok(narrow.length > 15 && narrow.some(seg => seg.sw?.id === 'split' && seg.leg === 'branch'));
+  assert.equal(first.block.kind, 'plain');
+  for (const seg of narrow) assert.equal(seg.block, first.block, seg.piece);
+  assert.deepEqual(new Set(first.block.segs), new Set(narrow));
+  // The narrow way through the mixed points belongs to the points.
+  for (const seg of fork.legs.branch) assert.ok(!seg.block && blockFor(seg) === fork.block);
+  assert.ok(track.signals.length && track.signals.every(sig => !narrowOnly(sig.seg) && sig.protects !== first.block));
+  assert.ok(track.segments.every(seg => !narrowOnly(seg) || (!seg.sig && !seg.sigBack)));
+  for (const seg of track.segments) if (!narrowOnly(seg)) assert.ok(seg.block && seg.block !== first.block, seg.piece);
+});
+test('no signal stands where narrow-only track begins straight from a changer, nor where it ends', () => {
+  for (const track of [blocked(STRIP, 'std'), blocked(FOUR, 'mine')]) {
+    const narrow = track.segments.filter(narrowOnly);
+    assert.ok(narrow.every(seg => seg.block && seg.block === narrow[0].block));
+    assert.deepEqual(track.signals, []);
+  }
+});
+test('two stretches of narrow-only track that nothing narrow-only joins are two blocks', () => {
+  const track = blocked({ runs: [{ gauge: 'narrow', pieces: 'BUF@b S16*4 S16:one' }, { from: 'one.b', gauge: 'both', pieces: 'S16*4 S16:mid' }, { from: 'mid.b', gauge: 'narrow', pieces: 'S16:two S16*4 BUF' }], stops: [] }, 'one');
+  const [one, two] = ['one', 'two'].map(l => track.labels[l].at.seg.block);
+  assert.ok(one && two && one !== two);
+});
+test('narrow lines that cross are one stretch; where a standard line crosses one, the crossing is a block of its own and the stretch still one', () => {
+  const cross = gauge => blocked({ runs: [{ gauge: 'narrow', pieces: 'BUF@b S16*8 S16:one S16*8 S16:end BUF' }, { at: [136, -160, 90], gauge, pieces: 'BUF@b S16*8 S16:two S16*8 BUF' }], crossings: [['one', 'two']], stops: [] }, 'one');
+  const both = cross('narrow'), [x] = both.crossings;
+  assert.ok(x.segs.length > 1 && !x.block && both.blocks.length === 1);
+  const mixed = cross('standard'), y = mixed.crossings[0], mine = y.segs.filter(narrowOnly);
+  assert.ok(mine.length && y.segs.length > mine.length && y.block.kind === 'points');
+  for (const seg of mine) assert.equal(blockFor(seg), y.block);
+  const rest = mixed.segments.filter(seg => narrowOnly(seg) && !seg.crossing);
+  assert.ok(rest.every(seg => seg.block === rest[0].block && seg.block.kind === 'plain'));
 });
 test('the auto-driver goes from the standard road to the narrow one, and back, and no signal holds it', () => {
   const been = new Set(), out = signalled(['std']), t = out.trains[0];
@@ -805,10 +834,65 @@ test('a train on the narrow way through points that standard gauge uses has the 
   assert.equal(sw.block.owner, a);
   run(120);
   assert.ok(b.speed < 0.05 && b.waiting && b.standsOn().every(seg => seg.sw !== sw && seg.gauge === 'both'), 'it waits short of the points');
-  a.brake = 0; a.auto = true;
+  // Once it is right off them they are the others' again, though it still has the narrow road: a train going straight on goes.
+  sw.mode = 'straight'; b.reroute();
+  a.place(locate(track, 'bend', 5)); a.update(0);
   run(120);
-  assert.ok(!a.standsOn().some(seg => seg.sw === sw));
-  assert.ok(b.standsOn().some(narrowOnly), 'and goes on once they are clear');
+  assert.ok(a.standsOn().every(narrowOnly) && b.standsOn().includes(track.labels.stub.at.seg), 'and goes on once they are clear');
+});
+/** Never two of these trains on one stretch of narrow-only track, nor on one piece of any. */
+const apart = trains => () => {
+  const on = trains.map(t => t.standsOn());
+  assert.ok(on.filter(segs => segs.some(seg => seg.block && narrowOnly(seg))).length < 2, 'two trains on the narrow track');
+  assert.equal(new Set(on.flat()).size, on.flat().length, 'two trains on one piece of track');
+};
+test('a second train is held before narrow-only track that another is on, short of the points, and goes in when it has left', () => {
+  const { track, trains: [a, b], run } = signalled(['bend'], ['std']), sw = track.switches.find(x => x.id === 'fork');
+  a.auto = false; a.brake = 1;
+  assert.equal(track.labels.bend.at.seg.block.owner, a, 'found standing there, it has the stretch from the start');
+  run(200, apart([a, b]));
+  assert.ok(b.waiting && b.speed < 0.05 && b._blocker === a && b.standsOn().every(seg => seg.gauge === 'both' && seg.sw !== sw));
+  assert.equal(sw.block.owner, null, 'and it does not hold the points meanwhile');
+  a.place(locate(track, 'start', 8)); a.update(0);
+  run(200, apart([a, b]));
+  assert.ok(b.standsOn().every(narrowOnly) && track.labels.bend.at.seg.block.owner === b);
+});
+test('the same straight off a changer, with no points or signal between, for either driver', () => {
+  for (const auto of [true, false]) {
+    const track = blocked(STRIP, 'std'), start = track.segments.find(narrowOnly), end = track.segments.filter(narrowOnly).at(-2);
+    const [a, b] = [[end, end.len], [track.labels.std.at.seg, 0]].map(([seg, d]) => { const t = new Train(track, [stock(BOTH)], []); t.place({ seg, d, dir: 1 }); t.auto = false; t.update(0); return t; });
+    a.brake = 1; b.auto = auto; b.throttle = 0.2;
+    for (let i = 0; i < 4000; i++) { for (const t of [a, b]) t.update(0.05); apart([a, b])(); }
+    assert.ok(b.waiting && !b.derailed && b.standsOn().every(seg => !narrowOnly(seg)), b.status);
+    const e = b.path.find(x => x.seg === start);
+    assert.ok(e.s0 - b.s > 8 && e.s0 - b.s < 14, `${e.s0 - b.s} m short`);
+  }
+});
+test('one train alone is driven in over the points, right down the narrow road and out again backwards', () => {
+  const { track, trains: [t], run } = signalled(['std']), stretch = track.labels.bend.at.seg.block, been = new Set(), fork = track.switches.find(x => x.id === 'fork');
+  fork.mode = 'branch';
+  t.auto = false;
+  const look = () => { for (const seg of t.standsOn()) been.add(seg); t.throttle = Math.abs(t.speed) < 2 ? 0.3 : 0; };
+  run(400, look);
+  assert.ok(been.has(track.labels.deepEnd.at.seg) && t.speed === 0 && !t.derailed);
+  t.dir = -1;
+  run(400, look);
+  assert.ok(!t.derailed && t.standsOn().includes(track.labels.start.at.seg), t.status);
+  assert.equal(t.vehicles[0].userData.gauge, 'standard');
+  // Backed right through, the narrow road and the points are not held from behind any longer (they were,
+  // until the train next went forward). What it has of them now it has as at the start: asked for ahead,
+  // while the points lie that way.
+  assert.ok(!t.behind.has(stretch) && !t.behind.has(fork.block) && stretch.owner === t && t.claims.has(stretch));
+  fork.mode = 'straight'; t.dir = 1; t.reroute();
+  run(1);
+  assert.ok(stretch.owner === null && !t.owned.has(stretch), 'and set straight on, it gives the narrow road up');
+});
+test('backing on to narrow-only track that another train is on is held too', () => {
+  const track = blocked(STRIP, 'std'), end = track.segments.filter(narrowOnly).at(-2);
+  const [a, b] = [[end, end.len, 1], [track.labels.std.at.seg, 0, -1]].map(([seg, d, dir]) => { const t = new Train(track, [stock(BOTH)], []); t.auto = false; t.place({ seg, d, dir }); t.update(0); return t; });
+  a.brake = 1; b.dir = -1;
+  for (let i = 0; i < 4000; i++) { b.throttle = Math.abs(b.speed) < 2 ? 0.3 : 0; for (const t of [a, b]) t.update(0.05); apart([a, b])(); }
+  assert.ok(b.standsOn().every(seg => !narrowOnly(seg)) && b._blocker === a, b.status);
 });
 test('a gauge changer has a 10 km/h board at each end, in either style of signals, and limits nothing', () => {
   for (const style of ['lights', 'semaphore']) {

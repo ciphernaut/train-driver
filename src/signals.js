@@ -80,8 +80,8 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
     blocks.push(b);
     return b;
   };
-  // Track marked `yard` (a shunting yard) holds no blocks: trains there are not signalled. Nor does
-  // narrow-only track. Points and crossings that have one way for each are a block of the
+  // Track marked `yard` (a shunting yard) holds no blocks: trains there are not signalled.
+  // Narrow-only track has them of its own kind (below). Points and crossings that have one way for each are a block of the
   // standard way alone, kept where `blockFor` finds it for a train on the narrow one.
   const plain = seg => !seg.yard && !narrowOnly(seg);
   const shared = (thing, segs, sw) => {
@@ -94,6 +94,20 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
   // Two lines crossing on the level are one block, taken like points with the section beyond
   // (a train never stands on a crossing); it has no points to set.
   for (const x of net.crossings || []) shared(x, [...x.segs], null);
+  // Narrow-only track is unsignalled, one section: each stretch of it that hangs together (through
+  // its own points, and over crossings) is one plain block, however long, with no signal to it. A train
+  // is held before it while another has it. What `blockFor` gives to points or a crossing stays theirs.
+  const mine = seg => narrowOnly(seg) && !seg.yard;
+  for (const first of net.segments) {
+    if (!mine(first) || blockFor(first)) continue;
+    const stretch = new Set([first]);
+    for (const seg of stretch) {                     // (it grows as it is gone through)
+      const on = [...seg.ends[0], ...seg.ends[1]].map(c => c.seg);
+      if (seg.crossing && !seg.crossing.block) on.push(...seg.crossing.segs);
+      for (const next of on) if (mine(next)) stretch.add(next);
+    }
+    block('plain', [...stretch].filter(seg => !blockFor(seg)));
+  }
   for (const first of net.segments) {
     if (first.block || !plain(first)) continue;
     // Back to where this stretch of plain track begins, then forward to where it ends.
@@ -126,12 +140,14 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
   // (No signal just beyond points: the section there is taken together with the points.)
   // Nor between one set of points and the next (the two of a crossover): a train takes them
   // all together, so it never stands there. Track worked both ways has signals facing each way.
+  // None stands on narrow-only track, nor where a stretch of it begins.
   // A signal: { seg, d, dir: where it stands and which way its trains run; last: the piece of
   // track that ends at the block it protects; back: how far before its usual place it stands }.
   const signals = [];
   const signal = (seg, dir) => {
     const on = seg.ends[dir > 0 ? 1 : 0];
     const beyond = on.length ? blockFor(on[0].seg) : null;
+    if (narrowOnly(seg) || (beyond && beyond === on[0].seg.block && narrowOnly(on[0].seg))) return;
     if (!seg.block || !beyond || beyond === seg.block || seg.block.kind === 'points') return;
     const d = dir > 0 ? Math.max(seg.len - SIGNAL_BACK, 0) : Math.min(SIGNAL_BACK, seg.len);
     const sig = { seg, d, dir, last: seg, back: 0, protects: beyond, clear: false, aspect: 'red', rev: dir !== seg.fwd, ground: !!seg.spur };   // (ground: off a road that only joins the line, a disc in semaphores)

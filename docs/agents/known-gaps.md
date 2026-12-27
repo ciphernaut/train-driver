@@ -449,8 +449,12 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   the changer's bars and check rails, that a guide wheel is clear of the rail top, that the shaft reaches both hubs, that a
   sliding arm has something to slide in, or that no spoke or hub was left in the axle's mesh: the instructions ask the
   author to. The changer's guides go in with the wheels, over the narrow rail, so a vehicle that keeps its wheels at
-  narrow gauge and runs right through one (four-rail track beyond it) is drawn through them (from the figures; no such vehicle yet). On narrow-only track, which is
-  unsignalled, nothing keeps two trains apart (as in a shunting yard).
+  narrow gauge and runs right through one (four-rail track beyond it) is drawn through them (from the figures; no such vehicle yet). Each stretch of narrow-only track
+  is one section with no signal (2026-12-28): a second train is held before it while another has it, however long it is,
+  so two trains cannot be in one mine together; a train that stands with its points set towards it, within the distance
+  it asks for blocks ahead, has it though it is not in it (as with any block). A train backed right through a block
+  now gives it up when its whole length is through (before, it kept every block it had backed through until it next
+  went forward: so on standard track too); checked in Node on the test line, not driven by hand.
   Narrow and four-rail track has been seen in stills only, of the test line. The refusal of standing wagons has never
   been exercised: no world has any.
 - Narrow gauge, seen in stills only: the wheels' sliding has not been watched, nor a train crossing the changer.

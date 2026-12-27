@@ -948,6 +948,17 @@ export class Train {
       if (b) here.add(b);
     }
     for (const b of here) { b.owner = this; this.owned.add(b); this.claims.delete(b); }
+    // A block taken behind in backing is given up like any other once the whole train has backed
+    // through it: when none of it is left behind the tail.
+    if (this.behind.size) {
+      const tail = this._at(this.s - this.length);
+      for (const b of this.behind) {
+        if (here.has(b)) continue;
+        let left = false;
+        for (let i = 0; i < tail && !left; i++) left = blockFor(this.path[i].seg) === b;
+        if (!left) this.behind.delete(b);
+      }
+    }
     for (const b of this.owned) {
       if (here.has(b) || this.claims.has(b) || this.behind.has(b)) continue;
       if (b.owner === this) b.owner = null;

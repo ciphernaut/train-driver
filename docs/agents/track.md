@@ -49,7 +49,7 @@ until there is room for a sleeper under each way. A changer has both pairs right
 0.03 m inside the wheels as they slide (straight, over the narrow rail on the way), and a dark check rail outside each, standing proud.
 `buildSignals` in `src/signals.js` stands a speed board at each end of it (`changerBoards` in
 `src/limits.js`: 10 km/h, a 5 on the board) whatever the signal style; it limits no train. The map
-draws narrow-only track at 0.6 of a running line's width. Narrow-only track is unsignalled: it holds no blocks and gets no signals, as a shunting yard's does
+draws narrow-only track at 0.6 of a running line's width. Narrow-only track is unsignalled and one section, as disused track is: each stretch of it that hangs together (through its own points, over its own crossings) is one plain block with no signal, however long, so a second train is held before it while another has it
 (`buildBlocks`), and four-rail track and the changer are signalled as standard track is. A narrow way
 through points that standard gauge uses too has no block of its own, but a train on it, or about to
 take it, must have the points' (`blockFor` in `src/gauge.js`), or it would stand foul of the other way.
