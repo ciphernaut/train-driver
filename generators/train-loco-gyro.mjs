@@ -435,7 +435,7 @@ await save(id,'Brass Halcyon',input,{
   moving:[{node:'flywheel',kind:'spin',axis:'y',by:'spin',perMin:420},
           {node:'governor',kind:'spin',axis:'y',by:'draught',perMin:90}],
   glows:[{node:'wheel_glow',by:'spin',colour:'#ffb24a',above:.2,halo:1.1}],
-  exhausts:[{type:'wisp',positionM:[.181,4.54,bz]}],
+  exhausts:[],
   headlamp:{at:[0,1.663,3.75],colour:'#dfe9ff',reachM:180,arc:true}, seats
 });
 

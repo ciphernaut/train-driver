@@ -91,16 +91,7 @@
         "halo": 1.1
       }
     ],
-    "exhausts": [
-      {
-        "type": "wisp",
-        "positionM": [
-          0.181,
-          4.54,
-          -2.094
-        ]
-      }
-    ],
+    "exhausts": [],
     "headlamp": {
       "at": [
         0,
