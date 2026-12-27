@@ -53,6 +53,7 @@ draws narrow-only track at 0.6 of a running line's width. Narrow-only track is u
 (`buildBlocks`), and four-rail track and the changer are signalled as standard track is. A narrow way
 through points that standard gauge uses too has no block of its own, but a train on it, or about to
 take it, must have the points' (`blockFor` in `src/gauge.js`), or it would stand foul of the other way.
+A vehicle that changes gauge is set standard wherever it is placed on four-rail track, so a layout must put a changer between the place such an engine stands (a `find`, a `trains` entry) and any narrow-only track.
 The line to see it all on is
 `generators/narrow-test-line.mjs`, made a scene pack by `generators/scene-narrow-test.mjs`:
 `?scene=scene-narrow-test`, in no list of worlds. Its one hill puts the radius-36 curve in a tunnel some 40 m long.

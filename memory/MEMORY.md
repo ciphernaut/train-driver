@@ -20,3 +20,4 @@
 - [Changelog is a summary](changelog-is-a-summary.md) — one line an area, three an entry at most; no list of each change
 - [Night driving lights](night-driving-lights.md) — every new engine design gets a working front light (carbon arc suggested) and a look at it after dark
 - [Missions and upgrades](missions-and-upgrades.md) — quest lines with a few meaningful upgrades, no ladder of small ones; the player is told nothing, clues are in the world and on the cards
+- [Failing tests can eat memory](failing-tests-can-eat-memory.md) — a failed assert on a train or track once killed every agent; tests use tests/assert.mjs, doubtful ones run in a capped scope

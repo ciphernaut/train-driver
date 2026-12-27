@@ -84,7 +84,7 @@ Keep this file under 32,768 bytes: Codex loads no more of it, and `tests/agents-
 | `index.html`, `src/` | The engine: three.js, plain ES modules, no build step |
 | `src/pieces.js` | L-gauge track pieces, in studs: straights, curves, points. No engine dependency |
 | `src/layout.js` | The layout format, the default line, and the compiler from pieces to the track network |
-| `src/gauge.js` | Standard and narrow gauge: what a segment's rails carry. Pure: no three.js, no DOM |
+| `src/gauge.js` | Standard and narrow gauge: what a segment's rails carry, what a vehicle can be set to and what crossing a changer makes of it (`canSet`, `setFor`, `across`, `slideAt`), the changer's speeds, whose block a narrow way through shared points is (`blockFor`), where the breakdown crane can come (`craneReaches`), and `NoRails`, thrown where a vehicle has no rails to stand on. Pure: no three.js, no DOM |
 | `src/world.js` | Draws the track network; terrain |
 | `src/viaduct.js` | The brick viaduct under raised track |
 | `src/bank.js` | The earth bank under raised track of a layout run marked `bank: true` (the steelworks' slag line) |
@@ -97,7 +97,7 @@ Keep this file under 32,768 bytes: Codex loads no more of it, and `tests/agents-
 | `src/shed.js` | The engine shed's geometry: its sizes from a layout's `yard`, where the turntable stands, the shed roads, which fill first and where an engine stands on one. Pure: no three.js, no DOM |
 | `src/yard.js` | The engine shed: turntable, shed roads, roundhouse; engines going off shed for a lap of the line and coming back |
 | `src/shed-look.js` | What a shed with `look: 'works'` looks like (Thornfield's): roundhouse, sunk pit, open roads, coal stage, water tower, cinder yard, lights; drawn once by `src/yard.js`, which keeps the plain look |
-| `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points, wheel and rod animation, swinging trucks, machine parts (`moving`: nodes spinning, rocking or sliding with the machine state), and a pack's `glows` (cloned machine-lit materials, ramped each frame beside its moving parts) |
+| `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points (only over rails every vehicle fits; a vehicle that can changes gauge on a changer, its wheels sliding), wheel and rod animation, swinging trucks, machine parts (`moving`: nodes spinning, rocking or sliding with the machine state), and a pack's `glows` (cloned machine-lit materials, ramped each frame beside its moving parts) |
 | `src/glows.js` | Model checks for a pack's `glows` (the named root child, its meshes and their emissive materials), shared by the strict pack check and the tolerant loader. Pure: no three.js, no DOM |
 | `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind, or invented with its own facts as for Radium Queen), and the in-game card that changes them |
 | `src/drive.js` | Driving laws (piston, propeller, turbine, atomic), the machine state every law, moving part and voice reads (the atomic pile rising twelve seconds and falling twenty, its control rods one second behind, not stored), the stored states a law keeps through a change of hands (the turbine's steam, the atomic pile; lowered to the regulator when the train changes hands or the reverser moves: what is above the regulator is dropped, what is at or below it stays), the safety-valve decision and pile target (`atomicSafety`, `atomicPileTarget`, `AUTO_PILE_MODE`), how a machine part moves and how a pack's `moving` and `glows` lists are checked (`takeGlows`). Pure: no three.js, no DOM |
@@ -122,7 +122,7 @@ Keep this file under 32,768 bytes: Codex loads no more of it, and `tests/agents-
 | `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack; `closing.mjs` closes a line that is not square; `thornfield-line.mjs` is the third world's line; `narrow-test-line.mjs` the gauge test line (`?scene=scene-narrow-test`) |
 | `tools/` | Dev tools: screenshots, importing and slimming third-party models (`import-prop.mjs` makes a slimmed GLB into a prop pack's model: scaled, turned, stood on the ground), measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), checks |
 | `tools/route-curves.mjs` | Lists the curves and points a train meets from the start on the main or flat-out route, in the default line or a grown world; pure, used by the tests |
-| `tests/`, `tools/tests/` | Automated tests (Node, under `tests/`): voices and drone plans, world grower, driving laws, atomic engine, pack checks, props, routes, signals, worlds, fleet, settings, sound drone, train parts, daylight, closing, run-world, steelworks, thornfield, changelog, touch, limits, breakdown, gauge (with the test line and the narrow bore), the engine shed and its look; and `tools/measure_voice.py` (Python, under `tools/tests/`) |
+| `tests/`, `tools/tests/` | Automated tests (Node, under `tests/`): voices and drone plans, world grower, driving laws, atomic engine, pack checks, props, routes, signals, worlds, fleet, settings, sound drone, train parts, daylight, closing, run-world, steelworks, thornfield, changelog, touch, limits, breakdown, gauge (with the test line and the narrow bore), the tests' own assert, the engine shed and its look; and `tools/measure_voice.py` (Python, under `tools/tests/`) |
 | `assets/` | Shared third-party assets, `CREDITS.md`, and `SOURCING.md` (how to find and bring in a third-party asset) |
 | `memory/` | Shared agent memory (see above) |
 | `docs/agents/` | Agent reference files split out of this one: track, the steelworks, grown worlds, engines, daylight, known gaps, useful URLs and checking |
@@ -177,7 +177,7 @@ Useful URLs (every `?option`, places to stand, ways to start a train): `docs/age
 
 ## Checking your work
 
-- `npm run test:all` — runs `npm test` (Node, every `tests/*.test.mjs`) and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`).
+- `npm run test:all` — runs `npm test` (Node, every `tests/*.test.mjs`) and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). A test file imports `assert` from `tests/assert.mjs`, never `node:assert`: a failed comparison of a train or a piece of track written out by Node once took all the machine's memory and killed every agent. Run a test you are unsure of in a scope with a ceiling (`docs/agents/checking.md`, "A failing test must not take the machine with it").
 - `node tools/check-voices.mjs` — checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or the facts in `src/roster.js`.
 - `node tools/check-layout.mjs [scene | path/to/module.mjs]` — compiles the default layout (or a scene's, or the `layout` a module exports) and fails if any track end is left open or nearly meets another, if two tracks foul each other, or on a gauge fault (a narrow-only piece where standard runs, a changer without the right gauge on a side).
 - `node tools/check-signals.mjs` — fails if a signal post, gantry leg or ground disc stands within 2.3 m of any track.

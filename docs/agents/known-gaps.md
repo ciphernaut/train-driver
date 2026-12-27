@@ -467,8 +467,10 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   centre line of the narrow road outside the near mouth, some 37 m along it from the fork (`tests/gauge.test.mjs`
   asks for 0.25 m).
 - A camera is let stand within 3 m of the track and under 6 m in a tunnel (`_aboveGround` in `src/cameras.js`),
-  which fitted the standard bore alone: in the narrow one (2.25 m half wide, 5.4 m high) it can be up to 0.75 m
-  into the wall.
+  figures that go with the standard bore and were not changed for the narrow one (2.25 m to the wall, 5.4 m to the crown):
+  in a narrow bore it can be 0.75 m into the wall at rail level, outside the arch anywhere above the springing
+  (about 1.8 m outside at the upper corner) and up to 0.6 m over the crown. The standard bore's upper corners are
+  outside its arch too, by about 0.8 m. The chase and side views will sit in a mine's lining. From the figures; not looked at.
 - A stretch of tunnel shorter than 2.5 m at a mouth (`src/tunnel.js`, older than the narrow bore) gets a second
   portal just inside the first: at each end of the test scene's tunnel and once in the steelworks (1.15 m apart),
   and six times at Thornfield (0.57 m).
@@ -479,8 +481,8 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
 - At the test line's `fork`, with real track, a dropped branch sleeper leaves a bare stretch of about 1.3 m.
 - The timbers of narrow points are carried past their short branch only where the next piece is entered at its end 0
   and is not itself points.
-- `buildBlocks` (old behaviour) can leave a buffer piece without a block where a run laid with `at` begins `BUF@b`:
-  the walk from it goes nowhere.
+- `buildBlocks` (old behaviour) can leave a buffer piece without a block where the run laid with `at` that holds the start begins `BUF@b`:
+  the walk from it goes nowhere. (A second such run, or a first run laid without `at`, has every piece in a block.)
 - The auto-driver never reverses, and a lever thrown to a leg that ends in buffers does not send it there: it cannot
   bring a train back from a narrow road that ends in a buffer.
 - `tools/check-alone.sh` fails one of its cases, "a hard hit on a cut is an accident as for any train" (found 2026-12-28, with the trolley): the train
@@ -490,3 +492,23 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   world changed its look: the open blade of standard points lies 0.1 to 0.24 m outside its stock rail
   instead of 0.14 m inside it (`late` in `legParts`, `src/world.js`; points with narrow rails on
   either way are drawn right), and the bright tops of the rails face down, so they are never seen (`top` in `buildTrackMesh`).
+- Left for the mine (the whole-branch review of narrow gauge, 2026-12-28; each from the code or a probe in Node, none seen):
+  - A point lever stands 2.7 m from the toe (`src/levers.js`), and a narrow bore's wall is 2.25 m from the track: in a
+    narrow tunnel the lever is inside the lining, unseen and not to be clicked.
+  - Points under a hill have no chamber: each leg is lined as plain track, and one leg's lining comes within about
+    0.65 m of the other leg's centre line (`beside` in `src/tunnel.js` knows a neighbour only from 2 m off). So on
+    standard track too; no world has points in a tunnel.
+  - A vehicle that changes gauge, placed on four-rail track, is set standard (`setFor` in `src/gauge.js`), and a
+    layout cannot say otherwise: driven from there to narrow-only track with no changer between, it stops at the
+    points. A layout must put a changer between where such an engine is found and any narrow-only track.
+  - A train placed within 0.5 m of the end of its route is moved back by up to 0.37 m at its next update.
+  - A found engine that is narrow-only has no shed to go to: a shed with `spares: 'all'` tries it at every start,
+    and it is refused (`NoRails`, caught, a warning in the console).
+  - A pack that is narrow-only (`gaugesM: [0.861]`) is refused by `generators/pack.mjs`, though the engine would
+    run one; what such a pack's wheelsets and loading gauge must be is not settled.
+  - If every train of a layout is refused its place, the plain stand-in engine is put at the layout's start
+    (`src/main.js`), outside any catch: a layout whose start is on narrow-only track fails to load.
+- A failed comparison in a test, of a train, a block, a piece of track or a model, once took all the machine's
+  memory (see `docs/agents/checking.md`, "A failing test must not take the machine with it"). `tests/assert.mjs`
+  now keeps both sides out of the error; an error of another kind that carries such a thing (a property of a thrown
+  `Error`) is not guarded against.

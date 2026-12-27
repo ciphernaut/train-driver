@@ -1,6 +1,23 @@
 # Checking your work
 Moved from AGENTS.md on 2026-12-26. Read this before working on checks, tests, screenshots, baselines and sound measurement.
 
+## A failing test must not take the machine with it
+
+Every test file imports `assert` from `tests/assert.mjs`, never from `node:assert` (a test in
+`tests/assert.test.mjs` fails if one does). A train, a block, a piece of track or a model reaches the
+whole world through its references; when a comparison of one fails, Node writes both sides out in
+full and passes them between its processes, and that took all the memory this machine has: on
+2026-12-28 one failing `assert.equal(block.owner, null)` had the kernel kill the service the agents
+run in, six times, with every agent in it. `tests/assert.mjs` compares anything big itself and
+throws an error that carries neither side. It does not cover an error of another kind that holds
+such a thing, so do not throw one from a test.
+
+A test you are unsure of (new, hanging, or just changed with the engine) is run in a scope of its
+own with a ceiling, where it can only kill itself:
+`systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 timeout -s KILL 200 node --test-reporter=tap tests/<file>.test.mjs`
+(the whole suite: `-p MemoryMax=12G`, `timeout -s KILL 420 npm test`). Exit 137 is the ceiling or the
+clock. To find which statement it is, write marks with `fs.writeSync(1, ...)` between them.
+
 Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: agents-doc, atomic, closing, check-drone, daylight, drive, fleet, gauge, grow, pack, props, routes, run-world, settings, signals, sound-drone, shed, shed-look, steelworks, thornfield, through, train-parts, voices-drone, voices and worlds, among others)
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
