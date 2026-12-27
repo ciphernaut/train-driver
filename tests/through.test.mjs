@@ -1,0 +1,76 @@
+// The through road over an engine shed's turntable (src/yard.js, `tableSection` in src/signals.js),
+// at Thornfield, with nothing drawn: the table as a section of the line, and cut out of it.
+// (The whole working, trains and all, is run in the browser: tools/shed-checks/.)
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildTrack } from '../src/world.js';
+import { locate, DEFAULT_LAYOUT } from '../src/layout.js';
+import { buildBlocks, updateSignals } from '../src/signals.js';
+import { speedBoards } from '../src/limits.js';
+import { Train, placeholderLoco, placeholderCoach } from '../src/train.js';
+import { buildYard } from '../src/yard.js';
+import { layout } from '../generators/thornfield-line.mjs';
+
+const world = l => {
+  const track = buildTrack(l), trains = [];
+  const yard = buildYard(track, l.yard, 'real', { trains: () => trains, leave: t => trains.push(t), arrive: t => trains.splice(trains.indexOf(t), 1) });
+  buildBlocks(track, locate(track, 'start'), []);
+  const signals = track.signals.length;
+  yard.signal();
+  return { track, trains, yard, signals };
+};
+const run = ({ trains, yard }, seconds, done = () => false) => { for (let t = 0; t < seconds; t += 0.1) { if (done()) return true; for (const x of trains) x.update(0.1); yard.update(0.1); } return done(); };
+const visitor = (w, short) => {
+  const t = new Train(w.track, [placeholderLoco(), placeholderCoach(0x7a2230), placeholderCoach(0x7a2230)], []);
+  t.name = 'Visitor'; t.service = 'light';
+  w.track.switches.find(s => s.id === 'shedIn').mode = 'branch';
+  t.auto = false;                                  // (the auto-driver would not be sent this way)
+  t.place(locate(w.track, 'shedIn')); t._extend(); t.s = -short; t._extend(); t.reroute();
+  t.auto = true;
+  w.trains.push(t);
+  return t;
+};
+
+test('a through shed\'s table is a section with a signal; one whose roads cross has neither', () => {
+  const plain = world(DEFAULT_LAYOUT), w = world(layout);
+  assert.deepEqual([plain.yard.through, plain.yard.lined, plain.track.signals.length - plain.signals], [false, false, 0]);
+  assert.equal(plain.yard.at.arrive.seg.shut, undefined);
+  assert.deepEqual([w.yard.through, w.yard.lined, w.track.signals.length - w.signals], [true, true, 1]);
+  // The points still lead nowhere for a train left to itself, and to the shed for an engine going home.
+  const sw = w.track.switches.find(s => s.id === 'shedIn');
+  assert.deepEqual([sw.dead, sw.toShed], ['branch', 'branch']);
+  // A board on the road on shed and another on the road off it, though the track is one.
+  const roads = [w.yard.at.arrive.seg, w.yard.at.depart.seg].map(s => s.block);
+  assert.deepEqual(roads.map(b => speedBoards(w.track).filter(x => x.mph === 10 && x.seg.block === b).length), [1, 1]);
+});
+
+test('a train is let over the table when it is lined up, and the table is held for it until it is clear', () => {
+  const w = world(layout), { yard } = w, t = visitor(w, 20), angle = yard.table.angle;
+  assert.ok(run(w, 60, () => yard.held === t), 'held for the train');
+  assert.ok(run(w, 120, () => yard.held === null), 'and let go');
+  assert.equal(yard.table.angle, angle);
+  const e = t.path.find(p => p.seg === yard.table.seg);
+  assert.ok(t.s - t.length >= e.s0 + e.seg.len + 3, 'not before the tail is 3 m clear');
+  assert.equal(yard.job, null);
+});
+
+test('with the table turned away a train is refused, and passing the disc ends in the pit', () => {
+  const w = world(layout), { yard } = w;
+  assert.ok(yard.addEngine(placeholderLoco()));
+  yard.hurry();
+  assert.ok(run(w, 60, () => yard.job?.step === 'out'));
+  assert.equal(yard.lined, false);
+  const t = visitor(w, 5), arrive = yard.at.arrive.seg;
+  assert.ok(run(w, 60, () => t.waiting), 'held');
+  updateSignals(w.track);
+  const end = t.path.at(-1), short = end.s0 + end.seg.len - t.s;
+  assert.ok(end.seg === arrive && short > 5 && short < 25, `${short} m short of the pit`);
+  assert.deepEqual([arrive.sig.aspect, t._blocker.name], ['red', 'the turntable']);
+  Object.assign(t, { auto: false, throttle: 0.5, brake: 0 });
+  assert.ok(t.passDanger());
+  assert.ok(run(w, 30, () => t.derailed));
+  assert.equal(t.derailed.into, 'the turntable pit');
+  const at = yard.table.angle, job = yard.job;
+  run(w, 60);
+  assert.deepEqual([yard.table.angle, yard.job], [at, job], 'the shed stands still while the wreck lies there');
+});

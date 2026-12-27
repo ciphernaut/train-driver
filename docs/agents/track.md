@@ -243,15 +243,30 @@ at each end. The loop uses the straight between the dogleg and `northOut`, 432 s
 of `shedIn` to that of `shedOut`: R104 out to 45 degrees, a cut straight (`SX2393`), R104 back to
 a `TTE` piece at the pit's edge. The table's middle is 22.3 m from the south line and the back wall
 25 m from the north line (`tests/thornfield.test.mjs` keeps them at 22 m and 5.5 m or more).
-Until the table is made part of the line, a train that is not the shed's own still stops at
-the end of the `TTE` piece. Run in the browser by script (4,179 s in two runs: Brindle and Gadfly
+Run in the browser by script (4,179 s in two runs: Brindle and Gadfly
 off shed and home, four trips home in all, no clash; in the second run none over 4.5 m/s on the loop); seen in three stills.
 
 A run may post a speed limit of its own (`limit: 4.5` on the run, metres a second; `seg.limit`):
 `curveLimit` in `src/limits.js` is never more than it, so the auto-driver and the desk keep to it,
 and `speedBoards` stands a board where a train meets it, as on disused track. The loop has one
 on each road, so a board stands at the way in and another on the road off shed,
-just beyond the pit.
+just beyond the pit (`speedBoards` looks no further back than a turntable).
+
+A through shed's table is a through road (2026-12-27, `through` in `src/yard.js`). With nothing in
+hand the shed swings it to the line of the two roads and leaves it there, `lined`: its track is then
+joined to both `TTE` ends and is a block of its own (`tableSection` in `src/signals.js`, called by
+`yard.signal()` after `buildBlocks`), taken like points together with the road off shed, so no
+train stands on it for want of road beyond. A ground disc 4 m short of the pit guards it. A train
+given it has the table `held` until its tail, and that of any wagons in tow, is 3 m past the pit.
+A train with the road on shed ahead on its route (up to 1,500 m off) has the shed finish its job,
+start no other and swing back. To begin a job the shed takes the table out of the line (`part`):
+the track is cut, routes over it end at the pit, and the road on shed is `shut` (`seg.shut`, what
+holds it: `_signals` in `src/train.js` reads a route that ends there as a red signal, 10 m short).
+Past that disc at danger, a train is derailed at the edge (`derailed.into`, "the turntable pit") and
+the shed stands still while a wreck lies within 3 m of the pit. The shed's own engines are taken
+once the front is on the table, whoever is driving, unless they have wagons in tow. The auto-driver
+sends nothing else this way: `shedIn` is still `dead` and `toShed`, and neither the crane's search
+nor the search for a stop looks over the table. The first world's shed has none of this.
 
 The engine shed's roads end at the turntable with the `TTE` piece (the other end a layout may
 leave unjoined). Points with one way leading to a turntable are `toShed`; a train with

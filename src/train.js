@@ -553,7 +553,7 @@ export class Train {
       if (Math.hypot(p.x - pos.x, p.z - pos.z) < ABEAM) return { ok: true, d: gone };
       gone += seg.len;
       const on = seg.ends[end === 0 ? 1 : 0];
-      if (!on.length) return null;
+      if (!on.length || on[0].seg.piece === 'yard') return null;      // (nor over an engine shed's turntable)
       if (on.length > 1 && depth < 7) {
         let best = null;
         for (const c of on) {
@@ -586,7 +586,7 @@ export class Train {
       for (const st of seg.stops) if (st.serves.includes(this.service)) return gone + (end === 0 ? st.d : seg.len - st.d);
       gone += seg.len;
       const on = seg.ends[end === 0 ? 1 : 0];
-      if (!on.length) break;
+      if (!on.length || on[0].seg.piece === 'yard') break;            // (an engine shed's turntable is no way to a stop)
       if (on.length > 1 && depth < 4) return Math.min(...on.map(c => this._stopBeyond(c, reach, gone, depth + 1)));
       ({ seg, end } = on.find(c => c.seg.leg === c.seg.sw?.state) || on[0]);
     }
@@ -812,6 +812,17 @@ export class Train {
         }
       }
       cur = b;
+    }
+    // The route ends at a turntable that is turned away (`shut`, set by src/yard.js: what has it):
+    // the signal there is at red, whoever asks.
+    const end = path.at(-1);
+    if (i === path.length && end.dir > 0 && end.seg.shut) {
+      const d = end.s0 + end.seg.len - this.s;
+      if (d <= need) {
+        this._blocker = end.seg.shut;
+        if (!this.danger) return d - 10;
+        passed = true;
+      }
     }
     // Clear road again once the train is out of every section it went into at danger and nothing ahead is held against it.
     if (this.danger && !passed) {

@@ -185,6 +185,27 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
   return blocks;
 }
 
+/**
+ * The turntable of a through engine shed (src/yard.js) as a section of its own: `road` is the
+ * piece of track that ends at the pit, `seg` the table's own track. It is taken as points are,
+ * together with the road beyond, so no train is let on to it that could not run off it; a signal
+ * (a ground disc, in semaphores) stands short of the pit. Call it after `buildBlocks`. Gives the block.
+ */
+export function tableSection(net, road, seg) {
+  const b = { id: net.blocks.length, kind: 'points', sw: null, segs: [seg], owner: null, via: null, length: seg.len };
+  net.blocks.push(b);
+  let at = road, dir = 1, left = SIGNAL_BACK;          // back from the pit's edge, over as many pieces as it takes
+  while (left > at.len) {
+    const prev = at.ends[dir > 0 ? 0 : 1];
+    if (prev.length !== 1 || prev[0].seg.block !== road.block) { left = at.len; break; }
+    left -= at.len; at = prev[0].seg; dir = prev[0].end === 1 ? 1 : -1;
+  }
+  const sig = { seg: at, d: dir > 0 ? at.len - left : left, dir, last: road, back: 0, protects: b, clear: false, aspect: 'red', rev: false, ground: true };
+  net.signals.push(sig);
+  road.sig = sig; road.block.exit = sig;
+  return b;
+}
+
 const LEFT = -1;              // which way along a head's X a junction arm's side of +1 lies (a head's +X is the driver's left, a frame's `side` his right)
 const LAMPS = { red: 0xff2a1a, yellow: 0xffb300, green: 0x2cff6a };
 const DARK = 0x16181a;

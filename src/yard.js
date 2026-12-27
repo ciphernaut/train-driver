@@ -11,15 +11,29 @@
 // described in src/layout.js). The table and the shed
 // roads are not layout pieces: they are worked out (src/shed.js), in studs like the rest (a
 // 96-stud table: 27.6 m, long enough for a Pacific and its tender; shed roads of 112 studs set
-// 15 degrees apart). The table has no blocks or signals; the roads on and off shed are ordinary
-// signalled track.
+// 15 degrees apart). The roads on and off shed are ordinary signalled track.
+//
+// Where the two roads face each other across the pit (`at.through`) the table is a through road.
+// With nothing in hand the shed keeps it lined up with them, and then it is part of the line: its
+// track is joined to both roads and is a section of its own (`tableSection` in src/signals.js),
+// which any train may be given and which holds the table (`held`) until the train, and any wagons
+// it has in tow, is 3 m clear of the pit. A train making for it has the shed finish what it has
+// begun and start nothing else. Whenever the table is not lined up its track is cut out of the
+// line, the road on shed is `shut` and its disc is at danger; a train that passes the disc then
+// (`Train.passDanger`) is off the rails into the pit, and the shed stands still until it is cleared.
+// The shed's own engines are taken as at any shed, once the front is on the table; no other train
+// is. Where the roads cross at the table (the first world) it has no block and no signal.
 import * as THREE from 'three';
 import { TABLE_R as R, FAN, shedDef, shedPlace, shedRoads, fillOrder, parkRho } from './shed.js';
 import { segFrame, buildTrackMesh, TRACK_Y, RAIL_TOP } from './world.js';
+import { tableSection } from './signals.js';
 import { Train } from './train.js';
 
 const TURN = 0.085;               // rad/s: about half a turn in 40 s
 const CRAWL = 2.2;                // m/s on shed roads
+const CLEAR = 3;                  // m: how far from the pit's edge a train that has crossed is clear of it
+const EDGE = 1.5;                 // m: with its front this near an open pit a train is as good as in it
+const SHUT = { name: 'the turntable' };   // what holds a train at the disc: see `shut` in train.js, `_signals`
 
 const seg = (x, y, th, len) => ({ i: 0, x, y, th, len, k: 0, h0: 0, h1: 0, ends: [[], []], piece: 'yard', sw: null, leg: null, stops: [] });
 const turnTo = (from, to) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from));   // `to`, by the shorter way round
@@ -30,7 +44,11 @@ export function yardPlace(track, def) {
   return { pos: new THREE.Vector3(at.x, TRACK_Y, -at.y), ...at };
 }
 
-/** hooks: { leave(train), arrive(train) } tell the game when an engine goes out on the line and when it is back on the table. */
+/**
+ * hooks: { leave(train), arrive(train) } tell the game when an engine goes out on the line and when
+ * it is back on the table; { trains(), tow(train) } tell a through shed which trains there are and
+ * what wagons (trains of their own) each has in tow.
+ */
 export function buildYard(track, def, style = 'real', hooks = {}) {
   const at = yardPlace(track, def), group = new THREE.Group();
   const shed = shedDef(def), n = shed.stalls, order = fillOrder(n, shed.open);
@@ -145,9 +163,15 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
   // `wanted` is an engine the player has asked for: it is the next to be turned out.
   let job = null, wait = 6, trip = 40, away = null, joined = false, wanted = null, trips = 0;
   const out = [];
+  // Is the road on shed on this train's route, still ahead of it? (Once a train has crossed a
+  // through shed, that road is on its route behind it.)
+  const comes = t => t.path.some(e => e.seg === at.arrive.seg && (!at.through || (e.dir > 0 && e.s0 + e.seg.len > t.s)));
   // What the engine asked for is waiting on, for its status line: the player sees their turn.
-  const coming = () => (away && away.train.path.some(e => e.seg === at.arrive.seg) ? away : null);
-  const turn = () => (job && job.eng !== wanted ? `next off shed, once ${job.eng.train.name} is clear of the turntable`
+  const coming = () => (away && comes(away.train) ? away : null);
+  const turn = () => (at.through && inPit ? `waiting for the turntable: ${inPit.name} lies in the pit`
+    : held ? 'waiting for the turntable: a train is crossing'
+    : at.through && !job && !coming() && comer() ? `next off shed, once ${comer().name} has crossed the turntable`
+    : job && job.eng !== wanted ? `next off shed, once ${job.eng.train.name} is clear of the turntable`
     : !job && coming() ? `next off shed, once ${coming().train.name} has come on to the turntable` : 'next off shed');
   /** The player asks for an engine that is on shed. Gives a line to show: why not, or what happens next. */
   function call(train) {
@@ -181,13 +205,110 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
   const same = angle => (Math.cos(table.angle - angle) > 0 ? 1 : -1);
   const pick = list => list[Math.floor(Math.random() * list.length)];
 
+  // --- the through road ---
+  // `section`: the table as a block. `lined`: it is lined up with the through road, nothing of
+  // the shed's is on it, and its track is joined to both roads. `held`: the train it is held for.
+  // `inPit`: a wreck lying in it, or so near that the table could not turn.
+  let section = null, lined = false, held = null, inPit = null;
+  const trains = () => hooks.trains?.() || [], tow = t => hooks.tow?.(t) || [];
+  // An engine of the shed's that comes by itself is the shed's to take; with wagons it is a train like any other.
+  const own = t => out.some(e => e.train === t) && !tow(t).length;
+  const comer = () => trains().find(comes);
+  const over = t => [t, ...tow(t)].some(x => x.path.some(e => e.seg === table.seg && x.s > e.s0 - CLEAR && x.s - x.length < e.s0 + e.seg.len + CLEAR));
+  const nearPit = t => t.vehicles.some(v => [-0.5, 0, 0.5].some(k => {
+    const p = new THREE.Vector3(k * v.userData.length, 0, 0).applyQuaternion(v.quaternion).add(v.position);
+    return Math.hypot(p.x - at.pos.x, p.z - at.pos.z) < R + CLEAR;
+  }));
+  /** The table is lined up and clear: its track becomes part of the line. */
+  function join() {
+    if (lined || !section) return;
+    const s = table.seg, a = same(at.arrive.th) > 0 ? 0 : 1;      // which end of the table's track meets the road on shed
+    s.block = section; s.fwd = a ? -1 : 1;
+    s.ends[a] = [{ seg: at.arrive.seg, end: 1 }]; s.ends[1 - a] = [{ seg: at.depart.seg, end: 1 }];
+    at.arrive.seg.ends[1] = [{ seg: s, end: a }]; at.depart.seg.ends[1] = [{ seg: s, end: 1 - a }];
+    at.arrive.seg.shut = null;
+    lined = true;
+  }
+  /** The shed takes the table back: its track leaves the line, and every route that ran over it (but `keep`'s, which stands on it) ends at the pit. */
+  function part(keep = null) {
+    const s = table.seg;
+    lined = false;
+    s.block = null; s.ends = [[], []];
+    at.arrive.seg.ends[1] = []; at.depart.seg.ends[1] = [];
+    at.arrive.seg.shut = SHUT;
+    for (const t of trains().flatMap(t => [t, ...tow(t)])) {
+      if (t === keep) continue;
+      const ahead = t.path.findIndex(e => e.seg === s && e.s0 > t.s - 0.01);
+      if (ahead > 0) t.path.length = ahead;
+      const behind = t.path.findLastIndex(e => e.seg === s && e.s0 + e.seg.len < t.s - t.length + 0.01);
+      if (behind >= 0) t.path.splice(0, behind + 1);
+    }
+  }
+  /** After the track has been divided into blocks: a through shed's table is one too, and is lined up to begin with. */
+  function signal() {
+    if (!at.through || section) return;
+    table.seg.limit = at.arrive.seg.limit;
+    section = tableSection(track, at.arrive.seg, table.seg);
+    at.arrive.seg.shut = SHUT;
+    join();
+  }
+  /** An engine of the shed's has its front on the table (`on`, of its route): taken from its driver, to be stopped in the middle. */
+  function take(eng, on) {
+    const t = eng.train;
+    hooks.arrive?.(t);
+    Object.assign(t, { auto: false, toShed: false, outer: false, overdrive: false });
+    eng.nose = 1; eng.rho = t.s - on.s0 - R - eng.len / 2;      // along the table, the way it is going
+    eng.e = on.dir;
+    engines.push(eng);
+    out.splice(out.indexOf(eng), 1);
+    away = null; joined = false;
+    job = { kind: 'settle', eng, to: pick(roads.filter(r => !r.engine)), step: 'centre' };
+    say(eng, 'running on to the turntable');
+  }
+  /** The through road, before the shed's own work: may the shed go on with its job, or begin one? */
+  function through(dt) {
+    const all = trains();
+    // An engine off shed that has picked up wagons is not driven home by itself: it would only run through.
+    for (const { train: t } of out) if (t.toShed !== !tow(t).length) { t.toShed = !t.toShed; t.reroute(); }
+    if (held && section.owner !== held && !over(held)) held = null;
+    if (!held && section.owner && !own(section.owner)) held = section.owner;
+    // Past the disc at danger, and the table is not there: into the pit, on the side with no shed roads.
+    if (!lined) for (const t of all) {
+      const e = t.path.at(-1);
+      if (t.derailed || !t.accidents || e.seg !== at.arrive.seg || e.dir < 0 || t.speed <= 0 || t.s < e.s0 + e.seg.len - EDGE) continue;
+      t.derail(Math.sin(at.out - at.arrive.th) > 0 ? 1 : -1);
+      Object.assign(t.derailed, { into: `${SHUT.name} pit`, drag: 3 });      // (it runs on over the edge a few metres)
+      t.danger = false; t.dangerIn.clear();
+    }
+    inPit = all.find(t => t.derailed && nearPit(t)) || null;
+    if (inPit) {                                 // nothing moves until it is cleared (an engine going off shed has its own driver)
+      if (job && job.step !== 'go') rest(job.eng, dt);
+      return false;
+    }
+    away = out.find(e => own(e.train) && comes(e.train)) || out[0] || null;
+    if (lined) for (const eng of out) {
+      const t = eng.train, on = t.path.find(e => e.seg === table.seg && t.s > e.s0 + 1 && t.s < e.s0 + e.seg.len);
+      if (!on || t.derailed || !own(t)) continue;
+      t.path.length = t.path.indexOf(on) + 1;
+      for (const b of t.claims) { b.owner = null; t.owned.delete(b); }      // the road off shed, set for it with the table
+      t.claims.clear();
+      part(t);
+      table.engine = eng;
+      take(eng, on);
+      break;
+    }
+    if (!job && !lined && swing(nearer(at.arrive.th), dt)) join();
+    return !!job || !(held || section.owner || all.some(comes));
+  }
+
   function update(dt) {
     for (const eng of engines) if (eng !== job?.eng) rest(eng, dt);
     if (wanted && wanted !== job?.eng && engines.includes(wanted)) say(wanted, turn());
     // The engine out on the line. Once the road on shed is the end of its route, the table is
     // set for it and made part of that route, so it runs straight on.
-    if (!joined) away = out.find(e => e.train.path.some(p => p.seg === at.arrive.seg)) || out[0] || null;
-    if (away) {
+    if (at.through) { if (!through(dt)) return; }
+    else if (!joined) away = out.find(e => e.train.path.some(p => p.seg === at.arrive.seg)) || out[0] || null;
+    if (away && !at.through) {
       const t = away.train, last = t.path.at(-1);
       if (!joined && !job && t.path.some(e => e.seg === at.arrive.seg) && swing(nearer(at.arrive.th), dt) && last.seg === at.arrive.seg) {
         t.path.push({ seg: table.seg, dir: same(at.arrive.th), s0: last.s0 + last.seg.len });
@@ -197,23 +318,14 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
       if (on && on.seg !== table.seg) { on = null; joined = false; table.engine = null; }   // its route was made afresh: join it again
       if (on && t.s > on.s0 + 1 && !t.derailed) {
         // Its front is on the table: the shed takes it from the driver and stops it in the middle.
-        const eng = away;
-        hooks.arrive?.(t);
-        Object.assign(t, { auto: false, toShed: false, outer: false, overdrive: false });
-        eng.nose = 1; eng.rho = t.s - on.s0 - R - eng.len / 2;      // along the table, the way it is going
-        eng.e = on.dir;
-        engines.push(eng);
-        out.splice(out.indexOf(eng), 1);
-        away = null; joined = false;
-        job = { kind: 'settle', eng, to: pick(roads.filter(r => !r.engine)), step: 'centre' };
-        say(eng, 'running on to the turntable');
+        take(away, on);
       }
     }
     if (!job) {
       trip -= dt;
       if (wanted) wait = 0;
       if ((wait -= dt) > 0 || !engines.length) return;
-      if (away && away.train.path.some(e => e.seg === at.arrive.seg)) return;      // keep the table for the engine coming on shed
+      if (coming()) return;      // keep the table for the engine coming on shed
       const asked = engines.includes(wanted) ? wanted : null, eng = asked || pick(engines);
       if (asked) wanted = null;
       if (asked || (!out.length && trip <= 0)) job = { kind: 'leave', eng, from: eng.road, step: 'fetch' };
@@ -222,6 +334,7 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
         if (!free.length) return;
         job = { kind: 'move', eng, from: eng.road, to: pick(free), step: 'fetch', flip: Math.random() < 0.6 };
       }
+      if (lined) part();                         // the table is the shed's again
       job.aim = nearer(eng.road.angle);
       say(eng, 'waiting for the turntable');
     }
@@ -277,5 +390,5 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
     }
   }
 
-  return { group, engines, roads, table, at, addEngine, update, call, holds: train => engines.some(e => e.train === train), setStyle: lay, get job() { return job; }, get away() { return (away || out[0])?.train || null; }, get out() { return out.map(e => e.train); }, hurry() { wait = 0; trip = Math.min(trip, 0); } };
+  return { group, engines, roads, table, at, addEngine, update, call, signal, through: at.through, get lined() { return lined; }, get held() { return held; }, holds: train => engines.some(e => e.train === train), setStyle: lay, get job() { return job; }, get away() { return (away || out[0])?.train || null; }, get out() { return out.map(e => e.train); }, hurry() { wait = 0; trip = Math.min(trip, 0); } };
 }

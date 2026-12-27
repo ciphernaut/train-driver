@@ -278,6 +278,19 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   signals, the shed (not the player) drives an engine while it is on them, only single
   engines that fit the 27.6 m table use it, and the pit is painted on level ground. Run
   headless (16 trips) and seen in stills only.
+- Thornfield's turntable as a through road (2026-12-27): worked by script in the browser only
+  (`tools/shed-checks/`: over it at rest; held at the disc during a move; 235 m of train held with
+  another behind; stood on it for a minute; past the disc into the pit and cleared by the crane; an
+  engine called, a train let go of, an engine coming home, each while a train crosses; wagons coupled
+  in Sedgeby yard drawn over it) and in stills (a train on the table, the disc at danger, the wreck);
+  nothing driven or clicked by hand, nor watched moving. A long train held at the disc stands with
+  its tail on the south line, and what follows waits behind it. A driven train whose points are set
+  for the shed stops the shed's work from 1,500 m off, however long it stands there. Wagons pushed
+  ahead of an engine hold no block, so the disc stops the engine and not them: they can stand out
+  over the pit. The wreck lies at the pit's edge with its nose over it: the pit has no depth. The
+  crane works on it from the signal behind the wreck, as it does on one beyond the table, on the
+  road off shed (one light engine there by script). A train that backs towards a table turned away
+  is stopped only by the end of its road, at the pit's edge (not run).
 - Sedgeby yard's sidings are open at both ends (2026-12-26; `shunt.far` names the points of a
   second ladder, the first one's mirror image, gathering them into a headshunt 55 m long; the
   sidings between are cut to measure with `SX<hundredths of a stud>` straights, invented in

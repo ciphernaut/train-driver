@@ -40,6 +40,11 @@ anything the state of a still cannot say. `tools/check-alone.sh` checks that a v
 pack says it does not couple is left alone: not booked by the yard, nothing in tow, a hard hit
 on a cut still an accident, and `?consist=` leaving it out (or leaving the wagons out behind
 it); it prints one PASS or FAIL line per case.
+`tools/shed-checks/*.js` are scripts for `tools/page-eval.sh` that work trains over Thornfield's
+turntable, one scenario each, and return `ok` and what they saw: `PAGE_EVAL_TIMEOUT=600000
+tools/page-eval.sh 'scene=scene-thornfield&trains=2' tools/shed-checks/cross.js` (`helper.mjs` is
+shared by them). Run them after changing `src/yard.js` or how trains ask for blocks: every baseline
+item runs with `yard=off`. `tests/through.test.mjs` has three of the cases with nothing drawn.
 
 `node tools/run-world.mjs <scene pack id|default> <seconds> [trains]` runs the trains with nothing
 drawn (hundreds of times as fast as life) and prints clashes, calls at each stop by service

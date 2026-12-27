@@ -36,7 +36,7 @@ export function speedBoards(net, line = 22) {
     const mph = boardMph(curveLimit(seg));
     for (let at = seg, way = dir, gone = 0; gone < SAME;) {
       const prev = at.ends[way > 0 ? 0 : 1];
-      if (!prev.length) break;
+      if (!prev.length || prev[0].seg.piece === 'yard') break;      // the end of the line, or off an engine shed's turntable: said afresh
       const c = prev.find(x => x.seg.leg !== 'branch') || prev[0];
       at = c.seg; way = c.end === 1 ? 1 : -1;
       if (at === seg) break;

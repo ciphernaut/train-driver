@@ -216,6 +216,8 @@ scene.add(trackMesh, terrain, tunnels, bridges, buildBanks(track, ground));   //
 const yard = yardDef ? buildYard(track, yardDef, trackStyle, {
   leave: t => { if (!trains.includes(t)) trains.push(t); },
   arrive: t => { const i = trains.indexOf(t); if (i >= 0) trains.splice(i, 1); },
+  trains: () => trains,
+  tow: t => shunt?.towed(t) || [],         // wagons coupled to a driven train in the shunting yard
 }) : null;
 if (yard) scene.add(yard.group);
 // The shunting yard (src/shunt.js): its track is part of the layout; this is its pilot and wagons.
@@ -295,6 +297,7 @@ for (const pair of (params.get('points') || '').split(',').filter(Boolean)) {
 }
 buildBlocks(track, locate(track, 'start'), [...stops.map(st => ({ pos: st.pos, radius: st.lengthM / 2 + 20 })),
   ...[...ground.tunnels, ...ground.bridges].map(p => ({ pos: p, radius: 30 }))]);       // no signal in a tunnel or just outside its mouth, nor on a bridge
+yard?.signal();                                // a through shed's turntable is a section too
 await stage(0.75, 'Raising steam');
 // The trains the layout names, or the engine's own list, as the URL would have them (src/fleet.js);
 // the cameras open on the first. That one goes its own route to where it starts on the engine's own line.
