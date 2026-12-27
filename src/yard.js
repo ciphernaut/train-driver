@@ -143,12 +143,12 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
     const len = vehicle.userData.length, free = order.map(i => roads[i]).find(r => !r.engine);
     if (len > 2 * R - 1 || !free) return null;
     const train = new Train(track, [vehicle], []);
-    train.setOn(free.seg, 'the engine shed');
     Object.assign(train, { auto: false, accidents: false, smoke, service: 'light', duty: 'light engine', status: 'on shed' });
     const eng = { train, len, road: free, rho: 0, nose: engines.length % 2 ? 1 : -1, e: 1 };
     eng.rho = parkAt(eng, free);
-    free.engine = eng;
     lineUp(eng, free, true);
+    train.setOn('the engine shed');
+    free.engine = eng;
     train.update(0);
     train.status = 'on shed';
     group.add(train.group);

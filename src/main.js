@@ -9,6 +9,7 @@ import { buildBridges } from './bridge.js';
 import { buildTrails } from './trails.js';
 import { buildBanks } from './bank.js';
 import { locate } from './layout.js';
+import { NoRails } from './gauge.js';
 import { Train, placeholderLoco, placeholderCoach, placeholderCrane, loadPackVehicle, FAR_M } from './train.js';
 import { buildStop } from './stops.js';
 import { CameraRig, MODES } from './cameras.js';
@@ -288,8 +289,8 @@ async function makeTrain({ locos, rake, service, at, along, label = 'start', nam
     };
   }
   // `along`: with its front that far round the main line from the label, whatever route its service would take.
-  { const loc = locate(track, label, along || 0); t.place(facing < 0 ? { ...loc, dir: -loc.dir } : loc); }     // facing -1: against the way the line is laid
-  t.s = along !== undefined ? 0 : at ?? t.length / 2;   // by default, standing with its middle at the label
+  { const loc = locate(track, label, along || 0); t.place(facing < 0 ? { ...loc, dir: -loc.dir } : loc,      // facing -1: against the way the line is laid
+    along !== undefined ? 0 : at ?? t.length / 2); }     // by default, standing with its middle at the label
   if (waits) { t.waits = service; t.parked = true; }      // it stands until the player takes it out
   scene.add(t.group);
   return t;
@@ -308,7 +309,7 @@ await stage(0.75, 'Raising steam');
 const trains = [];
 for (const [i, { label, alongM, ...what }] of planFleet(track.layout, params, track.lapM).entries()) {
   try { trains.push(await makeTrain({ ...what, label, ...(i === 0 && !track.layout.trains?.length ? { at: alongM } : { along: alongM }) })); }
-  catch (e) { console.warn(`train left out: ${e.message}`); }
+  catch (e) { if (!(e instanceof NoRails)) throw e; console.warn(`train left out: ${e.message}`); }
 }
 if (!trains.length) trains.push(await makeTrain({ locos: [], service: 'light' }));      // every one refused: the plain stand-in engine, so there is something to follow
 // The breakdown crane waits in steam at the works (a stop that serves 'breakdown') until a train
@@ -317,7 +318,7 @@ let crane = null;
 if (params.get('crane') !== 'off' && params.get('accidents') !== 'off' && track.layout.stops.some(st => st.serves?.includes('breakdown'))) {
   const home = track.layout.stops.find(st => st.serves.includes('breakdown'));
   try { crane = await makeTrain({ locos: ['train-crane-steam'], lead: placeholderCrane, rake: ['train-wagon-van'], service: 'breakdown', label: home.at, name: 'Breakdown crane' }); }
-  catch (e) { console.warn(`crane left out: ${e.message}`); }
+  catch (e) { if (!(e instanceof NoRails)) throw e; console.warn(`crane left out: ${e.message}`); }
   // (It keeps to the outer line, unless there are lines each way: then it goes home as any train would.)
   if (crane) trains.push(Object.assign(crane, { home: true, outer: track.layout.lines !== 'each-way', accidents: false }));
 }

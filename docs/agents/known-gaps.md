@@ -418,3 +418,15 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
 - Passing a signal at danger (2026-12-27): checked by script in the page only (held 335 m behind a standing train and told whose; passed at 6.7 m/s; off the rails on reaching it; and, with the train ahead moving off, free again and then held at the next red). No automated test, the desk's button and its wording not seen, no key pressed by hand. The train struck stands unharmed, points set against a train passing at danger were not tried, and backing past a train behind has no such leave.
 - Thornfield's disused line and the rebuilt Garrow Foundry (2026-12-27): driven by script only (Copper Kestrel right through at 4 m/s, into siding A to the buffers, and off the rails at 9.4 m/s; 1,200 s of the timetable with no clash), and seen in stills from the rails and the air. Nobody has driven it by hand, backed into siding B, watched the lurching ride move, or seen it at dark. The abandoned wagon and the dead engine are part of the foundry's model: they cannot be coupled to or moved (coupling exists only in Sedgeby yard). No points are seized, nothing lives there, and old track sounds as any other does (a change of sound wants variants to hear: `memory/sound-by-ear.md`). A gantry still spans the three roads at the south end, black as a new one, with relic arms on it. No footpath leads there.
 - Thornfield's new scenery (2026-12-27): the market street, Hollin Mill, Garrow Foundry and the old warehouses (prop packs `plant-market-street`, `plant-cotton-mill`, `plant-derelict-works`, `plant-derelict-warehouses`, by Astra and subagents), ten small props and the gates were each seen in one or two stills from the air or the path; nobody has walked round them, the mill's flywheel and smoke were not watched, and the small ruins other than the engine house (seen far off) were not looked at. No footpath leads to the four big sites yet, and no road. The ground's grain (a noise tile in the terrain's shader) was seen in one still; no frame rate was taken with it.
+
+- Gauge (2026-12-27): a player who takes a train over from the auto-driver keeps the route it had
+  planned, as in every world: with the lever already thrown to a leg the train has no rails for, it
+  runs through to the other leg with the lever still against it. A vehicle that can change gauge
+  keeps its old one over a changer, until the changer is made to work. The breakdown crane's search
+  for a way (`_seek` in `src/train.js`) takes its vehicles as they are set now, and does not carry a
+  change over a changer (the crane cannot change). One refused vehicle leaves out its whole train,
+  and a refused yard pilot all its yard's wagons. A train put down with vehicles on tracks of
+  different gauges (one that can change beyond a changer, one that cannot still on it) stands
+  there, but may be driven to the end of the piece its front is on: if that piece is longer than
+  the front vehicle, the next one is taken on to track it has no rails for.
+  The refusal of standing wagons has never been exercised: no world has any.

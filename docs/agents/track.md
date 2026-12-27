@@ -31,12 +31,14 @@ each as a `FAULT:` line and fails on any; it takes a scene pack id, or the path 
 that exports `layout`. Nothing is drawn by gauge yet.
 
 A vehicle can be set to the gauges its manifest's `train.gaugesM` lists (none: standard only), and
-is set to one of them (`userData.can`, `userData.gauge`). `Train.place` sets it for the track it is
-stood on, and throws if there are no rails for it: the game reports that and leaves the train out.
+is set to one of them (`userData.can`, `userData.gauge`). `Train.place` sets each vehicle for the
+track that vehicle stands on, and throws a `NoRails` if one has no rails under some part of it: the
+game reports that and leaves the train out.
 Track without rails for every vehicle, as each will be set on arriving there, is not there for that
 train (`_onward` in `src/train.js`): its route ends as at buffers. At points the auto-driver takes the
-other leg, whatever the lever says; a train in the player's hand goes where the lever is thrown, so
-thrown to a leg it has no rails for, the way ends short of the points. Nothing changes a vehicle's
+other leg, whatever the lever says. A route worked out while the train is in the player's hand obeys
+the lever: thrown to a leg it has no rails for, the way ends short of the points. A route the
+auto-driver had already planned is kept when the player takes over, lever or no. Nothing changes a vehicle's
 gauge as it rolls over a changer yet.
 
 Trains follow the points. Points left on "auto" are set by the approaching train for a stop it

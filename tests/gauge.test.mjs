@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { GAUGE_M, SLIDE_M, runGauge, gaugesOf, carries, canSet, setFor, across } from '../src/gauge.js';
+import { GAUGE_M, SLIDE_M, runGauge, gaugesOf, carries, canSet, setFor, across, NoRails } from '../src/gauge.js';
 import { compile, locate } from '../src/layout.js';
 import { buildTrack } from '../src/world.js';
 import { buildPackVehicle, Train } from '../src/train.js';
@@ -294,4 +294,44 @@ test('the way to a train in trouble is looked for on rails of its own gauge only
     t.reroute();
     assert.equal(t.errandDistance() !== null, found);
   }
+});
+
+// The changer with narrow alone beyond it: 4.6 m of strip from 'ch'.
+const STRIP = { runs: [{ pieces: 'BUF@b S16*7 S16:std' }, { from: 'std.b', gauge: 'both', pieces: 'CH16:ch' }, { from: 'ch.b', gauge: 'narrow', pieces: 'S16*8 BUF' }], stops: [] };
+test('every vehicle is judged on the track it stands on, not the front of the train alone: no rails behind', () => {
+  const track = buildTrack(STRIP), t = new Train(track, [stock(NARROW), stock(NARROW)], []);
+  t.unsignalled = true; t.auto = false;
+  t.place(locate(track, 'ch', 20));
+  const { path, s } = t;
+  // The front on the strip, the rest over standard track; then only the tail of the second still there.
+  for (const m of [2, 12]) assert.throws(() => t.place(locate(track, 'ch', m)), NoRails);
+  assert.throws(() => t.place(locate(track, 'std'), 6), NoRails);
+  assert.equal(t.path, path); assert.equal(t.s, s);
+  assert.deepEqual(t.vehicles.map(v => v.userData.gauge), ['narrow', 'narrow']);
+  t.place(locate(track, 'ch', 13.5)); t.update(0);         // (wholly beyond the standard track, and the half metre a train is kept from the end of its way)
+  assert.equal(t.s, 0);
+});
+test('every vehicle is judged on the track it stands on: a standard one on the strip behind one beyond it', () => {
+  const track = buildTrack(STRIP), t = new Train(track, [stock(BOTH), stock(STD)], []);
+  t.unsignalled = true; t.auto = false;
+  t.place(locate(track, 'ch', 8));
+  assert.deepEqual(t.vehicles.map(v => v.userData.gauge), ['narrow', 'standard']);
+  const at = t.frameAt(t.s).pos.clone(), tail = t.frameAt(t.s - t.length).pos.clone();
+  t.update(0);
+  assert.ok(t.frameAt(t.s).pos.distanceTo(at) < 1e-9 && t.frameAt(t.s - t.length).pos.distanceTo(tail) < 1e-9, 'it stays where it was put');
+  // A little further on the second would hang over narrow track alone.
+  assert.throws(() => t.place(locate(track, 'ch', 12)), NoRails);
+});
+test('a train put down across the end of the four rails is set for all the track under it', () => {
+  // Backed on to the four rails out of the narrow road: standard would do for the front, not for the tail.
+  const track = buildTrack({ runs: [{ gauge: 'both', pieces: 'BUF@b S16*7 S16:four' }, { from: 'four.b', gauge: 'narrow', pieces: 'S16:in S16*7 BUF' }], stops: [] });
+  const t = new Train(track, [stock(BOTH), stock(BOTH)], []);
+  t.unsignalled = true; t.auto = false;
+  t.place({ ...locate(track, 'four'), dir: -1 }); t.update(0);
+  assert.deepEqual(t.vehicles.map(v => v.userData.gauge), ['narrow', 'narrow']);
+  assert.ok(t._routeFits());
+});
+test('a label that is not there is no refusal', () => {
+  const track = buildTrack(STRIP);
+  assert.throws(() => locate(track, 'nowhere'), e => !(e instanceof NoRails));
 });

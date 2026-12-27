@@ -34,3 +34,8 @@ export function across(set, can, seg, dir) {
   if (!seg.changer || can.length < 2) return set;
   return dir > 0 ? 'narrow' : 'standard';
 }
+
+/** A vehicle would have been stood where it has no rails: thrown by `Train.place`, and told apart so that the game can leave it out. */
+export class NoRails extends Error {
+  constructor(id, where) { super(`${id}: no rails of its gauge at ${where}, so it is not stood there`); this.name = 'NoRails'; }
+}
