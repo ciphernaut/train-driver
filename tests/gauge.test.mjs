@@ -1169,10 +1169,11 @@ test('Brass Halcyon, as built, stays inside the narrow bore all round a radius-3
     const { width, height, depth } = w.geometry.parameters, half = new THREE.Vector3(width, height, depth).multiplyScalar(0.5);
     return { at: w.position, reach: half.length(), into: w.matrixWorld.clone().invert(), box: new THREE.Box3(half.clone().negate(), half) };
   });
+  const far = Math.max(...[...some.values()].map(q => q.length()));      // how far any of the car is from the place it stands at
   let clear = Infinity, where = '';
   for (const seg of run) for (let d = 0; d < seg.len; d += 0.5) {
     stand(seg, d);
-    const near = walls.filter(w => w.at.distanceTo(v.position) < w.reach + 6);
+    const near = walls.filter(w => w.at.distanceTo(v.position) < w.reach + far + 0.5);
     if (!near.length) continue;
     for (const q of some.values()) {
       p.copy(q).applyMatrix4(v.matrixWorld);

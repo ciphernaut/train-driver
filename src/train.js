@@ -213,9 +213,11 @@ export function buildPackVehicle(meta, model, far) {
   }));
   // What moves in for narrow gauge (see "Wheels that change gauge" in the instructions): `hand` +1
   // for a part on the +X side, `rest` its X as built (standard gauge), `z` where along the vehicle it is.
+  const gaugeParts = Array.isArray(t.gaugeParts) ? t.gaugeParts : [];
+  if (t.gaugeParts !== undefined && !Array.isArray(t.gaugeParts)) console.warn(`${meta.id}: gauge parts left out: gaugeParts is not a list`);
   if (t.gaugesM) v.userData.sliders = [
     ...(t.wheelsets || []).flatMap(w => [[`${w.node}_l`, 1, w.zM], [`${w.node}_r`, -1, w.zM]]),
-    ...(t.gaugeParts || []).map(p => [p.node, p.side === 'l' ? 1 : -1, p.zM]),
+    ...gaugeParts.map(p => [p.node, p.side === 'l' ? 1 : -1, p.zM]),
   ].map(([name, hand, z]) => ({ node: model.getObjectByName(name), hand, z })).filter(p => p.node)
     .map(p => ({ ...p, rest: p.node.position.x }));
   // A crane's moving parts (see "Cranes" in the instructions); main.js works them.
@@ -234,7 +236,7 @@ export function buildPackVehicle(meta, model, far) {
       ...(t.rods || []).flatMap(r => [r.node, r.crosshead, r.link]),
       ...(t.crane ? [t.crane.slew, t.crane.jib] : []),
       ...(t.tip ? [t.tip.node] : []),
-      ...(t.gaugeParts || []).map(p => p.node),
+      ...gaugeParts.map(p => p.node),
     ].filter(Boolean));
     if (problems.length) console.warn(`${meta.id}: moving parts left out: ${problems.join('; ')}`);
     v.userData.moving = parts.flatMap(p => {
@@ -557,7 +559,9 @@ export class Train {
       }
       return true;
     });
-    // All alike if they can be, and standard sooner than narrow; failing that, each as it can.
+    // The first of these that stands them all: each set standard where it can be, then each narrow where it
+    // can be; failing both, each as it can. (So a vehicle that changes, coupled to a narrow-only one on
+    // four rails, is set standard beside it, and the two are held to four-rail track though both could run narrow.)
     const ways = Object.keys(GAUGE_M).map(setAs);
     const sets = ways.find(w => this.vehicles.every((v, i) => stands(v, w[i])))
       || this.vehicles.map((v, i) => ways.map(w => w[i]).find(g => stands(v, g)));
