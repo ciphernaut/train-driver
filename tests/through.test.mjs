@@ -93,3 +93,25 @@ test('points changed while an engine leaving shed is still wholly on the table d
     assert.ok(run(w, 120, () => !yard.job), `the shed is done with it (${spare.status})`);
   }
 });
+
+test('an engine given back past the middle of the table is settled, though a train at the disc has the road behind it', () => {
+  const w = world(layout), { yard } = w, spare = yard.addEngine(placeholderLoco());
+  yard.call(spare);
+  assert.ok(run(w, 300, () => yard.out.includes(spare) && !yard.job), 'off shed');
+  assert.ok(run(w, 300, () => yard.lined), 'the table is lined up again');
+  // In the player's hand it is run over the table until its front is well past the middle, and stopped.
+  w.track.switches.find(s => s.id === 'shedIn').mode = 'branch';
+  for (const b of spare.owned) b.owner = null;
+  spare.owned.clear(); spare.claims.clear();
+  Object.assign(spare, { auto: false, speed: 0, throttle: 0, brake: 0 });
+  spare.place(locate(w.track, 'shedIn')); spare._extend(); spare.s = -20; spare._extend(); spare.reroute();
+  const on = () => { const e = spare.path.find(p => p.seg === yard.table.seg); return e ? spare.s - e.s0 : -Infinity; };
+  const drive = (seconds, v, done) => { for (let t = 0; t < seconds && !done(); t += 0.1) { spare.throttle = spare.speed < v ? 0.35 : 0; spare.brake = v ? 0 : 1; run(w, 0.1); } return done(); };
+  assert.ok(drive(200, 3, () => on() > 22) && drive(20, 0, () => spare.speed === 0));
+  assert.ok(on() > 24 && on() < 27.6 && on() - spare.length > 1, `wholly on, its front ${on()} m on`);
+  const t = visitor(w, 20), road = yard.at.arrive.seg.block;
+  assert.ok(run(w, 120, () => t.waiting && road.owner === t), 'a train waits at the disc and has the road');
+  spare.auto = true;
+  assert.ok(run(w, 300, () => yard.engines.some(e => e.train === spare && e.road)), `on a shed road (${spare.status}, ${yard.job?.kind}/${yard.job?.step})`);
+  assert.ok(run(w, 300, () => !yard.held && t.path.some(e => e.seg === yard.table.seg && t.s - t.length > e.s0 + e.seg.len)), 'and the train that waited crosses');
+});

@@ -363,6 +363,11 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
     }
     const { eng } = job;
     if (job.step === 'centre') {
+      // Once its tail is on the table too it is done with the road on shed: that is cut from its
+      // route, or an engine past the middle would ask for the road to back up, and be refused for
+      // good by a train that has it and waits for the table.
+      const t = eng.train, on = t.path.at(-1);
+      if (t.path.length > 1 && t.s - t.length >= on.s0 + 0.5) t.path = [on];      // (0.5: how near the end of its route a train may stand, `Train.update`)
       if (drive(eng, 0, dt, 1.4)) {
         eng.train.path = [{ seg: table.seg, dir: eng.e, s0: 0 }];      // it is wholly on the table: let go of the line
         eng.train.s = R + eng.len / 2;
