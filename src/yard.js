@@ -258,6 +258,7 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
     table.seg.limit = at.arrive.seg.limit;
     section = tableSection(track, at.arrive.seg, table.seg);
     at.arrive.seg.shut = SHUT;
+    for (const sw of track.switches) if (sw.toShed) sw.through = true;
     join();
   }
   /** An engine of the shed's has its front on the table (`on`, of its route): taken from its driver, to be stopped in the middle. */
@@ -280,7 +281,10 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
       // (An engine off shed has `accidents` off, for the shed's sake: here it falls in like any other.)
       if (t.derailed || !(t.accidents || (hooks.accidents !== false && out.some(o => o.train === t)))) continue;
       if (e.seg !== at.arrive.seg || e.dir < 0 || t.speed <= 0 || t.s < e.s0 + e.seg.len - EDGE) continue;
-      t.derail(Math.sin(at.out - at.arrive.th) > 0 ? 1 : -1);
+      const had = t.accidents;
+      t.accidents = true;                        // for this call alone: nothing else can put a shed engine off the rails
+      t.derail(Math.sin(at.out - at.arrive.th) > 0 ? 1 : -1, true);      // an accident, a wreck, and not a train merely off the rails
+      t.accidents = had;
       Object.assign(t.derailed, { into: `${SHUT.name} pit`, drag: 3 });      // (it runs on over the edge a few metres)
       t.danger = false; t.dangerIn.clear();
     }
@@ -304,12 +308,23 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
       return;
     }
   }
+  /**
+   * The breakdown crane is let into the sections a train in trouble holds, and so may stand in one
+   * with a train that is back on the rails and waits here for the table, with no signal between
+   * them: it is told to keep clear of that train's tail (`follows` in src/train.js).
+   */
+  function spaceOut(all) {
+    const blocks = t => { const b = new Set(); for (let i = t._at(t.s - t.length); i < t.path.length && t.path[i].s0 <= t.s; i++) if (t.path[i].seg.block) b.add(t.path[i].seg.block); return b; };
+    const here = all.find(t => { const b = blocks(t); return !t.home && (b.has(at.arrive.seg.block) || b.has(section)); }), its = here && blocks(here);
+    for (const t of all) if (t.home) t.follows = here && [...blocks(t)].some(b => its.has(b)) ? here : null;
+  }
   /** What a through shed does each frame before its own work. Says whether it may go on with its job, or begin one. */
   function workThrough(dt) {
     const all = trains();
     // An engine off shed that has picked up wagons is not driven home by itself: it would only run through.
     for (const { train: t } of out) if (t.toShed !== !tow(t).length) { t.toShed = !t.toShed; t.reroute(); }
     hold();
+    spaceOut(all);
     if (!lined) fallIn(all);
     inPit = all.find(t => t.derailed && nearPit(t)) || null;
     if (inPit) {                                 // nothing moves until it is cleared (an engine going off shed has its own driver)

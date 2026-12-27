@@ -11,9 +11,9 @@ import { Train, placeholderLoco, placeholderCoach } from '../src/train.js';
 import { buildYard } from '../src/yard.js';
 import { layout } from '../generators/thornfield-line.mjs';
 
-const world = l => {
+const world = (l, hooks = {}) => {
   const track = buildTrack(l), trains = [];
-  const yard = buildYard(track, l.yard, 'real', { trains: () => trains, leave: t => trains.push(t), arrive: t => trains.splice(trains.indexOf(t), 1) });
+  const yard = buildYard(track, l.yard, 'real', { trains: () => trains, leave: t => trains.push(t), arrive: t => trains.splice(trains.indexOf(t), 1), ...hooks });
   buildBlocks(track, locate(track, 'start'), []);
   const signals = track.signals.length;
   yard.signal();
@@ -79,6 +79,7 @@ test('with the table turned away a train is refused, and passing the disc ends i
   assert.ok(t.passDanger());
   assert.ok(run(w, 30, () => t.derailed));
   assert.equal(t.derailed.into, 'the turntable pit');
+  assert.ok(!t.derailed.minor, 'a wreck, not a train merely off the rails');
   const at = yard.table.angle, job = yard.job;
   run(w, 60);
   assert.deepEqual([yard.table.angle, yard.job], [at, job], 'the shed stands still while the wreck lies there');
@@ -114,4 +115,49 @@ test('an engine given back past the middle of the table is settled, though a tra
   spare.auto = true;
   assert.ok(run(w, 300, () => yard.engines.some(e => e.train === spare && e.road)), `on a shed road (${spare.status}, ${yard.job?.kind}/${yard.job?.step})`);
   assert.ok(run(w, 300, () => !yard.held && t.path.some(e => e.seg === yard.table.seg && t.s - t.length > e.s0 + e.seg.len)), 'and the train that waited crosses');
+});
+
+test('an engine off shed taken past the disc is a wreck at the pit, and can come off nowhere else', () => {
+  for (const on of [true, false]) {
+    const w = world(layout, { accidents: on }), { yard } = w, [spare] = [yard.addEngine(placeholderLoco()), yard.addEngine(placeholderLoco())];
+    yard.call(spare);
+    assert.ok(run(w, 300, () => yard.out.includes(spare) && !yard.job), 'off shed');
+    spare.derail(1, true);
+    assert.equal(spare.derailed, null, 'not out on the line');
+    yard.hurry();
+    assert.ok(run(w, 60, () => yard.job?.step === 'out'));
+    w.track.switches.find(s => s.id === 'shedIn').mode = 'branch';
+    for (const b of spare.owned) b.owner = null;
+    spare.owned.clear(); spare.claims.clear();
+    Object.assign(spare, { auto: false, speed: 0, throttle: 0, brake: 1 });
+    spare.place(locate(w.track, 'shedIn')); spare._extend(); spare.s = -5; spare._extend(); spare.reroute();
+    Object.assign(spare, { throttle: 0.4, brake: 0 });
+    assert.ok(run(w, 60, () => spare.waiting), 'held at the disc');
+    assert.ok(spare.passDanger());
+    assert.equal(run(w, 20, () => !!spare.derailed), on, on ? 'into the pit' : 'nothing comes off with accidents off');
+    if (on) assert.ok(spare.derailed.into === 'the turntable pit' && !spare.derailed.minor);
+    assert.equal(spare.accidents, false);
+  }
+});
+
+test('the crane, let into the section of a train that is back on the rails at the pit, keeps clear of its tail and does not take the table over its head', () => {
+  const w = world(layout), { yard } = w, arrive = yard.at.arrive.seg;
+  assert.ok(yard.addEngine(placeholderLoco()));
+  yard.hurry();
+  assert.ok(run(w, 60, () => yard.job?.step === 'out'));
+  const t = visitor(w, 5);
+  t.vehicles.splice(1); t._measure();                              // the engine alone, wholly on the road on shed
+  assert.ok(run(w, 60, () => t.waiting), 'held at the disc');
+  const crane = new Train(w.track, [placeholderLoco()], []);
+  Object.assign(crane, { name: 'Crane', home: true, accidents: false, service: 'light', auto: false });
+  crane.path = t.path.map(e => ({ ...e })); crane.s = t.s - t.length - 20;
+  assert.equal(crane.path[crane._at(crane.s)].seg.block, arrive.block, 'in the same section');
+  crane.auto = true;
+  w.trains.push(crane);                                            // after the others, as in the game
+  let nearest = Infinity;
+  const over = x => x.path.some(e => e.seg === yard.table.seg && x.s - x.length > e.s0 + e.seg.len);
+  const gone = run(w, 600, () => { if (!over(t)) nearest = Math.min(nearest, t.s - t.length - crane.s); return over(t); });
+  assert.ok(gone, `the train crosses (${t.status}, held for ${yard.held?.name}, ${yard.job?.step})`);
+  assert.ok(nearest > 3, `came to ${nearest} m of its tail`);
+  assert.ok(run(w, 600, () => over(crane)), 'and then the crane');
 });

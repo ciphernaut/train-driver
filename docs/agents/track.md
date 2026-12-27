@@ -270,7 +270,13 @@ the shed stands still while a wreck lies within 3 m of the pit. An engine of the
 once its front is on the table if its own driver is bringing it home; in the player's hand, or with
 wagons in tow, it crosses like any train (given back while its front is on the table, it is taken). The auto-driver
 sends nothing else this way: `shedIn` is still `dead` and `toShed`, and neither the crane's search
-nor the search for a stop looks over the table. The first world's shed has none of this.
+nor the search for a stop looks over the table. The crane takes the points of the road on shed as
+its own search says, whatever the player set them to (`sw.through`), or it would never reach a train
+at the pit. It is let into the wreck's sections, so once the train is back on the rails and waits
+for the table no signal stands between them: the shed has the crane keep clear of its tail and ask
+for nothing beyond it (`spaceOut` in `src/yard.js`, `follows` and `_roomBehind` in `src/train.js`), and it
+crosses after it. A train at the pit is a wreck (`derail(side, true)`), never a minor derailment; a shed
+engine, which has no accidents, has them for that one call. The first world's shed has none of this.
 
 The engine shed's roads end at the turntable with the `TTE` piece (the other end a layout may
 leave unjoined). Points with one way leading to a turntable are `toShed`; a train with
@@ -286,11 +292,45 @@ depot is on the outer line, and a works siding outside it is the breakdown crane
 
 A train whose speed gives more than 58.5 m/s² sideways on a curve derails (`_tooFast`, `_wreck`
 in `src/train.js`; the figure is the user's choice, see `memory/accidents-wanted.md`): 177 km/h
-on an R144 corner. It ploughs straight on up to 45 m and lies there, keeping its blocks so the
-signals protect it. The breakdown crane (a train with `home`, `outer` and an `errand`; worked
-by `breakdown()` in `src/main.js`) runs from the works to stand abeam on the other track, swings
-its jib over, and the train is drawn back on; with no crane (`?crane=off`) it rights itself
-after five minutes. `?accidents=off` disables derailing. A driven engine tops out near
+on an R144 corner. It keeps its blocks so the signals protect it. `?accidents=off` disables
+derailing.
+
+A derailment and an accident are two things (the user, 2026-12-27; `Train.derail(out, accident)`).
+A **derailment** (`derailed.minor`) is the usual one: the engine and a vehicle or two drop beside
+the rail, upright, within 8 m, "off the rails", and are set back in 3 s once lifted. An
+**accident** is coming off far too fast (a push 2.25 times the tipping one, 1.5 times the
+tipping speed on old track, or faster than `WRECK_SPEED`, 28 m/s, on any curve) or running into
+a train after passing a signal at danger: it ploughs on up to 45 m, lies on its side, "wrecked",
+and takes 7 s to set back. A train with `accidents: false` (the crane) never comes off at all.
+
+The breakdown crane (a train with `home`, `outer` and an `errand`; worked by `breakdown()` in
+`src/main.js`) comes for both. Wrecks queue, the longest there first, and each says in its
+status how long the crane will be or its place in the queue (`rescue`). On its way the crane
+hurries (`hurrying`: `HURRY` 40 m/s, curves at `HURRY_CURVE` 2.8 times their limit, the shortest
+way at every points: `_seek`, a shortest-path search of the line as far as once round, never the
+branch of a way in only), passes into sections held only by the wreck, and every other train with its own
+driver gives it the road (`giveWay`: it takes no section on the crane's way ahead unless
+already on it, "waiting for Old Samson to pass"). Once on each errand it lights a rocket (the user,
+2026-12-27: "a single use rocket boost (per journey) along a straightish stretch would be
+hilarious"): when it is away (over 15 m/s) and `_clearRun` finds `ROCKET_RUN` (450 m) of road
+ahead with no red, no sharp curve and no stop, it goes up to `ROCKET` (75 m/s, 270 km/h) at
+`ROCKET_PUSH` (5 m/s²) for at most `ROCKET_BURN` (20 s), "rocket away", and keeps a brake as
+fierce for the rest of the errand; `burning` is the flame, which `rocketFlame` in `src/main.js`
+draws out of the tail of its train with a trail of smoke, and `Sound.rocket` the bang and roar.
+It makes for the engine of a train that is only off the rails and the middle of a wreck, and
+stands abeam on the next track if that is no more than `OWN_TRACK` (600 m) further round than
+the wreck's own, where it can only draw up `SHORT` (14 m) behind the last vehicle; it swings its
+jib over, and the train is drawn back on. A
+queued wreck lying across its road is done first. Where a train stands held between it and the
+wreck it cannot draw up: after 6 s its gang walk forward (`errand.far`, 30 s instead of 6, the
+jib left alone, "gang walking up"). A rail explorer (an engine with `oldTrack`) may be put back
+by the player at once (`Train.recover`: I, or "Back on the rails" on the desk); the crane then
+drops that job and goes to the next, or home. With no crane (`?crane=off`), or if none has reached it, a
+train rights itself after ten minutes. Measured in Thornfield by script
+(2026-12-27, the usual traffic, six trains derailed in turn where they were after 30 s): the
+crane's way 3.6 to 5.9 km (the shortest there is going forward out of the works: the lap is
+7.6 km), reached in 114 to 184 s, each back on about 9 s later, the rocket lit every time for
+5 to 8 s and 194 to 220 km/h; no clash. The user asked for three minutes. A driven engine tops out near
 209 km/h; the auto-driver stays far inside the limit.
 
 The track is drawn in one of two looks, `real` (ballast, timber sleepers) or `brick` (studded

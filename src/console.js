@@ -82,6 +82,7 @@ export function buildConsole(drive) {
       <b class="name"></b><span class="call"></span><span class="state"></span><span class="line"></span>
       <button data-act="points" class="pts"></button>
       <button data-act="danger" class="spad" hidden>Pass at danger</button>
+      <button data-act="recover" class="rerail" hidden>Back on the rails</button>
     </div>
     <div class="side">
       <button data-act="nextTrain" class="next">Next train</button>
@@ -127,7 +128,8 @@ export function buildConsole(drive) {
       q('.name').textContent = info.name;
       const call = train.nextStop();
       q('.call').textContent = train.dwell > 0 ? `At ${train.served.name}` : call ? `Next: ${call.stop.name}, ${Math.max(0, call.distance).toFixed(0)} m` : 'No call ahead';
-      q('.state').textContent = train.derailed ? (train.derailed.into ? `Off the rails: ran into ${train.derailed.into}` : 'Off the rails: too fast for the curve') : train.express ? `Fast line · permitted ${both(train.permitted ?? 0)}` : train.dwell > 0 ? `Leaving in ${Math.ceil(train.dwell)} s` : train.waiting ? (!train.auto && train._blocker?.name ? `Held at a red signal: ${train._blocker.name} has the line ahead` : 'Held at a red signal') : train.danger ? `Passing at danger · ${both(6.7)} at most` : `Permitted ${both(train.permitted ?? 0)}`;
+      q('.state').textContent = train.derailed ? `${train.derailed.into ? `Wrecked: ran into ${train.derailed.into}` : train.derailed.minor ? 'Off the rails' : 'Wrecked: far too fast'}${train.rescue ? ' · ' + train.rescue.replace(' · press I to put it back', '') : ''}` : train.express ? `Fast line · permitted ${both(train.permitted ?? 0)}` : train.dwell > 0 ? `Leaving in ${Math.ceil(train.dwell)} s` : train.waiting ? (!train.auto && train._blocker?.name ? `Held at a red signal: ${train._blocker.name} has the line ahead` : 'Held at a red signal') : train.danger ? `Passing at danger · ${both(6.7)} at most` : `Permitted ${both(train.permitted ?? 0)}`;
+      q('.rerail').hidden = !(train.derailed && train.selfRecovers);
       q('.spad').hidden = !(train.waiting && !train.auto && !train.backing && train._blocker);
       q('.pts').hidden = !info.points;
       q('.pts').textContent = info.points || '';

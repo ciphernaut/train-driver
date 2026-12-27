@@ -360,6 +360,20 @@ const AHEAD = 1500;       // how far ahead of the engine the route is worked out
 const BEHIND = 60;        // and how far behind the last vehicle
 const ease = x => x * x * (3 - 2 * x);
 const hash = i => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
+const HURRY = 40;         // m/s, 144 km/h: the breakdown crane on its way to a train in trouble, whatever its own top speed
+const HURRY_PUSH = 1.2;   // m/s²: how smartly it gets away, and pulls up for a curve
+const HURRY_STOP = 1.5;   // m/s²: and pulls up at a signal or the wreck
+const HURRY_CURVE = 2.8;  // and how many times a curve's limit it takes it at (it cannot come off)
+// The crane's rocket (the user, 2026-12-27: "a single use rocket boost (per journey) along a straightish
+// stretch would be hilarious"): lit once on each errand, where the road ahead is clear and near enough straight.
+export const ROCKET = 75; // m/s, 270 km/h: what it makes under the rocket
+const ROCKET_PUSH = 5;    // m/s²: how it gets there, and how it pulls up again after
+const ROCKET_RUN = 450;   // m of clear, straightish road ahead before it is lit
+const ROCKET_BURN = 20;   // s the rocket burns for, all told
+export const WRECK_SPEED = 28;     // m/s: off the rails faster than this is an accident on any curve, however gentle
+const OWN_TRACK = 600;    // m: how much further round the crane will go to stand beside a wreck and not behind it
+const KEEP = 6;           // m: how near a train may come to the tail of one it is let into the same section with (`follows`)
+const SHORT = 14;         // m: how near the crane draws up to a train in trouble on its own track
 const ABEAM = 7.5;        // two tracks side by side are closer than this, m
 
 export class Train {
@@ -410,6 +424,7 @@ export class Train {
     this.settle = null;        // (vehicle, length, how far over) => lay a derailed vehicle where the ground is dug out (src/shed-look.js)
     this.groundY = null;       // (x, z) => height of the land, so a derailed train can lie on it
     this.errand = null;        // { train, pos, stop, arrived }: go and stand abeam of a train in trouble
+    this.follows = null;       // a train standing in the section this one is in too (the breakdown crane, at an engine shed's pit: set by src/yard.js): it keeps clear of its tail
     this.accidents = true;     // whether too much speed on a curve derails this train
     this.smoke = null;   // a Smoke pool to draw exhaust into, if the scene has one
     this.heat = 0;       // 0..1: how hard the engine has been worked lately (the fire stays hot after)
@@ -511,8 +526,10 @@ export class Train {
     let leg = sw.state;
     // (Under the player's hand an engine off shed goes where the points lie, like any other.)
     if (ahead && this.toShed && this.auto && sw.toShed) return conns.find(c => c.seg.leg === sw.toShed) || conns[0];   // going on shed
+    // (The breakdown crane finds its own way at the points of a through engine shed, however the player left them: to a train at the pit.)
+    if (ahead && sw.through && this.hurrying) leg = this._errandLeg(conns);
     // Set by hand: but the auto-driver will not be sent up a siding to stand at the buffers for ever.
-    if (sw.mode !== 'auto') leg = (sw.dead === sw.mode || (sw.trail && sw.mode === 'branch')) && this.auto && ahead ? (sw.mode === 'branch' ? 'straight' : 'branch') : sw.mode;
+    else if (sw.mode !== 'auto') leg = (sw.dead === sw.mode || (sw.trail && sw.mode === 'branch')) && this.auto && ahead ? (sw.mode === 'branch' ? 'straight' : 'branch') : sw.mode;
     // A way in only: its branch leads on to another line against its traffic. But a train driven
     // against the traffic of its own line is let off it there, on to a line worked either way.
     else if (ahead && sw.trail) leg = sw.escape && !this.auto ? 'branch' : 'straight';
@@ -534,6 +551,34 @@ export class Train {
   /** Does this train's service live on the outer line (layout `outerServices`)? */
   _outerService() { return !!this.track.layout?.outerServices?.includes(this.usual || this.service); }
 
+  /** On its way to a train in trouble: it makes haste, and the sections that train holds do not stop it. */
+  get hurrying() { return !!this.errand && !this.errand.arrived && this.auto; }
+
+  /** Under its rocket: from the lighting of it until it is back down to its hurrying speed. */
+  get rocketing() { return this.hurrying && !!this.errand.rocket && !this.errand.rocket.done; }
+
+  /** How far the road ahead is clear and near enough straight for the rocket (m). */
+  _clearRun() {
+    let run = Math.min(this._red, AHEAD);
+    for (let i = this._at(this.s); i < this.path.length; i++) {
+      const e = this.path[i], d = Math.max(0, e.s0 - this.s);
+      if (d > run) break;
+      if (e.seg.old || e.seg.piece === 'TT96' || (limited(e.seg) && curveLimit(e.seg) * HURRY_CURVE < ROCKET * 0.6)) { run = d; break; }
+    }
+    const last = this.path.at(-1);
+    return Math.min(run, last.s0 + last.seg.len - this.s);
+  }
+
+  /** On an errand: how far it has still to run to reach the train in trouble by the way it will take (m), or null if no way is found. */
+  errandDistance() {
+    if (!this.errand) return null;
+    if (this.errand.arrived) return 0;
+    const near = this._abeam();
+    if (near !== null) return Math.max(0, near);
+    const e = this.path.at(-1), r = this._seek({ seg: e.seg, end: e.dir > 0 ? 0 : 1 }, e.s0 - (this.s - this.length / 2), 0);
+    return r ? r.d : null;
+  }
+
   /** On an errand: the way at these points that comes abeam of the train in trouble, on a track it is not blocking. */
   _errandLeg(conns) {
     let best = null;
@@ -544,28 +589,36 @@ export class Train {
     return best?.leg || 'straight';
   }
 
-  /** Follow the line on through a connection, trying both ways at points: { ok, d } where it comes abeam (ok) or is blocked. */
-  _seek(conn, gone, depth) {
-    let { seg, end } = conn;
-    const { pos, train } = this.errand;
-    while (gone < Math.max(5000, (this.track.lapM || 0) * 1.1)) {       // as far as once round
-      if (seg.block?.owner === train) return { ok: false, d: gone };
+  /**
+   * The shortest way on through a connection to the train in trouble, trying both ways at every
+   * points it meets toe first (but not the branch of a way in only, which `_pick` never takes):
+   * { ok, d } where it comes abeam or on to the wreck's own track, or null if no way does.
+   */
+  _seek(conn, gone) {
+    const { pos, train } = this.errand, far = Math.max(5000, (this.track.lapM || 0) * 1.1);       // as far as once round
+    const seen = new Set(), q = [[gone, conn.seg, conn.end]];           // kept furthest first: the nearest is popped
+    let own = null;
+    while (q.length) {
+      const [d, seg, end] = q.pop(), key = seg.i * 2 + end;
+      if (own && d >= own.d) return own;
+      if (seen.has(key) || d > far) continue;
+      seen.add(key);
+      // (The train in trouble's own track will do: the crane draws up short of it. But there it stands a train's length
+      // from the engine, so the track beside it is taken unless that is `OWN_TRACK` further round.)
+      if (seg.block?.owner === train && train.path.some(e => e.seg === seg && e.s0 <= train.s && e.s0 + e.seg.len >= train.s - train.length)) { if (!own || d + OWN_TRACK < own.d) own = { ok: true, d: d + OWN_TRACK }; continue; }
       const p = segFrame(seg, end === 0 ? 0 : seg.len, 1, this._b).pos;
-      if (Math.hypot(p.x - pos.x, p.z - pos.z) < ABEAM) return { ok: true, d: gone };
-      gone += seg.len;
-      const on = seg.ends[end === 0 ? 1 : 0];
-      if (!on.length || on[0].seg.piece === 'yard') return null;      // (nor over an engine shed's turntable)
-      if (on.length > 1 && depth < 7) {
-        let best = null;
-        for (const c of on) {
-          const r = this._seek(c, gone, depth + 1);
-          if (r && (!best || (r.ok && !best.ok) || (r.ok === best.ok && r.d < best.d))) best = r;
-        }
-        return best;
+      if (Math.hypot(p.x - pos.x, p.z - pos.z) < ABEAM) return { ok: true, d };       // (nearer than any way on to its own track, or that was returned above)
+      let on = seg.ends[end === 0 ? 1 : 0];
+      if (on[0]?.seg.piece === 'yard') continue;                        // (not over an engine shed's turntable)
+      if (on.length > 1 && on[0].seg.sw?.trail) on = on.filter(c => c.seg.leg === 'straight');
+      for (const c of on) {
+        const nd = d + seg.len;
+        let i = q.length;
+        while (i > 0 && q[i - 1][0] < nd) i--;
+        q.splice(i, 0, [nd, c.seg, c.end]);
       }
-      ({ seg, end } = on[0]);
     }
-    return null;
+    return own;
   }
 
   /** On an errand: how far on the middle of this train comes abeam of the train in trouble, or null if its route never does. */
@@ -576,6 +629,16 @@ export class Train {
       const e = this.path[i], p = segFrame(e.seg, e.dir > 0 ? 0 : e.seg.len, 1, this._b).pos;
       const d = Math.hypot(p.x - pos.x, p.z - pos.z);
       if (d < near) { near = d; best = e.s0 - mid; } else if (best !== null && d > ABEAM * 3) break;
+      // On the train in trouble's own track: up to SHORT of its nearer end, and no nearer.
+      const t = this.errand.train, on = t.path.find(x => x.seg === e.seg && x.s0 <= t.s && x.s0 + x.seg.len >= t.s - t.length);
+      if (on) {
+        // Where the train lies in this piece, measured from the end we come in by.
+        const len = e.seg.len, a = Math.max(on.s0, t.s - t.length) - on.s0, b = Math.min(on.s0 + len, t.s) - on.s0;
+        const lo = on.dir > 0 ? a : len - b, hi = on.dir > 0 ? b : len - a, same = e.dir === on.dir;
+        const nearEnd = e.dir > 0 ? lo : len - hi;
+        // (Meeting it head on, what it slid on by is allowed for too.)
+        return e.s0 + nearEnd - SHORT - (same ? 0 : Math.abs(t.derailed?.slide || 0)) - this.s;
+      }
     }
     return best;
   }
@@ -700,6 +763,21 @@ export class Train {
     return best;
   }
 
+  /**
+   * How far this train may go behind another that is ahead of it on its route, going the same way (m;
+   * Infinity when none of it is): not on to the piece of track its tail stands on, or if this train is
+   * on that already, to `KEEP` short of the tail.
+   */
+  _roomBehind(t) {
+    for (let i = this._at(this.s); i < this.path.length; i++) {
+      const e = this.path[i], x = t.path.find(x => x.seg === e.seg && x.dir === e.dir && x.s0 <= t.s && x.s0 + x.seg.len >= t.s - t.length);
+      if (!x) continue;
+      const start = e.s0 - this.s, tail = start + Math.max(0, t.s - t.length - x.s0);
+      if (tail > -KEEP) return start > 2 ? start - 2 : tail - KEEP;
+    }
+    return Infinity;
+  }
+
   /** Hold the blocks the train is standing in, and give up those its tail has left. */
   _hold() {
     const here = new Set();
@@ -774,6 +852,10 @@ export class Train {
       if (this.dwell > 0 || this.parked) need = 0;
       else if (call) need = Math.min(need, call.distance + this.length / 2 + 2);
     }
+    // Nor past a train it stands in one section with (`follows`): what lies beyond is that train's to ask for. (But on its
+    // errand to that train it draws up to it as `_abeam` says.)
+    const behind = this.follows && this.auto && this.follows !== this.errand?.train ? this._roomBehind(this.follows) : Infinity;
+    need = Math.min(need, behind);
     // (Track with no blocks is not signalled: a yard, a turntable. Coming off it, the first block ahead is asked for.)
     let i = this._at(this.s), cur = path[i].seg.block;
     for (i++; i < path.length; i++) {
@@ -796,6 +878,9 @@ export class Train {
           }
         }
         this._blocker = want.find(x => x.owner)?.owner || null;   // whose train shows us the red
+        // The breakdown crane is out (`giveWay`: the sections on its road ahead, and the crane): a train with its own
+        // driver takes none of them, and waits at its signal. One already on that road runs on, to clear it.
+        if (this.giveWay && this.auto && !this._blocker && this.giveWay.crane.follows !== this && !this.giveWay.road.has(path[this._at(this.s)].seg.block) && want.some(x => this.giveWay.road.has(x))) this._blocker = this.giveWay.crane;
         // (Short of the signal, which may stand further back than usual: `back` in signals.js.)
         if (this._blocker && this.danger) {
           // Passing at danger: the section is another train's and stays so, and its points lie as that train has them.
@@ -803,6 +888,8 @@ export class Train {
           passed = true; cur = b;
           continue;
         }
+        // The breakdown crane goes into the sections the train in trouble holds (and no other train's), to work close up.
+        if (this._blocker && this.hurrying && want.every(x => !x.owner || x.owner === this.errand.train)) { cur = b; continue; }
         if (this._blocker) { const p = path[i - 1]; return d - 10 - ((p.dir === p.seg.fwd ? p.seg.sig : p.seg.sigBack)?.back || 0); }
         for (const x of want) {
           x.owner = this; this.claims.add(x); this.owned.add(x);
@@ -831,7 +918,8 @@ export class Train {
       for (let j = this._at(this.s - this.length); j < path.length && path[j].s0 <= this.s; j++) if (this.dangerIn.has(path[j].seg.block)) on = true;
       if (!on) { this.danger = false; this.dangerIn.clear(); }
     }
-    return Infinity;
+    if (behind < Infinity) this._blocker = this.follows;
+    return behind;
   }
 
   /**
@@ -865,15 +953,17 @@ export class Train {
 
   /** The fastest the auto-driver may go now so as to be slow enough for every curve ahead. */
   _limit() {
-    let limit = Math.min(CRUISE, this.top * 0.85);
+    // (Once the rocket has been lit its brake, as fierce, is kept for the rest of the errand: it has to pull up from that speed.)
+    const R = this.hurrying && !!this.errand.rocket, pull = R ? ROCKET_PUSH : HURRY_PUSH, stop = R ? ROCKET_PUSH : this.hurrying ? HURRY_STOP : SERVICE_BRAKE;
+    let limit = this.hurrying ? (this.rocketing && this.errand.rocket.t < ROCKET_BURN ? ROCKET : HURRY) : Math.min(CRUISE, this.top * 0.85);
     for (let i = this._at(this.s - this.length); i < this.path.length; i++) {
       const e = this.path[i], d = Math.max(0, e.s0 - this.s);
       if (d > 800) break;
-      if (limited(e.seg)) limit = Math.min(limit, Math.sqrt(curveLimit(e.seg) ** 2 + 2 * SERVICE_BRAKE * 0.8 * d));
+      if (limited(e.seg)) limit = Math.min(limit, this.hurrying ? Math.sqrt((curveLimit(e.seg) * HURRY_CURVE) ** 2 + 2 * pull * 0.8 * d) : Math.sqrt(curveLimit(e.seg) ** 2 + 2 * SERVICE_BRAKE * 0.8 * d));
     }
     const last = this.path.at(-1), room = last.s0 + last.seg.len - this.s;
-    if (room < AHEAD - 1) limit = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * 0.8 * Math.max(room - 4, 0)));
-    if (this._red < Infinity) limit = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * 0.8 * Math.max(this._red, 0)));
+    if (room < AHEAD - 1) limit = Math.min(limit, Math.sqrt(2 * stop * 0.8 * Math.max(room - 4, 0)));
+    if (this._red < Infinity) limit = Math.min(limit, Math.sqrt(2 * stop * 0.8 * Math.max(this._red, 0)));
     return limit;
   }
 
@@ -898,16 +988,36 @@ export class Train {
     }
     w.t += dt;
     if (w.t > (w.selfRight || 600)) w.lift = true;   // nobody came (or, in a yard, nobody is sent for): the crew manage by themselves
-    if (!w.lift) { this.status = 'derailed: waiting for the breakdown crane'; return; }
+    if (!w.lift) { this.status = `${w.minor ? 'off the rails' : 'wrecked'}: ${this.rescue || 'waiting for the breakdown crane'}`; return; }
     this.status = 'being set back on the rails';
-    w.back -= dt / 7;
+    w.back -= dt / (w.minor ? 3 : 7);
     if (w.back <= 0) { this.derailed = null; this.auto = !w.selfRight; this.dir = 1; this.brake = w.selfRight ? 1 : 0; this.machine = restMachine(this.engine); }   // (in a yard it is left to whoever was driving)
   }
 
+  /**
+   * The player puts a rail explorer that is off the rails straight back on them, with no crane:
+   * at once, where it stood, in the player's hand (its party carry jacks and ramps; the user,
+   * 2026-12-27). Any other train waits for the crane. Says whether it was put back.
+   */
+  get selfRecovers() { return Number.isFinite(this.engine?.oldTrack) && this.engine.oldTrack > 0; }
+
+  recover() {
+    if (!this.derailed || !this.selfRecovers) return false;
+    this.derailed = null; this.speed = 0; this.throttle = 0; this.brake = 1; this.dir = 1; this.rescue = null;
+    this.machine = restMachine(this.engine);
+    return true;
+  }
+
   /** Throw the train off the rails where it is, to fall to the right (+1) or left (-1). */
-  derail(out) {
-    if (this.derailed) return;
-    this.derailed = { t: 0, p: 0, out, v: this.speed, slide: 0, lift: false, back: 1, drag: Math.max(9, this.speed * this.speed / 90) };   // it ploughs on 45 m at most
+  derail(out, accident = false) {
+    if (this.derailed || !this.accidents) return;       // (a train that has no accidents never comes off, whatever asks: the breakdown crane, above all)
+    // A derailment (`minor`): off the rails and stopped within a few lengths of rail, still on its
+    // wheels. An accident (run into another train, or off at half as fast again as would tip it):
+    // over on its side after ploughing on, 45 m at most. Either waits for the breakdown crane,
+    // or for the player to put it back (`recover`).
+    this.derailed = accident
+      ? { t: 0, p: 0, out, v: this.speed, slide: 0, lift: false, back: 1, drag: Math.max(9, this.speed * this.speed / 90) }
+      : { t: 0, p: 0, out, v: this.speed, slide: 0, lift: false, back: 1, drag: Math.max(14, this.speed * this.speed / 16), minor: true };   // 8 m at most
     // A wreck closes the pile's lift and vent at once, in the same call; the ordinary boiler may
     // still be blowing on its own. The machine itself is left alone.
     this.ventS = 0;
@@ -923,8 +1033,9 @@ export class Train {
     for (let i = this._at(this.s - this.length); i < this.path.length && this.path[i].s0 <= this.s; i++) {
       const e = this.path[i], seg = e.seg;
       // Long-disused track throws an engine off at no great speed, curve or none: to whichever side that length leans.
-      if (seg.old && Math.abs(this.speed) > oldTip(this.engine)) return hash(seg.i) > 0.5 ? 1 : -1;
+      if (seg.old && Math.abs(this.speed) > oldTip(this.engine)) { this._hard = Math.abs(this.speed) > 1.5 * oldTip(this.engine); return hash(seg.i) > 0.5 ? 1 : -1; }
       if (!seg.k || v2 * Math.abs(seg.k) < push) continue;
+      this._hard = v2 * Math.abs(seg.k) > push * 2.25 || Math.abs(this.speed) > WRECK_SPEED;                  // half as fast again as would tip it: an accident, not a derailment
       const a = segFrame(seg, e.dir > 0 ? 0 : seg.len, e.dir, this._a), b = segFrame(seg, e.dir > 0 ? seg.len : 0, e.dir, this._b);
       this._z.crossVectors(a.tan, THREE.Object3D.DEFAULT_UP);           // the right-hand side going in
       return b.tan.dot(this._z) > 0 ? -1 : 1;                           // turning right throws it left
@@ -1092,12 +1203,17 @@ export class Train {
     }
     if (this.errand?.arrived) {
       this.speed = 0; this.throttle = 0; this.brake = 1;
-      this.status = 'breakdown crane at work';
+      this.burning = false;
+      this.status = this.errand.far ? 'breakdown gang gone forward on foot' : 'breakdown crane at work';
       return;
     }
-    if (this.errand) {                            // held at a signal by the wreck itself: work from here
-      this.errand.stuck = this.waiting && this._blocker === this.errand.train ? (this.errand.stuck || 0) + dt : 0;
-      if (this.errand.stuck > 6) this.errand.arrived = true;
+    if (this.errand) {
+      // Held at a signal by the wreck itself, or behind a train that stands waiting on the wreck (`far`:
+      // it cannot draw up, so its gang walk forward with jacks and the job takes longer).
+      let b = this.waiting ? this._blocker : null, far = false;
+      for (let n = 0; n < 6 && b && b !== this.errand.train && b.waiting && Math.abs(b.speed) < 0.1; n++) { b = b._blocker; far = true; }
+      this.errand.stuck = b && b === this.errand.train ? (this.errand.stuck || 0) + dt : 0;
+      if (this.errand.stuck > 6) { this.errand.arrived = true; this.errand.far = far; }
     }
     if (this.dwell > 0 && this.home && !this.errand) {
       this.dwell = DWELL; this.speed = 0; this.throttle = 0; this.brake = 1;
@@ -1125,7 +1241,7 @@ export class Train {
         else { this._call(next.stop); this.served = next.stop; this.servedS = this.s; this.callsMade++; this.onCall?.(next.stop); this.reroute(); if (this.waits) this.parked = true; }   // the high line after every other call
         return;
       }
-      want = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * Math.max(d, 0)) + 0.25);
+      want = Math.min(limit, Math.sqrt(2 * (!this.hurrying ? SERVICE_BRAKE : this.errand.rocket ? ROCKET_PUSH * 0.8 : HURRY_STOP * 0.8) * Math.max(d, 0)) + 0.25);
       this.status = `next: ${next.stop.name} ${Math.max(0, d).toFixed(0)} m`;
     } else this.status = limit === 0 ? 'end of the line' : 'non-stop';
     // An engine that waits, left by the player at the buffers of its own siding, is home.
@@ -1133,12 +1249,24 @@ export class Train {
       const p = this.frameAt(this.s - this.length / 2, this._b).pos;
       if (this.stops.some(st => st.serves.includes(this.waits) && Math.hypot(st.pos.x - p.x, st.pos.z - p.z) < 40)) this.parked = true;
     }
-    if (this.waiting) this.status = 'waiting at a red signal';
+    if (this.waiting) this.status = this.giveWay && this._blocker === this.giveWay.crane ? `waiting for ${this._blocker.name} to pass` : 'waiting at a red signal';
     // The auto-driver never thrashes it, except up a bank, where it gives the engine everything
     // and takes what speed that leaves (never less than a crawl).
     const climbing = fall > 0.02;
-    const push = climbing ? Math.min(0.32, this._pull(Math.abs(this.speed)) - fall) : Math.min(0.32, 0.85 * this._pull(Math.abs(this.speed)));
-    let dv = THREE.MathUtils.clamp(want - this.speed, -0.9 * dt, push * dt);
+    // The crane's rocket: lit once an errand, when it is well away and the road ahead is clear and straightish.
+    const rk = this.hurrying ? this.errand.rocket : null;
+    if (this.hurrying && !rk && this.rocket !== false && this.speed > 15 && Math.min(this._clearRun(), next ? next.distance : Infinity) > ROCKET_RUN) this.errand.rocket = { t: 0, peak: false, done: false };
+    this.burning = false;
+    if (rk && !rk.done) {
+      this.burning = rk.t < ROCKET_BURN && want > this.speed + 0.01;
+      if (this.burning) rk.t += dt;
+      if (this.speed > HURRY + 5) rk.peak = true;
+      if ((rk.peak || rk.t >= ROCKET_BURN) && !this.burning && this.speed <= HURRY + 0.5) rk.done = true;
+      if (this.burning) this.status = 'rocket away';
+    }
+    const R = !!rk;
+    const push = this.burning ? ROCKET_PUSH : this.hurrying ? HURRY_PUSH : climbing ? Math.min(0.32, this._pull(Math.abs(this.speed)) - fall) : Math.min(0.32, 0.85 * this._pull(Math.abs(this.speed)));
+    let dv = THREE.MathUtils.clamp(want - this.speed, -(R ? ROCKET_PUSH : this.hurrying ? HURRY_STOP : 0.9) * dt, push * dt);
     if (push < 0 && this.speed + dv < 2.5 && want > 2.5) dv = Math.max(dv, Math.min(0, 2.5 - this.speed));
     this.speed += dv;
     // Show the auto-driver's hand on the controls: the levers on the desk follow these.
@@ -1223,7 +1351,7 @@ export class Train {
     if (!this.unsignalled) this._hold();
     if (this.accidents && !this.derailed) {
       const out = this._tooFast();
-      if (out) this.derail(out);
+      if (out) this.derail(out, this._hard);
     }
     // The pile lifts the safety valves while it outruns the regulator (the named policy and the
     // timing's shape are src/drive.js's; the timing itself is kept here, outside the machine).
@@ -1276,6 +1404,14 @@ export class Train {
         const w = this.derailed, i = this.vehicles.indexOf(v), back = ease(Math.max(0, w.back)), p = ease(w.p) * back;
         const track = v.position.y;
         v.position.addScaledVector(this._x, w.slide * Math.max(0.5, 1 - 0.06 * i) * back);
+        if (w.minor) {
+          // A derailment: wheels in the ballast beside the rail, a slight lean, a little askew. Not every vehicle is off.
+          const off = i === 0 || hash(i + 3) > 0.45 ? 1 : 0.15;
+          v.position.addScaledVector(this._z, w.out * p * off * (0.3 + 0.25 * hash(i + 9)));
+          v.position.y -= 0.14 * p * off;
+          v.rotateY(p * off * 0.035 * (i % 2 ? 1 : -1));
+          v.rotateX(w.out * p * off * (0.06 + 0.07 * hash(i)));
+        } else {
         const roll = p * (i === 0 ? 1.15 : 0.25 + 0.95 * hash(i));
         v.position.addScaledVector(this._z, w.out * p * (1.6 + 2.4 * hash(i + 9)));
         // Once clear of the trackbed it lies on the ground, whatever height that is.
@@ -1284,6 +1420,7 @@ export class Train {
         v.rotateY(p * 0.16 * (i % 2 ? 1 : -1));
         if (this.settle) this.settle(v, u.length, p);
         v.rotateX(w.out * roll);
+        }
       }
       if (u.wheels) for (const w of u.wheels) { w.angle += ds / w.radius; w.node.rotation.x = w.angle; }
       if (u.trucks) for (const tr of u.trucks) for (const n of tr.nodes) n.node.position.copy(n.rest);

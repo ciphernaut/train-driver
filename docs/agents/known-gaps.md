@@ -262,8 +262,17 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   scene draws about 1.2 million scenery triangles (the user found it looks good on a tablet).
 - Points have blades, check rails and a lamp but no modelled frog (the inner rails just cross).
   Crossings are not in the piece table.
-- Accidents are derailments only: trains cannot collide (a driven train is braked at red, which
-  also makes derailing speed hard to reach with another train close ahead).
+- Trains collide only when the player has passed a signal at danger (`struck`); otherwise a driven
+  train is braked at red. Breakdown (2026-12-27): the crane reaches the farthest wrecks tried in
+  just over three minutes (184 s). Where there is no track beside the wreck it comes up behind
+  the train, 14 m from the last vehicle but a train's length (83 and 147 m measured) from the
+  engine that is off; it never sets back out of the works, though one wreck tried lay 244 m
+  behind it and 5.4 km ahead. The rocket: the flame is two plain cones seen in two stills by day
+  (not in motion, not at night, and it lights nothing); its sound is one burst at the lighting,
+  which stays where it was lit, invented, neither heard nor measured, and has no level of its
+  own. The same-track approach was not seen in a still, only the abeam one; the gang walking
+  forward is a status and a wait, nothing drawn. The desk's "Back on
+  the rails" button and the I key were worked by script only.
 - Engines on shed for the player (2026-12-26): the train list shows the engines on shed after the
   trains; picking one has the shed turn it out next (`call` in `src/yard.js`; the shed sends one by itself at a time, the player may ask for more: both out and home by script; asking drops a move the shed had not begun, one begun is finished to clear the table, and the engine asked for says whose turn it waits on ("next off shed, once Gadfly is clear of the turntable")
   ), the cameras follow it, and the player's hand does nothing until it is off the table.
@@ -293,9 +302,15 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   is held itself (11.7 m into two wagons, by script), and they stay so. At the loop's 10 mph
   the wreck lies on the ground at the pit's edge with its nose over it; one going fast enough for a
   vehicle's middle to pass the edge tips in, one end on the floor (`wreckInPit` in `src/shed-look.js`;
-  seen in stills with one short engine), and may lie through the table's deck. The crane works on it
-  from the signal behind the wreck, as it does on one beyond the table, on the road off shed (one
-  light engine there by script). A train that backs towards a table turned away
+  seen in stills with one short engine), and may lie through the table's deck. The crane comes
+  on to the road on shed behind the wreck (or stands abeam of a long one on the south line) however
+  the points were left, keeps clear of it once it is back on the rails, and leaves over the table
+  after it. It does not run over the table to a wreck: one on the road off shed it works on
+  from the south line, near the points where the loop comes back; one that lies wholly near
+  the table there (a light engine, 20 m from the line; by script) it never reaches, going round the line until
+  that rights itself after ten minutes, though its status says he is coming. Working near those points the crane
+  stands or passes within 2 m of a wreck that fouls the south line there (1.6 m between middles, by
+  script): on its errand it may enter the wreck's sections, here as at any points on any line. A train that backs towards a table turned away
   is stopped only by the end of its road, at the pit's edge (not run). A shed engine that the player
   takes past the disc at danger and gives back while still rolling can fall into the pit under the
   auto-driver (accepted: it follows from the player's act). Every baseline item of the first world

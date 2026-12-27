@@ -10,10 +10,15 @@
 
 /** Newest first. `v` rises by one with each entry; an item is one short line. */
 export const CHANGES = [
-  { v: 6, date: '2026-12-27', items: [
+  { v: 7, date: '2026-12-27', items: [
     'Thornfield: a new roundhouse, room for eleven engines, lit at night',
-    'Some stand outside; trains can run over the turntable when it is set',
-    'The table waits till you are clear; pass its red and land in the pit',
+    'Some stand outside; trains may cross the table, which waits for them',
+    'A train passing the turntable\'s signal at danger comes off at the pit',
+  ] },
+  { v: 6, date: '2026-12-27', items: [
+    'Derailments are small now; only a real smash is a wreck',
+    'Old Samson has a rocket, comes right up, and says how long he\'ll be',
+    'Rail explorers: press I to put yours back on the rails',
   ] },
   { v: 5, date: '2026-12-27', items: [
     'Rail explorers: Gadfly, and one more hidden somewhere to be found',
