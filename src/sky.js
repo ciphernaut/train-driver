@@ -113,6 +113,12 @@ export class Sky {
     const seen = new Set(this.glowing.map(g => g.material));
     root.traverse(o => {
       for (const m of [].concat(o.material || [])) {
+        // (What says itself how bright it is lit at dark, `userData.lit`: the engine shed's windows and pools of light.)
+        if (!seen.has(m) && m.userData.lit > 0) {
+          seen.add(m); this.fresh = true;
+          this.glowing.push({ material: m, base: 0, by: 1, lit: m.userData.lit });
+          continue;
+        }
         if (seen.has(m) || !m.name || !m.emissive) continue;
         if (m.name === 'Glass' && m.emissive.getHex() === 0) {
           seen.add(m); this.fresh = true;

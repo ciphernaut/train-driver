@@ -30,6 +30,7 @@ import { buildMap } from './map.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
 import { buildTables } from './table.js';
 import { buildYard, yardPlace } from './yard.js';
+import { landHole } from './shed-look.js';
 import { shedClear } from './shed.js';
 import { shuntNet, buildShunt } from './shunt.js';
 import { planFleet, WAGONS } from './fleet.js';
@@ -196,7 +197,7 @@ const stops = await Promise.all(track.layout.stops.map(def => buildStop(track, d
 // The engine shed (a turntable and its roads, src/yard.js) needs level, open ground too.
 const yardDef = params.get('yard') === 'off' ? null : track.layout.yard;
 const clearings = stops.map(st => ({ pos: st.pos, radius: st.clearM || 70 }));
-if (yardDef) clearings.push({ pos: yardPlace(track, yardDef).pos, radius: shedClear(yardDef) });
+if (yardDef) clearings.push({ pos: yardPlace(track, yardDef).pos, radius: shedClear(yardDef), pit: landHole(yardDef) });
 fact(`${stops.length} stops`);
 await stage(0.26, 'Shaping the land');
 const ground = makeGround(track, clearings, (scenePack || wild)?.terrain);

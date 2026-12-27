@@ -28,7 +28,7 @@
 //                                  `side`: 'left' | 'right' of the road on shed says otherwise).
 //                                  `stalls` shed roads (6), `open` of them at each end with no roof (0),
 //                                  each `road` studs long (112), roofed from `roofFrom` m up (16);
-//                                  `look`: 'plain' or 'works' (where an engine stands; see shed.js).
+//                                  `look`: 'plain' or 'works' (where an engine stands, see shed.js, and what is drawn, see shed-look.js).
 //                                  (spares: 'all': every kind of engine no train has stands on shed)
 //                                  Engines come on shed by one road and go off by the other (yard.js)
 //     find: [ { loco: pack id, name, at: 'label', alongM, facing } ]   an engine left to be found: hidden from lists and map till the player comes on it (src/main.js)

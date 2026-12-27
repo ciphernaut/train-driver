@@ -290,10 +290,19 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   the road on shed (from about 150 m off) stops the shed's work for as long as it stands. Wagons pushed
   ahead of an engine hold no block, so the disc stops the engine and not them: with the table turned
   away they stop dead at the pit's edge, half a metre short, and the engine runs on into them until it
-  is held itself (11.7 m into two wagons, by script), and they stay so. The wreck lies at the pit's edge with its nose over it: the pit has no depth. The
+  is held itself (11.7 m into two wagons, by script), and they stay so. The wreck lies on the ground at the pit's edge with its nose over it: it does not go down in (see below). The
   crane works on it from the signal behind the wreck, as it does on one beyond the table, on the
   road off shed (one light engine there by script). A train that backs towards a table turned away
   is stopped only by the end of its road, at the pit's edge (not run).
+- Thornfield's engine shed as drawn (2026-12-27, `src/shed-look.js`): the turntable's pit is truly
+  sunk, 2.1 m, with the land cut away over it in the land's shader (`pit` of a clearing in
+  `src/world.js`; the mesh is whole, and `ground.at` still gives the level of the yard there, so a
+  wreck or a camera does not go down into it). The inspection pits and the ash pit are not: dark
+  strips between raised stone edges. Everything was seen in stills only (by day at 11:00, at night at
+  23:00), nothing watched moving: not the table turning in its pit, nor dusk. As everywhere, the sun's shadows
+  reach only 90 m round the train the player is with, so away from it the shed casts none. Seen from
+  inside at night the panes glow as they do from outside. Smoke goes through the roof, not out by the
+  vents. The first world's shed and the tables the player turns keep the painted pit.
 - Sedgeby yard's sidings are open at both ends (2026-12-26; `shunt.far` names the points of a
   second ladder, the first one's mirror image, gathering them into a headshunt 55 m long; the
   sidings between are cut to measure with `SX<hundredths of a stud>` straights, invented in

@@ -365,7 +365,9 @@ export function updatePoints(net) {
  * The lie of the land: level beside the line and at stops, rolling into hills further off,
  * optionally parcelled into fields. `at(x, z)` answers for any point, so the terrain mesh and
  * the scenery standing on it always agree.
- *   clearings: [{ pos: Vector3, radius }] level, open ground for stations and depots
+ *   clearings: [{ pos: Vector3, radius, pit }] level, open ground for stations and depots; `pit`: the
+ *     land's mesh has a round hole this far across from the middle (whoever asks draws what is in it;
+ *     `at` still answers with the ground's level there)
  *   terrain: { reliefM, grass, fields: [colours], fieldSizeM, lakes, forests, towns, hills } from a scene pack (all optional)
  * A point's answer also says  hill (m of a scene's hill standing here), top (the surface of that
  * hill, were no cutting dug), tunnel (the nearest track is in a tunnel) and under (this spot of
@@ -697,7 +699,7 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
   // And where the line is on a bridge over a river, for the same.
   const bridges = [];
   if (rivers.length) for (let i = 0; i < samples.length; i += 2) if (riverAt(samples[i], samples[i + 1], f).stream < 1.8) bridges.push({ x: samples[i], z: samples[i + 1] });
-  return { at, fieldAt, toGrid, edges, fields, grass, cover, lakes, forests, towns, bump, tunnels, bridges, rivers, countries, hills: mounds };
+  return { at, fieldAt, toGrid, edges, fields, grass, cover, lakes, forests, towns, bump, tunnels, bridges, rivers, countries, hills: mounds, pits: clearings.filter(c => c.pit > 0).map(c => ({ x: c.pos.x, z: c.pos.z, r: c.pit })) };
 }
 
 const _sand = new THREE.Color();
@@ -918,9 +920,11 @@ export function buildTerrain(ground, { size = 2600, trees = true } = {}) {
       shader.uniforms.grain = { value: grain };
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGrain;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrain = position.xz;');
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D grain;\nvarying vec2 vGrain;')
-        .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= 0.76 + 0.3 * texture2D(grain, vGrain * 0.11).r + 0.18 * texture2D(grain, vGrain * 0.017).r;');
+        .replace('#include <map_fragment>', `${holes}\n` + '#include <map_fragment>\ndiffuseColor.rgb *= 0.76 + 0.3 * texture2D(grain, vGrain * 0.11).r + 0.18 * texture2D(grain, vGrain * 0.017).r;');
     };
-    material.customProgramCacheKey = () => 'ground-grain';
+    // A pit (the engine shed's turntable) is cut out of the picture of the land, not of its mesh, whose corners are 10 m apart.
+    const holes = ground.pits.map(p => `if (distance(vGrain, vec2(${p.x.toFixed(3)}, ${p.z.toFixed(3)})) < ${p.r.toFixed(3)}) discard;`).join('\n');
+    material.customProgramCacheKey = () => `ground-grain${holes}`;
   }
   if (painted) {
     // A picture of the fields, fine enough for crisp boundaries (about 1.3 m a pixel).

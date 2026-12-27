@@ -231,9 +231,10 @@ The engine shed (layout key `yard`) is sized and placed by `src/shed.js` (pure):
 (6), `open` of them at each end of the fan with no roof (0), each `road` studs long (112) and
 roofed from `roofFrom` m up (16). The table stands where the lines of the two `TTE` pieces cross,
 or midway where they face each other on one line 96 studs apart (a through shed: the fan on the
-side away from the running line, or as `side` says). `look: 'works'` changes only where an engine
-stands (nose 2 m out of the doorway, 3 m clear of the pit; the middle of an open road); the
-buildings are the same either way so far. Six roads or fewer with none open fill as they always
+side away from the running line, or as `side` says). `look: 'works'` changes where an engine
+stands (nose 2 m out of the doorway, 3 m clear of the pit; the middle of an open road) and what is
+drawn: `src/shed-look.js` instead of the plain boxes in `src/yard.js` (`tests/shed-look.test.mjs`
+fails if anything it draws comes within 2.3 m of a track, or under 5.2 m over the rail). Six roads or fewer with none open fill as they always
 did (`[1, 4, 2, 3, 0, 5]`); otherwise from the middle outwards, two roofed then one open.
 
 Thornfield's shed (`shedRuns` in `generators/thornfield-line.mjs`, 2026-12-27) stands in a loop off

@@ -27,6 +27,7 @@ import * as THREE from 'three';
 import { TABLE_R as R, FAN, shedDef, shedPlace, shedRoads, fillOrder, parkRho } from './shed.js';
 import { segFrame, buildTrackMesh, TRACK_Y, RAIL_TOP } from './world.js';
 import { tableSection } from './signals.js';
+import { drawWorks } from './shed-look.js';
 import { Train } from './train.js';
 
 const TURN = 0.085;               // rad/s: about half a turn in 40 s
@@ -70,47 +71,50 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
   const world = (r, angle, y) => new THREE.Vector3(at.pos.x + r * Math.cos(angle), TRACK_Y + y, at.pos.z - r * Math.sin(angle));
   const fixed = new THREE.Group();
   group.add(fixed, table.group);
-  // The pit: a dark floor with a stone kerb round it (drawn on the ground, not dug into it).
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(R + 0.6, 48), dark);
-  floor.rotation.x = -Math.PI / 2; floor.position.copy(world(0, 0, 0.05)); floor.receiveShadow = true;
-  const kerb = new THREE.Mesh(new THREE.RingGeometry(R + 0.6, R + 1.3, 48), stone);
-  kerb.rotation.x = -Math.PI / 2; kerb.position.copy(world(0, 0, 0.07)); kerb.receiveShadow = true;
-  fixed.add(floor, kerb);
-  // The table: a deck between two girders, a cabin for the man who turns it, a pivot.
-  for (const z of [-2.05, 2.05]) box(table.group, red, 2 * R, 1.5, 0.28, 0, TRACK_Y + 0.55, z);
-  box(table.group, iron, 2 * R, 0.16, 3.9, 0, TRACK_Y + 0.1, 0);
-  box(table.group, iron, 1.6, 2.3, 1.3, R - 2.4, TRACK_Y + 1.5, 2.95);
-  box(table.group, slate, 1.9, 0.14, 1.6, R - 2.4, TRACK_Y + 2.7, 2.95);
-  const pivot = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.9, 0.5, 16), iron);
-  pivot.position.set(0, TRACK_Y - 0.1, 0); table.group.add(pivot);
-  // The roundhouse over the far end of the roofed shed roads: back and end walls, a pitched roof with
-  // a smoke vent over each road, and a pillar between each pair of doorways.
-  const roofed = roads.filter(r => r.roofed), bays = roofed.length;
-  const a0 = roofed[0].angle - FAN / 2, r0 = R + shed.roofFrom, r1 = R + roofed[0].len + 2.5;
-  const tris = { brick: [], slate: [] };
-  const quad = (list, a, b, c, d) => list.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z);
-  const EAVE = 6.4, RIDGE = 8.2, rm = (r0 + r1) / 2;
-  for (let i = 0; i < bays; i++) {
-    const a = a0 + i * FAN, b = a + FAN;
-    quad(tris.slate, world(r0, a, EAVE + 0.5), world(r0, b, EAVE + 0.5), world(rm, b, RIDGE), world(rm, a, RIDGE));
-    quad(tris.slate, world(rm, a, RIDGE), world(rm, b, RIDGE), world(r1, b, EAVE), world(r1, a, EAVE));
-    quad(tris.brick, world(r1, a, -0.3), world(r1, b, -0.3), world(r1, b, EAVE), world(r1, a, EAVE));           // back wall
-    quad(tris.brick, world(r0, a, 5.5), world(r0, b, 5.5), world(r0, b, EAVE + 0.5), world(r0, a, EAVE + 0.5)); // over the doorway
-    const vent = box(fixed, iron, 1.1, 1.3, 2.4, 0, 0, 0);
-    vent.position.copy(world(rm - 4, a + FAN / 2, RIDGE + 0.2)); vent.rotation.y = a + FAN / 2;
-  }
-  for (let i = 0; i <= bays; i++) {
-    const a = a0 + i * FAN, p = box(fixed, brick, 0.8, 6.4, 0.8, 0, 0, 0);
-    p.position.copy(world(r0, a, 2.9)); p.rotation.y = a;
-    if (i > 0 && i < bays) continue;
-    quad(tris.brick, world(r0, a, -0.3), world(r1, a, -0.3), world(r1, a, EAVE), world(r0, a, EAVE + 0.5));     // end wall
-    tris.brick.push(...[world(r0, a, EAVE + 0.5), world(r1, a, EAVE), world(rm, a, RIDGE)].flatMap(v => [v.x, v.y, v.z]));   // its gable
-  }
-  for (const [name, mat] of [['brick', brick], ['slate', slate]]) {
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(tris[name], 3));
-    geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; fixed.add(m);
+  if (shed.look === 'works') drawWorks({ at, def: shed, roads, table, fixed });      // src/shed-look.js
+  else {
+    // The pit: a dark floor with a stone kerb round it (drawn on the ground, not dug into it).
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(R + 0.6, 48), dark);
+    floor.rotation.x = -Math.PI / 2; floor.position.copy(world(0, 0, 0.05)); floor.receiveShadow = true;
+    const kerb = new THREE.Mesh(new THREE.RingGeometry(R + 0.6, R + 1.3, 48), stone);
+    kerb.rotation.x = -Math.PI / 2; kerb.position.copy(world(0, 0, 0.07)); kerb.receiveShadow = true;
+    fixed.add(floor, kerb);
+    // The table: a deck between two girders, a cabin for the man who turns it, a pivot.
+    for (const z of [-2.05, 2.05]) box(table.group, red, 2 * R, 1.5, 0.28, 0, TRACK_Y + 0.55, z);
+    box(table.group, iron, 2 * R, 0.16, 3.9, 0, TRACK_Y + 0.1, 0);
+    box(table.group, iron, 1.6, 2.3, 1.3, R - 2.4, TRACK_Y + 1.5, 2.95);
+    box(table.group, slate, 1.9, 0.14, 1.6, R - 2.4, TRACK_Y + 2.7, 2.95);
+    const pivot = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.9, 0.5, 16), iron);
+    pivot.position.set(0, TRACK_Y - 0.1, 0); table.group.add(pivot);
+    // The roundhouse over the far end of the roofed shed roads: back and end walls, a pitched roof with
+    // a smoke vent over each road, and a pillar between each pair of doorways.
+    const roofed = roads.filter(r => r.roofed), bays = roofed.length;
+    const a0 = roofed[0].angle - FAN / 2, r0 = R + shed.roofFrom, r1 = R + roofed[0].len + 2.5;
+    const tris = { brick: [], slate: [] };
+    const quad = (list, a, b, c, d) => list.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z);
+    const EAVE = 6.4, RIDGE = 8.2, rm = (r0 + r1) / 2;
+    for (let i = 0; i < bays; i++) {
+      const a = a0 + i * FAN, b = a + FAN;
+      quad(tris.slate, world(r0, a, EAVE + 0.5), world(r0, b, EAVE + 0.5), world(rm, b, RIDGE), world(rm, a, RIDGE));
+      quad(tris.slate, world(rm, a, RIDGE), world(rm, b, RIDGE), world(r1, b, EAVE), world(r1, a, EAVE));
+      quad(tris.brick, world(r1, a, -0.3), world(r1, b, -0.3), world(r1, b, EAVE), world(r1, a, EAVE));           // back wall
+      quad(tris.brick, world(r0, a, 5.5), world(r0, b, 5.5), world(r0, b, EAVE + 0.5), world(r0, a, EAVE + 0.5)); // over the doorway
+      const vent = box(fixed, iron, 1.1, 1.3, 2.4, 0, 0, 0);
+      vent.position.copy(world(rm - 4, a + FAN / 2, RIDGE + 0.2)); vent.rotation.y = a + FAN / 2;
+    }
+    for (let i = 0; i <= bays; i++) {
+      const a = a0 + i * FAN, p = box(fixed, brick, 0.8, 6.4, 0.8, 0, 0, 0);
+      p.position.copy(world(r0, a, 2.9)); p.rotation.y = a;
+      if (i > 0 && i < bays) continue;
+      quad(tris.brick, world(r0, a, -0.3), world(r1, a, -0.3), world(r1, a, EAVE), world(r0, a, EAVE + 0.5));     // end wall
+      tris.brick.push(...[world(r0, a, EAVE + 0.5), world(r1, a, EAVE), world(rm, a, RIDGE)].flatMap(v => [v.x, v.y, v.z]));   // its gable
+    }
+    for (const [name, mat] of [['brick', brick], ['slate', slate]]) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(tris[name], 3));
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; fixed.add(m);
+    }
   }
   // The rails: the roads once, and the table's own length of track, which turns with it.
   let rails = [];

@@ -26,3 +26,11 @@ noon still hides them, they ride inside the full model (out of Sky's `glowing` a
 the three fire lamps and the far stand-in) and fade by day while the face stays lit. Weather and
 seasons are wanted later.
 
+A material made in the engine's own code may say how brightly it is lit at dark, `userData.lit`:
+`Sky.collect` finds it by that and turns its emission up from nothing to that strength as windows
+are, once it is half dark. Thornfield's engine shed (`src/shed-look.js`, `look: 'works'`) is lit so:
+its panes (windows, rooflights and lantern, one material) and its pools of light, which are soft
+round patches added to the floor, the yard and the walls under each lamp (black by day, so nothing).
+Its lamps are `Lamp glass`. Three heaps of live coals (a stove in each half of the shed, the ash
+pit) are `Molten`, each a mesh of its own, so the fire lamps go to them when the camera is near:
+they are what lights the engines, and the shed has no lights of its own.
