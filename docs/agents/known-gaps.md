@@ -440,9 +440,9 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   crane's queue even when it blocks the crane's road to another wreck (from the code, not run). The
   desk's own figures (`lineLimit`) do not warn of a changer's speed. One pack changes gauge, Brass Halcyon (2026-12-28):
   seen in stills only, on each gauge, half-way over the changer, on an `NR36` curve and after dark, with the wheels
-  on the rails in each; the sliding itself has not been watched, and it has been driven by script, not by hand. Its guide wheels
+  on the rails in each; it has been driven by script, not by hand. Its guide wheels
   stand on the body, which is rigid: on an `NR36` curve the ones at each end hang about 0.2 m to the outside of the rails.
-  The test line is the only place with narrow track to run it on. The stand-in drawn beyond
+  The stand-in drawn beyond
   300 m keeps its wheels at standard gauge. A pack for a vehicle that is narrow only is not provided for
   (`gaugesM` must name both gauges), nor one with rods that changes gauge. For a pack
   that changes gauge `generators/pack.mjs` does not check the room for wheels and gauge parts to travel, the heights over
@@ -450,9 +450,35 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   sliding arm has something to slide in, or that no spoke or hub was left in the axle's mesh: the instructions ask the
   author to. The changer's guides go in with the wheels, over the narrow rail, so a vehicle that keeps its wheels at
   narrow gauge and runs right through one (four-rail track beyond it) is drawn through them (from the figures; no such vehicle yet). On narrow-only track, which is
-  unsignalled, nothing keeps two trains apart (as in a shunting yard). The turntables (`src/table.js`) are drawn with standard rails only.
+  unsignalled, nothing keeps two trains apart (as in a shunting yard).
   Narrow and four-rail track has been seen in stills only, of the test line. The refusal of standing wagons has never
   been exercised: no world has any.
+- Narrow gauge, seen in stills only: the wheels' sliding has not been watched, nor a train crossing the changer.
+- Mixed points are drawn simply: only a gauge that goes both ways has blades and check rails, one that goes a single
+  way runs through unbroken, rails of different gauges just cross, and nothing has a frog.
+- The radius-36 pieces (`NR36`, `NSW36`) are invented: the maker's dimensions were not found.
+- There is no narrow turntable: `TT96` and the shed's table (`src/table.js`, `src/yard.js`) have standard rails only.
+- No world has narrow track yet: the test line (`?scene=scene-narrow-test`, in no list) is the only place to run it.
+- The test scene's tunnel: Brass Halcyon passes 0.27 m clear of a portal's wall, which stands about 1.75 m from the
+  centre line of the narrow road outside the near mouth, some 37 m along it from the fork (`tests/gauge.test.mjs`
+  asks for 0.25 m).
+- A camera is let stand within 3 m of the track and under 6 m in a tunnel (`_aboveGround` in `src/cameras.js`),
+  which fitted the standard bore alone: in the narrow one (2.25 m half wide, 5.4 m high) it can be up to 0.75 m
+  into the wall.
+- A stretch of tunnel shorter than 2.5 m at a mouth (`src/tunnel.js`, older than the narrow bore) gets a second
+  portal just inside the first: at each end of the test scene's tunnel and once in the steelworks (1.15 m apart),
+  and six times at Thornfield (0.57 m).
+- A striped flicker shows on Brass Halcyon's rear wall behind the platform (z-fighting or a shadow), seen in
+  stills, older than the four-wheel rebuild, not looked into.
+- A gauge changer's speed board is left out without notice where no clear spot is found for it: check
+  `userData.boards` of `buildSignals` when a changer goes into a real world.
+- At the test line's `fork`, with real track, a dropped branch sleeper leaves a bare stretch of about 1.3 m.
+- The timbers of narrow points are carried past their short branch only where the next piece is entered at its end 0
+  and is not itself points.
+- `buildBlocks` (old behaviour) can leave a buffer piece without a block where a run laid with `at` begins `BUF@b`:
+  the walk from it goes nowhere.
+- The auto-driver never reverses, and a lever thrown to a leg that ends in buffers does not send it there: it cannot
+  bring a train back from a narrow road that ends in a buffer.
 - `tools/check-alone.sh` fails one of its cases, "a hard hit on a cut is an accident as for any train" (found 2026-12-28, with the trolley): the train
   comes off and the wagons it hit do not, since `Train.derail` does nothing to a train whose `accidents` is off (f537370) and a yard's
   wagons have it off (`src/shunt.js`). Not settled whether the wagons should come off or the check should change.

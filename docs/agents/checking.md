@@ -1,7 +1,7 @@
 # Checking your work
 Moved from AGENTS.md on 2026-12-26. Read this before working on checks, tests, screenshots, baselines and sound measurement.
 
-Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: agents-doc, atomic, closing, check-drone, daylight, drive, fleet, grow, pack, props, routes, run-world, settings, signals, sound-drone, shed, shed-look, steelworks, thornfield, through, train-parts, voices-drone, voices and worlds, among others)
+Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: agents-doc, atomic, closing, check-drone, daylight, drive, fleet, gauge, grow, pack, props, routes, run-world, settings, signals, sound-drone, shed, shed-look, steelworks, thornfield, through, train-parts, voices-drone, voices and worlds, among others)
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
 the facts in `src/roster.js`. `tools/voice-render.sh <engine> drone` renders a drive's continuous
@@ -42,12 +42,20 @@ there runs the trains, crane, shed and yard on, as `?warp=` does; `game.clashes`
 anything the state of a still cannot say. `tools/check-alone.sh` checks that a vehicle whose
 pack says it does not couple is left alone: not booked by the yard, nothing in tow, a hard hit
 on a cut still an accident, and `?consist=` leaving it out (or leaving the wagons out behind
-it); it prints one PASS or FAIL line per case.
+it); it prints one PASS or FAIL line per case (one case has failed since f537370: see `known-gaps.md`).
 `tools/shed-checks/*.js` are scripts for `tools/page-eval.sh` that work trains over Thornfield's
 turntable, one scenario each, and return `ok` and what they saw: `PAGE_EVAL_TIMEOUT=600000
 tools/page-eval.sh 'scene=scene-thornfield&trains=2' tools/shed-checks/cross.js` (`helper.mjs` is
 shared by them). Run them after changing `src/yard.js` or how trains ask for blocks: every baseline
 item runs with `yard=off`. `tests/through.test.mjs` has some of the cases with nothing drawn.
+
+The gauge test line (`generators/narrow-test-line.mjs`, made the scene pack `scene-narrow-test`, in no list of
+worlds: `?scene=scene-narrow-test`) is the only narrow track there is. After changing `src/gauge.js` run
+`node --test tests/gauge.test.mjs` (the compiler, routes, the changer, the drawing, the tunnel bores),
+`node tools/check-layout.mjs generators/narrow-test-line.mjs`, `node tools/check-signals.mjs scene-narrow-test`,
+`node generators/train-loco-gyro.mjs` (it takes `SLIDE_M` from there; its pack must come out unchanged unless the
+slide was meant to change) and the baseline, which shows that standard track is as it was. After changing the test
+line run `node generators/scene-narrow-test.mjs`: a test compares the pack with the line.
 
 `node tools/run-world.mjs <scene pack id|default> <seconds> [trains]` runs the trains with nothing
 drawn (hundreds of times as fast as life) and prints clashes, calls at each stop by service
