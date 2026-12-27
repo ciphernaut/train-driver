@@ -4,17 +4,19 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import {Box3, Line3, Vector3, Triangle} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {ball, beam, box, face, node, pi, rod, save, sides} from './pack.mjs';
+import {SLIDE_M} from '../src/gauge.js';
 import {dark, edge, iron, shaft, steel} from './wagon-parts.mjs';
 
 const id = 'train-loco-gyro';
-const input = "A gyroscope inspection saloon, steampunk in the manner of Jules Verne's machines but of our own invention: a self-propelled car that an exploring party takes down forgotten railway lines. A short riveted copper hull, about 7.5 m long, something between a diving bell and a private saloon, on six small spoked wheels, with brass bands, round brass-rimmed portholes down each side and a glazed observation nose of curved panes in brass glazing bars. Amidships, a great flywheel, a metre and a half across, spinning on a fore-and-aft... no: on a vertical axis, in a case of glass and brass that stands up through the roof like a lantern: the gyroscope that drives the car and holds it upright. Behind it a small upright boiler with a thin copper chimney keeps the wheel turning. Four sprung outrigger guide wheels on brass arms feel along the rails, two each side. On the nose a carbon arc lamp in a brass drum on a short stalk, and under it a brush cutter: a low guard of curved bars. Inside, seen through the glass: a driver's seat at the nose with a brass wheel and levers, and four buttoned leather armchairs in the saloon for the party. Brass handrails, a little rear platform with a rail and a step, a coiled rope and a grapnel hung on the side.";
+const input = "A gyroscope inspection saloon, steampunk in the manner of Jules Verne's machines but of our own invention: a self-propelled car that an exploring party takes down forgotten railway lines. A short riveted copper hull, about 7.5 m long, something between a diving bell and a private saloon, on four small spoked wheels that change between standard and narrow gauge, with brass bands, round brass-rimmed portholes down each side and a glazed observation nose of curved panes in brass glazing bars. Amidships, a great flywheel, a metre and a half across, spinning on a fore-and-aft... no: on a vertical axis, in a case of glass and brass that stands up through the roof like a lantern: the gyroscope that drives the car and holds it upright. Behind it a small upright boiler with a thin copper chimney keeps the wheel turning. Four sprung outrigger guide wheels on brass arms feel along the rails, two each side, sliding in with the running wheels. On the nose a carbon arc lamp in a brass drum on a short stalk, and under it a brush cutter: a low guard of curved bars. Inside, seen through the glass: a driver's seat at the nose with a brass wheel and levers, and four buttoned leather armchairs in the saloon for the party. Brass handrails, a little rear platform with a rail and a step, a coiled rope and a grapnel hung on the side.";
 const copper=0xb65e34, light=0xce7640, bronze=0x864126, patina=0x407d70, teal=0x174943;
 const brass=0xe6ad47, gold=0xffda79, cream=0xffe6b2, glass=0x8ad6da, wood=0x713c28;
 const leather=0x842536, welt=0xad4537, black=0x171d20;
 const {sin,cos}=Math;
-// Keep the centre axle within half a tread of the rail centre on R104.
-const axles=[1.7,0,-1.7], seats=[];
-assert(29.848-Math.sqrt(29.848**2-axles[0]**2)<.0525);
+const axles=[1.7,-1.7], seats=[], gaugeParts=[];
+const hand=s=>s>0?'l':'r';
+const frameX=.24, railY=.65, railEnd=.8, railRadius=.033, sleeveStart=.65, bore=.041;
+const guideZ=2.76, pivotZ=2.38, axleRadius=.053;
 function around(n,fn) {
   for(let i=0;i<n;i++) fn(i*2*pi/n,(i+1)*2*pi/n,i);
 }
@@ -60,12 +62,12 @@ function ring(axis,x,y,z,r,w,h,c,m=3,n=24) {
   turn(axis,x,y,z,[[r,-h/2,c,m],[r,h/2,c,m],[r-w,h/2,c,m],[r-w,-h/2,c,m]],n);
 }
 
-// Six inboard journals leave the spokes open to view.
+// The inboard journals and their springs clear the flanges even at narrow gauge.
 for(const s of sides) {
-  box(s*.51,.766,0,.14,.16,6.54,iron,1);
-  box(s*1.04,.853,-.21,.14,.14,5.99,dark,1);
+  box(s*frameX,.766,0,.14,.16,6.54,iron,1);
+  box(s*.73,.853,-.21,.14,.14,5.99,dark,1);
   for(const z of axles) {
-    const x=s*.51;
+    const x=s*frameX;
     box(x,.35,z,.16,.2,.21,dark,1);
     for(const t of sides) {
       beam([x,.35,z+t*.075],[x,.75,z+t*.36],.08,.075,iron,1);
@@ -74,23 +76,13 @@ for(const s of sides) {
     }
     box(x,.56,z,.137,.24,.069,bronze,1);
   }
-  // Spring-loaded feelers. Only the three main axles touch the rail.
-  for(const t of sides) {
-    const z=t*2.76, x=s*1.12;
-    shaft(s*.718,.26,z,.108,.14,steel,20,3);
-    shaft(s*.781,.26,z,.024,.112,dark,16);
-    shaft(s*.946,.26,z,.36,.046,iron);
-    beam([x,.26,z],[x,.78,t*2.38],.088,.096,brass,3);
-    shaft(x,.26,z,.148,.082,brass,12,3);
-    shaft(s*1.2,.26,z,.035,.042,teal,8);
-    shaft(s*1.08,.775,t*2.38,.246,.084,bronze);
-    Y(x,.28,.84,z,.029,steel,3,8);
-    for(let i=0;i<6;i++) Y(x,.416+.057*i,.453+.057*i,z,.079,brass,3,8);
-    for(const y of [.39,.753]) Y(x,y-.022,y+.022,z,.103,iron,1,10);
-    box(x,.81,z,.26,.089,.23,dark,1);
-  }
 }
-for(const z of [-2.76,...axles,2.76]) box(0,.803,z,2.2,.113,.13,iron,1);
+for(const z of axles) box(0,.803,z,2*railEnd,.113,.13,iron,1);
+// A pair of transverse slides at each end, hung from the two inner frames.
+for(const t of sides) for(const z of [t*guideZ,t*pivotZ]) {
+  box(0,.803,z,2*railEnd,.113,.13,iron,1);
+  for(const s of sides) box(s*frameX,.69,z,.12,.17,.12,iron,1);
+}
 
 // Horizontal courses wrap the sides and elliptical prow. Leave the porthole
 // belt open. The roof and floor have an inside surface as well as an outside.
@@ -293,7 +285,7 @@ Y(.611,3.547,3.669,bz,.102,iron,1);
 pipe([[.36,3.38,bz+.3],[.36,3.38,-1.486],[0,3.25,-1.259],[0,3.25,-.897]],.047,copper);
 Z(0,3.25,-1.115,-1.057,.067,brass);
 
-// A bevel box centred on the middle axle. Clip the four corners to give
+// A bevel box under the flywheel. Clip the four corners to give
 // the party room to turn into either passage beside the spindle.
 function casing(y,h,r,c) {
   const rim=level=>sides.flatMap(s=>[
@@ -387,26 +379,59 @@ for(const s of sides) {
   ball(...p,.072,.078,.072,s>0?gold:copper,3,12);
 }
 
+node('guide_slides');
+for(const t of sides) for(const z of [t*guideZ,t*pivotZ])
+  shaft(0,railY,z,2*railEnd,railRadius,steel,16,3);
+
+// Sliding brass feelers. The front and rear bearings of each arm ride
+// on separate rails, with the timing taken at the little wheel's centre.
+for(const t of sides) for(const s of sides) {
+  const z=t*guideZ, pivot=t*pivotZ, x=s*1.12;
+  const name='guide_'+(t>0?'front_':'rear_')+hand(s);
+  gaugeParts.push({node:name,side:hand(s),zM:z});
+  node(name);
+  for(const at of [z,pivot]) {
+    sideTurn(s,railY,at,[[.066,sleeveStart,bronze],[.066,1.19,brass],
+      [bore,1.19,iron,1],[bore,sleeveStart,brass]],12);
+    for(const offset of [.675,1.12]) ring('x',s*offset,railY,at,.074,.011,.045,brass,3,10);
+  }
+  shaft(s*.7175,.30,z,.108,.14,steel,20,3);
+  shaft(s*.781,.30,z,.024,.112,dark,16);
+  shaft(s*.946,.30,z,.36,.046,iron);
+  beam([x,.30,z],[x,.578,pivot],.088,.076,brass,3);
+  shaft(x,.30,z,.148,.082,brass,12,3);
+  shaft(s*1.2,.30,z,.035,.042,teal,8);
+  Y(x,.32,.588,z,.029,steel,3,8);
+  for(let i=0;i<5;i++) Y(x,.404+.032*i,.428+.032*i,z,.079,brass,3,8);
+  for(const y of [.389,.572]) Y(x,y-.018,y+.018,z,.099,iron,1,10);
+}
+
 const wheelsets=axles.map((zM,i)=>{
   const name='wheelset_'+(i+1);
   node(name,[0,.35,zM]);
-  shaft(0,0,0,1.552,.053,iron);
+  shaft(0,0,0,1.552,axleRadius,iron);
   for(const s of sides) {
+    // End plug on the exposed shaft, small enough to pass through the hub.
+    shaft(s*.779,0,0,.008,.048,edge,12);
+    shaft(s*.787,0,0,.012,.029,iron,6);
+  }
+  for(const s of sides) {
+    node(name+'_'+hand(s),[0,0,0],name);
     // Mirror the flange in X, reversing the section for outward normals.
     const section=[[.284,.635,iron,1],[.375,.635,edge,1],[.375,.659,edge,1],[.35,.665,steel,3],
       [.35,.77,steel,3],[.326,.791,dark,1],[.284,.791,iron,1]];
     sideTurn(s,0,0,section,20);
-    around(10,a=>beam([s*.727,0,0],[s*.727,.303*cos(a),.303*sin(a)],.051,.045,iron,1));
-    shaft(s*.726,0,0,.184,.104,dark,16);
-    shaft(s*.83,0,0,.032,.074,brass,12,3);
-    shaft(s*.851,0,0,.024,.05,iron,6);
+    around(10,a=>beam([s*.727,.083*cos(a),.083*sin(a)],[s*.727,.303*cos(a),.303*sin(a)],.051,.045,iron,1));
+    // Through-bored hub with a brass lip. The shaft stays put as the wheel moves in.
+    sideTurn(s,0,0,[[.104,.64,dark,1],[.104,.818,brass],[.078,.818,brass],
+      [.078,.846,gold],[.057,.846,iron,1],[.057,.64,dark,1]],16);
   }
   return {node:name,zM,radiusM:.35};
 });
 await save(id,'Brass Halcyon',input,{
-  role:'locomotive',service:'light',couples:false,gaugeM:1.435,
+  role:'locomotive',service:'light',couples:false,gaugeM:1.435,gaugesM:[1.435,.861],
   lengthM:7.5,widthM:2.929,heightM:4.54,railheadYM:0,
-  restsOnZM:[axles[0],axles[2]],wheelsets,animation:'wheels',scaleSource:'authored',
+  restsOnZM:axles,wheelsets,gaugeParts,animation:'wheels',scaleSource:'authored',
   moving:[{node:'flywheel',kind:'spin',axis:'y',by:'spin',perMin:420},
           {node:'governor',kind:'spin',axis:'y',by:'draught',perMin:90}],
   glows:[{node:'wheel_glow',by:'spin',colour:'#ffb24a',above:.2,halo:1.1}],
@@ -504,12 +529,78 @@ function radiusFrom(axis) {
     ? projected.closestPointToPoint(axis,closest).distanceTo(axis)
     : Math.min(distance(p,q),distance(q,r),distance(r,p));
 }
+// Project along the slide. A clear bore in YZ stays clear throughout the
+// stroke, including while the wheel turns. Sweep the full outside envelopes
+// against the fixed body, independently of how far the other end has slid.
+function clearBore(part,y,z,r) {
+  const axis=new Vector3(0,y,z);
+  triangles(part,tri=>{
+    projected.copy(tri);
+    for(const p of [projected.a,projected.b,projected.c]) p.x=0;
+    assert(radiusFrom(axis)>r,part.name+' fouls its shaft at '+z);
+  });
+}
+const sweeps=[];
+for(const {node:name,zM,radiusM} of train.wheelsets) {
+  const axle=scene.getObjectByName(name);
+  assert(axle.isMesh && axle.children.length===2);
+  const points=axle.geometry.attributes.position;
+  for(let i=0;i<points.count;i++)
+    assert(Math.hypot(points.getY(i),points.getZ(i))<=axleRadius+1e-6);
+  const shaftBox=axle.geometry.boundingBox;
+  assert(shaftBox.min.x<=-.77 && shaftBox.max.x>=.77);
+  for(const s of sides) {
+    const wheel=axle.getObjectByName(name+'_'+hand(s));
+    clearBore(wheel,radiusM,zM,axleRadius);
+    const sweep=new Box3();
+    for(const shift of [0,SLIDE_M]) {
+      wheel.position.x=-s*shift;
+      const b=new Box3().setFromObject(wheel,true);
+      assert(Math.abs(Math.min(s*b.min.x,s*b.max.x)-(.635-shift))<1e-6);
+      assert(Math.max(s*b.min.x,s*b.max.x)<.91);
+      sweep.union(b);
+    }
+    wheel.position.x=0;
+    // Allow the flange its full radius in Z between the polygon's vertices.
+    sweep.min.z=zM-.375;
+    sweep.max.z=zM+.375;
+    sweeps.push({box:sweep});
+  }
+}
+for(const {node:name,zM,side} of train.gaugeParts) {
+  const guide=scene.getObjectByName(name),s=side==='l'?1:-1;
+  for(const z of [zM,Math.sign(zM)*pivotZ]) clearBore(guide,railY,z,railRadius);
+  const sweep=new Box3();
+  for(const shift of [0,SLIDE_M]) {
+    guide.position.x=-s*shift;
+    const b=new Box3().setFromObject(guide,true);
+    assert(b.min.y>=.159999 && Math.max(s*b.min.x,s*b.max.x)<=1.25-shift);
+    assert(railEnd-(sleeveStart-shift)>=.15 && railEnd<1.19-shift);
+    sweep.union(b);
+  }
+  guide.position.x=0;
+  sweeps.push({box:sweep,guide,s});
+}
+scene.updateMatrixWorld(true);
+for(const [i,{box,guide,s}] of sweeps.entries()) {
+  for(const other of sweeps.slice(i+1)) assert(!box.intersectsBox(other.box));
+  triangles(scene.getObjectByName('fixed'),tri=>{
+    if(!box.intersectsTriangle(tri)) return;
+    // The brush guard enters an empty corner above the guide tyre.
+    // Sweep this face's box back past the individual guide triangles.
+    assert(guide,'Body in running wheel path at '+tri.a.toArray());
+    const back=new Box3().setFromPoints([tri.a,tri.b,tri.c]);
+    if(s>0) back.max.x+=SLIDE_M;
+    else back.min.x-=SLIDE_M;
+    triangles(guide,face=>assert(!back.intersectsTriangle(face),'Body in '+guide.name+' path at '+tri.a.toArray()));
+  });
+}
 for(const part of scene.children) triangles(part,(tri,m)=>{
   count++;
   if(m.name==='Glass') assert(m.transparent && m.opacity<.3);
   for(const space of spaces) assert(!space.intersectsTriangle(tri),'Obstruction at '+space.min.toArray());
   const {a,b,c}=tri,lo=Math.min(a.y,b.y,c.y),hi=Math.max(a.y,b.y,c.y);
-  if(!part.name.startsWith('wheelset_')) assert(lo>=.1);
+  if(!part.name.startsWith('wheelset_')) assert(lo>=.13);
   projected.copy(tri);
   for(const p of [projected.a,projected.b,projected.c]) p.y=0;
   if(hi>.960001 && lo<2.76) {

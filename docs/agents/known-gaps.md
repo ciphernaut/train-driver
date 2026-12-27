@@ -431,8 +431,11 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   hold back the engine drawing them, which would run on without them (from the code, not run: no
   yard has track of another gauge). A wreck lying partly on narrow-only track is left out of the
   crane's queue even when it blocks the crane's road to another wreck (from the code, not run). The
-  desk's own figures (`lineLimit`) do not warn of a changer's speed. No pack changes gauge yet:
-  the sliding wheels have been seen only on a made-up vehicle, in three stills (2026-12-28). The stand-in drawn beyond
+  desk's own figures (`lineLimit`) do not warn of a changer's speed. One pack changes gauge, Brass Halcyon (2026-12-28):
+  seen in stills only, on each gauge, half-way over the changer, on an `NR36` curve and after dark, with the wheels
+  on the rails in each; the sliding itself has not been watched, and it has been driven by script, not by hand. Its guide wheels
+  stand on the body, which is rigid: on an `NR36` curve the ones at each end hang about 0.2 m to the outside of the rails.
+  The test line is the only place with narrow track to run it on. The stand-in drawn beyond
   300 m keeps its wheels at standard gauge. A pack for a vehicle that is narrow only is not provided for
   (`gaugesM` must name both gauges), nor one with rods that changes gauge. For a pack
   that changes gauge `generators/pack.mjs` does not check the room for wheels and gauge parts to travel, the heights over
@@ -443,6 +446,9 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   unsignalled, nothing keeps two trains apart (as in a shunting yard). The turntables (`src/table.js`) are drawn with standard rails only.
   Narrow and four-rail track has been seen in stills only, of the test line. The refusal of standing wagons has never
   been exercised: no world has any.
+- `tools/check-alone.sh` fails one of its cases, "a hard hit on a cut is an accident as for any train" (found 2026-12-28, with the trolley): the train
+  comes off and the wagons it hit do not, since `Train.derail` does nothing to a train whose `accidents` is off (f537370) and a yard's
+  wagons have it off (`src/shunt.js`). Not settled whether the wagons should come off or the check should change.
 - Two old faults in how all track is drawn, found while drawing the gauges (2026-12-27) and left so that no
   world changed its look: the open blade of standard points lies 0.1 to 0.24 m outside its stock rail
   instead of 0.14 m inside it (`late` in `legParts`, `src/world.js`; points with narrow rails on

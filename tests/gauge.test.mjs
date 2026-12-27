@@ -632,10 +632,11 @@ test('the test line is a scene pack that is in no list of worlds, and the pack h
   assert.deepEqual(pack.scene.layout, TEST_LINE);
   assert.equal(WORLDS.some(w => w.id === 'scene-narrow-test'), false);
 });
-test('left to the auto-driver for 300 s, a vehicle that changes gauge crosses the changer and stays on the rails', async () => {
-  const { at, ...halcyon } = TEST_LINE.trains[0], able = { id: 'test-able', kind: 'train', train: { lengthM: 7.5, gaugesM: BOTH } };
-  const visits = async from => {
-    const run = await runWorld({ layout: TEST_LINE, seconds: 300, trains: [{ ...halcyon, locos: [able], label: from }] });
+test('left to the auto-driver for 300 s, Brass Halcyon crosses the changer either way and stays on the rails', async () => {
+  const { at, ...halcyon } = TEST_LINE.trains[0];
+  assert.deepEqual(halcyon.locos, ['train-loco-gyro']);
+  const visits = async (from, facing = 1) => {
+    const run = await runWorld({ layout: TEST_LINE, seconds: 300, trains: [{ ...halcyon, label: from, facing }] });
     assert.deepEqual(run.derailed, []);
     return run.visited[halcyon.name];
   };
@@ -643,6 +644,8 @@ test('left to the auto-driver for 300 s, a vehicle that changes gauge crosses th
   assert.ok(out.includes('ch') && out.includes('stub'), String(out));
   const round = await visits('bend');                          // and, stood on the narrow road, round the curve and through the narrow points
   assert.ok(round.includes('split.straight') && round.includes('deepEnd'), String(round));
+  const home = await visits('bend', -1);                       // and, facing the other way, back to the standard road
+  assert.ok(home.includes('ch') && home.includes('std'), String(home));
 });
 test('railEnds: the rails that end where the other gauge goes on, and not at a changer or buffers', () => {
   const said = net => railEnds(net).map(r => `${r.gauge} of ${r.seg.leg || r.seg.piece} ${r.end}`);

@@ -37,7 +37,8 @@ logos or look taken from any existing game.
 ## kind: "train" (one vehicle per pack)
 
 - Origin at the vehicle's mid-length, on the track centreline, at rail-top.
-- Nothing below Y = 0 except wheel flanges (at most 0.03 m).
+- Nothing below Y = 0 except wheel flanges, and those reach exactly 0.025 m below it: `pack.mjs`
+  holds the lowest point of the model to Y = -0.025 (every bound is compared to five decimal places).
 - Loading gauge: at most 3.1 m wide, 4.6 m high.
 - Wheels must sit on the rails (tread centres at X = +-0.7175 +- 0.05).
 - Something that should turn with the wheels but is not a rail wheel (a flywheel, a gear) is
@@ -69,7 +70,10 @@ logos or look taken from any existing game.
 }
 ```
 
-`lengthM` is over buffers/couplers and must match the geometry within 1 cm. A vehicle that does not
+`lengthM` is over buffers/couplers. `lengthM`, `widthM` and `heightM` must be those of
+the geometry exactly, and the model must reach equally far each way from its origin: its bounding box,
+to five decimal places, runs from `-widthM / 2` to `widthM / 2` in X, from -0.025 to `heightM` in Y and from
+`-lengthM / 2` to `lengthM / 2` in Z. A vehicle that does not
 couple (`"couples": false`) has neither: its `lengthM` is the whole model, end to end. A length in a
 brief ("a frame about 4.5 m long") is the part it names, not necessarily `lengthM`.
 
@@ -200,14 +204,17 @@ root
   drawn in the axle's own axes. The wheelset node's own mesh is the axle shaft, and anything
   that turns with the axle without being part of a wheel (a gear, a small flywheel). All of it is at least
   0.1 m smaller in radius than the wheel, and clear of the wheels' travel ("Leave room", below): it
-  does not slide. There are no child nodes but those two.
+  does not slide. Give the wheelset no child nodes but those two. (An axle drawn in more than one
+  finish is loaded as a mesh for each finish under the wheelset node; the check allows for those.)
 - With `generators/pack.mjs`, geometry goes into the node made last, so for each axle:
   `node('wheelset_1', [0, .35, 1.7])`, draw the shaft; `node('wheelset_1_l', [0, 0, 0], 'wheelset_1')`,
   draw the +X wheel; `node('wheelset_1_r', [0, 0, 0], 'wheelset_1')`, draw the -X wheel.
 - **Other parts that move in with the wheels** (guide wheels and their arms) are listed in
   `gaugeParts`; leave it out if there are none. Each entry has three fields and no others: `node`, a direct child of the
   root with no rotation and unit scale, holding what moves and nothing that stays; `side`, `"l"`
-  or `"r"`, the side it is on; and `zM`, where it is along the vehicle, by which the engine times it (within the vehicle's length). A
+  or `"r"`, the side it is on; and `zM`, where it is along the vehicle, by which the engine times it (within the vehicle's length):
+  for a guide wheel on an arm the centre of the wheel, not the arm's pivot, so that the wheel moves in
+  as it passes along the strip. Each part has a node name of its own, listed once; a
   part on both sides is two nodes. A gauge part may be in a truck and may glow; it may not be a
   wheelset, be in `moving`, or be a crane's `slew` or `jib` or the `tip` node, and it does not turn as the vehicle rolls.
 - **What the engine does:** on narrow gauge it holds each `_l` wheel and each `"l"` part 0.287 m
@@ -220,7 +227,9 @@ root
   built: keep frames, axleboxes, springs, brake blocks and anything on the shaft wider than the
   hub's bore out of that path, or outside the wheels altogether, and check it in your own
   generator (`pack.mjs` does not). An arm that slides needs something still to slide in or on (a
-  sleeve, a rail), so that it is not left hanging at either gauge. The shaft must reach both
+  sleeve, a rail), so that it is not left hanging at either gauge: keep at least 0.15 m of the one
+  inside the other at both gauges and all the way between, and a bore clear of its bar by 5 mm all
+  round, measured to the flats of a bore drawn with few sides. The shaft must reach both
   hubs as built; at narrow gauge its bare ends stand out beyond the wheels, so finish them. With
   the usual wheel, whose innermost point is at |X| = 0.635, a gear on the shaft is clear inside |X| = 0.348.
 - **Clear the changer.** It has two dark bars each side that stand above the rail top (Y = 0). The
@@ -237,9 +246,10 @@ root
 
 `save` in `pack.mjs` checks the fields, the names, that each wheelset stands at `[0, radiusM, zM]`, that
 wheelsets, wheels and gauge parts are unturned and unscaled, that each wheel and gauge part is on its own side, and the axle's
-radius; a failure names the node or the field. It does **not** check, so look to these yourself:
+radius; a failure names the node or the field. A wheel's side is checked at every vertex; a gauge part's only by the middle of
+its bounding box, so keep the whole of a part on its own side at both gauges yourself. It does **not** check, so look to these yourself:
 the room for wheels and parts to travel, the heights over the changer, that a wheel's flange clears its inner bar, that a guide wheel is clear
-of the rail, that the shaft reaches both hubs, that an arm has something to slide in, or that no
+of the rail, that the shaft reaches both hubs, that an arm has enough to slide in, or that no
 spoke or hub was left behind in the axle's mesh.
 
 It also holds the wheels to the rails twice, as built and again with every sliding part moved in
@@ -248,10 +258,10 @@ It also holds the wheels to the rails twice, as built and again with every slidi
 | | As built | Moved in |
 |---|---|---|
 | Vertices of the tyre at the rail top (Y = 0), each side, at \|X\| of | 0.665 and 0.77 | 0.378 and 0.483 |
-| Below Y = 0 (0.03 m at most): only flanges, within 0.025 m of \|X\| = | 0.65 | 0.363 |
+| Below Y = 0 (down to -0.025): only flanges, within 0.025 m of \|X\| = | 0.65 | 0.363 |
 
-So the usual wheel section, built at standard gauge, passes both. No vertex of an `_l` wheel may
-be nearer the middle than X = 0.287 as built, nor of an `_r` wheel nearer than X = -0.287, or the
+So the usual wheel section, built at standard gauge, passes both. Every vertex of an `_l` wheel must
+be at X greater than 0.287 as built, and of an `_r` wheel at X less than -0.287 (at 0.287 itself it is refused), or the
 two would meet when moved in. The bounding box in the manifest is taken as built.
 
 ### Machine parts (propellers, fans, pulleys, levers)

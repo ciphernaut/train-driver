@@ -205,6 +205,12 @@ Every new engine has a head lamp to drive by and seats for people later
 (`memory/night-driving-lights.md`; `generators/INSTRUCTIONS.md`, "Head lamp and seats"): a pack's
 `headlamp` and `seats`. The engine does nothing with `seats` yet.
 
+Brass Halcyon changes gauge (its pack's `gaugesM`, 2026-12-28): four wheels on two axles, 3.4 m apart,
+that slide in at a changer, and four sprung guide wheels, 0.16 m clear of the rail top, that move in
+with them on arms along two cross shafts at each end. Its body is as wide on narrow track as on
+standard (2.93 m). By the auto-driver it goes no further than the end of the road it is on, as any
+train does: back over a changer it is driven, or turned.
+
 A vehicle that changes gauge is built as `generators/INSTRUCTIONS.md`, "Wheels that change gauge", says
 (schema 1.5.0); how it runs is in `docs/agents/track.md`, "Gauge".
 
