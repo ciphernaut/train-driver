@@ -311,7 +311,8 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   that rights itself after ten minutes, though its status says he is coming. Working near those points the crane
   stands or passes within 2 m of a wreck that fouls the south line there (1.6 m between middles, by
   script): on its errand it may enter the wreck's sections, here as at any points on any line. A train that backs towards a table turned away
-  is stopped only by the end of its road, at the pit's edge (not run). A shed engine that the player
+  has no signal behind it: at the pit's edge it stops dead, or above 4 m/s comes off the rails
+  there, as at any end of a line (`Train.update`; not run), where the crane may not reach it (above). A shed engine that the player
   takes past the disc at danger and gives back while still rolling can fall into the pit under the
   auto-driver (accepted: it follows from the player's act). Every baseline item of the first world
   runs with `yard=off`, so the baseline does not prove the shed, there or here.

@@ -1,6 +1,6 @@
 # Engine shed overhaul (Thornfield)
 
-2026-12-27. Status: awaiting the user's approval. (Second draft: the user chose a through road
+2026-12-27. Status: approved by the user, 2026-12-27; built on branch `shed`. (Second draft: the user chose a through road
 straight over the turntable in place of the first draft's avoiding curve.)
 
 ## Why

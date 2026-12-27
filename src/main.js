@@ -195,9 +195,10 @@ fact(`${(track.lapM / 1000).toFixed(1)} km round, ${track.switches.length} sets 
 await stage(0.2, 'Building the stations');
 const stops = await Promise.all(track.layout.stops.map(def => buildStop(track, def)));
 // The engine shed (a turntable and its roads, src/yard.js) needs level, open ground too.
+const hidden = (params.get('hide') || '').split(',').filter(Boolean);      // (with the yard hidden the land is whole: no hole where its pit was)
 const yardDef = params.get('yard') === 'off' ? null : track.layout.yard;
 const clearings = stops.map(st => ({ pos: st.pos, radius: st.clearM || 70 }));
-if (yardDef) clearings.push({ pos: yardPlace(track, yardDef).pos, radius: shedClear(yardDef), pit: landHole(yardDef) });
+if (yardDef) clearings.push({ pos: yardPlace(track, yardDef).pos, radius: shedClear(yardDef), pit: hidden.includes('yard') ? 0 : landHole(yardDef) });
 fact(`${stops.length} stops`);
 await stage(0.26, 'Shaping the land');
 const ground = makeGround(track, clearings, (scenePack || wild)?.terrain);
@@ -778,7 +779,7 @@ train = followed;
 window.game = { camera, sound, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt, run: runOn, listed, follow: i => actions.followTrain(i), get clashes() { return clashes; } };
 
 // Dev: ?hide=scenery,track,terrain,trains,stops,signals,yard leaves those out of the picture, to see what each costs.
-for (const name of (params.get('hide') || '').split(',').filter(Boolean)) {
+for (const name of hidden) {
   const what = { scenery: [scenery], track: [trackMesh, levers, tunnels, bridges], terrain: [terrain], trains: [...trains.map(t => t.group), shunt?.group], stops: stops.map(st => st.object), signals: [signals], yard: [yard?.group] }[name] || [];
   for (const o of what) if (o) o.visible = false;
 }

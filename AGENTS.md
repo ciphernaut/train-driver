@@ -179,7 +179,7 @@ Useful URLs (every `?option`, places to stand, ways to start a train): `docs/age
 - `npm run test:all` — runs `npm test` (Node, every `tests/*.test.mjs`) and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`).
 - `node tools/check-voices.mjs` — checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or the facts in `src/roster.js`.
 - `node tools/check-layout.mjs [scene]` — compiles the default layout (or a scene's) and fails if any track end is left open or nearly meets another, or if two tracks foul each other.
-- `node tools/check-signals.mjs` — fails if a signal post or gantry leg stands within 2.3 m of any track.
+- `node tools/check-signals.mjs` — fails if a signal post, gantry leg or ground disc stands within 2.3 m of any track.
 - `node tools/run-world.mjs <scene pack id|default> <seconds> [trains]` — runs the trains with nothing drawn and prints clashes, calls at each stop and derailments as JSON.
 - `tools/page-eval.sh '<query>' <script.js>` — runs a script inside the loaded game and prints what it returns (`game.run(seconds)` runs the trains, crane, shed and yard on; `game.clashes`): use it to check anything the state of a still cannot say.
 - `tools/shed-checks/*.js` — scripts for `tools/page-eval.sh` that work Thornfield's engine shed; run them after changing `src/yard.js` or how trains ask for blocks.

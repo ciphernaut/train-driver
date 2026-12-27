@@ -33,7 +33,7 @@ if two tracks that are not one junction come within 3.4 m of each other at one h
 another, where no signal protects it and trains pass through each other; the steelworks'
 first outer line did). Run it after
 changing `src/pieces.js` or a layout, together with `node tools/check-signals.mjs`, which fails
-if a signal post or gantry leg stands within 2.3 m of any track. `tools/page-eval.sh '<query>'
+if a signal post, gantry leg or ground disc stands within 2.3 m of any track. `tools/page-eval.sh '<query>'
 <script.js>` runs a script inside the loaded game and prints what it returns (`game.run(seconds)`
 there runs the trains, crane, shed and yard on, as `?warp=` does; `game.clashes`): use it to check
 anything the state of a still cannot say. `tools/check-alone.sh` checks that a vehicle whose

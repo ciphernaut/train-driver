@@ -256,7 +256,7 @@ export function buildSignals(net, ground, others = [], style = 'lights') {
   const group = new THREE.Group();
   const steel = new THREE.MeshStandardMaterial({ color: 0x3a4147, roughness: 0.6, metalness: 0.5 });
   const f = {}, g = {};
-  const uprights = [], boards = [];              // where every post and leg stands, for tools/check-signals.mjs; the speed boards stood
+  const uprights = [], boards = [];              // where every post, leg and ground disc stands, for tools/check-signals.mjs; the speed boards stood
   const bars = [], bm = new THREE.Matrix4(), bq = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
   const bar = (a, b, w = 0.16) => {              // all the steelwork is gathered into one mesh at the end
     bq.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, b.clone().sub(a).normalize());
@@ -303,6 +303,7 @@ export function buildSignals(net, ground, others = [], style = 'lights') {
     if (l === null && r === null) continue;                // no room: it gets a post or a place on a bridge like any other
     make(sig, 'ground');
     sig.head.position.copy(sig.pos).addScaledVector(sig.side, l !== null && (r === null || -l <= r) ? l : r);
+    uprights.push(sig.head.position.clone());
     done.add(sig);
   }
   for (const sig of net.signals) {
