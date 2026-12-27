@@ -252,6 +252,30 @@ The track is drawn in one of two looks, `real` (ballast, timber sleepers) or `br
 toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must keep working.
 
 
+## Disused track
+
+A layout run with `old: true` is track nobody has kept up for thirty years (`seg.old`, set in
+`compile`; the user, 2026-12-27: abandoned rail at Garrow Foundry, "a fun place to explore by
+rail", with a long approach). What follows from it, all in the engine:
+
+- Drawn by `buildTrackMesh` (`src/world.js`, real track only): rust rails with no bright top, grey
+  sleepers askew with one in six gone, a turfed bed, rank grass in the four-foot, brambles and
+  saplings on the bed's edge (never in a set of points or in the rails of a track alongside).
+  `src/scene.js` leaves two fence panels in five beside it and none on built ground.
+- `curveLimit` (`src/limits.js`) gives `OLD_LIMIT` (4.5 m/s, a "10" board at the way on) on every
+  piece, straight or curved; above `OLD_TIP` (9.5 m/s) `_tooFast` in `src/train.js` derails the
+  train; vehicles lurch and dip with distance run, not with time, so it holds under `?step=0`.
+- A signal standing on old track that guards a section wholly of old track is a relic in either
+  style (`sig.dead`: a leaning grey post, arm hanging, no lamp). It still guards its section.
+- Thornfield's is the foundry line (`foundryRun`, `foundrySidings` in
+  `generators/thornfield-line.mjs`): 2.2 km off the down line at `foundryIn` (east side), west
+  behind the wooded hill, south through Garrow Foundry (label `foundry`, points `fdyA` and
+  `fdyB`), and back to the down line at `foundryOut` (river side), closed by `exact`. Siding A
+  is facing (straight in, to buffers inside the casting shed's far end); siding B is trailing and
+  has to be backed into, and the dead tank engine stands beyond its buffers. The foundry pack is
+  placed `onLine` and built round the three roads (`generators/INSTRUCTIONS.md`). No timetabled
+  train goes there: the player sets `foundryIn` and takes an engine down.
+
 ## Semaphores, colour lights and speed boards
 
 A world's signals are drawn as semaphores or as colour lights (`signalStyle` in `src/worlds.js`:

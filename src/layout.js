@@ -192,6 +192,7 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     for (const tok of parseRun(run.pieces)) turtle = place(tok, turtle);
     if (run.at && segments[first]) segments[first].own = true;   // where a line of its own begins: traffic runs the way it is laid (src/signals.js)
     if (run.bank) for (let i = first; i < segments.length; i++) segments[i].bank = true;   // on an earth bank where raised (src/bank.js)
+    if (run.old) for (let i = first; i < segments.length; i++) segments[i].old = true;     // long disused: rusted and overgrown, slow and rough, one section with no signals along it
   });
 
   // Join ends that meet. A toe has two segments leaving it, so the neighbour gets two ways on.

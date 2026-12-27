@@ -17,7 +17,7 @@
     "layout": {
       "runs": [
         {
-          "pieces": "S16:start S16*7 SW144L:aOut S16*11 SW144R:chordIn S16*44 SW144L@straight:northJoin SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*15 SW144R@straight:bJoin S16*38 R144R*3 S16*22 R1632L*2 S16*12 R1600R*2 S16*9 R1600R*2 S16*12 R1632L*2 S16*16 R144R*2 S16*10 SW144L:cOut S16*100 SW144R@straight:dJoin S16*14 R144R*4 S16*16 R1600R*2 S16*8 R1632L*2 S16*6 R1632L*2 S16*8 R1600R*2 S16*42 S4 R144R*2 S16*70 SW144L:eOut S16*67 R144R*3 S16*12 R1632L*2 S16*6 R1600R*2 S16*4 R1600R*2 S16*6 R1632L*2 S16*11 SW144R:southIn S16*9 R144R*1 S16*17 SW144R@straight:fJoin S16*8 S4 S2 S1 SW144R:parkIn S16*53 S8 S1 S16:thornfield S16*72 SW144L@straight:lowJoin S16*19 SW144L:gOut S16*13 S1 R144R*4 S16*83 SW144R@straight:hJoin S16*25 R144R*3 S16*100 SW144L:iOut S16*47 R144R*2 S16*14 R1600R*2 S16*9 R1632L*2 S16*7 R1632L*2 S16*9 R1600R*2 S16*22 R144R*3 S16*93 SW144R@straight:jJoin S16*34 S8 S1 R144R*2 S16*30 R1632L*2 S16*14 R1600R*2 S16*10 R1600R*2 S16*14 R1632L*2 S16*13 R144R*3"
+          "pieces": "S16:start S16*7 SW144L:aOut S16*11 SW144R:chordIn S16*44 SW144L@straight:northJoin SW144R:ashbyIn S16*56 SW144L@straight:ashbyOut S16*15 SW144R@straight:bJoin S16*38 R144R*3 S16*22 R1632L*2 S16*12 R1600R*2 S16*9 R1600R*2 S16*12 R1632L*2 S16*16 R144R*2 S16*10 SW144L:cOut S16*13 SW144R:foundryIn S16*84 SW144R@straight:dJoin S16*14 R144R*4 S16*6 SW144L@straight:foundryOut S16*7 R1600R*2 S16*8 R1632L*2 S16*6 R1632L*2 S16*8 R1600R*2 S16*42 S4 R144R*2 S16*70 SW144L:eOut S16*67 R144R*3 S16*12 R1632L*2 S16*6 R1600R*2 S16*4 R1600R*2 S16*6 R1632L*2 S16*11 SW144R:southIn S16*9 R144R*1 S16*17 SW144R@straight:fJoin S16*8 S4 S2 S1 SW144R:parkIn S16*53 S8 S1 S16:thornfield S16*72 SW144L@straight:lowJoin S16*19 SW144L:gOut S16*13 S1 R144R*4 S16*83 SW144R@straight:hJoin S16*25 R144R*3 S16*100 SW144L:iOut S16*47 R144R*2 S16*14 R1600R*2 S16*9 R1632L*2 S16*7 R1632L*2 S16*9 R1600R*2 S16*22 R144R*3 S16*93 SW144R@straight:jJoin S16*34 S8 S1 R144R*2 S16*30 R1632L*2 S16*14 R1600R*2 S16*10 R1600R*2 S16*14 R1632L*2 S16*13 R144R*3"
         },
         {
           "at": [
@@ -66,6 +66,21 @@
         {
           "from": "southFly.branch",
           "pieces": "RO144R R144R*6 R144L*4 S16*2 SX2960 S16*3 R144L*4 S16*70^26 R144L*13 S16*24 S16*70^0 S16*18 SX2607 S16*18 R144R SX548 SX3200 RO600R"
+        },
+        {
+          "from": "foundryIn.branch",
+          "old": true,
+          "pieces": "RO144R R144R*9 S16*30 SX2400 S16*31 R144L S16*26 SX2800 S16*26 R144L*7 S16*12 SX2000 S16*13 SW144R:fdyA S16*13 S16:foundry S16*13 SW144R@straight:fdyB S16*8 SX2800 S16*9 R144L*7 S16*40 R144L S16*42 SX1793 S16*42 R144L*4 S16*23 SX2780 S16*23 R144R*11 S16*2 RO144R"
+        },
+        {
+          "from": "fdyA.branch",
+          "old": true,
+          "pieces": "RS144L S16*17 BUF"
+        },
+        {
+          "from": "fdyB.branch",
+          "old": true,
+          "pieces": "RS144L S16*12 BUF"
         },
         {
           "from": "worksIn.branch",
@@ -155,6 +170,7 @@
         "cJoin",
         "oJoin",
         "dJoin",
+        "foundryOut",
         "pJoin",
         "eJoin",
         "qJoin",
@@ -825,8 +841,8 @@
         },
         {
           "at": [
-            905,
-            215
+            374,
+            345
           ],
           "radiusM": 62,
           "ground": "none",
@@ -834,16 +850,16 @@
         },
         {
           "at": [
-            922,
-            227
+            374,
+            365
           ],
           "radiusM": 42,
           "ground": "rubble"
         },
         {
           "at": [
-            888,
-            203
+            374,
+            325
           ],
           "radiusM": 42,
           "ground": "rubble"
@@ -3738,11 +3754,11 @@
       },
       {
         "pack": "plant-derelict-works",
-        "at": [
-          905,
-          215
-        ],
-        "turnDeg": 235,
+        "near": "foundry",
+        "alongM": 0,
+        "offsetM": 0,
+        "turnDeg": 0,
+        "onLine": true,
         "scale": 1
       }
     ],
@@ -4055,8 +4071,8 @@
         "name": "Garrow Foundry",
         "kind": "ruin",
         "at": [
-          905,
-          215
+          374,
+          345
         ]
       }
     ],

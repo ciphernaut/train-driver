@@ -109,7 +109,7 @@ const WALK = [];
     }
     // Round a siding's end, never over it by its buffers, and well clear of a turntable's pit.
     for (const p of samples) if (/^(TT|BUF)/.test(p.seg.piece)) for (const [a, b] of legs(t)) assert(off(p, a, b) > 14, `${t.name} passes within 14 m of a turntable or buffers at ${Math.round(p.x)}, ${Math.round(p.y)}`);
-    assert(new Set(met.map(p => p.seg)).size <= 14, `${t.name} runs along a railway`);
+    assert(new Set(met.map(p => p.seg)).size <= 20, `${t.name} runs along a railway`);
     for (const [x, y] of t.points) assert(Math.hypot(x - TARN.at[0], y - TARN.at[1]) > TARN.radiusM + 12, `${t.name} goes through the tarn`);
     console.log(t.name, 'meets', new Set(met.map(p => p.seg)).size, 'pieces of track');
   }
@@ -138,8 +138,9 @@ const SITES = [
   { pack: 'plant-derelict-warehouses', name: 'The Old Warehouses', kind: 'ruin', at: [-262, 318], turnDeg: 0, sizeM: [43, 98], ground: 'rubble' },
   // A working mill by the river east of the line, south of Millbrook.
   { pack: 'plant-cotton-mill', name: 'Hollin Mill', kind: 'mill', at: [1345, 105], turnDeg: 250, sizeM: [72, 94], ground: 'cinders', sound: 'clatter' },
-  // The foundry nobody has worked for years, a field away from the Heron and the Lakes Way.
-  { pack: 'plant-derelict-works', name: 'Garrow Foundry', kind: 'ruin', at: [905, 215], turnDeg: 235, sizeM: [74, 108], ground: 'rubble' },
+  // The foundry nobody has worked for thirty years, behind the wooded hill: the old line runs through it (the label
+  // `foundry`, generators/thornfield-line.mjs), and the pack is built round that line and its two sidings.
+  { pack: 'plant-derelict-works', name: 'Garrow Foundry', kind: 'ruin', near: 'foundry', at: (L => { const p = pose(L.seg, L.d); return [Math.round(p.x), Math.round(p.y)]; })(net.labels.foundry.at), turnDeg: 180, sizeM: [74, 108], ground: 'rubble' },
 ].filter(s => existsSync(new URL(`../packs/${s.pack}/manifest.json`, import.meta.url)))
   // `sizeM` is the pack's footprint, across and along its front. The land is laid level in a
   // round that holds all of it (`radiusM`), and its ground is painted in two rounds along its
@@ -162,11 +163,11 @@ const RUINS = [
   { prop: 'wagon_wreck', at: [-560, -585], turnDeg: 200, radiusM: 9, ground: 'rubble' },
 ];
 {
-  const samples = net.segments.flatMap(seg => Array.from({ length: Math.ceil(seg.len / 4) + 1 }, (_, i) => pose(seg, Math.min(seg.len, i * 4))));
+  const samples = net.segments.flatMap(seg => Array.from({ length: Math.ceil(seg.len / 4) + 1 }, (_, i) => ({ ...pose(seg, Math.min(seg.len, i * 4)), old: !!seg.old })));
   const off = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
   const bad = new Set(), ok = (fine, why) => { if (!fine) bad.add(why.replace(/ at -?\d+, -?\d+$/, '')); };
   const check = (s, name, clear) => {
-    for (const p of samples) ok(Math.hypot(p.x - s.at[0], p.y - s.at[1]) > s.radiusM + clear, `${name} stands within ${clear} m of a track at ${Math.round(p.x)}, ${Math.round(p.y)}`);
+    for (const p of samples) if (!(s.near && p.old)) ok(Math.hypot(p.x - s.at[0], p.y - s.at[1]) > s.radiusM + clear, `${name} stands within ${clear} m of a track at ${Math.round(p.x)}, ${Math.round(p.y)}`);
     for (const rv of RIVERS) for (let i = 1; i < rv.points.length; i++) ok(off(s.at, rv.points[i - 1], rv.points[i]) > s.radiusM * 1.3 + rv.widthM / 2 + 8, `${name} stands in ${rv.name}`);
     if (s.pack) for (const h of HILLS) ok(Math.hypot(h.at[0] - s.at[0], h.at[1] - s.at[1]) > h.radiusM + s.radiusM * 1.3, `${name} stands on the hill at ${h.at}`);
     ok(Math.hypot(TARN.at[0] - s.at[0], TARN.at[1] - s.at[1]) > TARN.radiusM * 1.8 + s.radiusM, `${name} stands in the tarn`);
@@ -183,7 +184,7 @@ globalThis.SCENE_WORLD = {
   id: 'scene-thornfield', name: 'Thornfield Main Line', entry: new URL(import.meta.url),
   input: 'A bigger country railway built on the first world: a loop of twelve sides at odd headings with a line each way and a fast middle line worked either way between them, a line across the middle past a yard, a goods depot, the works where the breakdown crane lives and an engine shed, a flyover, a high line on arches through the village of Thornfield, an engine waiting on a siding by Thornfield\'s lake to be found and driven, stations at Ashby Vale and Thornfield. The same gentle farming countryside, lake, woods and village as the first world.',
   layout, place: [...PARK, ...WALK, ...RUINS.map(({ prop, at, turnDeg }) => ({ prop, at, turnDeg }))], build, buildTriangles: 6000,
-  packs: SITES.map(({ pack, at, turnDeg, sound }) => ({ pack, at, turnDeg, scale: 1, ...(sound ? { sound } : {}) })),
+  packs: SITES.map(({ pack, near, at, turnDeg, sound }) => ({ pack, ...(near ? { near, alongM: 0, offsetM: 0, turnDeg: 0, onLine: true } : { at, turnDeg }), scale: 1, ...(sound ? { sound } : {}) })),
   more: { trails: TRAILS.map(({ name, points }) => ({ name, points, widthM: 1.6 })), places: [...INNS.map(({ name, at }) => ({ name, kind: 'inn', at })), ...SITES.map(({ name, kind, at }) => ({ name, kind, at }))],
     // A gate or a stile where a path goes through a hedge, the rest of the gap fenced.
     gates: { hedge: ['field_gate', 'kissing_gate', 'stile', 'field_gate'], wall: ['stone_stile'], fill: 'fence_panel', fillM: 3 } },

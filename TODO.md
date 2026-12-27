@@ -244,6 +244,11 @@ Added by the user on 2026-12-24 (their wording kept; the notes after each are an
         interior, and no whistle, gauges for boiler pressure or water, or sound
   - [ ] The reverser is forward/reverse only (no cut-off)
 
+- [ ] The disused line (Thornfield, 2026-12-27; `docs/agents/track.md`, "Disused track"), left
+      for later: abandoned wagons an engine can couple to and haul out (coupling exists only in
+      the yard), a set of seized points, wildlife, the sound of bad track (as a variant to
+      hear), a footpath to the foundry, and the user's other way of joining it: one connection,
+      from the middle line across the outer one, in place of a way in and a way out.
 - [x] (2026-12-27: British upper-quadrant, chosen by the user; `docs/agents/track.md`, "Semaphores, colour lights and speed boards". Left: white sighting boards, a signal box)
       Semaphore signals in place of colour lights, and speed limits to match (the user,
       2026-12-26: "convert signals to semaphores (need to figure out which standard to use)

@@ -16,7 +16,7 @@
   "prop": {
     "lengthM": 108,
     "widthM": 74,
-    "heightM": 18.77001,
+    "heightM": 18.84231,
     "extentM": {
       "min": [
         -37,
@@ -25,7 +25,7 @@
       ],
       "max": [
         37,
-        18.77001,
+        18.84231,
         54
       ]
     },
@@ -36,6 +36,6 @@
   "provenance": {
     "sourceType": "generated",
     "generator": "generators/plant-derelict-works.mjs",
-    "input": "A roofless ironworks returning to woodland, with a fallen chimney, broken crane road, grounded wagon and a gate hanging from one hinge."
+    "input": "Through the roofless casting shed to a broken crane road, past a rusting tank engine, a grounded wagon and thirty years of regrowth."
   }
 }

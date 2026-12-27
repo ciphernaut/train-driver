@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { compile, pose, locate, DEFAULT_LAYOUT, lapOf } from './layout.js';
 import { buildViaduct } from './viaduct.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const GAUGE = 1.435;
 export const RAIL_TOP = 0.35; // rail head height above the track centreline
@@ -196,10 +197,35 @@ export function buildTrackMesh(net, style = 'real') {
   const studGeo = brick && new THREE.CylinderGeometry(0.3 * STUD, 0.3 * STUD, 0.06, 8, 1).translate(0, 0.15, 0);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), look = new THREE.Matrix4();
   const size = new THREE.Vector3(1, 1, 1), one = new THREE.Vector3(1, 1, 1), sp = new THREE.Vector3();
+  // Long-disused track (a layout run marked `old`; real track only): rails rusted through with
+  // no bright top, grey split sleepers askew with one in six gone, the bed sunk and turfed over,
+  // and weeds, brambles and the odd sapling in the four-foot.
+  const rustMat = new THREE.MeshStandardMaterial({ color: 0x6a3d29, roughness: 0.95, metalness: 0.05, side: THREE.DoubleSide });
+  const turfMat = new THREE.MeshStandardMaterial({ color: 0x6d7d4a, roughness: 1, side: THREE.DoubleSide });
+  const greyMat = new THREE.MeshStandardMaterial({ color: 0x716a60, roughness: 1 });
+  const weedMats = [0x7b8a45, 0x4c6e38, 0xffffff].map((color, k) => new THREE.MeshStandardMaterial({ color, roughness: 1, flatShading: true, vertexColors: k === 2 }));
+  // Each a unit high and a unit across, sized where it grows: a tuft of rank grass (blades splayed
+  // from one root), a bramble mound, and a sapling (a thin stem under two lumps of leaf).
+  const tinted = (geo, hex) => { const g = geo.toNonIndexed(), c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
+  const blade = (lean, turn, h) => new THREE.ConeGeometry(0.11, h, 3).translate(0, h / 2, 0).rotateZ(lean).rotateY(turn);
+  const weedGeos = [
+    mergeGeometries([blade(0.05, 0, 1), blade(0.5, 0.4, 0.8), blade(0.55, 2.5, 0.85), blade(0.45, 4.4, 0.7), blade(0.9, 1.4, 0.55), blade(0.85, 5.5, 0.5)].map(g => tinted(g, 0xffffff))),
+    tinted(new THREE.IcosahedronGeometry(0.5, 0).scale(1, 1.25, 0.8).translate(0, 0.38, 0), 0xffffff),
+    mergeGeometries([tinted(new THREE.CylinderGeometry(0.02, 0.045, 0.6, 4).translate(0, 0.3, 0), 0x5b4a3a),
+      tinted(new THREE.IcosahedronGeometry(0.5, 0).scale(1, 0.56, 1).rotateY(0.6).translate(0.04, 0.72, 0), 0x55803a),
+      tinted(new THREE.IcosahedronGeometry(0.34, 0).scale(1, 0.6, 1).translate(-0.16, 0.48, 0.1), 0x476f33)]),
+  ];
+  const wild = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+  // Where old tracks lie side by side, nothing woody grows from one bed into the next one's rails.
+  const oldAt = [];
+  if (!brick) for (const seg of net.segments) if (seg.old) for (let d = 0; d <= seg.len; d += 1) { segFrame(seg, d, 1, f); oldAt.push(f.pos.x, f.pos.z); }
+  const fouls = v => { for (let i = 0; i < oldAt.length; i += 2) if ((oldAt[i] - v.x) ** 2 + (oldAt[i + 1] - v.z) ** 2 < 2.1) return true; return false; };
   for (const tile of tiles.values()) {
-    const { segs } = tile;
+   for (const aged of [false, true]) {
+    const segs = tile.segs.filter(seg => (!brick && !!seg.old) === aged);
+    if (!segs.length) continue;
     if (!brick) {
-      const ballast = new THREE.Mesh(sweep(segs.map(seg => ({ seg })), [[-2.75, 0.0], [-1.75, 0.2], [1.75, 0.2], [2.75, 0.0]], 2), ballastMat);
+      const ballast = new THREE.Mesh(sweep(segs.map(seg => ({ seg })), aged ? [[-2.3, 0.0], [-1.5, 0.17], [1.5, 0.17], [2.3, 0.0]] : [[-2.75, 0.0], [-1.75, 0.2], [1.75, 0.2], [2.75, 0.0]], 2), aged ? turfMat : ballastMat);
       ballast.receiveShadow = true;
       tile.far.push(ballast);
     }
@@ -212,10 +238,12 @@ export function buildTrackMesh(net, style = 'real') {
         const legSegs = seg.sw.legs[seg.leg], before = legSegs.slice(0, legSegs.indexOf(seg)).reduce((a, s) => a + s.len, 0);
         return [{ seg, d0: Math.max(BLADE_M - before, 0) }];
       });
-      tile.far.push(new THREE.Mesh(sweep(parts, at(profile, sgn * half), 1), railMat), new THREE.Mesh(sweep(parts, top(sgn * half), 1), shine));
+      tile.far.push(new THREE.Mesh(sweep(parts, at(profile, sgn * half), 1), aged ? rustMat : railMat));
+      if (!aged) tile.far.push(new THREE.Mesh(sweep(parts, top(sgn * half), 1), shine));
     }
     const counts = segs.map(seg => Math.max(1, Math.round(seg.len / spacing))), total = counts.reduce((a, b) => a + b, 0);
-    const sleepers = new THREE.InstancedMesh(sleeperGeo, sleeperMat, total);
+    const sleepers = new THREE.InstancedMesh(sleeperGeo, aged ? greyMat : sleeperMat, total);
+    const weeds = aged ? weedMats.map((mat, k) => new THREE.InstancedMesh(weedGeos[k], mat, Math.ceil(total * 0.5) + 4)) : [], grown = [0, 0, 0];
     const studs = brick && new THREE.InstancedMesh(studGeo, sleeperMat, total * 12);
     let n = 0, ns = 0;
     segs.forEach((seg, k) => {
@@ -235,6 +263,21 @@ export function buildTrackMesh(net, style = 'real') {
         }
         look.makeBasis(f.tan, THREE.Object3D.DEFAULT_UP, f.side);
         q.setFromRotationMatrix(look);
+        if (aged) {
+          const r = wild(seg.i, i), r2 = wild(i, seg.i + 7);
+          // Something growing here, at two sleepers in five: rank grass between the rails mostly; a bramble
+          // mound or, now and then, a sapling, on the edge of the bed where no wheel has to go through its stem.
+          if (r2 < 0.42) {
+            const kind = r2 < 0.33 ? 0 : r2 < 0.39 ? 1 : 2, tall = kind === 2 ? 1.6 + 2.6 * r : kind === 1 ? 0.35 + 0.4 * r : 0.3 + 0.45 * r, wideW = kind === 2 ? 0.9 + 0.9 * r : kind === 1 ? 0.8 + 0.9 * r : 0.5 + 0.6 * r;
+            const out = (wild(i + 3, seg.i) < 0.5 ? -1 : 1) * (kind === 2 ? 1.75 + 0.8 * r : 1.5 + 0.6 * r);
+            sp.copy(f.pos).addScaledVector(f.side, kind ? out : (r - 0.5) * 2.6).setY(f.pos.y + (kind ? 0.05 : 0.12));
+            // Nothing woody in a set of points, or in the track alongside.
+            if (!(kind && (seg.sw || fouls(sp))) && grown[kind] < weeds[kind].count) weeds[kind].setMatrixAt(grown[kind]++, m.compose(sp, q, one.clone().set(wideW, tall, wideW)));
+          }
+          if (r < 0.16 && !seg.sw) continue;                    // rotted away
+          q.multiply(new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, (r2 - 0.5) * 0.14));
+          p.y -= 0.03 * r;
+        }
         sleepers.setMatrixAt(n++, m.compose(p, q, size));
         if (studs) for (const x of studXs) for (const z of studZs) {
           sp.copy(f.pos).addScaledVector(f.side, x).addScaledVector(f.tan, z);
@@ -246,6 +289,8 @@ export function buildTrackMesh(net, style = 'real') {
     sleepers.receiveShadow = true;
     tile.near.push(sleepers);
     if (studs) { studs.count = ns; tile.near.push(studs); }
+    weeds.forEach((w, k) => { w.count = grown[k]; w.castShadow = true; if (w.count) tile.near.push(w); });
+   }
     for (const mesh of [...tile.far, ...tile.near]) {
       if (mesh.isInstancedMesh) mesh.computeBoundingSphere(); else mesh.geometry.computeBoundingSphere();
       group.add(mesh);

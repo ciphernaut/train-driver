@@ -20,7 +20,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const ARM = 1.3, DEEP = 0.27;                    // an arm: metres out from its pivot, and top to bottom
 const UP = Math.PI / 4;                          // clear: 45 degrees above level
 const SPREAD = 1.5, STEP = 0.8;                  // a junction's dolls: metres apart, and each one lower by this
-const RED = 0xb3261a, WHITE = 0xece8dc, YELLOW = 0xe6b012, BLACK = 0x15171a, IRON = 0x3a4147;
+const RUST = 0x6b3f2a, RED = 0xb3261a, WHITE = 0xece8dc, YELLOW = 0xe6b012, BLACK = 0x15171a, IRON = 0x3a4147;
 const LAMPS = { red: 0xff0800, yellow: 0xffb300, green: 0x2cff6a };
 
 const tint = (geo, hex) => {
@@ -68,8 +68,22 @@ function parts() {
  * head's X a junction arm's `side` of +1 lies.
  * The group's userData.arms lists what moves: { node, lamp, role: 'main' | 'route' | 'distant', route }.
  */
-export function semaphoreHead({ base = 'post', junction = [], distant = false, left = 1 } = {}) {
+export function semaphoreHead({ base = 'post', junction = [], distant = false, left = 1, dead = false } = {}) {
   const P = parts(), g = new THREE.Group(), fixed = [], arms = [];
+  if (dead) {
+    // A relic: a weathered post leaning a little, its arm hanging at the foot of its travel, no lamp.
+    const grey = 0x8d897f, H = 5.4;
+    fixed.push(box(0.15, H + 0.4, 0.15, 0, (H + 0.4) / 2, 0, grey), box(0.17, 1.1, 0.17, 0, 0.55, 0, 0x4a4039), box(0.3, 0.05, 0.05, -0.12, H, -0.08, RUST));
+    const arm = new THREE.Mesh(P.stop, P.paint);
+    arm.position.set(0.02, H, -0.12); arm.rotation.z = -1.25; arm.scale.setScalar(0.96);
+    const still = new THREE.Mesh(mergeGeometries(fixed), P.paint);
+    const lean = new THREE.Group();
+    lean.add(still, arm); lean.rotation.set(0.05, 0, 0.07);
+    lean.traverse(o => { o.castShadow = true; });
+    g.add(lean);
+    g.userData.arms = [];
+    return g;
+  }
   const lamp = () => new THREE.Mesh(P.lamp, new THREE.MeshStandardMaterial({ color: BLACK, roughness: 0.4 }));
   const arm = (kind, x, y, role, route = -1) => {
     const node = new THREE.Mesh(P[kind], P.paint);

@@ -48,6 +48,7 @@ function sway(hand, k, a, b) {
 
 // What stands on each side, for each line: DOWN, MID, UP [name] = items. `swayOnly` keeps the
 // sways alone (they are not a whole number of studs long, so the solver must see them).
+const FOUNDRY = { in: 26, out: 6 };       // where the old foundry line leaves the east side and comes back on the river side, in pieces
 const DOWN = {}, MID = {}, UP = {};
 for (const n of NAMES) { DOWN[n] = []; MID[n] = []; UP[n] = []; }
 const fast = [], rejoin = [], trail = [], escape = [], sways = new Set();
@@ -94,6 +95,13 @@ swayAt('mill', 22, 'L', 2, 12, 9);
 UP.east.push([36, 'SW144R:millIn S16*71 SW144L@straight:millOut', 77]);
 X.downOn('east', 10, 'c'); X.upOff('east', 16, 'o'); X.downOff('east', 110, 'd');
 swayAt('river', 16, 'R', 2, 8, 6);
+// The old foundry line (the user, 2026-12-27: "add some abandoned rail to the dead site of Garrow
+// foundry... a fun place to explore by rail", and "make that approach track longer, even if it
+// means relocating the old foundry"): it leaves the down line on the east side, goes west north
+// of the wooded hill, south down its far side through the foundry, east again under the hill and
+// back to the down line on the river side. So an engine goes in and comes out forwards, with the
+// traffic. Nothing running by itself turns in (no stop there serves anything).
+DOWN.east.push([FOUNDRY.in, 'SW144R:foundryIn', 3]); DOWN.river.push([FOUNDRY.out, 'SW144L@straight:foundryOut', 3]); trail.push('foundryOut');
 X.upOn('south', 14, 'p'); X.downOn('south', 70, 'e'); X.upOff('south', 120, 'q');
 swayAt('bend', 12, 'L', 2, 6, 4);
 DOWN.bend.push([78, 'SW144R:southIn', 3]); UP.bend.push([82, 'SW144R:southFly', 3]);
@@ -148,6 +156,14 @@ const T = { a: 99 * U16, jog: 167, b: 75, j3: 23, j2: 8 };
 const trunkRun = () => ({ from: 'chordIn.branch', pieces: `RO144R R144R*5 ${cut(T.a)} SX3200 SW600R@straight:flyJoin S16*4 S16:crossSouth S16*9 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*16 SW144R@straight:yardRejoin S16*17 S16:sedgeby S16*14 R144R ${cut(T.j3)} R144R ${cut(T.j2)} R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut ${cut(T.jog)} R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*2 SW144L:northOut ${cut(T.b)} SW600R:lowOut SX3200 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*6 RO144R` });
 const F = { level: 8 * U16, south: 16 * U16, tail: 19, d: 11 };
 const flyRun = () => ({ from: 'flyIn.branch', pieces: `RO144R R144R*6 R144L*4 ${cut(F.d)} R144L*4 S16*70^26 ${cut(F.level)} R144L*8 S16*24 S16*70^0 ${cut(F.south)} SX3200 RO600L` });
+// The old foundry line's straights, in studs: west (`w1`, then a touch south of west, `w2`),
+// south to the foundry (`s1`) and on from it (`s2`), east (`e`), north-east (`ne`) and the
+// last few lengths before the down line (`t`). `e` and `ne` are cut to close it. Two sidings at
+// the foundry: one off to the right going in (`fdyA`), one on the left that can only be backed
+// into from beyond it (`fdyB`, its points trailing).
+const G = { w1: 1000, w2: 860, s1: 420, s2: 300, e0: 640, e: 1400, ne: 900, t: 32 };   // (`e0`: the first of the way east, a touch south of east)
+const foundryRun = () => ({ from: 'foundryIn.branch', old: true, pieces: ['RO144R R144R*9', cut(G.w1), 'R144L', cut(G.w2), 'R144L*7', cut(G.s1), 'SW144R:fdyA S16*13 S16:foundry S16*13 SW144R@straight:fdyB', cut(G.s2), 'R144L*7', cut(G.e0), 'R144L', cut(G.e), 'R144L*4', cut(G.ne), 'R144R*11', cut(G.t), 'RO144R'].join(' ') });
+const foundrySidings = () => [{ from: 'fdyA.branch', old: true, pieces: 'RS144L S16*17 BUF' }, { from: 'fdyB.branch', old: true, pieces: 'RS144L S16*12 BUF' }];
 const L = { s: 22, a: 70 * U16, b: 30 * U16, c: 14 };
 const lowRun = () => ({ from: 'lowOut.branch', pieces: `RO600R SX3200 ${cut(L.a)} R144R*3 ${cut(L.b)} R144R*2 ${cut(L.c)} RO144R` });
 // The north line: its straights are cut to measure (SX pieces), so it stands where it is wanted
@@ -259,6 +275,7 @@ export const closed = {
   fly: exact(F, [['south', -90], ['level', 180]], () => [...loops(), trunkRun(), flyRun()], 'flyJoin.branch'),
   north: process.env.LINE_DRAFT === 'north' ? null : fitNorth(),
   where: process.env.LINE_DRAFT ? (() => { const n = compileStuds([...loops(), trunkRun()]); const p = k => { const g = n.segments.find(x => x.sw?.id === k); return [Math.round(g.x), Math.round(g.y), Math.round(g.th * 180 / Math.PI * 100) / 100]; }; return { lowOut: p('lowOut'), lowJoin: p('lowJoin'), flyJoin: p('flyJoin'), worksIn: p('worksIn'), T, F }; })() : null,
+  foundry: exact(G, [['e', HEADING.east + 56.25], ['ne', HEADING.east + 101.25]], () => [...loops(), foundryRun()], 'foundryOut.branch', ['fdyA.branch', 'fdyB.branch']),
   low: process.env.LINE_DRAFT === 'low' ? null : exact(L, [['a', H + 78.75], ['b', H + 45]], () => [...loops(), trunkRun(), lowRun()], 'lowJoin.branch'),
 };
 
@@ -268,7 +285,7 @@ export const closed = {
 trail.push('yardFan', 'northIn', 'southJoin', 'southMerge'); rejoin.push('yardSouth');
 const coaches = n => Array(n).fill('train-coach-teak');
 export const layout = {
-  runs: [...loops(), stand('ashbyUp'), trunkRun(), flyRun(), lowRun(), northRun(), westRun(), southRun(), southFlyRun(),
+  runs: [...loops(), stand('ashbyUp'), trunkRun(), flyRun(), lowRun(), northRun(), westRun(), southRun(), southFlyRun(), foundryRun(), ...foundrySidings(),
     { from: 'worksIn.branch', pieces: 'RS144R S16*24 S16:works S16*25 RS144L@b' },
     { from: 'millIn.branch', pieces: 'RO144R R144R*6 R144L*8 SX1533 S16*19 S16:millbrook S16*19 SX1533 R144L*8 R144R*6 RO144R' },
     // (It stands on a turntable the player works: an engine that came home head first can be turned.)

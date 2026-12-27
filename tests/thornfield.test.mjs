@@ -153,8 +153,12 @@ test('the ways on to the north line at its south end: on the level from the down
 test('commerce, industry and ruins: each big thing on level ground of its own, gates where paths go through hedges', async () => {
   const { readFileSync } = await import('node:fs');
   const scene = JSON.parse(readFileSync(new URL('../packs/scene-thornfield/manifest.json', import.meta.url))).scene;
-  const big = scene.packs.filter(p => Array.isArray(p.at));
+  const net = compile(layout), spot = net.labels.foundry.at, on = pose(spot.seg, spot.d);
+  // Three stand by plan coordinates; the foundry stands on the old line that runs through it.
+  const big = scene.packs.map(p => p.onLine ? { ...p, at: [Math.round(on.x), Math.round(on.y)] } : p).filter(p => Array.isArray(p.at));
   assert.deepEqual(big.map(p => p.pack).sort(), ['plant-cotton-mill', 'plant-derelict-warehouses', 'plant-derelict-works', 'plant-market-street']);
+  assert.deepEqual(scene.packs.filter(p => p.onLine).map(p => [p.pack, p.near]), [['plant-derelict-works', 'foundry']]);
+  assert.ok(spot.seg.old, 'the foundry stands on disused track');
   for (const p of big) {
     const level = scene.terrain.towns.find(t => t.level && t.at?.[0] === p.at[0] && t.at?.[1] === p.at[1]);
     assert.ok(level && level.ground === 'none' && level.radiusM >= 50, `${p.pack} stands on level ground`);

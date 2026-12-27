@@ -581,7 +581,11 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   `"bank": true`, on an earth bank with sides falling at 1 in 1.6: a line over open country,
   never one that crosses another track or a river, and keep scenery 4 m plus 1.6 times its
   height from it), with a girder span over any track
-  it crosses, and the ground under it stays at the level of the main line: allow 6 m of
+  it crosses (a run given `"old": true` is long-disused track: the engine draws it rusted,
+  turfed and overgrown, most of its fence gone, its signals relics with the arm hanging, limits
+  it to 10 mph with a board at the way on, rocks whatever runs on it and puts off anything at
+  more than 9.5 m/s; the points that join it to a running line belong to that line's run and
+  stay sound; no train of the timetable should be routed over it), and the ground under it stays at the level of the main line: allow 6 m of
   height (21 studs or more) to cross another track, keep points on the level and stops off gradients (a stop may stand
   on raised track where it is level: see "A stop on raised track" below), and
   keep `place`d props 3.4 m clear of raised track (12 m of track on the level, as below).
@@ -876,7 +880,8 @@ side of the origin: a plant with a base that goes below ground calls `save` itse
 `finish`'s checks its own, as `plant-cotton-mill.mjs` does). A plant in open country brings its
 own ground, a thin base under all of it, and the scene lays the land level for it (a town with
 `"level": true`). Rails that are part of a ruin (an old siding, rusted and half buried) may be
-modelled, well inside the footprint, where they cannot be taken for the line. The helper works out
+modelled, well inside the footprint, where they cannot be taken for the line (or beyond the buffer stop of
+a real siding, as the dead engine's few yards in `plant-derelict-works`). The helper works out
 `lengthM` (along Z), `widthM` (along X), `heightM` and `extentM` and writes them under
 `"prop"`. `moving`, `smoke` and `vents` are exactly as for a scene's props ("Moving parts
 and smoke": spin, rock, slide; chimney tops; leaks), in the pack's own axes, and the same
@@ -895,7 +900,7 @@ put at the water's surface instead (so build it with its waterline at Y = 0:
 `tools/import-prop.mjs --sink`). A model that is not rigged goes through `tools/slim-glb.py`
 and `tools/import-prop.mjs` instead of `tools/blend-to-glb.py`.
 A scene stands copies about with `"packs": [ { "pack": <id>, "near", "alongM", "offsetM",
-"turnDeg", "scale" } ]`, set out as `place` is (by `near`, or by `"at": [x, y]` on the plan with `turnDeg` the bearing its +Z front faces, clockwise from north). An entry may say what the thing sounds like, `"sound": "roar"` (a furnace), `"clatter"` (a rolling mill) or `"hum"` (a power station): the engine plays it round where the copy stands, at the player's level. They are drawn one by one, not instanced: a
+"turnDeg", "scale" } ]`, set out as `place` is (by `near`, or by `"at": [x, y]` on the plan with `turnDeg` the bearing its +Z front faces, clockwise from north). An entry by `near` may say `"onLine": true`: the pack is built round the track at that label and stands on it, +Z the way the run is laid (a works a line runs through: `plant-derelict-works` on Thornfield's disused line; without it a pack within 3.5 m of a track is left out). Such a pack keeps clear of every track through it from 0.03 m to 6 m above its ground, 2.4 m each side of a centre line, keeps its ground flat there, and checks so in its generator. An entry may say what the thing sounds like, `"sound": "roar"` (a furnace), `"clatter"` (a rolling mill) or `"hum"` (a power station): the engine plays it round where the copy stands, at the player's level. They are drawn one by one, not instanced: a
 few copies only. A scene generator may list them but must not alter them.
 
 A scene may string wires between towers it has stood (pylons, of its own model or a prop pack):

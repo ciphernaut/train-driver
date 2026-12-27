@@ -218,6 +218,8 @@ export function buildScenery(scene, track, ground, size = 2600) {
           const x = f.pos.x + f.side.x * side * rule.offsetM, z = f.pos.z + f.side.z * side * rule.offsetM;
           ground.at(x, z, g);
           if (g.dist < rule.offsetM - 0.6 || g.open < 0.5 || g.tunnel || g.hill > 1.5 || g.stream < 2 || onWay(x, z, 2.6)) continue;   // another track in the way, a stop, a tunnel, a cutting or a bridge
+          // Beside long-disused track most of the fence has gone: two panels in five are left, and none on a works' own ground.
+          if (seg.old) { const h = Math.sin((seg.i + side) * 127.1 + Math.round(d) * 311.7) * 43758.5453; if (g.built || h - Math.floor(h) > 0.4) continue; }
           put(rule.prop, x, z, Math.atan2(f.tan.x, f.tan.z));
         }
       }
@@ -302,10 +304,11 @@ export function buildScenery(scene, track, ground, size = 2600) {
     if (!model) continue;
     try {
       // By plan coordinates (`at: [x, y]`, metres east and north; `turnDeg` from north, clockwise), or set out from a label as `place` is.
+      // `onLine`: the pack is built round the track at its label and stands on it (a works a line runs through).
       const plan = Array.isArray(item.at);
       if (!plan) { const loc = locate(track, item.near, item.alongM || 0); segFrame(loc.seg, loc.d, loc.dir, f); }
       const off = item.offsetM || 0, x = plan ? item.at[0] : f.pos.x + f.side.x * off, z = plan ? -item.at[1] : f.pos.z + f.side.z * off;
-      if (ground.at(x, z, g).dist < 3.5) continue;
+      if (ground.at(x, z, g).dist < 3.5 && !item.onLine) continue;
       const copy = model.scene.clone(true);
       copy.position.set(x, model.prop.afloat && g.water != null ? g.water : g.y, z);   // a boat rides on the water
       copy.rotation.y = plan ? Math.PI - THREE.MathUtils.degToRad(item.turnDeg || 0) : Math.atan2(f.tan.x, f.tan.z) + THREE.MathUtils.degToRad(item.turnDeg || 0);

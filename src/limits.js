@@ -10,7 +10,9 @@ export const MPH = 2.2369363;    // miles an hour in a metre a second
 const SAME = 250;                // a curve this near behind, as slow or slower, has said it already
 
 /** The speed a piece of track may be taken at, m/s (no limit of its own on the straight). */
-export const curveLimit = seg => (seg.k ? Math.sqrt(CURVE_PUSH / Math.abs(seg.k)) : Infinity);
+export const OLD_LIMIT = 4.5;    // m/s (10 mph): all that long-disused track (`seg.old`) is fit for, straight or curved
+export const OLD_TIP = 9.5;      // m/s: and at this an engine is off it
+export const curveLimit = seg => Math.min(seg.k ? Math.sqrt(CURVE_PUSH / Math.abs(seg.k)) : Infinity, seg.old ? OLD_LIMIT : Infinity);
 
 /** What a board says for a limit in m/s: miles an hour, in fives, never more than the limit (5 at least). */
 export const boardMph = v => Math.max(5, Math.floor(v * MPH / 5 + 1e-6) * 5);
@@ -34,13 +36,13 @@ export function speedBoards(net, line = 22) {
       const c = prev.find(x => x.seg.leg !== 'branch') || prev[0];
       at = c.seg; way = c.end === 1 ? 1 : -1;
       if (at === seg) break;
-      if (at.k && boardMph(curveLimit(at)) <= mph) return;
+      if ((at.k || at.old) && boardMph(curveLimit(at)) <= mph) return;
       gone += at.len;
     }
     out.push({ seg, d: dir > 0 ? 0 : seg.len, dir, mph });
   };
   for (const seg of net.segments) {
-    if (!seg.k || seg.yard || curveLimit(seg) >= line) continue;
+    if ((!seg.k && !seg.old) || seg.yard || curveLimit(seg) >= line) continue;
     board(seg, seg.fwd || 1);
     if (seg.both) board(seg, -(seg.fwd || 1));
   }

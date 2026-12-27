@@ -245,7 +245,9 @@ export function buildSignals(net, ground, others = [], style = 'lights') {
   // A signal's head: lights, or (once it is known what it stands on) a semaphore. A distant arm
   // goes under a stop arm that can show caution: one into plain line with a signal beyond it.
   const make = (sig, base) => {
-    sig.head = sem ? semaphoreHead({ base, junction: sig.junction, distant: !sig.junction && sig.protects.kind === 'plain' && !!(sig.rev ? sig.protects.exitBack : sig.protects.exit), left: LEFT }) : head(sig.junction);
+    // (On long-disused track a signal is a relic: whatever kind the world has, an old post with its arm hanging, unlit. It still guards its section.)
+    sig.dead = !!sig.seg.old && sig.protects.segs.every(s => s.old);
+    sig.head = sig.dead ? semaphoreHead({ base: base === 'ground' ? 'post' : base || 'post', dead: true }) : sem ? semaphoreHead({ base, junction: sig.junction, distant: !sig.junction && sig.protects.kind === 'plain' && !!(sig.rev ? sig.protects.exitBack : sig.protects.exit), left: LEFT }) : head(sig.junction);
     sig.head.quaternion.copy(sig.turn);
     group.add(sig.head);
   };
@@ -254,7 +256,7 @@ export function buildSignals(net, ground, others = [], style = 'lights') {
     sig.pos = f.pos.clone(); sig.tan = f.tan.clone(); sig.side = f.side.clone();
     sig.turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.side.clone().negate(), THREE.Object3D.DEFAULT_UP, f.tan.clone()));
     sig.shown = sig.routeShown = undefined;
-    if (!sem) make(sig);
+    if (!sem && !sig.seg.old) make(sig);
   }
   // Where a leg or post may stand: far enough from every track, not only the signal's own.
   const pts = [];
@@ -275,7 +277,7 @@ export function buildSignals(net, ground, others = [], style = 'lights') {
   const done = new Set();
   // A ground disc stands low beside its own road, wherever there is room nearest it.
   if (sem) for (const sig of net.signals) {
-    if (!sig.ground) continue;
+    if (!sig.ground || (sig.seg.old && sig.protects.segs.every(s => s.old))) continue;
     const l = stand(sig, -2.9, -0.5), r = stand(sig, 2.9, 0.5);
     if (l === null && r === null) continue;                // no room: it gets a post or a place on a bridge like any other
     make(sig, 'ground');
@@ -299,7 +301,7 @@ export function buildSignals(net, ground, others = [], style = 'lights') {
     // (The boom stands higher where a head under it has route arms, which reach above the head.)
     const top = !sem && all.some(o => o.junction) ? TOP + 1.5 : TOP;
     const hang = () => all.forEach((o, i) => {          // a head under the boom over each track (a semaphore's dolls stand on it)
-      if (sem) { make(o, 'boom'); o.head.position.copy(at(off[i], top + 0.1)); done.add(o); return; }
+      if (sem || o.seg.old) { make(o, 'boom'); o.head.position.copy(at(off[i], top + 0.1)); done.add(o); return; }
       o.head.position.copy(at(off[i], TOP - 1.75)).addScaledVector(sig.tan, -0.3);
       bar(at(off[i] + (o.junction ? 0.2 : 0), top - 0.7), at(off[i] + (o.junction ? 0.2 : 0), TOP - 0.9), 0.1);
       done.add(o);
@@ -312,7 +314,7 @@ export function buildSignals(net, ground, others = [], style = 'lights') {
     if (all.length === 1 && (left === -3.3 || right === 3.3)) {
       // A post beside the track, on the left for choice.
       const side = left === -3.3 ? -1 : 1, foot = at(side * 3.3, 0);
-      if (sem) { make(sig, 'post'); sig.head.position.copy(foot); uprights.push(foot.clone()); }      // the post is the head's own
+      if (sem || sig.seg.old) { make(sig, 'post'); sig.head.position.copy(foot); uprights.push(foot.clone()); }      // the post is the head's own
       else {
         bar(foot, foot.clone().setY(foot.y + 5.6), 0.2);
         sig.head.position.copy(foot).setY(foot.y + 5.1).addScaledVector(sig.tan, -0.22);
@@ -369,7 +371,7 @@ export function updateSignals(net, dt) {
     // The arm of the first points set for their branch, when the signal is clear.
     const route = sig.junction && sig.clear ? sig.junction.findIndex(a => a.sw.state === 'branch') : -1;
     sig.route = route;
-    if (sig.head?.userData.arms) { sig.aspect = aspect; showSemaphore(sig, dt); continue; }
+    if (sig.head?.userData.arms) { sig.aspect = aspect; if (sig.head.userData.arms.length) showSemaphore(sig, dt); continue; }
     if (sig.head && sig.junction && route !== sig.routeShown) {
       sig.routeShown = route;
       sig.head.userData.routes.forEach((m, i) => {

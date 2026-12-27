@@ -28,13 +28,13 @@ test('Thornfield: a board at the start of each run of slow curves, and none insi
   const track = world('scene-thornfield'), boards = speedBoards(track);
   assert.ok(boards.length > 30 && boards.length < 160, `${boards.length} boards`);
   for (const b of boards) {
-    assert.ok(b.seg.k && !b.seg.yard, 'a board stands at a curve of the running lines');
+    assert.ok((b.seg.k || b.seg.old) && !b.seg.yard, 'a board stands at a curve of the running lines, or on disused track');
     assert.equal(b.mph, boardMph(curveLimit(b.seg)));
     assert.ok(b.mph < 45 && b.mph % 5 === 0);
     assert.ok(b.d === 0 || b.d === b.seg.len);
     // The piece before it is not a curve as slow: that one would carry the board.
     const prev = b.seg.ends[b.dir > 0 ? 0 : 1].find(c => c.seg.leg !== 'branch')?.seg;
-    if (prev?.k) assert.ok(boardMph(curveLimit(prev)) > b.mph);
+    if (prev?.k || prev?.old) assert.ok(boardMph(curveLimit(prev)) > b.mph);
   }
   assert.equal(new Set(boards.map(b => `${track.segments.indexOf(b.seg)}:${b.dir}`)).size, boards.length, 'no two boards at one place');
 });
@@ -56,4 +56,30 @@ test('a road that only joins the line has a ground signal; the running lines hav
   const track = world('scene-thornfield');
   const ground = track.signals.filter(s => s.ground);
   assert.ok(ground.length >= 3 && ground.length < track.signals.length / 4, `${ground.length} of ${track.signals.length}`);
+});
+
+test('Thornfield\'s disused line: ten miles an hour on every piece of it, a board at each way on, and its signals relics', async () => {
+  const { buildSignals } = await import('../src/signals.js');
+  const { OLD_LIMIT, OLD_TIP } = await import('../src/limits.js');
+  const track = world('scene-thornfield'), old = track.segments.filter(s => s.old);
+  const lengthM = old.reduce((a, s) => a + s.len, 0);
+  assert.ok(lengthM > 1800 && lengthM < 2800, `${Math.round(lengthM)} m of old track`);
+  assert.ok(OLD_TIP > OLD_LIMIT * 2, 'room between the limit and coming off');
+  for (const s of old) assert.ok(curveLimit(s) <= OLD_LIMIT);
+  assert.equal(curveLimit({ k: 0, old: true }), OLD_LIMIT);
+  // The points at each end are the running line's own, and sound.
+  for (const id of ['foundryIn', 'foundryOut']) assert.ok(!track.switches.find(x => x.id === id).legs.straight.some(s => s.old), id);
+  const boards = speedBoards(track).filter(b => b.seg.old);
+  assert.ok(boards.length >= 2 && boards.length <= 8, `${boards.length} boards on the old line`);
+  for (const b of boards) assert.equal(b.mph, 10);
+  // One stands at the way in off the east side (the far end is a trailing join: nothing comes in there forwards).
+  const leg = track.switches.find(x => x.id === 'foundryIn').legs.branch;
+  assert.ok(boards.some(b => leg.includes(b.seg) || leg.some(s => s.ends.flat().some(c => c.seg === b.seg))), 'a board at foundryIn');
+  buildSignals(track, null, [], 'semaphore');
+  const on = track.signals.filter(s => s.seg.old);
+  assert.ok(on.length >= 2, `${on.length} signals on the old line`);
+  const dead = on.filter(s => s.dead);
+  assert.ok(dead.length >= 1);
+  for (const s of dead) { assert.deepEqual(s.head.userData.arms, []); assert.ok(s.protects.segs.every(x => x.old)); }
+  for (const s of track.signals) if (!s.seg.old) assert.ok(!s.dead);
 });
