@@ -894,7 +894,7 @@ export class Train {
 
   /** Throw the train off the rails where it is, to fall to the right (+1) or left (-1). */
   derail(out) {
-    if (this.derailed) return;
+    if (this.derailed || !this.accidents) return;       // (a train that has no accidents never comes off, whatever asks: the breakdown crane, above all)
     this.derailed = { t: 0, p: 0, out, v: this.speed, slide: 0, lift: false, back: 1, drag: Math.max(9, this.speed * this.speed / 90) };   // it ploughs on 45 m at most
     // A wreck closes the pile's lift and vent at once, in the same call; the ordinary boiler may
     // still be blowing on its own. The machine itself is left alone.
