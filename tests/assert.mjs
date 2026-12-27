@@ -14,18 +14,20 @@ import { isDeepStrictEqual } from 'node:util';
 const simple = v => v === null || (typeof v !== 'object' && typeof v !== 'function');
 
 /**
- * Whether a value can be written out: Node writes a thing again in full each time it is met (only a
- * thing inside itself is cut short), so things that hold one another, as a train and its track do,
- * come to far more than their number. Counted here as Node would write them, and given up at `SMALL`
- * or forty deep.
+ * Whether a value can be written out. Everything in it is counted, plain values too (a failed
+ * comparison of two lists of ten thousand numbers took 3 GB), and a thing is counted again each
+ * time it is met, as Node writes it again (only a thing inside itself is cut short): things that
+ * hold one another, as a train and its track do, come to far more than their number. Given up at
+ * `SMALL` values or forty deep.
  */
-const SMALL = 3000;
+const SMALL = 1000;
 export function small(value) {
   const above = new Set();
   let left = SMALL;
   const walk = (v, depth) => {
-    if (simple(v) || typeof v === 'function' || above.has(v)) return true;
     if (--left < 0 || depth > 40) return false;
+    if (typeof v === 'string') return (left -= v.length >> 6) >= 0;      // (a long text counts for more)
+    if (simple(v) || typeof v === 'function' || above.has(v)) return true;
     if (ArrayBuffer.isView(v)) return (left -= v.length) >= 0;
     above.add(v);
     try {
@@ -46,6 +48,7 @@ export function brief(v) {
 }
 
 const fail = (operator, message, words, from) => {
+  if (message instanceof Error) return message;        // (as Node does: an error given for a message is the one thrown)
   // (Given no operator, or Node adds a comparison of the two sides to the message.)
   const err = new AssertionError({ message: message === undefined ? words : typeof message === 'string' ? message : brief(message), stackStartFn: from });
   err.generatedMessage = message === undefined;
@@ -70,13 +73,10 @@ function notDeepEqual(a, b, message) {
   if (both(a, b)) return real.notDeepEqual(a, b, message);
   if (isDeepStrictEqual(a, b)) throw fail('notDeepStrictEqual', message, `${brief(a)} is the same all through as ${brief(b)}`, notDeepEqual);
 }
-/** `ok` with a message that is a train or the like would carry it too. */
-function ok(value, message) {
-  return real.ok(value, simple(message) || message instanceof Error || small(message) ? message : brief(message));
-}
-
-const assert = Object.assign((value, message) => ok(value, message), real, {
-  ok, equal, strictEqual: equal, notEqual, notStrictEqual: notEqual,
+// (`ok`, `throws`, `match` and the rest are Node's own, which says what the test's own line was: they take a
+// truth or a function and a few words, nothing big. Do not give `ok` a train for its message.)
+const assert = Object.assign((...args) => real.ok(...args), real, {
+  equal, strictEqual: equal, notEqual, notStrictEqual: notEqual,
   deepEqual, deepStrictEqual: deepEqual, notDeepEqual, notDeepStrictEqual: notDeepEqual,
 });
 assert.strict = assert;

@@ -1024,6 +1024,7 @@ export class Train {
     // Ask only as far as the train is about to run: not past a stop it will call at, and
     // nothing while it stands there, so the points beyond stay free for a train overtaking.
     let need = this.speed * this.speed / (2 * SERVICE_BRAKE * 0.8) + 150;
+    if (this.backing) need = 0;         // (backing under the player's hand, it is not about to run on to anything ahead)
     if (this.auto) {
       const call = this.dwell > 0 ? null : this.nextStop();
       if (this.dwell > 0 || this.parked) need = 0;
@@ -1555,6 +1556,12 @@ export class Train {
     // Forward again after backing: the road ahead is looked at afresh, so an engine backed out of
     // a siding clear of its points does not run straight back in.
     if (this.backing && !backing) { this.backing = false; this.reroute(); }
+    // Beginning to back: what was asked for ahead is handed back, and nothing more is asked for there
+    // until it goes forward again (`_signals`). A train backed out of a road does not go on holding it.
+    if (backing && !this.backing) {
+      for (const b of this.claims) { if (b.owner === this) b.owner = null; this.owned.delete(b); }
+      this.claims.clear();
+    }
     this.backing = backing;
     this._red = this.unsignalled ? Infinity : this._signals();
     this._back = this._behind();

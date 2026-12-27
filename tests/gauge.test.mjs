@@ -879,13 +879,35 @@ test('one train alone is driven in over the points, right down the narrow road a
   run(400, look);
   assert.ok(!t.derailed && t.standsOn().includes(track.labels.start.at.seg), t.status);
   assert.equal(t.vehicles[0].userData.gauge, 'standard');
-  // Backed right through, the narrow road and the points are not held from behind any longer (they were,
-  // until the train next went forward). What it has of them now it has as at the start: asked for ahead,
-  // while the points lie that way.
-  assert.ok(!t.behind.has(stretch) && !t.behind.has(fork.block) && stretch.owner === t && t.claims.has(stretch));
-  fork.mode = 'straight'; t.dir = 1; t.reroute();
-  run(1);
-  assert.ok(stretch.owner === null && !t.owned.has(stretch), 'and set straight on, it gives the narrow road up');
+  // Backed right through and standing clear with the reverser still back, it holds neither the narrow road nor
+  // the points: not from behind (it kept every block it had backed through, until it next went forward), and
+  // nothing ahead is asked for by a train that is backing (it asked for 150 m of the road it was leaving).
+  assert.ok(t.backing && stretch.owner === null && fork.block.owner === null && !t.owned.has(stretch) && !t.claims.size, 'backed out, it gives the narrow road up');
+});
+test('narrow-only points straight off a changer are one stretch with both their roads, and hold one train', () => {
+  const layout = { runs: [{ pieces: 'BUF@b S16*7 S16:std' }, { from: 'std.b', gauge: 'both', pieces: 'CH16:ch' },
+    { from: 'ch.b', gauge: 'narrow', pieces: 'NSW36R:pts S16*5 S16:one BUF' }, { from: 'pts.branch', gauge: 'narrow', pieces: 'S16*5 S16:two BUF' }], stops: [] };
+  const track = blocked(layout, 'std'), narrow = track.segments.filter(narrowOnly), [pts] = track.switches;
+  assert.ok(narrow.length > 12 && narrow[0].block.kind === 'plain' && narrow.every(seg => seg.block === narrow[0].block), 'one block for the points and both roads');
+  // One train stands with its tail on the points, on the straight road; another, the lever to the branch, is held off them.
+  const [a, b] = [[locate(track, 'one'), 1], [locate(track, 'std'), 1]].map(([at]) => { const t = new Train(track, [stock(BOTH)], []); t.auto = false; t.place(at); t.update(0); return t; });
+  a.place({ seg: pts.legs.straight.at(-1), d: pts.legs.straight.at(-1).len, dir: 1 }); a.update(0); a.brake = 1;
+  pts.mode = 'branch'; b.reroute();
+  for (let i = 0; i < 4000; i++) { b.throttle = Math.abs(b.speed) < 2 ? 0.3 : 0; for (const t of [a, b]) t.update(0.05); apart([a, b])(); }
+  assert.ok(b._blocker === a && !b.derailed && b.standsOn().every(seg => !narrowOnly(seg)), b.status);
+});
+test('a train backed a long way over standard track holds what it stands in and what it backs towards, not what it has backed through nor anything ahead', () => {
+  const track = buildTrack({ runs: [{ pieces: 'BUF@b S16*20 S16:low S16*150 S16:high S16*20 BUF' }], stops: [] });
+  buildBlocks(track, locate(track, 'low'), [], 150);
+  const all = new Set(track.segments.map(seg => seg.block)), t = new Train(track, [stock(STD)], []);
+  assert.ok(all.size >= 6 && !all.has(undefined));
+  t.auto = false; t.place(locate(track, 'high')); t.update(0);
+  t.dir = -1;
+  let most = 0;
+  for (let i = 0; i < 12000 && !t.standsOn().includes(track.labels.low.at.seg); i++) { t.throttle = Math.abs(t.speed) < 8 ? 0.5 : 0; t.update(0.05); most = Math.max(most, t.owned.size); }
+  assert.ok(t.standsOn().includes(track.labels.low.at.seg) && !t.derailed && t.backing, t.status);
+  assert.ok(most <= 4 && t.owned.size <= 3, `${most} blocks held at once, ${t.owned.size} at the end, of ${all.size}`);
+  assert.ok(track.labels.high.at.seg.block.owner === null && !t.claims.size, 'where it began is free again, and nothing ahead is asked for');
 });
 test('backing on to narrow-only track that another train is on is held too', () => {
   const track = blocked(STRIP, 'std'), end = track.segments.filter(narrowOnly).at(-2);

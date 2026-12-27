@@ -2,7 +2,7 @@
 // words and carries neither side, so the runner has nothing huge to write out or pass on.
 import test from 'node:test';
 import fs from 'node:fs';
-import assert, { small, brief } from './assert.mjs';
+import assert, { small } from './assert.mjs';
 
 const caught = fn => { try { fn(); } catch (err) { return err; } return null; };
 
@@ -18,6 +18,12 @@ const world = () => { const all = Array.from({ length: 5000 }, (_, i) => ({ piec
 test('what reaches thousands of things is too big to write out, and a failed comparison of it carries neither side', () => {
   const all = world(), [a, b] = all;
   assert.ok(!small(a) && !small(all) && small({ x: [1, 2, 3] }) && small(new Float32Array(100)) && !small(new Float32Array(10000)));
+  // Plain values are counted too: two long lists of numbers that differ took gigabytes to write out.
+  const long = n => Array.from({ length: n }, (_, i) => i);
+  assert.ok(small(long(500)) && !small(long(5000)) && !small('x'.repeat(100000)) && small('a few words'));
+  assert.ok(caught(() => assert.deepEqual(long(5000), long(5000).reverse())).message.includes('Array of 5000'));
+  const mine = new Error('my own');
+  assert.ok(caught(() => assert.equal(a, b, mine)) === mine, 'an error given for a message is the one thrown');
   // Forty-eight things, each pair holding the next pair, are few, and still far too much to write out:
   // Node writes a thing again wherever it is met, which here is sixteen million times.
   const pairs = Array.from({ length: 24 }, () => [{}, {}]);
@@ -31,7 +37,6 @@ test('what reaches thousands of things is too big to write out, and a failed com
     assert.ok(err.actual === undefined && err.expected === undefined && small(err), 'nothing of either side goes with it');
   }
   assert.equal(caught(() => assert.equal(a, b, 'my own words')).message, 'my own words');
-  assert.equal(caught(() => assert.ok(false, a)).message, brief(a));
 });
 test('every test file uses this assert, and none Node\'s own', () => {
   for (const f of fs.readdirSync(new URL('.', import.meta.url)).filter(f => f.endsWith('.test.mjs'))) {

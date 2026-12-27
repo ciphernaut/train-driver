@@ -450,11 +450,18 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   sliding arm has something to slide in, or that no spoke or hub was left in the axle's mesh: the instructions ask the
   author to. The changer's guides go in with the wheels, over the narrow rail, so a vehicle that keeps its wheels at
   narrow gauge and runs right through one (four-rail track beyond it) is drawn through them (from the figures; no such vehicle yet). Each stretch of narrow-only track
-  is one section with no signal (2026-12-28): a second train is held before it while another has it, however long it is,
-  so two trains cannot be in one mine together; a train that stands with its points set towards it, within the distance
-  it asks for blocks ahead, has it though it is not in it (as with any block). A train backed right through a block
-  now gives it up when its whole length is through (before, it kept every block it had backed through until it next
-  went forward: so on standard track too); checked in Node on the test line, not driven by hand.
+  (its own points and both their roads with it, and what crosses it) is one section with no signal (2026-12-28): a
+  second train is held before it while another has it, however long it is, so two trains cannot be in one mine
+  together. It follows that an engine left standing on narrow-only track keeps every other out of the whole stretch
+  (the mission's air engine must be found on four-rail track, or be kept out of this), that a standing train whose
+  points are set towards the stretch within the 150 m it asks for ahead has it though it is not in it (as with any
+  block), and that two trains let in from the two ends of a stretch with two mouths stop facing each other until one
+  backs (as on standard single track). Two changes to backing under the player's hand, on standard track too: a
+  block backed right through is given up once the whole train is through it (before, every block backed through was
+  kept until the train next went forward), and a train that is backing asks for nothing ahead and hands back what it
+  had asked for (before, it went on asking for 150 m of the road it was leaving, so a train backed out of a siding
+  or a mine still held it). Checked in Node (the test line; 700 m backed over six standard blocks) and by the shed
+  scripts; not driven by hand.
   Narrow and four-rail track has been seen in stills only, of the test line. The refusal of standing wagons has never
   been exercised: no world has any.
 - Narrow gauge, seen in stills only: the wheels' sliding has not been watched, nor a train crossing the changer.
@@ -470,7 +477,7 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   figures that go with the standard bore and were not changed for the narrow one (2.25 m to the wall, 5.4 m to the crown):
   in a narrow bore it can be 0.75 m into the wall at rail level, outside the arch anywhere above the springing
   (about 1.8 m outside at the upper corner) and up to 0.6 m over the crown. The standard bore's upper corners are
-  outside its arch too, by about 0.8 m. The chase and side views will sit in a mine's lining. From the figures; not looked at.
+  outside its arch too, by about 0.6 m. The chase and side views will sit in a mine's lining. From the figures; not looked at.
 - A stretch of tunnel shorter than 2.5 m at a mouth (`src/tunnel.js`, older than the narrow bore) gets a second
   portal just inside the first: at each end of the test scene's tunnel and once in the steelworks (1.15 m apart),
   and six times at Thornfield (0.57 m).
@@ -501,7 +508,7 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   - A vehicle that changes gauge, placed on four-rail track, is set standard (`setFor` in `src/gauge.js`), and a
     layout cannot say otherwise: driven from there to narrow-only track with no changer between, it stops at the
     points. A layout must put a changer between where such an engine is found and any narrow-only track.
-  - A train placed within 0.5 m of the end of its route is moved back by up to 0.37 m at its next update.
+  - A train placed within 0.5 m of the end of its route is moved back, by up to 0.5 m, at its next update.
   - A found engine that is narrow-only has no shed to go to: a shed with `spares: 'all'` tries it at every start,
     and it is refused (`NoRails`, caught, a warning in the console).
   - A pack that is narrow-only (`gaugesM: [0.861]`) is refused by `generators/pack.mjs`, though the engine would
@@ -510,5 +517,5 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     (`src/main.js`), outside any catch: a layout whose start is on narrow-only track fails to load.
 - A failed comparison in a test, of a train, a block, a piece of track or a model, once took all the machine's
   memory (see `docs/agents/checking.md`, "A failing test must not take the machine with it"). `tests/assert.mjs`
-  now keeps both sides out of the error; an error of another kind that carries such a thing (a property of a thrown
+  now keeps both sides out of the error (anything of more than a thousand values, counted as Node would write them); `assert.ok` is Node's own, so do not give it a train for a message; an error of another kind that carries such a thing (a property of a thrown
   `Error`) is not guarded against.

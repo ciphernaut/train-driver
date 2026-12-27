@@ -103,6 +103,8 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
     const stretch = new Set([first]);
     for (const seg of stretch) {                     // (it grows as it is gone through)
       const on = [...seg.ends[0], ...seg.ends[1]].map(c => c.seg);
+      // (The two ways of its own points meet only at the toe, and what lies there may not be narrow-only.)
+      if (seg.sw && !seg.sw.block) on.push(...Object.values(seg.sw.legs).flat());
       if (seg.crossing && !seg.crossing.block) on.push(...seg.crossing.segs);
       for (const next of on) if (mine(next)) stretch.add(next);
     }
