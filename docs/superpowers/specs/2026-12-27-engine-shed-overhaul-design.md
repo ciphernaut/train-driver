@@ -129,18 +129,28 @@ back wall. The building reaches about 52 m from the table's middle.
 
 The two shed runs become one loop off the south line with the table in its middle: off
 `shedIn`, away from the line and back parallel to it, straight to a `TTE` piece; the mirror
-image to `shedOut`. Between the last curve and the table each side has straight for the
-longest engine that fits the table (28 m or more), so an engine coming off stands straight
-before it meets a curve, and a train waiting for the table has somewhere to stand.
+image to `shedOut`.
 
-- The table's middle stays 25 m or more from the south line (it is 31 m now) and the back wall
-  5.5 m or more from the north line's centre line (18 m is expected if the table does not move).
-- `shedIn` and `shedOut` have to stand further apart along the south line than they do (about
-  40 m either side of the table now; an S-curve of R104 or wider and the straight need about
-  85 m). Move them by taking straight pieces from one side of each to the other within the same
-  run, so the run's length and its fitted closure are untouched. If the south line has not that
-  much straight there, stop and say so before changing anything fitted.
-- A 10 mph board each way on the through road.
+Measured when the plan was written (2026-12-27): the south line is straight for 432 studs
+(124 m) between the curve before `shedIn` and the points `northOut`, and that is all the loop
+may use without touching anything fitted. So:
+
+- `shedIn` and `shedOut` go to the two ends of that straight, by moving straight pieces within
+  the same run (`S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*2` becomes
+  `SW104L:shedIn S16*22 SW104R@straight:shedOut`): the run's length and its fitted closure are
+  untouched.
+- Known to fit: all R104, 45 degrees out and 45 back with about 24 studs of straight between,
+  the last curve ending at the `TTE` piece. That puts the table's middle 22.3 m from the south
+  line (it is 31 m now; the pit's kerb is then 7 m from the line's centre) and leaves about
+  25 m between the back wall and the north line. There is no straight between the last curve
+  and the table: an engine comes off the table straight on to the curve, and a train held at
+  the disc stands on the curve (a long one with its tail still on the south line: the blocks
+  hold what follows it; a known gap to write down).
+- The table's middle may be no nearer the south line than 22 m, and the back wall no nearer the
+  north line's centre line than 5.5 m. A tighter curve back (an invented piece is allowed in a
+  yard) buys the table more distance from the line or a little straight; the builder's choice.
+- 10 mph over the loop and the table, with a board at each end (a run marked `limit: 4.5`,
+  metres a second, read by `curveLimit` and `speedBoards` in `src/limits.js` as `old` is).
 
 ### 3. How a train crosses, and when the table refuses
 
@@ -216,11 +226,10 @@ the engines to come, and the shed is not padded with duplicates (my call).
 - `AGENTS.md` hard rules: original work, no third-party assets needed here.
 - The first world's baseline (`PORT=8124 tools/baseline.sh check`) passes untouched.
 - The Thornfield pack is rebuilt by its generator, byte for byte; never edited by hand.
-- Another agent has uncommitted work in the main checkout, in files this job rewrites
-  (`generators/thornfield-line.mjs` and `packs/scene-thornfield/manifest.json`: a siding for
-  Brass Halcyon). The line and pack changes start from the commit that lands that work; the
-  `src/yard.js` part may go ahead of it. All of it in a git worktree with its own server on
-  another port.
+- Other agents work in the main checkout (the Brass Halcyon siding in the Thornfield line
+  landed while this was being designed): do all of it in a git worktree with its own server on
+  another port, from the newest commit, and look for new commits to the Thornfield line before
+  merging back.
 - Docs in the same change: `docs/agents/track.md`, `docs/agents/known-gaps.md`, the header of
   `src/yard.js`, the `yard` comment in `src/layout.js`, and one summary entry in
   `src/changelog.js`.
@@ -247,8 +256,7 @@ the engines to come, and the shed is not padded with duplicates (my call).
 
 ## Left to the builder
 
-- Exact piece lists for the loop, its radius (R104 or wider), and where the table stands
-  between 25 and 31 m from the south line.
+- Exact piece lists for the loop and its curve back, within the limits above.
 - How the table's segment is joined into routes and blocks while it is lined up.
 - Proportions, colours and detail of the buildings, within the list above.
 - Whether the pit is truly sunk.
