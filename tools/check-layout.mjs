@@ -1,8 +1,8 @@
 // Usage: node tools/check-layout.mjs [scene pack id | path/to/module.mjs]
-// Compiles the default layout, or that scene's, or the `layout` a module exports, and reports what a layout author needs to know: the piece count,
-// any ends left open, any ends that nearly meet but do not (a loop that fails to close), any
-// two tracks that foul each other without being one junction (a line laid across another), and
-// any gauge fault (`net.faults`).
+// Compiles the default layout, or that scene's, or the `layout` a module exports, and reports what
+// a layout author needs to know: the piece count, any ends left open, any ends that nearly meet but
+// do not (a loop that fails to close), any two tracks that foul each other without being one
+// junction (a line laid across another), and any gauge fault (`net.faults`).
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { compile, pose, STUD_M } from '../src/layout.js';
