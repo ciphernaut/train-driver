@@ -70,7 +70,7 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   camera change as it goes in and out. Smoke rises through the roof, the tunnel is no darker
   than its soot-coloured lining makes it, and there are no embankments.
 - The narrow bore (2026-12-28) has been seen in stills only, of the test line's one tunnel. It is sized
-  for Brass Halcyon with about 5 cm over its chimney and lantern: anything taller needs a higher crown. Nothing
+  for Brass Halcyon, with about 0.35 m over its chimney and lantern: anything much taller needs a higher crown. Nothing
   makes a join where a bore changes size inside a tunnel (narrow-only track running on from four rails), or
   where a narrow and a standard track share one (their roofs would not meet): no layout has either. A
   portal's piers run straight 4.6 m into the bore, so a mouth on a radius-36 curve would put them up to

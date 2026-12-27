@@ -13,11 +13,12 @@ train (`_slope` in `src/train.js`). A scene can stand hills on the line (`terrai
 the ground is dug into a cutting through the hill (`makeGround` in `src/world.js`), and where
 the hill is more than 9 m over the rails the cutting is roofed as a tunnel (`src/tunnel.js`);
 tracks abreast share a bore (two or three: all are judged at the point half way between the outermost, so they go in side by side; three under a hillside at a slant once went in metres apart, the wall over one mouth across the others). The land's own mesh, a corner every 10 m, lies flat just under the floor in every cutting through a hill and under every tunnel's roof, and `src/tunnel.js` lays the true ground over it finely (the skin: 2.5 m squares, the cutting's sides and the hillside over a tunnel, lapping 20 m on to the hill: `LID_LAP`); a portal's wall stands as high as the hillside across its mouth. Seen in stills at all four of the third world's mouths, the first world's and one of the steelworks'; a field's colours stop at the skin, which is plain grass. A hill is pressed flat in the level ground kept round a stop (a stop's `clearM`, 70 m by default, and 60 m more of fade), and a tunnel is judged by the hill as the land has it: stand a hill clear of every stop (the steelworks' mines tunnel once stood in a meadow, its hill flattened by Corvane Town's station 150 m off). A bore is 6.4 m wide with its crown 6.5 m over the track datum (`boreFor` in `src/tunnel.js`);
-a narrow-only stretch is bored smaller, 4.5 m wide, the walls springing at 3.4 m and the crown at 5.05 m,
+a narrow-only stretch is bored smaller, 4.5 m wide, the walls springing at 3.4 m and the crown at 5.4 m,
 portals and all, though the cutting the ground digs is the same (`CUT_FLOOR`). The datum is 0.35 m
-under the rail top, so Brass Halcyon (4.54 m over the rails) passes some 5 cm under that crown at its
-tallest fittings, radius-36 curve included (measured from its model, in `tests/gauge.test.mjs`; its
-bounding box would not fit, but its corners are empty air). No signal stands within 30 m of a tunnel. While the followed
+under the rail top. The crown is 0.35 m higher than first planned (5.05 m, which left Brass Halcyon,
+4.54 m over the rails, only 5 cm): 0.5 m over its roof at the middle of the arch. Its topmost fittings,
+off the middle, have some 0.35 m, radius-36 curve included; `tests/gauge.test.mjs` asks for 0.25 m,
+measured from its model (its bounding box would not fit, but the box's corners are empty air). No signal stands within 30 m of a tunnel. While the followed
 engine is in a tunnel the views keep following from above the hill (the user's choice), except the cab, and the
 front and wheels views, which stand in the bore ahead of it. The default
 scene has one hill, 26 m high, just beyond Ashby yard: about 235 m of tunnel on both running lines. Points and signals are always on the level; a stop may also stand on raised track where it is level (`railHeightM` on the stop; the viaduct leaves a gap `lengthM` long and the stop's own model, or a plain trestle stand-in, carries the rails: `src/viaduct.js`, `src/stops.js`).

@@ -11,8 +11,8 @@ import { narrowOnly } from './gauge.js';
 // A single bore, m: half its width at rail level, how high the walls stand before the arch springs,
 // and the crown of the arch, both above the track datum.
 const BORE = { half: 3.2, spring: 4.6, crown: 6.5 };
-// 4.5 m wide. Brass Halcyon stands 4.89 above the datum, so its topmost fittings pass some 5 cm under the crown.
-const NARROW_BORE = { half: 2.25, spring: 3.4, crown: 5.05 };
+// 4.5 m wide, a mine passage. The crown is half a metre over Brass Halcyon, which stands 4.89 above the datum.
+const NARROW_BORE = { half: 2.25, spring: 3.4, crown: 5.4 };
 const ABREAST = 6;         // another track nearer than this shares the bore
 const LOOKS = { real: { brick: 0x7d4a3d, stone: 0xb9b2a3, soot: 0x2b2624 }, brick: { brick: 0xa3a8ad, stone: 0xe6e6e6, soot: 0x4a4e52 } };
 

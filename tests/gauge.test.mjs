@@ -902,7 +902,7 @@ test('a wheel that has slid still turns, on the axle it slides on', () => {
 });
 
 // --- tunnels ------------------------------------------------------------------
-const STANDARD_BORE = { half: 3.2, spring: 4.6, crown: 6.5 }, SMALL_BORE = { half: 2.25, spring: 3.4, crown: 5.05 };
+const STANDARD_BORE = { half: 3.2, spring: 4.6, crown: 6.5 }, SMALL_BORE = { half: 2.25, spring: 3.4, crown: 5.4 };
 
 test('a narrow-only segment is tunnelled with a smaller bore, any other with the standard one', () => {
   assert.deepEqual(boreFor({}), STANDARD_BORE);
@@ -996,18 +996,32 @@ test('Brass Halcyon, as built, stays inside the narrow bore all round a radius-3
     }
     return inside ? near : -near;
   };
+  // The lining as it is made, which on a curve is flat panels standing a little off that cross-section.
+  const panels = [];
+  for (const m of tunnelled().group.children.filter(o => o.material.color.getHex() === 0x2b2624)) {
+    const a = m.geometry.attributes.position, index = m.geometry.index;
+    for (let i = 0; i < index.count; i += 3) panels.push(new THREE.Triangle(...[0, 1, 2].map(k => new THREE.Vector3().fromBufferAttribute(a, index.getX(i + k)))));
+  }
+  const on = new THREE.Vector3(), tight = [];
   let least = Infinity;
   for (let i = run.indexOf(bend[0]) - 1; i <= run.indexOf(bend.at(-1)) + 1; i++) {
     for (let d = 0; d < run[i].len; d += 1) {
       stand(run[i], d);
       for (const q of some.values()) {
         const at = offTrack(line, p.copy(q).applyMatrix4(v.matrixWorld));
-        if (at) least = Math.min(least, room(at));
+        if (!at) continue;
+        const spare = room(at);
+        least = Math.min(least, spare);
+        if (spare < 0.4 && at.y > 0.5) tight.push(p.clone());      // close enough to look at the panels themselves (not the floor's edge)
       }
     }
   }
-  // The least is over its topmost fittings, near the middle of the car, under the crown.
-  assert.ok(least > 0.02 && least < 0.1, `${least.toFixed(3)} m of room`);
+  assert.ok(least >= 0.25, `${least.toFixed(3)} m of room`);
+  // And from the panels themselves, at the places that come near (those in the tunnel).
+  let drawn = Infinity;
+  const near = panels.map(t => ({ t, c: t.getMidpoint(new THREE.Vector3()), r: Math.max(t.a.distanceTo(t.b), t.b.distanceTo(t.c), t.c.distanceTo(t.a)) }));
+  for (const q of tight) for (const { t, c, r } of near) if (c.distanceTo(q) < r + 0.4) drawn = Math.min(drawn, t.closestPointToPoint(q, on).distanceTo(q));
+  assert.ok(tight.length > 0 && drawn >= 0.25 && drawn < 0.4, `${drawn.toFixed(3)} m from the lining`);
 });
 
 test('no wall of the test scene\'s tunnel stands across a track', () => {
