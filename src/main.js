@@ -218,6 +218,7 @@ const yard = yardDef ? buildYard(track, yardDef, trackStyle, {
   arrive: t => { const i = trains.indexOf(t); if (i >= 0) trains.splice(i, 1); },
   trains: () => trains,
   tow: t => shunt?.towed(t) || [],         // wagons coupled to a driven train in the shunting yard
+  accidents: params.get('accidents') !== 'off',
 }) : null;
 if (yard) scene.add(yard.group);
 // The shunting yard (src/shunt.js): its track is part of the layout; this is its pilot and wagons.

@@ -258,13 +258,14 @@ joined to both `TTE` ends and is a block of its own (`tableSection` in `src/sign
 `yard.signal()` after `buildBlocks`), taken like points together with the road off shed, so no
 train stands on it for want of road beyond. A ground disc 4 m short of the pit guards it. A train
 given it has the table `held` until its tail, and that of any wagons in tow, is 3 m past the pit.
-A train with the road on shed ahead on its route (up to 1,500 m off) has the shed finish its job,
-start no other and swing back. To begin a job the shed takes the table out of the line (`part`):
+A train that is on the road on shed, or has been given it, has the shed finish its job, start no
+other and swing back; one that only has it on its route does not. To begin a job the shed takes the table out of the line (`part`):
 the track is cut, routes over it end at the pit, and the road on shed is `shut` (`seg.shut`, what
 holds it: `_signals` in `src/train.js` reads a route that ends there as a red signal, 10 m short).
 Past that disc at danger, a train is derailed at the edge (`derailed.into`, "the turntable pit") and
-the shed stands still while a wreck lies within 3 m of the pit. The shed's own engines are taken
-once the front is on the table, whoever is driving, unless they have wagons in tow. The auto-driver
+the shed stands still while a wreck lies within 3 m of the pit. An engine of the shed's is taken
+once its front is on the table if its own driver is bringing it home; in the player's hand, or with
+wagons in tow, it crosses like any train (given back while its front is on the table, it is taken). The auto-driver
 sends nothing else this way: `shedIn` is still `dead` and `toShed`, and neither the crane's search
 nor the search for a stop looks over the table. The first world's shed has none of this.
 

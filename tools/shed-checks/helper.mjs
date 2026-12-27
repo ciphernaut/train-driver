@@ -53,6 +53,8 @@ export const away = t => t.path.some(e => e.seg.sw === shedOut && e.seg.leg === 
 export const past = t => !t.occupies(shedIn) && t.path.some(e => e.seg.sw === shedIn && e.s0 + e.seg.len < t.s - t.length);
 /** The disc at the end of the road on shed. */
 export const disc = () => { const s = yard.at.arrive.seg.sig; return s ? (s.clear ? 'clear' : 'red') : 'none'; };
+/** An engine called off shed, once it is out on the line and the shed's work with it is done; `left` says whether it came. */
+export function callOut(eng) { yard.call(eng); return run(400, () => yard.out.includes(eng) && !yard.job); }
 /** The shed at rest: nothing in hand, and the table lined up. */
 export const atRest = () => run(300, () => !yard.job && yard.lined);
 /** How far the front of a train is short of the pit's edge, m (null: the road on shed is not on its route). */

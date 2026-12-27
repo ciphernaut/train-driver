@@ -44,7 +44,7 @@ it); it prints one PASS or FAIL line per case.
 turntable, one scenario each, and return `ok` and what they saw: `PAGE_EVAL_TIMEOUT=600000
 tools/page-eval.sh 'scene=scene-thornfield&trains=2' tools/shed-checks/cross.js` (`helper.mjs` is
 shared by them). Run them after changing `src/yard.js` or how trains ask for blocks: every baseline
-item runs with `yard=off`. `tests/through.test.mjs` has three of the cases with nothing drawn.
+item runs with `yard=off`. `tests/through.test.mjs` has some of the cases with nothing drawn.
 
 `node tools/run-world.mjs <scene pack id|default> <seconds> [trains]` runs the trains with nothing
 drawn (hundreds of times as fast as life) and prints clashes, calls at each stop by service

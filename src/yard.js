@@ -17,12 +17,12 @@
 // With nothing in hand the shed keeps it lined up with them, and then it is part of the line: its
 // track is joined to both roads and is a section of its own (`tableSection` in src/signals.js),
 // which any train may be given and which holds the table (`held`) until the train, and any wagons
-// it has in tow, is 3 m clear of the pit. A train making for it has the shed finish what it has
-// begun and start nothing else. Whenever the table is not lined up its track is cut out of the
+// it has in tow, is 3 m clear of the pit. A train on the road on shed, or given it, has the shed
+// finish what it has begun and start nothing else. Whenever the table is not lined up its track is cut out of the
 // line, the road on shed is `shut` and its disc is at danger; a train that passes the disc then
 // (`Train.passDanger`) is off the rails into the pit, and the shed stands still until it is cleared.
-// The shed's own engines are taken as at any shed, once the front is on the table; no other train
-// is. Where the roads cross at the table (the first world) it has no block and no signal.
+// An engine of the shed's that comes home under its own driver is taken as at any shed, once its
+// front is on the table; in the player's hand, or with wagons, it crosses like any train. Where the roads cross at the table (the first world) it has no block and no signal.
 import * as THREE from 'three';
 import { TABLE_R as R, FAN, shedDef, shedPlace, shedRoads, fillOrder, parkRho } from './shed.js';
 import { segFrame, buildTrackMesh, TRACK_Y, RAIL_TOP } from './world.js';
@@ -47,7 +47,7 @@ export function yardPlace(track, def) {
 /**
  * hooks: { leave(train), arrive(train) } tell the game when an engine goes out on the line and when
  * it is back on the table; { trains(), tow(train) } tell a through shed which trains there are and
- * what wagons (trains of their own) each has in tow.
+ * what wagons (trains of their own) each has in tow; `accidents: false`: nothing comes off the rails.
  */
 export function buildYard(track, def, style = 'real', hooks = {}) {
   const at = yardPlace(track, def), group = new THREE.Group();
@@ -163,16 +163,14 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
   // `wanted` is an engine the player has asked for: it is the next to be turned out.
   let job = null, wait = 6, trip = 40, away = null, joined = false, wanted = null, trips = 0;
   const out = [];
-  // Is the road on shed on this train's route, still ahead of it? (Once a train has crossed a
-  // through shed, that road is on its route behind it.)
-  const comes = t => t.path.some(e => e.seg === at.arrive.seg && (!at.through || (e.dir > 0 && e.s0 + e.seg.len > t.s)));
+  const routedIn = t => t.path.some(e => e.seg === at.arrive.seg);      // the road on shed is on this train's route
   // What the engine asked for is waiting on, for its status line: the player sees their turn.
-  const coming = () => (away && comes(away.train) ? away : null);
+  const homecoming = () => (away && (at.through ? onRoad() === away.train : routedIn(away.train)) ? away : null);
   const turn = () => (at.through && inPit ? `waiting for the turntable: ${inPit.name} lies in the pit`
     : held ? 'waiting for the turntable: a train is crossing'
-    : at.through && !job && !coming() && comer() ? `next off shed, once ${comer().name} has crossed the turntable`
+    : at.through && !job && !homecoming() && onRoad() ? `next off shed, once ${onRoad().name} has crossed the turntable`
     : job && job.eng !== wanted ? `next off shed, once ${job.eng.train.name} is clear of the turntable`
-    : !job && coming() ? `next off shed, once ${coming().train.name} has come on to the turntable` : 'next off shed');
+    : !job && homecoming() ? `next off shed, once ${homecoming().train.name} has come on to the turntable` : 'next off shed');
   /** The player asks for an engine that is on shed. Gives a line to show: why not, or what happens next. */
   function call(train) {
     const eng = engines.find(e => e.train === train);
@@ -211,9 +209,15 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
   // `inPit`: a wreck lying in it, or so near that the table could not turn.
   let section = null, lined = false, held = null, inPit = null;
   const trains = () => hooks.trains?.() || [], tow = t => hooks.tow?.(t) || [];
-  // An engine of the shed's that comes by itself is the shed's to take; with wagons it is a train like any other.
-  const own = t => out.some(e => e.train === t) && !tow(t).length;
-  const comer = () => trains().find(comes);
+  // An engine off shed that its own driver brings home is the shed's to take. In the player's hand,
+  // or with wagons, it is a train like any other.
+  const own = t => t.auto && out.some(e => e.train === t) && !tow(t).length;
+  /** The train that is on the road on shed, or has been given it, with the pit still ahead of it. */
+  const onRoad = () => {
+    const t = at.arrive.seg.block?.owner;
+    return t && t.path.some(e => e.seg === at.arrive.seg && e.dir > 0 && e.s0 + e.seg.len > t.s) ? t : null;
+  };
+  const frontOver = t => t.path.some(e => e.seg === table.seg && t.s >= e.s0 + e.seg.len);      // its front has left the table by the far edge
   const over = t => [t, ...tow(t)].some(x => x.path.some(e => e.seg === table.seg && x.s > e.s0 - CLEAR && x.s - x.length < e.s0 + e.seg.len + CLEAR));
   const nearPit = t => t.vehicles.some(v => [-0.5, 0, 0.5].some(k => {
     const p = new THREE.Vector3(k * v.userData.length, 0, 0).applyQuaternion(v.quaternion).add(v.position);
@@ -265,28 +269,26 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
     job = { kind: 'settle', eng, to: pick(roads.filter(r => !r.engine)), step: 'centre' };
     say(eng, 'running on to the turntable');
   }
-  /** The through road, before the shed's own work: may the shed go on with its job, or begin one? */
-  function through(dt) {
-    const all = trains();
-    // An engine off shed that has picked up wagons is not driven home by itself: it would only run through.
-    for (const { train: t } of out) if (t.toShed !== !tow(t).length) { t.toShed = !t.toShed; t.reroute(); }
-    if (held && section.owner !== held && !over(held)) held = null;
-    if (!held && section.owner && !own(section.owner)) held = section.owner;
-    // Past the disc at danger, and the table is not there: into the pit, on the side with no shed roads.
-    if (!lined) for (const t of all) {
+  /** Past the disc at danger, and the table is not there: the train is off the rails into the pit, on the side with no shed roads. */
+  function fallIn(all) {
+    for (const t of all) {
       const e = t.path.at(-1);
-      if (t.derailed || !t.accidents || e.seg !== at.arrive.seg || e.dir < 0 || t.speed <= 0 || t.s < e.s0 + e.seg.len - EDGE) continue;
+      // (An engine off shed has `accidents` off, for the shed's sake: here it falls in like any other.)
+      if (t.derailed || !(t.accidents || (hooks.accidents !== false && out.some(o => o.train === t)))) continue;
+      if (e.seg !== at.arrive.seg || e.dir < 0 || t.speed <= 0 || t.s < e.s0 + e.seg.len - EDGE) continue;
       t.derail(Math.sin(at.out - at.arrive.th) > 0 ? 1 : -1);
       Object.assign(t.derailed, { into: `${SHUT.name} pit`, drag: 3 });      // (it runs on over the edge a few metres)
       t.danger = false; t.dangerIn.clear();
     }
-    inPit = all.find(t => t.derailed && nearPit(t)) || null;
-    if (inPit) {                                 // nothing moves until it is cleared (an engine going off shed has its own driver)
-      if (job && job.step !== 'go') rest(job.eng, dt);
-      return false;
-    }
-    away = out.find(e => own(e.train) && comes(e.train)) || out[0] || null;
-    if (lined) for (const eng of out) {
+  }
+  /** Who the table is held for. An engine given back to the shed before its front is off the table is let go of, to be taken. */
+  function hold() {
+    if (held && ((own(held) && !frontOver(held)) || (section.owner !== held && !over(held)))) held = null;
+    if (!held && section.owner && !own(section.owner)) held = section.owner;
+  }
+  /** An engine coming home whose front is on the table is the shed's. */
+  function takeHome() {
+    for (const eng of out) {
       const t = eng.train, on = t.path.find(e => e.seg === table.seg && t.s > e.s0 + 1 && t.s < e.s0 + e.seg.len);
       if (!on || t.derailed || !own(t)) continue;
       t.path.length = t.path.indexOf(on) + 1;
@@ -295,37 +297,54 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
       part(t);
       table.engine = eng;
       take(eng, on);
-      break;
+      return;
     }
+  }
+  /** What a through shed does each frame before its own work. Says whether it may go on with its job, or begin one. */
+  function workThrough(dt) {
+    const all = trains();
+    // An engine off shed that has picked up wagons is not driven home by itself: it would only run through.
+    for (const { train: t } of out) if (t.toShed !== !tow(t).length) { t.toShed = !t.toShed; t.reroute(); }
+    hold();
+    if (!lined) fallIn(all);
+    inPit = all.find(t => t.derailed && nearPit(t)) || null;
+    if (inPit) {                                 // nothing moves until it is cleared (an engine going off shed has its own driver)
+      if (job && job.step !== 'go') rest(job.eng, dt);
+      return false;
+    }
+    away = out.find(e => own(e.train) && e.train === onRoad()) || out[0] || null;
+    if (lined) takeHome();
     if (!job && !lined && swing(nearer(at.arrive.th), dt)) join();
-    return !!job || !(held || section.owner || all.some(comes));
+    return !!job || !(held || section.owner || onRoad() || all.some(over));
   }
 
   function update(dt) {
     for (const eng of engines) if (eng !== job?.eng) rest(eng, dt);
     if (wanted && wanted !== job?.eng && engines.includes(wanted)) say(wanted, turn());
-    // The engine out on the line. Once the road on shed is the end of its route, the table is
-    // set for it and made part of that route, so it runs straight on.
-    if (at.through) { if (!through(dt)) return; }
-    else if (!joined) away = out.find(e => e.train.path.some(p => p.seg === at.arrive.seg)) || out[0] || null;
-    if (away && !at.through) {
-      const t = away.train, last = t.path.at(-1);
-      if (!joined && !job && t.path.some(e => e.seg === at.arrive.seg) && swing(nearer(at.arrive.th), dt) && last.seg === at.arrive.seg) {
-        t.path.push({ seg: table.seg, dir: same(at.arrive.th), s0: last.s0 + last.seg.len });
-        joined = true; table.engine = away;
-      }
-      let on = joined && t.path.at(-1);
-      if (on && on.seg !== table.seg) { on = null; joined = false; table.engine = null; }   // its route was made afresh: join it again
-      if (on && t.s > on.s0 + 1 && !t.derailed) {
-        // Its front is on the table: the shed takes it from the driver and stops it in the middle.
-        take(away, on);
+    if (at.through) { if (!workThrough(dt)) return; }
+    else {
+      // The engine out on the line. Once the road on shed is the end of its route, the table is
+      // set for it and made part of that route, so it runs straight on.
+      if (!joined) away = out.find(e => routedIn(e.train)) || out[0] || null;
+      if (away) {
+        const t = away.train, last = t.path.at(-1);
+        if (!joined && !job && t.path.some(e => e.seg === at.arrive.seg) && swing(nearer(at.arrive.th), dt) && last.seg === at.arrive.seg) {
+          t.path.push({ seg: table.seg, dir: same(at.arrive.th), s0: last.s0 + last.seg.len });
+          joined = true; table.engine = away;
+        }
+        let on = joined && t.path.at(-1);
+        if (on && on.seg !== table.seg) { on = null; joined = false; table.engine = null; }   // its route was made afresh: join it again
+        if (on && t.s > on.s0 + 1 && !t.derailed) {
+          // Its front is on the table: the shed takes it from the driver and stops it in the middle.
+          take(away, on);
+        }
       }
     }
     if (!job) {
       trip -= dt;
       if (wanted) wait = 0;
       if ((wait -= dt) > 0 || !engines.length) return;
-      if (coming()) return;      // keep the table for the engine coming on shed
+      if (homecoming()) return;      // keep the table for the engine coming on shed
       const asked = engines.includes(wanted) ? wanted : null, eng = asked || pick(engines);
       if (asked) wanted = null;
       if (asked || (!out.length && trip <= 0)) job = { kind: 'leave', eng, from: eng.road, step: 'fetch' };

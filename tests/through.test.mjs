@@ -54,6 +54,15 @@ test('a train is let over the table when it is lined up, and the table is held f
   assert.equal(yard.job, null);
 });
 
+test('a train standing well short with its points set for the shed does not stop the shed\'s work', () => {
+  const w = world(layout), { yard } = w, spare = yard.addEngine(placeholderLoco()), t = visitor(w, 400);
+  Object.assign(t, { auto: false, throttle: 0, brake: 1 });
+  run(w, 5);
+  assert.ok(t.path.some(e => e.seg === yard.at.arrive.seg), 'the shed is on its route');
+  yard.call(spare);
+  assert.ok(run(w, 200, () => yard.out.includes(spare) && !yard.job), 'the engine is turned out');
+});
+
 test('with the table turned away a train is refused, and passing the disc ends in the pit', () => {
   const w = world(layout), { yard } = w;
   assert.ok(yard.addEngine(placeholderLoco()));
