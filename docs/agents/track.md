@@ -47,7 +47,10 @@ middle of a changer, either way (`Train._change`); `userData.slide` says how far
 1 narrow. Over 15 km/h with any part of such a vehicle on the strip the train comes off, the small
 kind (`CHANGER_MAX`); the auto-driver takes a train that has one over at 8 km/h (`CHANGER_AUTO`). A
 vehicle that cannot change crosses as if it were plain track. A train put back on the rails has each
-vehicle set to a gauge there are rails for under its middle.
+vehicle set to a gauge there are rails for under its middle. The breakdown crane is standard gauge:
+it is sent for no train with any part on narrow-only track (`Train.inCranesReach`). The player puts
+such a train back with I, whatever it is, and its note says so; left alone, its crew right it after
+ten minutes, as any train the crane never comes to.
 
 Trains follow the points. Points left on "auto" are set by the approaching train for a stop it
 serves; the player can override them (P, or the Points button), or click the lever beside any

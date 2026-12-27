@@ -566,3 +566,50 @@ test('and so is one that is narrow only: neither is moved by the coupling, nor l
   assert.ok(t.frameAt(t.s - t.length).pos.distanceTo(tail) < 0.05, 'the way behind it is the track the wagon stands on');
   for (const speed of [2, -2, 2]) { drawn(t, speed); assert.equal(t.derailed, null); }
 });
+
+// --- off the rails where the crane cannot come ---
+const lies = t => { t.derail(1); for (let i = 0; i < 100; i++) t.update(0.05); assert.ok(t.derailed); return t; };
+test('a vehicle has its slide from the start, before it has run at all', () => {
+  assert.deepEqual([[STD], [NARROW], [BOTH]].map(g => slides(new Train(buildTrack(LINE), g.map(stock), []))), [[0], [1], [0]]);
+  const track = buildTrack(STRIP), t = new Train(track, [stock(BOTH), stock(BOTH)], []);
+  t.place(locate(track, 'ch', 20));
+  assert.deepEqual(slides(t), [1, 1]);
+  t.place(locate(track, 'ch', 6));                 // the middle of the first 3 m along the strip, the second not come to it
+  assert.ok(Math.abs(slides(t)[0] - 3 / 4.592) < 1e-9, `${slides(t)[0]}`);
+  assert.equal(slides(t)[1], 0);
+});
+test('a train lying partly on narrow-only track is not in the crane\'s queue', () => {
+  const track = buildTrack(STRIP), at = (m, gauges) => put(track, 'ch', m, gauges);
+  const partly = at(8, [BOTH, STD]);
+  assert.deepEqual(partly.standsOn().map(s => s.gauge), under(partly).map(s => s.gauge));
+  assert.ok(partly.standsOn().some(s => s.gauge === 'narrow') && partly.standsOn().some(s => s.gauge === 'both'));
+  assert.equal(partly.inCranesReach, false);
+  assert.equal(at(20, [BOTH]).inCranesReach, false);
+  assert.equal(at(4, [BOTH, STD]).inCranesReach, true);
+  assert.equal(put(track, 'std', 0, [STD]).inCranesReach, true);
+});
+test('where the crane cannot come the player puts any train back, and its note says so', () => {
+  const t = lies(put(buildTrack(LINE), 'deep', 4, [BOTH, NARROW], { mode: 'branch' }));
+  assert.equal(t.engine, null);                    // no rail explorer
+  assert.match(t.status, /^off the rails: .*press I to put it back$/);
+  assert.doesNotMatch(t.status, /waiting/);
+  assert.equal(t.rescue, t.status.replace('off the rails: ', ''), 'the desk shows it too');
+  t.vehicles[0].userData.gauge = 'standard';
+  assert.equal(t.recover(), true);
+  assert.equal(t.derailed, null);
+  assert.ok(railed(t));
+  // Left alone, its crew still right it in the end, and the note goes with the fall.
+  lies(t).derailed.lift = true;
+  for (let i = 0; i < 100; i++) t.update(0.05);
+  assert.equal(t.derailed, null);
+  assert.ok(!t.rescue);
+});
+test('where the crane can come the same train waits for it, as ever', () => {
+  const t = lies(put(buildTrack(LINE), 'std', 0, [BOTH, BOTH]));
+  assert.equal(t.status, 'off the rails: waiting for the breakdown crane');
+  assert.equal(t.selfRecovers, false);
+  assert.equal(t.recover(), false);
+  assert.ok(t.derailed);
+  t.rescue = 'next in the queue'; t.update(0.05);
+  assert.equal(t.status, 'off the rails: next in the queue');
+});

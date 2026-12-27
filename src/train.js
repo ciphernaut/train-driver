@@ -8,9 +8,10 @@ import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, mac
 import { glowTarget } from './glows.js';
 import { lighter } from './scene.js';
 import { curveLimit, limited, oldTip } from './limits.js';
-import { GAUGE_M, NoRails, canSet, setFor, across, carries, slideAt, CHANGER_MAX, CHANGER_AUTO } from './gauge.js';
+import { GAUGE_M, NoRails, canSet, setFor, across, carries, slideAt, craneReaches, CHANGER_MAX, CHANGER_AUTO } from './gauge.js';
 
 const COUPLING_GAP = 0.6;
+const BY_HAND = 'no crane can reach it · press I to put it back';     // the note of a train off the rails on narrow track
 
 function wheelset(x, r, mat) {
   const g = new THREE.Group();
@@ -382,7 +383,7 @@ export class Train {
     this.track = track;
     this.vehicles = vehicles;
     // The gauges each vehicle can be set to, and the one it is set to: `place` sets it for the track it is stood on.
-    for (const { userData: u } of vehicles) { u.can ??= canSet(u.meta); u.gauge ??= u.can[0]; }
+    for (const { userData: u } of vehicles) { u.can ??= canSet(u.meta); u.gauge ??= u.can[0]; u.slide ??= u.gauge === 'narrow' ? 1 : 0; }
     this.stops = stops;
     this.service = vehicles[0].userData.meta?.train?.service || 'passenger';
     this.group = new THREE.Group();
@@ -555,6 +556,7 @@ export class Train {
     const none = sets.indexOf(undefined);
     if (none >= 0) throw new NoRails(this.vehicles[none].userData.meta?.id || 'vehicle', where);
     this.vehicles.forEach((v, i) => { v.userData.gauge = sets[i]; });
+    this._change(this.s);        // (and its wheels as far across as the place asks)
   }
 
   /**
@@ -838,6 +840,12 @@ export class Train {
     const d = THREE.MathUtils.clamp(s - e.s0, 0, e.seg.len);
     return segFrame(e.seg, e.dir > 0 ? d : e.seg.len - d, e.dir, out);
   }
+
+  /** The segments under the train, from its tail to its front. */
+  standsOn() { return this.path.slice(this._at(this.s - this.length), this._at(this.s) + 1).map(e => e.seg); }
+
+  /** Could the breakdown crane come to this train? Not if any of it is on narrow-only track. */
+  get inCranesReach() { return this.standsOn().every(craneReaches); }
 
   /** Is any part of the train standing on these points? */
   occupies(sw) {
@@ -1134,18 +1142,20 @@ export class Train {
     }
     w.t += dt;
     if (w.t > (w.selfRight || 600)) w.lift = true;   // nobody came (or, in a yard, nobody is sent for): the crew manage by themselves
+    if (!w.lift && !this.inCranesReach) this.rescue = BY_HAND;
     if (!w.lift) { this.status = `${w.minor ? 'off the rails' : 'wrecked'}: ${this.rescue || 'waiting for the breakdown crane'}`; return; }
     this.status = 'being set back on the rails';
     w.back -= dt / (w.minor ? 3 : 7);
-    if (w.back <= 0) { this.derailed = null; this._rerail(); this.auto = !w.selfRight; this.dir = 1; this.brake = w.selfRight ? 1 : 0; this.machine = restMachine(this.engine); }   // (in a yard it is left to whoever was driving)
+    if (w.back <= 0) { this.derailed = null; this._rerail(); if (this.rescue === BY_HAND) this.rescue = null; this.auto = !w.selfRight; this.dir = 1; this.brake = w.selfRight ? 1 : 0; this.machine = restMachine(this.engine); }   // (in a yard it is left to whoever was driving)
   }
 
   /**
    * The player puts a rail explorer that is off the rails straight back on them, with no crane:
    * at once, where it stood, in the player's hand (its party carry jacks and ramps; the user,
-   * 2026-12-27). Any other train waits for the crane. Says whether it was put back.
+   * 2026-12-27). So too any train lying where the crane cannot come; any other waits for the
+   * crane. Says whether it was put back.
    */
-  get selfRecovers() { return Number.isFinite(this.engine?.oldTrack) && this.engine.oldTrack > 0; }
+  get selfRecovers() { return (Number.isFinite(this.engine?.oldTrack) && this.engine.oldTrack > 0) || (!!this.derailed && !this.inCranesReach); }
 
   recover() {
     if (!this.derailed || !this.selfRecovers) return false;
