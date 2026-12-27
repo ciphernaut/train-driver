@@ -791,3 +791,84 @@ test('a gauge changer has a 10 km/h board at each end, in either style of signal
   }
   assert.equal(curveLimit(compile(LINE).segments.find(s => s.changer)), Infinity);
 });
+
+// --- the wheels themselves (schema 1.5.0) ---
+/** A vehicle built as its pack would be, its model turned as the loader turns it: two axles `base` apart, and a guide each side 2.5 m ahead of the middle, in a truck of its own if `truck`. */
+function sliding({ base = 3.4, lengthM = 7.5, truck = false } = {}) {
+  const model = new THREE.Group(), node = (name, x, y, z, parent = model) => { const o = new THREE.Group(); o.name = name; o.position.set(x, y, z); parent.add(o); return o; };
+  const wheelsets = [base / 2, -base / 2].map((zM, i) => {
+    const name = `wheelset_${i + 1}`, axle = node(name, 0, 0.35, zM);
+    node(`${name}_l`, 0.7, 0, 0, axle); node(`${name}_r`, -0.7, 0, 0, axle);
+    return { node: name, zM, radiusM: 0.35 };
+  });
+  node('guide_l', 0.1, 0.3, 2.5); node('guide_r', -0.1, 0.3, 2.5);
+  model.rotation.y = Math.PI / 2;
+  return buildPackVehicle({ id: 'test-sliding', kind: 'train', train: {
+    lengthM, gaugesM: BOTH, wheelsets, restsOnZM: [base / 2, -base / 2],
+    gaugeParts: [{ node: 'guide_l', side: 'l', zM: 2.5 }, { node: 'guide_r', side: 'r', zM: 2.5 }],
+    ...(truck && { trucks: [{ name: 'feelers', restsOnZM: [2.5, 2.5], nodes: ['guide_l', 'guide_r'] }] }),
+  } }, model);
+}
+function standing(vehicle, layout, label, back = false) {
+  const track = buildTrack(layout), t = new Train(track, [vehicle], []), loc = locate(track, label, 0);
+  t.unsignalled = true; t.auto = false;
+  t.place(back ? { ...loc, dir: -loc.dir } : loc);
+  t.update(0);
+  return t;
+}
+/** How far in towards the middle a part stands, in slides (0 as built, 1 at narrow gauge). */
+const inBy = (v, name) => { const at = name.includes('guide') ? 0.1 : 0.7, x = v.userData.model.getObjectByName(name).position.x; return (at - (name.endsWith('_l') ? x : -x)) / 0.287; };
+const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a}, not ${b}`);
+const PARTS = { wheelset_1: 1.7, wheelset_2: -1.7, guide: 2.5 };
+
+test('each wheel is moved in 0.287 m by the strip, and back out by it, the leading axle first', () => {
+  for (const truck of [false, true]) {
+    const v = sliding({ truck }), t = standing(v, STRIP, 'std');
+    const all = want => { for (const p of Object.keys(PARTS)) for (const s of ['_l', '_r']) near(inBy(v, p + s), want, p + s); };
+    const byPlace = () => {
+      const { s0, seg } = strip(t);
+      for (const [p, z] of Object.entries(PARTS)) for (const s of ['_l', '_r'])
+        near(inBy(v, p + s), Math.min(1, Math.max(0, (middle(t, v) + z - s0) / seg.len)), p + s);
+    };
+    all(0);
+    run(t, 2, () => middle(t, v) >= strip(t).s0 + 1, byPlace);
+    t.speed = 0; t.update(0.05);
+    byPlace();
+    assert.ok(inBy(v, 'wheelset_1_l') > 0.5 && inBy(v, 'wheelset_2_l') === 0, 'stopped on the strip: the leading axle part-way, the other not begun');
+    run(t, 2, tailOver, byPlace);
+    all(1);
+    t.dir = -1;
+    run(t, -2, () => t.s < strip(t).s0, byPlace);
+    all(0);
+  }
+});
+
+test('the same for a vehicle put on the other way about: its leading axle is the first to come out', () => {
+  const v = sliding(), t = standing(v, LINE, 'deep', true);
+  near(inBy(v, 'wheelset_1_l'), 1, 'stood on narrow track'); near(inBy(v, 'guide_r'), 1, 'its guides too');
+  run(t, 2, () => middle(t, v) >= strip(t).s0 + 1);
+  assert.ok(inBy(v, 'wheelset_1_l') < 0.5);
+  near(inBy(v, 'wheelset_2_l'), 1, 'the other not begun');
+  run(t, 2, tailOver);
+  near(inBy(v, 'wheelset_2_r'), 0, 'standard again');
+});
+
+test('an axle past the strip before the middle of a long vehicle has reached it stays in', () => {
+  const v = sliding({ base: 12, lengthM: 14 }), t = standing(v, STRIP, 'std');
+  let seen = 0;
+  run(t, 2, tailOver, () => {
+    const { s0, seg } = strip(t), mid = middle(t, v);
+    if (mid + 6 > s0 + seg.len) near(inBy(v, 'wheelset_1_l'), 1, 'leading');
+    if (mid - 6 < s0) near(inBy(v, 'wheelset_2_l'), 0, 'trailing');
+    if (mid + 6 > s0 + seg.len && mid < s0) seen++;
+  });
+  assert.ok(seen > 5);
+});
+
+test('a wheel that has slid still turns, on the axle it slides on', () => {
+  const v = sliding(), t = standing(v, STRIP, 'std');
+  run(t, 2, tailOver);
+  const [w] = v.userData.wheels;
+  assert.ok(w.angle > 1 && w.node.rotation.x === w.angle);
+  assert.deepEqual([w.node.position.x, w.node.getObjectByName('wheelset_1_l').position.y], [0, 0]);
+});

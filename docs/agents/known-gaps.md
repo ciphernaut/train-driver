@@ -431,8 +431,10 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   hold back the engine drawing them, which would run on without them (from the code, not run: no
   yard has track of another gauge). A wreck lying partly on narrow-only track is left out of the
   crane's queue even when it blocks the crane's road to another wreck (from the code, not run). The
-  desk's own figures (`lineLimit`) do not warn of a changer's speed. No wheel is seen to slide at a
-  changer yet: only the number (`userData.slide`) moves. On narrow-only track, which is
+  desk's own figures (`lineLimit`) do not warn of a changer's speed. No pack changes gauge yet:
+  the sliding wheels have been seen only on a made-up vehicle, in three stills (2026-12-28). The stand-in drawn beyond
+  300 m keeps its wheels at standard gauge. A pack for a vehicle that is narrow only is not provided for
+  (`gaugesM` must name both gauges), nor one with rods that changes gauge. On narrow-only track, which is
   unsignalled, nothing keeps two trains apart (as in a shunting yard). The turntables (`src/table.js`) are drawn with standard rails only.
   Narrow and four-rail track has been seen in stills only, of the test line. The refusal of standing wagons has never
   been exercised: no world has any.

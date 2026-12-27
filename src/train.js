@@ -8,7 +8,7 @@ import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, mac
 import { glowTarget } from './glows.js';
 import { lighter } from './scene.js';
 import { curveLimit, limited, oldTip } from './limits.js';
-import { GAUGE_M, NoRails, canSet, setFor, across, carries, slideAt, craneReaches, CHANGER_MAX, CHANGER_AUTO, blockFor } from './gauge.js';
+import { GAUGE_M, SLIDE_M, NoRails, canSet, setFor, across, carries, slideAt, craneReaches, CHANGER_MAX, CHANGER_AUTO, blockFor } from './gauge.js';
 
 const COUPLING_GAP = 0.6;
 const BY_HAND = 'no crane can reach it · press I to put it back';     // the note of a train off the rails on narrow track
@@ -211,6 +211,13 @@ export function buildPackVehicle(meta, model, far) {
       return { node, rest: node.position.clone() };
     }),
   }));
+  // What moves in for narrow gauge (see "Wheels that change gauge" in the instructions): `hand` +1
+  // for a part on the +X side, `rest` its X as built (standard gauge), `z` where along the vehicle it is.
+  if (t.gaugesM) v.userData.sliders = [
+    ...(t.wheelsets || []).flatMap(w => [[`${w.node}_l`, 1, w.zM], [`${w.node}_r`, -1, w.zM]]),
+    ...(t.gaugeParts || []).map(p => [p.node, p.side === 'l' ? 1 : -1, p.zM]),
+  ].map(([name, hand, z]) => ({ node: model.getObjectByName(name), hand, z })).filter(p => p.node)
+    .map(p => ({ ...p, rest: p.node.position.x }));
   // A crane's moving parts (see "Cranes" in the instructions); main.js works them.
   if (t.crane) {
     const slew = model.getObjectByName(t.crane.slew), jib = model.getObjectByName(t.crane.jib);
@@ -219,7 +226,7 @@ export function buildPackVehicle(meta, model, far) {
   // Machine parts (see "Machine parts" in the instructions): nodes that spin, rock or slide
   // with the engine's machine state. The list is checked as a whole, once: a list that is not
   // a list means no parts, a node named twice keeps its first entry, and anything wrong, or
-  // anything naming a node the wheels, rods or crane already own, is left out with one warning;
+  // anything naming a node the wheels, rods, crane or gauge changing already own, is left out with one warning;
   // the vehicle still loads and runs, and nothing throws.
   {
     const { parts, problems } = takeMoving(t.moving, [
@@ -227,6 +234,7 @@ export function buildPackVehicle(meta, model, far) {
       ...(t.rods || []).flatMap(r => [r.node, r.crosshead, r.link]),
       ...(t.crane ? [t.crane.slew, t.crane.jib] : []),
       ...(t.tip ? [t.tip.node] : []),
+      ...(t.gaugeParts || []).map(p => p.node),
     ].filter(Boolean));
     if (problems.length) console.warn(`${meta.id}: moving parts left out: ${problems.join('; ')}`);
     v.userData.moving = parts.flatMap(p => {
@@ -1212,9 +1220,21 @@ export class Train {
           if (seg.changer) u.gauge = across(u.gauge, u.can, seg, mid > s0 + seg.len / 2 ? dir : -dir);
         }
       }
-      const { seg, dir, s0 } = this.path[this._at(this.s - u.offset)], along = (this.s - u.offset - s0) / seg.len;
-      u.slide = seg.changer && u.can.length > 1 ? slideAt('narrow', dir > 0 ? along : 1 - along) : u.gauge === 'narrow' ? 1 : 0;
+      u.slide = this._slideOf(u, 0);
     }
+  }
+
+  /**
+   * How far across a vehicle's wheels are, 0 (standard) to 1 (narrow), on an axle `z` metres ahead
+   * of its middle: by the axle's own place along a changer's strip, and off the strip by the side
+   * of it the axle is on, which on a long vehicle may not be the side its middle is.
+   */
+  _slideOf(u, z) {
+    const mid = this.s - u.offset, on = this._at(mid + z), { seg, dir, s0 } = this.path[on], along = (mid + z - s0) / seg.len;
+    if (seg.changer && u.can.length > 1) return slideAt('narrow', dir > 0 ? along : 1 - along);
+    let g = u.gauge;
+    for (let i = this._at(mid), way = on < i ? -1 : 1; i !== on; i += way) g = across(g, u.can, this.path[i].seg, this.path[i].dir * way);
+    return g === 'narrow' ? 1 : 0;
   }
 
   /** Is the train going too fast for a curve it is standing on? Returns the way it will fall (+1 right, -1 left) or 0. */
@@ -1620,6 +1640,7 @@ export class Train {
       }
       if (u.wheels) for (const w of u.wheels) { w.angle += ds / w.radius; w.node.rotation.x = w.angle; }
       if (u.trucks) for (const tr of u.trucks) for (const n of tr.nodes) n.node.position.copy(n.rest);
+      if (u.sliders) for (const p of u.sliders) p.node.position.x = p.rest - p.hand * SLIDE_M * this._slideOf(u, p.z);   // before its truck swings it
       if (u.rods) for (const r of u.rods) moveRod(r);
       if (u.tip) this._tip(u, pot++, dt);
       if (u.glows) for (const gl of u.glows) {

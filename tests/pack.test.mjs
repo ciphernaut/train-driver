@@ -4,7 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { checkExtras, checkWheelsets, checkTrucks, pickSchemaVersion } from '../generators/pack.mjs';
+import { readFileSync } from 'node:fs';
+import { checkExtras, checkWheelsets, checkTrucks, checkOnRails, pickSchemaVersion } from '../generators/pack.mjs';
 
 const model = () => { const s = new THREE.Group(); for (const n of ['fixed', 'propeller', 'wheelset_1']) { const o = new THREE.Group(); o.name = n; s.add(o); } return s; };
 const meta = extra => ({ wheelsets: [{ node: 'wheelset_1', zM: 0, radiusM: 0.3 }], ...extra });
@@ -345,5 +346,113 @@ test('glows: unknown keys on an entry are refused, naming the node and the key',
     const key = Object.keys(bad)[0];
     assert.throws(() => checkExtras(glowModel(), meta({ glows: [{ ...glow(), ...bad }] })),
       new RegExp(`port[^\\n]*${key}|${key}[^\\n]*port`), key);
+  }
+});
+
+// --- Gauges: a vehicle whose wheels slide on their axles (schema 1.5.0) ---------------------------
+
+const points = (name, pts, at = [0, 0, 0]) => {
+  const mesh = new THREE.Mesh(
+    new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)),
+    new THREE.MeshNormalMaterial());
+  mesh.name = name;
+  mesh.position.set(...at);
+  return mesh;
+};
+// One wheel of radius 0.35 on the side `s` (+1: +X): hub, tread on the rail line and a flange 0.025 m below it.
+const oneWheel = (name, s, { tread = [.665, .77], flange = .65, hub = .634, at = [0, 0, 0] } = {}) => points(name,
+  [[hub, 0, 0], ...tread.map(x => [x, -.35, 0]), [flange, -.375, 0]].map(([x, y, z]) => [s * x - at[0], y, z]), at);
+const guide = (name, s, y = .2) => points(name, [[.6, y, 0], [.9, .6, 0]].map(([x, h, z]) => [s * x, h, z]), [0, 0, 2.5]);
+/** A four-wheeler that changes gauge, sound as it stands; `spoil` is given its parts by name to put something wrong. */
+const changer = (spoil = () => {}, extra = {}) => {
+  const scene = new THREE.Group(), by = {};
+  for (const [i, z] of [[1, 1.7], [2, -1.7]]) {
+    const axle = by[`wheelset_${i}`] = points(`wheelset_${i}`, [[-.78, .05, 0], [.78, -.05, 0]], [0, .35, z]);
+    axle.add(by[`wheelset_${i}_l`] = oneWheel(`wheelset_${i}_l`, 1), by[`wheelset_${i}_r`] = oneWheel(`wheelset_${i}_r`, -1));
+    scene.add(axle);
+  }
+  scene.add(by.guide_l = guide('guide_l', 1), by.guide_r = guide('guide_r', -1));
+  const train = {
+    gaugeM: 1.435, gaugesM: [1.435, .861], lengthM: 7.5,
+    wheelsets: [{ node: 'wheelset_1', zM: 1.7, radiusM: .35 }, { node: 'wheelset_2', zM: -1.7, radiusM: .35 }],
+    gaugeParts: [{ node: 'guide_l', side: 'l', zM: 2.5 }, { node: 'guide_r', side: 'r', zM: 2.5 }], ...extra,
+  };
+  spoil(by, train, scene);
+  return [scene, train];
+};
+const refused = (why, spoil, extra) => assert.throws(() => checkOnRails(...changer(spoil, extra)), why);
+
+test('a vehicle that changes gauge passes, is left as it was built, and gets schema 1.5.0', () => {
+  const [scene, train] = changer();
+  checkOnRails(scene, train);
+  for (const n of ['wheelset_1_l', 'wheelset_2_r', 'guide_l']) assert.equal(scene.getObjectByName(n).position.x, 0, n);
+  assert.equal(pickSchemaVersion(true, train), '1.5.0');
+  assert.equal(pickSchemaVersion(true, { ...train, glows: [], moving: [{ ...spin, by: 'steam' }] }), '1.5.0');
+  // A wheel's node may stand anywhere along the axle, so long as its mesh is where it should be.
+  checkOnRails(...changer(by => { by.wheelset_1.remove(by.wheelset_1_l); by.wheelset_1.add(oneWheel('wheelset_1_l', 1, { at: [.7, 0, 0] })); }));
+  // Guide wheels are not a must.
+  checkOnRails(...changer((by, t) => { delete t.gaugeParts; }));
+});
+
+test('every wheelset of it has its two wheels as children, by name', () => {
+  refused(/wheelset_2.*wheelset_2_l/, by => by.wheelset_2.remove(by.wheelset_2_l));
+  refused(/wheelset_1.*wheelset_1_r/, by => { by.wheelset_1_r.name = 'wheel_r'; });
+  refused(/wheelset_1/, by => { const other = new THREE.Group(); other.name = 'brake'; by.wheelset_1.add(other); });
+  refused(/wheelset_1_l is turned/, by => { by.wheelset_1_l.rotation.x = .1; });
+  refused(/wheelset_1_r is scaled/, by => { by.wheelset_1_r.scale.setScalar(2); });
+});
+
+test('_l is the wheel at +X and _r the one at -X, and neither would cross the middle', () => {
+  refused(/wheelset_1_l/, by => { by.wheelset_1_l.name = 'wheelset_1_r'; by.wheelset_1_r.name = 'wheelset_1_l'; });
+  refused(/wheelset_1_l/, by => by.wheelset_1_l.add(points('hub', [[.2, 0, 0]])));
+});
+
+test('the axle left in the wheelset has a mesh, and nothing of a wheel in it', () => {
+  refused(/wheelset_1.*axle/, by => { by.wheelset_1.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([], 3)); });
+  refused(/wheelset_1.*axle/, by => by.wheelset_1.add(points('rim', [[.7, 0, .3]])));
+});
+
+test('the treads and flanges are held to the rails at both gauges', () => {
+  refused(assert.AssertionError, by => { by.wheelset_1.remove(by.wheelset_1_l); by.wheelset_1.add(oneWheel('wheelset_1_l', 1, { tread: [.77] })); });
+  refused(assert.AssertionError, by => { by.wheelset_1.remove(by.wheelset_1_l); by.wheelset_1.add(oneWheel('wheelset_1_l', 1, { flange: .7 })); });
+  refused(assert.AssertionError, by => { by.guide_l.position.y = -.25; });       // only a wheel comes below the rail top
+  // The wheels moved in: as a check of the narrow position alone, a model already there fails at rest.
+  const [scene, train] = changer(by => { for (const i of [1, 2]) { by[`wheelset_${i}_l`].position.x = -.287; by[`wheelset_${i}_r`].position.x = .287; } });
+  checkWheelsets(scene, train, .287);
+  assert.throws(() => checkWheelsets(scene, train), assert.AssertionError);
+});
+
+test('a gauge part is a direct child of the root, unturned and unscaled, on the side it says', () => {
+  refused(/guide_l.*direct child/, (by, t, scene) => { const body = new THREE.Group(); scene.add(body); body.add(by.guide_l); });
+  refused(/guide_l is turned/, by => { by.guide_l.rotation.y = .1; });
+  refused(/guide_l is scaled/, by => { by.guide_l.scale.setScalar(2); });
+  refused(/guide_l.*side/, (by, t) => { t.gaugeParts[0].side = 'left'; });
+  refused(/guide_l.*side/, (by, t) => { t.gaugeParts[0].side = 'r'; });
+  refused(/guide_l.*zM/, (by, t) => { delete t.gaugeParts[0].zM; });
+  refused(/guide_l.*zM/, (by, t) => { t.gaugeParts[0].zM = 9; });
+  refused(/guide_l.*"z"/, (by, t) => { t.gaugeParts[0].z = 2; });
+  refused(/guide_l.*twice/, (by, t) => { t.gaugeParts.push(t.gaugeParts[0]); });
+  refused(/wheelset_1/, (by, t) => { t.gaugeParts.push({ node: 'wheelset_1', side: 'l', zM: 1.7 }); });
+  refused(/gaugeParts is not a list/, (by, t) => { t.gaugeParts = {}; });
+});
+
+test('a gauge part is moved by the changer alone: it cannot be a machine part too', () => {
+  const [scene, train] = changer((by, t) => { t.moving = [{ ...spin, node: 'guide_l' }]; });
+  assert.throws(() => checkExtras(scene, train), /guide_l/);
+});
+
+test('gaugesM is the two gauges, on a model built at standard; no rods, no jackshaft; and gaugeParts need it', () => {
+  for (const gaugesM of [[1.435], [.861], [.861, 1.435], [1.435, 1], 1.435, null]) refused(/gaugesM/, undefined, { gaugesM });
+  refused(/gaugeM/, undefined, { gaugeM: .861 });
+  refused(/rods/, undefined, { rods: [{ type: 'coupling', node: 'rod', wheelset: 'wheelset_1' }] });
+  refused(/jackshaft/, (by, t) => { t.wheelsets[1].jackshaft = true; });
+  refused(/gaugeParts/, (by, t) => { delete t.gaugesM; });
+});
+
+test('packs that say nothing of gauges are checked, and numbered, as they were', () => {
+  checkOnRails(wheelScene(), { wheelsets: [wheelsets()[0]] });
+  for (const id of ['train-loco-atomic', 'train-wagon-open', 'train-loco-saddle', 'train-loco-turbine']) {
+    const { schemaVersion, train } = JSON.parse(readFileSync(new URL(`../packs/${id}/manifest.json`, import.meta.url)));
+    assert.equal(pickSchemaVersion(true, train), schemaVersion, id);
   }
 });

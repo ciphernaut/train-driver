@@ -205,6 +205,9 @@ Every new engine has a head lamp to drive by and seats for people later
 (`memory/night-driving-lights.md`; `generators/INSTRUCTIONS.md`, "Head lamp and seats"): a pack's
 `headlamp` and `seats`. The engine does nothing with `seats` yet.
 
+A vehicle that changes gauge is built as `generators/INSTRUCTIONS.md`, "Wheels that change gauge", says
+(schema 1.5.0); how it runs is in `docs/agents/track.md`, "Gauge".
+
 ## Engines to be found, and amnesia
 
 A layout's `find: [{ loco, name, at, alongM, facing }]` leaves an engine standing to be found
