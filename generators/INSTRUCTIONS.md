@@ -249,8 +249,8 @@ wheelsets, wheels and gauge parts are unturned and unscaled, that each wheel and
 radius; a failure names the node or the field. A wheel's side is checked at every vertex; a gauge part's only by the middle of
 its bounding box, so keep the whole of a part on its own side at both gauges yourself. It does **not** check, so look to these yourself:
 the room for wheels and parts to travel, the heights over the changer, that a wheel's flange clears its inner bar, that a guide wheel is clear
-of the rail, that the shaft reaches both hubs, that an arm has enough to slide in, or that no
-spoke or hub was left behind in the axle's mesh.
+of the rail, that the shaft reaches both hubs, that an arm has enough to slide in, that a sliding
+bore clears its bar by 5 mm, or that no spoke or hub was left behind in the axle's mesh.
 
 It also holds the wheels to the rails twice, as built and again with every sliding part moved in
 0.287 m:

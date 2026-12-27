@@ -909,6 +909,11 @@ test('a narrow-only segment is tunnelled with a smaller bore, any other with the
   assert.deepEqual(boreFor({ gauge: 'both' }), STANDARD_BORE);
   assert.deepEqual(boreFor({ gauge: 'narrow' }), SMALL_BORE);
 });
+test('the standard bore keeps the shape it has always had', () => {
+  const was = [[3.2, 0], [3.2, 4.6], [2.304, 5.9], [0, 6.5]], now = boreProfile(boreFor({}));
+  assert.equal(now.length, was.length);
+  now.forEach((at, i) => at.forEach((v, k) => assert.ok(Math.abs(v - was[i][k]) < 1e-9, `point ${i} is ${at}`)));
+});
 
 const testScene = JSON.parse(fs.readFileSync(new URL('../packs/scene-narrow-test/manifest.json', import.meta.url), 'utf8')).scene;
 /** The test scene's line with its hill, and the tunnel built through it. */
@@ -925,11 +930,13 @@ function offTrack(line, p) {
   const dx = p.x - f.pos.x, dz = p.z - f.pos.z;
   return Math.abs(dx * f.tan.x + dz * f.tan.z) > 0.2 ? null : { x: Math.abs(dx * f.side.x + dz * f.side.z), y: p.y - f.pos.y };
 }
-/** The size of the made lining (the soot-coloured meshes) as measured across the track. */
+/** The made lining: the meshes of a tunnel drawn in soot. */
+const liningOf = group => group.children.filter(o => o.material.color.getHex() === 0x2b2624);
+/** The size of the made lining as measured across the track. */
 function lining(group, line) {
   let half = 0, crown = 0;
   const p = new THREE.Vector3();
-  for (const m of group.children.filter(o => o.material.color.getHex() === 0x2b2624)) {
+  for (const m of liningOf(group)) {
     const a = m.geometry.attributes.position;
     for (let i = 0; i < a.count; i++) {
       const at = offTrack(line, p.fromBufferAttribute(a, i));
@@ -998,7 +1005,7 @@ test('Brass Halcyon, as built, stays inside the narrow bore all round a radius-3
   };
   // The lining as it is made, which on a curve is flat panels standing a little off that cross-section.
   const panels = [];
-  for (const m of tunnelled().group.children.filter(o => o.material.color.getHex() === 0x2b2624)) {
+  for (const m of liningOf(tunnelled().group)) {
     const a = m.geometry.attributes.position, index = m.geometry.index;
     for (let i = 0; i < index.count; i += 3) panels.push(new THREE.Triangle(...[0, 1, 2].map(k => new THREE.Vector3().fromBufferAttribute(a, index.getX(i + k)))));
   }
@@ -1022,6 +1029,27 @@ test('Brass Halcyon, as built, stays inside the narrow bore all round a radius-3
   const near = panels.map(t => ({ t, c: t.getMidpoint(new THREE.Vector3()), r: Math.max(t.a.distanceTo(t.b), t.b.distanceTo(t.c), t.c.distanceTo(t.a)) }));
   for (const q of tight) for (const { t, c, r } of near) if (c.distanceTo(q) < r + 0.4) drawn = Math.min(drawn, t.closestPointToPoint(q, on).distanceTo(q));
   assert.ok(tight.length > 0 && drawn >= 0.25 && drawn < 0.4, `${drawn.toFixed(3)} m from the lining`);
+  // The portals' slabs too, all along the narrow road: in the open beside a mouth the lining says nothing of them.
+  // (The nearest is a wall some 1.75 m from the middle of the road outside the near mouth: 0.27 m from the car.)
+  const walls = tunnelled().group.children.filter(o => o.geometry.parameters?.width).map(w => {
+    w.updateMatrixWorld(true);
+    const { width, height, depth } = w.geometry.parameters, half = new THREE.Vector3(width, height, depth).multiplyScalar(0.5);
+    return { at: w.position, reach: half.length(), into: w.matrixWorld.clone().invert(), box: new THREE.Box3(half.clone().negate(), half) };
+  });
+  let clear = Infinity, where = '';
+  for (const seg of run) for (let d = 0; d < seg.len; d += 0.5) {
+    stand(seg, d);
+    const near = walls.filter(w => w.at.distanceTo(v.position) < w.reach + 6);
+    if (!near.length) continue;
+    for (const q of some.values()) {
+      p.copy(q).applyMatrix4(v.matrixWorld);
+      for (const w of near) {
+        const gap = w.box.distanceToPoint(on.copy(p).applyMatrix4(w.into));
+        if (gap < clear) { clear = gap; where = `segment ${run.indexOf(seg)} at ${d} m, car ${q.toArray().map(n => n.toFixed(2))}`; }
+      }
+    }
+  }
+  assert.ok(clear >= 0.25 && clear < 0.4, `${clear.toFixed(3)} m from a portal (${where})`);
 });
 
 test('no wall of the test scene\'s tunnel stands across a track', () => {

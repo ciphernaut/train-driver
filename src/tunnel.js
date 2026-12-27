@@ -21,7 +21,8 @@ export const boreFor = seg => (narrowOnly(seg) ? NARROW_BORE : BORE);
 
 /** The right-hand half of a bore's cross-section, [[sideways, height], ...], from the foot of the wall to the crown. */
 export function boreProfile({ half, spring, crown }) {
-  const haunchY = spring + (crown - spring) * 13 / 19;      // the one corner of the arch, between springing and crown
+  // The one corner of the arch, between springing and crown. 13/19 keeps the standard bore's at 5.9 m: do not round it.
+  const haunchY = spring + (crown - spring) * 13 / 19;
   return [[half, 0], [half, spring], [half * 0.72, haunchY], [0, crown]];
 }
 

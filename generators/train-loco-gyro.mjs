@@ -569,7 +569,8 @@ for(const {node:name,zM,radiusM} of train.wheelsets) {
 }
 for(const {node:name,zM,side} of train.gaugeParts) {
   const guide=scene.getObjectByName(name),s=side==='l'?1:-1;
-  for(const z of [zM,Math.sign(zM)*pivotZ]) clearBore(guide,railY,z,railRadius);
+  // A sliding bore stands 5 mm clear of its bar all round.
+  for(const z of [zM,Math.sign(zM)*pivotZ]) clearBore(guide,railY,z,railRadius+.005);
   const sweep=new Box3();
   for(const shift of [0,SLIDE_M]) {
     guide.position.x=-s*shift;
@@ -584,6 +585,8 @@ for(const {node:name,zM,side} of train.gaugeParts) {
 scene.updateMatrixWorld(true);
 for(const [i,{box,guide,s}] of sweeps.entries()) {
   for(const other of sweeps.slice(i+1)) assert(!box.intersectsBox(other.box));
+  // The running wheels keep clear of the guides' shafts as well as of the body.
+  if(!guide) triangles(scene.getObjectByName('guide_slides'),tri=>assert(!box.intersectsTriangle(tri),'Guide shaft in running wheel path at '+tri.a.toArray()));
   triangles(scene.getObjectByName('fixed'),tri=>{
     if(!box.intersectsTriangle(tri)) return;
     // The brush guard enters an empty corner above the guide tyre.
