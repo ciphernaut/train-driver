@@ -116,9 +116,19 @@ face(outline(.96,1.185),wood);
 courses([[1.44,1.19,wood,0],[.96,1.17]]);
 courses([[2.66,half,brass,3],[2.72,1.268,patina],[2.77,1.27,copper],[2.86,1.26,brass,3],
   [2.9,1.31,cream,0],[2.99,1.245,cream,0],[3.09,1.03,cream,0],[3.16,.59]]);
-face(outline(3.16,.59),cream);
+// Split both skins around a real opening under the lantern bearing.
+function roofSkin(y,r,inside) {
+  const panel=points=>face(inside?points.reverse():points,cream);
+  const strip=(l,h,a,b)=>panel([[l,y,a],[l,y,b],[h,y,b],[h,y,a]]);
+  const gap=.085;
+  strip(-r,r,aft,-gap);
+  strip(-r,-gap,-gap,gap);
+  strip(gap,r,-gap,gap);
+  panel([[-r,y,gap],...outline(y,r).slice(1,-1),[r,y,gap]]);
+}
+roofSkin(3.16,.59,false);
 courses([[2.85,1.19,wood,0],[2.66,1.19]]);
-face(outline(2.85,1.19).reverse(),cream);
+roofSkin(2.85,1.19,true);
 for(const s of sides) {
   const skin=(points,c,m=1)=>face(s>0?points:points.reverse(),c,m);
   for(let i=0;i<bays;i++) {
@@ -283,8 +293,45 @@ Y(.611,3.547,3.669,bz,.102,iron,1);
 pipe([[.36,3.38,bz+.3],[.36,3.38,-1.486],[0,3.25,-1.259],[0,3.25,-.897]],.047,copper);
 Z(0,3.25,-1.115,-1.057,.067,brass);
 
+// A bevel box centred on the middle axle. Clip the four corners to give
+// the party room to turn into either passage beside the spindle.
+function casing(y,h,r,c) {
+  const rim=level=>sides.flatMap(s=>[
+    [s*r,level,-s*.13],[s*.13,level,-s*r],[-s*.13,level,-s*r],[-s*r,level,-s*.13]
+  ]);
+  const low=rim(y),high=rim(y+h);
+  face(low.slice().reverse(),c,1);
+  face(high,c,1);
+  for(let i=0;i<8;i++) {
+    const j=(i+1)%8;
+    face([low[i],low[j],high[j],high[i]],c,1);
+  }
+}
+casing(.96,.043,.25,brass);
+casing(1.003,.217,.232,iron);
+casing(1.22,.035,.25,brass);
+ring('y',0,1.283,0,.117,.061,.056,bronze,3,16);
+for(const s of sides) for(const t of [-.1,0,.1]) {
+  Y(.209*s,1.255,1.272,t,.017,steel,1,6);
+  Y(t,1.255,1.272,.209*s,.017,steel,1,6);
+  stud(s,.231,1.12,t,brass);
+}
+Y(0,.525,.96,0,.076,iron,1,12,1.85);
+shaft(0,.53,0,.357,.11,iron,16);
+for(const s of sides) shaft(s*.182,.53,0,.026,.088,brass,12,3);
+
+// Four stanchions anchored through the gearbox and a pair of safety hoops.
+around(4,a=>{
+  const x=.2*sin(a+pi/4),z=.2*cos(a+pi/4);
+  Y(x,.96,2.85,z,.011,brass,3,8);
+  for(const y of [1.255,2.807]) Y(x,y,y+.043,z,.024,bronze,3,8);
+});
+for(const y of [1.59,2.49]) ring('y',0,y,0,.211,.022,.024,brass,3,20);
+ring('y',0,2.83,0,.159,.103,.052,brass,3,20);
+ring('y',0,2.984,0,.074,.018,.26,bronze,3,16);
+
 // Lantern on a low curb, with a glazed crown for looking down on the rotor.
-Y(0,3.096,3.216,0,.917,teal,1,32);
+ring('y',0,3.156,0,.917,.839,.12,teal,1,32);
 for(const y of [3.237,3.392,3.977]) ring('y',0,y,0,.922,.105,.067,brass,3,24);
 const lantern=(a,y,r)=>[r*sin(a),y,r*cos(a)];
 around(32,(a,b,i)=>{
@@ -296,11 +343,31 @@ around(32,(a,b,i)=>{
 });
 Y(0,4.354,4.423,0,.156,brass);
 ball(0,4.434,0,.08,.08,.08,gold,3,12);
-Y(0,3.186,3.313,0,.193,brass);
+ring('y',0,3.249,0,.193,.117,.126,brass);
 node('wheel_glow',[0,3.314,0]);
 ring('y',0,0,0,.867,.059,.092,0xce7732,0,32);
 
-node('flywheel',[0,3.667,0]);
+const hubY=3.667;
+node('flywheel',[0,hubY,0]);
+// One revolving assembly down to the input bearing. The dark helix and
+// unequal end colours make its direction readable through a side light.
+Y(0,1.262-hubY,-.168,0,.04,brass,3,20);
+for(const level of [1.45,2.045,2.656]) {
+  const y=level-hubY;
+  Y(0,y-.047,y+.047,0,.071,bronze);
+  Y(0,y-.027,y+.027,0,.076,gold);
+  around(4,a=>rod([.07*sin(a),y,.07*cos(a)],[.088*sin(a),y,.088*cos(a)],.017,iron,1,6));
+}
+for(const s of sides) {
+  const end=[s*.119,2.047-hubY,0];
+  pipe([[0,1.886-hubY,0],end,[0,2.208-hubY,0]],.015);
+  ball(...end,.029,.037,.029,s>0?gold:teal,3,8);
+}
+for(const base of [1.526,2.226]) {
+  const stripe=(i,h)=>[.041*sin(i*pi/12),base+i*.008+h-hubY,.041*cos(i*pi/12)];
+  for(let i=0;i<40;i++)
+    face([stripe(i,0),stripe(i+1,0),stripe(i+1,.046),stripe(i,.046)],teal,1);
+}
 Y(0,-.354,.687,0,.065,steel);
 Y(0,-.168,.168,0,.158,bronze);
 for(const t of sides) Y(0,t*.17-.023,t*.17+.023,0,.18,gold);
@@ -403,30 +470,56 @@ const rotors=train.moving.map(({node})=>{
   triangles(part,({a,b,c})=>{
     const r=Math.max(...[a,b,c].map(p=>Math.hypot(p.x-x,p.z-z)));
     assert(Math.abs(x)+r<=1.55);
-    sweep.push({r,lo:Math.min(a.y,b.y,c.y),hi:Math.max(a.y,b.y,c.y)});
+    const lo=Math.min(a.y,b.y,c.y),hi=Math.max(a.y,b.y,c.y);
+    const swept=new Box3(new Vector3(x-r,lo,z-r),new Vector3(x+r,hi,z+r));
+    for(const space of spaces) assert(!space.intersectsBox(swept),node+' encroaches on a seat');
+    sweep.push({r,lo,hi});
   });
   return {part,x,z,sweep};
 });
+// Walking routes from the rear door to the front pair. Check a 0.50 m
+// diameter figure 1.80 m tall. Add half a sampling step to cover the gaps.
+const aisle=[];
+const approach=[[-.66,-2.64],[-.66,-1.69],[-.32,-1.46],[0,-1.15],[0,-.54]];
+for(let i=1;i<approach.length;i++) {
+  const [x,z]=approach[i-1],dx=approach[i][0]-x,dz=approach[i][1]-z;
+  const n=Math.ceil(Math.hypot(dx,dz)/.012);
+  for(let j=0;j<n;j++) aisle.push(new Vector3(x+dx*j/n,0,z+dz*j/n));
+}
+for(const s of sides) {
+  for(let i=0;i<=144;i++)
+    aisle.push(new Vector3(s*.54*sin(i*pi/144),0,.54*cos(i*pi/144)));
+}
+for(let i=1;i<=70;i++) aisle.push(new Vector3(0,0,.54+i*.012));
+for(const {x,z,sweep} of rotors) {
+  const nearest=Math.min(...aisle.map(p=>Math.hypot(p.x-x,p.z-z)));
+  for(const {lo,hi,r} of sweep) if(hi>.96 && lo<2.76) assert(nearest-r>=.256);
+}
 let count=0;
-const projected=new Triangle(), closest=new Vector3();
+const projected=new Triangle(), closest=new Vector3(),line=new Line3();
+function radiusFrom(axis) {
+  const {a:p,b:q,c:r}=projected;
+  const distance=(u,v)=>u.equals(v)?u.distanceTo(axis):line.set(u,v).closestPointToPoint(axis,true,closest).distanceTo(axis);
+  return projected.getArea()>1e-10
+    ? projected.closestPointToPoint(axis,closest).distanceTo(axis)
+    : Math.min(distance(p,q),distance(q,r),distance(r,p));
+}
 for(const part of scene.children) triangles(part,(tri,m)=>{
   count++;
   if(m.name==='Glass') assert(m.transparent && m.opacity<.3);
   for(const space of spaces) assert(!space.intersectsTriangle(tri),'Obstruction at '+space.min.toArray());
   const {a,b,c}=tri,lo=Math.min(a.y,b.y,c.y),hi=Math.max(a.y,b.y,c.y);
   if(!part.name.startsWith('wheelset_')) assert(lo>=.1);
-  if(hi<3.31) return;
+  projected.copy(tri);
+  for(const p of [projected.a,projected.b,projected.c]) p.y=0;
+  if(hi>.960001 && lo<2.76) {
+    const area=new Box3().setFromPoints([projected.a,projected.b,projected.c]).expandByScalar(.256);
+    for(const centre of aisle) if(area.containsPoint(centre))
+      assert(radiusFrom(centre)>=.256,'Aisle obstruction near '+centre.toArray());
+  }
   for(const {part:rotor,x,z,sweep} of rotors) {
     if(part===rotor) continue;
-    // Project onto XZ. For a vertical triangle the projection is a line.
-    projected.copy(tri);
-    for(const p of [projected.a,projected.b,projected.c]) p.y=0;
-    const axis=new Vector3(x,0,z);
-    const {a:p,b:q,c:r}=projected;
-    const distance=(u,v)=>u.equals(v)?u.distanceTo(axis):new Line3(u,v).closestPointToPoint(axis,true,closest).distanceTo(axis);
-    const radius=projected.getArea()>1e-10
-      ? projected.closestPointToPoint(axis,closest).distanceTo(axis)
-      : Math.min(distance(p,q),distance(q,r),distance(r,p));
+    const radius=radiusFrom(new Vector3(x,0,z));
     assert(Number.isFinite(radius));
     assert(!sweep.some(s=>s.lo<hi-1e-6 && s.hi>lo+1e-6 && s.r>radius+1e-6),
       part.name+' enters '+rotor.name+' sweep at '+[lo,hi,radius]);
