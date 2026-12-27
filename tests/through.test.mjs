@@ -83,3 +83,13 @@ test('with the table turned away a train is refused, and passing the disc ends i
   run(w, 60);
   assert.deepEqual([yard.table.angle, yard.job], [at, job], 'the shed stands still while the wreck lies there');
 });
+
+test('points changed while an engine leaving shed is still wholly on the table do not strand it', () => {
+  for (const l of [layout, DEFAULT_LAYOUT]) {
+    const w = world(l), { yard } = w, spare = yard.addEngine(placeholderLoco());
+    yard.call(spare);
+    assert.ok(run(w, 300, () => yard.job?.step === 'go'), 'coming off shed');
+    spare.reroute();                             // what a thrown lever does to every train
+    assert.ok(run(w, 120, () => !yard.job), `the shed is done with it (${spare.status})`);
+  }
+});

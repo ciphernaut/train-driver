@@ -234,7 +234,9 @@ or midway where they face each other on one line 96 studs apart (a through shed:
 side away from the running line, or as `side` says). `look: 'works'` changes where an engine
 stands (nose 2 m out of the doorway, 3 m clear of the pit; the middle of an open road) and what is
 drawn: `src/shed-look.js` instead of the plain boxes in `src/yard.js` (`tests/shed-look.test.mjs`
-fails if anything it draws comes within 2.3 m of a track, or under 5.2 m over the rail). Six roads or fewer with none open fill as they always
+fails if anything it draws comes within 2.3 m of a track, or under 5.2 m over the rail). Where its parts come is worked out from the length of the roof
+(`shedSizes`), which must be 12 m deep or more; what has no room is left out, and so are the coal
+stage, the water tower and the lamps where a track is in the way. Six roads or fewer with none open fill as they always
 did (`[1, 4, 2, 3, 0, 5]`); otherwise from the middle outwards, two roofed then one open.
 
 Thornfield's shed (`shedRuns` in `generators/thornfield-line.mjs`, 2026-12-27) stands in a loop off

@@ -404,7 +404,10 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
         job.step = 'in'; say(eng, 'going on shed');
       }
     } else if (job.step === 'go') {
-      // The table stays put until the engine's tail is off it.
+      // The table stays put until the engine's tail is off it. (The table is not joined to the road
+      // off shed, so a reroute with the engine wholly on it drops the road: it is given back.)
+      const last = eng.train.path.at(-1);
+      if (last.seg === table.seg) eng.train.path.push({ seg: at.depart.seg, dir: -1, s0: last.s0 + last.seg.len });
       if (eng.train.s - eng.len > 2 * R + 1) { table.engine = null; job = null; wait = 20 + Math.random() * 30; trip = 90 + Math.random() * 60; }
     } else if (drive(eng, parkAt(eng, job.to), dt)) {
       lineUp(eng, job.to, true);
