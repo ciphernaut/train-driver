@@ -15,7 +15,8 @@ about things".
 
 Radium Queen stands dark in a cavern under an abandoned atomic power station, without fuel. Ore
 for her lies deep in an abandoned mine whose air kills, so no engine that makes smoke or fumes
-may go in. Brass Halcyon, which burns nothing, explores the mine; once explored, it is lit. A
+may go in. Brass Halcyon, which burns nothing, explores the mine and drives its old dynamo, which
+lights it. The flask wagon the ore must travel in is hidden behind Halcyon and has to be fetched. A
 compressed-air engine stands dead at the mine and must be charged by a steam engine drawn up
 beside it. It then takes a flask wagon through the mine's maze to the ore cavern, where the
 wagon is loaded. Outside, another engine takes the wagon to a mad alchemist's lab, where it is
@@ -26,8 +27,8 @@ accident on that last leg ends in a mushroom cloud.
 
 1. Every step above works in Thornfield Main Line, in that order, each learned from the world
    and the cards alone.
-2. Four things, once done, stay done for good: the mine explored and lit, the air engine
-   charged, a batch refined, the Queen fuelled.
+2. Five things, once done, stay done: the mine lit, the wagon brought to the mine, the air
+   engine charged, a batch refined, the Queen fuelled.
 3. Two ways to fail, both ending the world and starting it again with everything earned kept:
    foul air in the mine (quiet), and the mushroom (loud).
 4. At the end Radium Queen is the player's, drives out of her cavern, and lives on shed.
@@ -72,7 +73,8 @@ Kept in the browser beside `found` (the player's settings), and forgotten by Amn
 
 | Fact | Set when | Cleared when |
 |---|---|---|
-| mine lit | a train first reaches the ore cavern | never |
+| mine lit | Brass Halcyon drives the dynamo in the ore cavern | never |
+| wagon at the mine | the flask wagon is first set down on the exchange siding | never |
 | air engine charged | its first charge is complete | never |
 | batch refined | the five minutes are up | the mushroom; or the Queen is fuelled |
 | Queen fuelled | the flask is hoisted into her | never |
@@ -81,8 +83,9 @@ and "seen", for the cards (the cards design).
 
 - A failure reloads the world as "Start again" does. Nothing kept is lost, except that the
   mushroom clears "batch refined".
-- The flask wagon has two resting places at a start: empty on the mine's exchange siding, or, if
-  a batch is refined, loaded and green in the lab's bay. A load of ore on its way, and a batch
+- The flask wagon has three resting places at a start: where it was hidden, at Garrow Foundry,
+  until it has been brought to the mine; then empty on the mine's exchange siding; or, if a
+  batch is refined, loaded and green in the lab's bay. A load of ore on its way, and a batch
   half refined, are not kept.
 - An address option says the kept facts for one visit, as `?found=` does, and nothing done on
   such a visit is kept: for checks and stills.
@@ -128,14 +131,20 @@ get unlocked with another vehicle (gladfly or any other) passes it".) The same f
 
 ### 3. Exploring
 
-- An engine that burns nothing and fits the narrow rails goes on past the junction. Today that
-  is Brass Halcyon, which changes to narrow gauge at the changer on the way in; its arc lamp is
+- An engine that burns nothing and fits the narrow rails may go on past the junction. The first
+  the player has is Brass Halcyon, which changes to narrow gauge at the changer on the way in; its arc lamp is
   all the light there is.
 - **The maze:** three or four junctions with ordinary point levers, wrong roads ending at buffers
   in worked-out galleries, one road reaching the **ore cavern**, where the ore glows amber in the
   rock. All narrow gauge, unsignalled, curves down to radius 36.
-- When a train first reaches the ore cavern the mine is explored: lamps come on along every
-  gallery and stay on for good.
+- **Halcyon lights the mine.** In the ore cavern stands the mine's old dynamo, with a marked
+  spot on the rails beside it. When Brass Halcyon comes to rest there, its flywheel is put to
+  the dynamo (seen: a shaft or belt takes up, the dynamo turns) and the lamps come on along
+  every gallery, for good. The same current works the ore loader, which is dead until then.
+  (The user: "I figured the halcyon would also be the one to help light up the mine maze in the
+  first place". The dynamo is my proposal for a reason the player can see: only Halcyon has a
+  flywheel to drive it. So the air engine, even if charged first, can go in but can load
+  nothing.)
 - Switched to Auto anywhere in the mine, a train finds its way out to the exchange siding.
 
 ### 4. The air engine
@@ -158,23 +167,28 @@ get unlocked with another vehicle (gladfly or any other) passes it".) The same f
   heard), the gauge climbs for about twenty seconds, and it is charged, for good. If the steam
   engine leaves early, the gauge falls back.
 - Charged, it is in the train list and can be driven. It never needs charging again.
-- **It stays at the mine.** Until the Queen is fuelled it is set to narrow gauge and cannot
-  change, so the rails keep it between the exchange siding and the ore cavern, and left alone it
-  goes back to the siding. When the Queen is fuelled it is fitted to change gauge and lives on
-  shed from the next start. (The user: "it should not rehome to the shed until the radium mission
-  is complete".)
+- **It stays at the mine**, in this mission and after it. It is narrow gauge only, so the rails
+  keep it between the exchange siding and the ore cavern, and left alone it goes back to the
+  siding. (The user, 2026-12-27: "we could make reguaging it a mission later, leave it at the
+  mines for now".)
 
 ### 5. The flask wagon and the ore
 
 - A new wagon (pack by Astra): small, four-wheeled, heavy, lead-lined, gauge-changing. Its load
   shows as a glow: none when empty, **amber** for ore, **green** for refined (Radium Queen's own
   port green, `#14b84c`).
-- It stands empty on the exchange siding, set to narrow gauge.
+- It is hidden at Garrow Foundry, standing behind Brass Halcyon on the same dead-end road, so
+  Halcyon has to be found and driven away before anything can reach it. (The user: "we could
+  park the special wagon needed behind the halcyon in its starting location, that way it has to
+  be found and moved out of the way first anyway".) Halcyon couples to nothing, so another
+  engine fetches the wagon and takes it to the mine, where it changes to narrow gauge at the
+  changer and is set down on the exchange siding. From then on it rests there when empty.
 - The player's train can pick up a standing wagon and set one down on any plain track, not only
   in a yard: buffer up slowly and couple; set down where the train stands. (Today picking up
   works only in the shunting yard.)
 - In the ore cavern a spot is marked on the ground. When the wagon comes to rest on it, a
   machine loads it by itself (about fifteen seconds, seen and heard) and the wagon glows amber.
+  The machine works only once the mine is lit.
   (The user: "parks in a designated spot. it then gets loaded by some mechanation
   automatically".)
 - The air engine brings it out and sets it down on the exchange siding. Another engine comes for
@@ -205,10 +219,11 @@ get unlocked with another vehicle (gladfly or any other) passes it".) The same f
 
 ### 7. The last leg and the mushroom
 
-- With a green load the wagon is dangerous. If the train it is in comes off the rails, or is
-  struck by or strikes another train, or the wagon standing alone is struck, the load goes off.
-  (The game already knows a derailment and a collision; nothing new is judged. Rough driving
-  alone does nothing.)
+- With a green load the wagon is dangerous. If the train it is in is wrecked (the game's graver
+  kind of derailment: over on its side), or is struck by or strikes another train, or the wagon
+  standing alone is struck, the load goes off. A small derailment, where the train stays on its
+  wheels and stops within a few metres, does not set it off; nor does rough driving. (The user,
+  2026-12-27. The game already tells the two kinds apart; nothing new is judged.)
 - `?accidents=off` makes the mushroom impossible, as it does every accident.
 - **The auto-driver will not carry a green load:** with it coupled, the train is in the player's
   hands. (My call: the auto-driver never has an accident, so it would take the danger away.)
@@ -228,7 +243,7 @@ get unlocked with another vehicle (gladfly or any other) passes it".) The same f
 - "Queen fuelled" is kept. A short note says she is the player's, in the words finding an engine
   uses today. She is in the train list at once and drives out; from the next start she lives on
   shed. Her card reads "refined radium" and "Fuelled" in place of the seal.
-- The wagon stays in the game, empty at the mine at the next start. The lab will refine again if
+- The wagon stays in the game, empty at the mine at the next start, and so does the air engine. The lab will refine again if
   asked; a green load is always dangerous.
 
 ## Where things stand
