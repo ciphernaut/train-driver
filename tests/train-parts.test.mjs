@@ -3,7 +3,7 @@
 // graph (a Group built here) stands for the loaded model, and a real compiled track stands for
 // the line.
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import * as THREE from 'three';
 import { buildPackVehicle, Train, standIn, disposeVehicle } from '../src/train.js';
 import { DEFAULT_LAYOUT, locate } from '../src/layout.js';

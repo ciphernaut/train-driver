@@ -2,7 +2,7 @@
 // lines abreast. It closes, nothing fouls, trains run both ways without meeting, and a train
 // under the player's hand takes the middle line from either side and leaves it again.
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { compile, pose, STUD_M } from '../src/layout.js';
 import { TABLE_R, FAN, shedDef, shedPlace, shedRoads } from '../src/shed.js';
 import { fouling } from '../tools/scene-layout.mjs';

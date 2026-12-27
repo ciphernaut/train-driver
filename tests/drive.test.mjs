@@ -1,7 +1,7 @@
 // Tests for src/drive.js: the driving laws (piston as it was, the propeller law), the machine
 // state, how a machine part moves, and the check on a pack's `moving` list. Pure, in Node.
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import {
   OVERDRIVE, TOP_SPEED, DERAIL_PUSH, MACHINE, PROP, TURBINE, STATES, DRIVES,
   topSpeed, pistonPull, resistance, tipSpeed, derailPush, handPull, brakeHolds, stepMachine, machineThrottle, restMachine, partPose, checkMoving, takeMoving, dropStored,

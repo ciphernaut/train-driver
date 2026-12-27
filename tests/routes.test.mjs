@@ -1,5 +1,5 @@
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { compile, pose, DEFAULT_LAYOUT } from '../src/layout.js';
 import { fouling } from '../tools/scene-layout.mjs';
 import { planFleet } from '../src/fleet.js';

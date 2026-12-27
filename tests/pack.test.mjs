@@ -2,7 +2,7 @@
 // refuses, and a moving node must be a direct child of the root, unturned and unscaled.
 // A three.js Group built in the test stands for the model.
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import * as THREE from 'three';
 import { readFileSync } from 'node:fs';
 import { checkExtras, checkWheelsets, checkTrucks, checkOnRails, pickSchemaVersion } from '../generators/pack.mjs';

@@ -1,6 +1,6 @@
 // Prop packs of their own (a generated plant): where a chimney top ends up once the pack is stood and turned.
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import * as THREE from 'three';
 import { placedSpot } from '../src/scene.js';
 

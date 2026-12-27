@@ -1,6 +1,6 @@
 // Tests for src/voices.js: the catalogue format, loading, matching, and what the synth plays.
 import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { readFileSync } from 'node:fs';
 import { LIMITS, countNumbers, validateEntry, loadVoices, hash, rhythmFor, matchPart, voiceFor, voiceLine, exhaustBursts, whistlePlan, hissPlan, crossedAt, gallop, wheelRumble } from '../src/voices.js';
 import { ROSTER, engineFor } from '../src/roster.js';

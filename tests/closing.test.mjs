@@ -1,5 +1,5 @@
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { straight, gap, solve } from '../generators/closing.mjs';
 import { compile } from '../src/layout.js';
 

@@ -1,6 +1,6 @@
 // Where signals stand and which way they face (src/signals.js).
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { buildTrack, segFrame } from '../src/world.js';
 import { locate, DEFAULT_LAYOUT } from '../src/layout.js';
 import { buildBlocks, updateSignals } from '../src/signals.js';

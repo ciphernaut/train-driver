@@ -1,6 +1,6 @@
 // The engine shed's geometry (src/shed.js): its sizes, its roads and where its turntable stands.
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { compile, DEFAULT_LAYOUT, STUD_M } from '../src/layout.js';
 import { TABLE_R, FAN, shedDef, shedPlace, shedRoads, fillOrder, parkRho, shedClear } from '../src/shed.js';
 

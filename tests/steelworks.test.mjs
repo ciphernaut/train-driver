@@ -1,7 +1,7 @@
 // The steelworks district (packs/scene-steelworks): the line closes, every place is there, and
 // all its trains run for 8,000 seconds without two of them on one piece of track.
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import fs from 'node:fs';
 import { compile, locate, pose } from '../src/layout.js';
 import { fouling } from '../tools/scene-layout.mjs';

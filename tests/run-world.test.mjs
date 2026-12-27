@@ -1,7 +1,7 @@
 // The headless run (tools/run-world.mjs): trains on the default line keep clear of each other
 // and call where they should.
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { runWorld } from '../tools/run-world.mjs';
 import { DEFAULT_LAYOUT } from '../src/layout.js';
 

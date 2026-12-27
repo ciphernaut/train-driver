@@ -3,7 +3,7 @@
 // WAVs are synthetic, written under scratch/ in the same 16-bit format tools/voice-test.html
 // writes; the render's own tests are the three real variant renders.
 import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 

@@ -1,7 +1,7 @@
 // AGENTS.md is loaded whole by every agent at every start, and Codex loads only its first
 // 32,768 bytes: it keeps the rules and the map, and the detail lives in docs/agents/.
 import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 
 const root = new URL('..', import.meta.url);

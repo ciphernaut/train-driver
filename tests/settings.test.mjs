@@ -3,7 +3,7 @@
 // stand-ins first and imports a fresh copy (?case=<n>). ?try= is never saved: only the settings
 // panel (setSetting) writes, and its choice rules over ?try= for the rest of the visit.
 import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { DRONES, droneVariant } from '../src/voices.js';
 
 let fresh = 0;
