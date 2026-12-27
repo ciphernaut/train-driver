@@ -1,6 +1,7 @@
 # Engine shed overhaul (Thornfield)
 
-2026-12-27. Status: awaiting the user's approval.
+2026-12-27. Status: awaiting the user's approval. (Second draft: the user chose a through road
+straight over the turntable in place of the first draft's avoiding curve.)
 
 ## Why
 
@@ -12,16 +13,19 @@ worked on, and to let a train with wagons run through.
 In the user's words: engines sticking out of the shed are welcome (they are easier to see), but
 it "looks a bit hackish if they dont have full depth that they could be worked on or stored
 properly"; outside parking is welcome; the footprint may grow; only Thornfield's shed is
-overhauled for now.
+overhauled for now. On the pass-through: "what if we made the approach and departure 180
+degrees apart from each other? that way a train with wagons can attempt to get on but the
+turntable will refuse to move until it is cleared again".
 
 ## Goals
 
-1. **Capacity:** about 15 shed roads at Thornfield (from 6), one engine a road.
+1. **Capacity:** 11 shed roads at Thornfield (from 6), one engine a road.
 2. **Full depth:** every roofed road is covered for at least the longest engine the turntable
    takes (26.6 m), so an engine can stand wholly inside.
 3. **Outside parking:** some roads of the fan are open to the sky.
-4. **Pass-through:** an avoiding line from the road on shed to the road off shed, so a train with
-   wagons runs round the turntable and out again.
+4. **Pass-through:** the road on shed and the road off shed are one straight line through the
+   turntable. A train with wagons runs over the table and out; the table will not turn until
+   the train is clear.
 5. **Looks:** a shed that reads as an engine shed by day and at night.
 
 ## Not goals
@@ -29,38 +33,44 @@ overhauled for now.
 - The first world's shed (the default layout in `src/layout.js`) and the steelworks: unchanged in
   look, size and behaviour. Every baseline item of the first world still passes.
 - Engines two deep on a road, a straight shed, a second turntable. (A second table and
-  roundhouse is the way to grow past 15 later; nothing here should rule it out.)
-- A longer turntable: still 96 studs (27.6 m), single engines only.
-- The player driving on the table or the shed roads: still the shed's to move.
+  roundhouse is the way to grow past 11 later; nothing here should rule it out.)
+- A longer turntable: still 96 studs (27.6 m); only single engines that fit it are turned.
+- The player driving an engine the shed is moving (on a shed road, or being turned).
+- The auto-driver choosing the through road by itself for a train with wagons.
 - New engines.
 
 ## Anti-goals
 
 - An engine that cannot be got out because another stands in its way.
 - A shed so enclosed the engines cannot be seen from the usual cameras.
-- A train with wagons fouling the pit, the table or an engine on the table as it runs round.
+- The table turning under a train, or a train let on to a table that is not lined up and held
+  (other than by the player passing a signal at danger: see below).
 
 ## What is there now
 
 `src/yard.js` (300 lines) works out and draws the whole shed from a layout's
 `yard: { arrive, depart, stalls, spares }`. `arrive` and `depart` are two labelled `TTE` pieces;
-the table stands where their lines cross (they must end 48 studs from that point). Roads are 112
-studs, 15 degrees apart, fanned about `at.out`; the roof begins 16 m up each road, so about half
-of each road is covered. Roads are not layout pieces, have no blocks or signals, and the shed
-drives engines on them (`move`, `leave`, `settle` jobs). `addEngine` fills roads in the fixed
-order `[1, 4, 2, 3, 0, 5]`. `src/main.js` stocks the shed (`spares: 'all'` fills every road but
-one with roster engines no train has) and levels the ground to `YARD_CLEAR`.
+the table stands where their lines cross (they must end 48 studs from that point, and may not
+be parallel: `yardPlace` throws). Roads are 112 studs, 15 degrees apart, fanned about `at.out`;
+the roof begins 16 m up each road, so about half of each road is covered. The table and roads
+are not layout pieces, have no blocks or signals, and the shed drives engines on them (`move`,
+`leave`, `settle` jobs). An engine coming home has the table swung to the road on shed and the
+table's own segment pushed on to the end of its route (`yard.js`, the `away` and `joined`
+part of `update`). `addEngine` fills roads in the fixed order `[1, 4, 2, 3, 0, 5]`.
+`src/main.js` stocks the shed and levels the ground to `YARD_CLEAR`.
 
 At Thornfield (`generators/thornfield-line.mjs`, the two runs from `shedIn.branch` and
 `shedOut.branch`) the two roads meet at the table at 90 degrees. Measured from the table's
-middle: the south line passes 31 m behind; the north line 70 m ahead (within 15 degrees of the
-fan's axis), 76 to 115 m at 30 to 60 degrees, and 74 m or more at 105 degrees; the points off
-the south line are 51 m away at 120 degrees either side.
+middle: the south line passes 31 m behind, its two sets of points about 40 m either way along
+it; the north line is 70 m ahead (within 15 degrees of the fan's axis), 76 to 115 m at 30 to 60
+degrees, and 74 m or more at 105 degrees.
 
 A train that is not the shed's own and takes the road on shed stops at the end of the `TTE`
 piece ("end of the line").
 
 ## Approaches
+
+For capacity:
 
 - **A. A bigger roundhouse on one table (chosen by the user).** More roads round the same table,
   deeper roof, open roads at the ends of the fan. The shed's logic is kept: one engine a road,
@@ -71,9 +81,19 @@ piece ("end of the line").
 - **C. Two engines deep on each radial road.** Twice the capacity on the same fan, with the same
   blocked-in problem, and the rear engine hidden.
 
-For the pass-through, a road straight across the table and out through the fan to the north line
-was considered and dropped: it splits the fan, and it needs new points in the north line, whose
-geometry is fitted. An avoiding curve touches only the two dead-end shed roads.
+For the pass-through:
+
+- **A through road straight over the table (chosen by the user).** The two roads are one line,
+  180 degrees apart at the table. No avoiding curve and no new rule for points; a train over
+  the table is a better thing to watch, and a table set wrong is a natural accident. It costs
+  roads (only the far side of the line can carry the fan: 11, where roads at 90 degrees gave
+  15), the shed stops while a train crosses, and the table must be made part of the line while
+  it is lined up.
+- **An avoiding curve round the line side of the pit (the first draft).** Fifteen roads and a
+  shed that keeps working while a train passes, but the table had to move, and points that
+  spring back and a routing rule for them were needed.
+- **A road across the table and out through the fan to the north line.** Dropped: it splits the
+  fan and needs new points in the north line, whose geometry is fitted.
 
 ## Design
 
@@ -90,60 +110,70 @@ yard: { arrive, depart, spares,
 
 Every default is today's value, so a layout that says nothing gets today's shed exactly. The
 constants `STALL` and `ROOF_FROM` become these; `YARD_CLEAR` becomes a function of the
-definition (`src/main.js` and the map use it through `yardPlace`). `addEngine` fills roads
-middle outwards, roofed before open, for any count (for six roads it must give today's order,
-so the first world's baseline does not move).
+definition. For six roads `addEngine` must give today's order, so the first world's baseline
+does not move.
 
-Thornfield asks for: `stalls: 15, open: 3, road: 130, roofFrom: 8, look: 'works'`. That is nine
-roofed roads over the middle 135 degrees and three open roads at each end, the fan reaching
-105 degrees either side of its axis. A road is 37.4 m: 8 m of apron, then 28 m under the roof,
-then the back wall. The building reaches about 52 m from the table's middle.
+**A through shed** is one whose two `TTE` pieces face each other on one line, 96 studs apart:
+`yardPlace` takes that (today it throws), puts the table midway, and fans the roads on the side
+away from the running line the roads come off (worked out from the roads; a layout may say
+`side: 'left' | 'right'` of the road on shed if that is ever ambiguous). Nothing else in the
+definition says "through": it follows from the geometry.
 
-### 2. Thornfield's line: the approach and the avoiding curve
+Thornfield asks for: `stalls: 11, open: 2, road: 130, roofFrom: 8, look: 'works'`. That is
+seven roofed roads over the middle 105 degrees and two open roads at each end, the fan reaching
+75 degrees either side of its axis, the end roads 15 degrees from the through road (the same
+as between any two roads). A road is 37.4 m: 8 m of apron, then 28 m under the roof, then the
+back wall. The building reaches about 52 m from the table's middle.
 
-Each approach road gains points and a longer straight to the table, and the table moves about
-8.5 m further from the south line (it must end up 39 m or more from it, and the back wall 5.5 m
-or more from the north line's centre line: about 10 m is expected). The table stands where the
-two roads' lines cross, so more straight at the table end does not move it: the extra length
-goes inside each road's curve (about 55 studs of straight after the `SW104` branch, before the
-road has finished turning), which leaves the fitted trunk alone. Moving `shedIn` and `shedOut`
-apart in the trunk is the other way, and is to be avoided.
+### 2. Thornfield's line: the through road
 
-- On the road on shed, facing points `SW144` with the toe 41.4 m or more from the table's
-  middle; the straight way goes on to the `TTE` piece, the branch begins a curve of 144 studs
-  radius (41.4 m) through 90 degrees, on the south line's side of the pit, to trailing points
-  on the road off shed. The curve's nearest rail centre line is 17.1 m from the table's middle:
-  about 1 m between a wagon's side and the pit's kerb. If a still shows that is too little, use
-  a wider radius (an invented piece is allowed) and lengthen the roads to suit.
-- The two runs stay dead-end spurs off `shedIn.branch` and `shedOut.branch`; nothing fitted in
-  the generator is disturbed. The curve must close on itself (`tools/check-layout.mjs`).
-- **Which way a train goes at the new facing points** (my call, for the user to check):
-  - an engine the auto-driver is taking on shed: the straight, to the table (`toShed`, which
-    `src/layout.js:244` already works out and would mark these points `straight`);
-  - anything else the auto-driver has: the curve;
-  - a train in the player's hand: the way the points lie, as everywhere. They lie for the curve
-    (layout `lie`) and go back to it once a train is clear of them, so a player who does
-    nothing runs round, and one who wants the pit's edge throws them ("to the turntable" /
-    "round the shed and out" in `ways`). A train with wagons sent at the table still stops at
-    the pit's edge, as now.
+The two shed runs become one loop off the south line with the table in its middle: off
+`shedIn`, away from the line and back parallel to it, straight to a `TTE` piece; the mirror
+image to `shedOut`. Between the last curve and the table each side has straight for the
+longest engine that fits the table (28 m or more), so an engine coming off stands straight
+before it meets a curve, and a train waiting for the table has somewhere to stand.
 
-  This needs a small rule in `src/train.js`: today `_pick` (lines 510 to 529) sends an
-  auto-driven train straight on at facing points with no stop beyond, whatever `lie` says, and
-  a train claiming points leaves them as it set them (line 810). Points that go back to the way
-  they lie are new: a layout names them (`sprung: ['label']`), and only these are.
-- With the curve in, `shedIn` and `shedOut` no longer lead only to a dead end
-  (`src/layout.js:229`), so an auto-driven train whose route the player has set that way now
-  runs round the curve where it used to refuse the branch. That is wanted.
-- The curve is ordinary signalled track like the roads it joins. A train running round must not
-  be let on to the road off shed while an engine is leaving the table by it, or the other way
-  about. By reading, the blocks cover it (an engine coming off the table asks for the first
-  block ahead, `src/train.js:776`; each set of points is a block taken with the section beyond,
-  `src/signals.js:83`). `tools/run-world.mjs` leaves the shed out, so this is shown by a script
-  in the browser (`tools/page-eval.sh`, `game.run`, `game.clashes`): an engine called off shed
-  while a train runs round, both orders. If the blocks do not cover it, the shed holds the
-  engine on the table until the road off shed is clear.
+- The table's middle stays 25 m or more from the south line (it is 31 m now) and the back wall
+  5.5 m or more from the north line's centre line (18 m is expected if the table does not move).
+- `shedIn` and `shedOut` have to stand further apart along the south line than they do (about
+  40 m either side of the table now; an S-curve of R104 or wider and the straight need about
+  85 m). Move them by taking straight pieces from one side of each to the other within the same
+  run, so the run's length and its fitted closure are untouched. If the south line has not that
+  much straight there, stop and say so before changing anything fitted.
+- A 10 mph board each way on the through road.
 
-### 3. The look (`look: 'works'`)
+### 3. How a train crosses, and when the table refuses
+
+- **Resting place:** when the shed has nothing in hand, the table stands lined up with the
+  through road.
+- **Held for a train:** while lined up with nothing of the shed's on it, the table is part of
+  the line: its segment joins the two `TTE` ends for routes and blocks. From the moment a train
+  is given the road over it until the train's tail is off the table and clear of the pit by
+  3 m, the table is held: the shed starts no move, and says so on any engine waiting
+  ("waiting for the turntable: a train is crossing").
+- **Not lined up:** a signal at the end of the road on shed (a ground disc, as for coming off
+  shed) stands at danger whenever the table is turned away, has an engine on it, or is turning.
+  A train on the road on shed makes the shed finish the move it has begun, start no other, and
+  swing to the through road; then the disc clears. A driven train is braked at the disc as at
+  any red signal, and the line under the desk says what it waits for.
+- **Passing it at danger** (the existing Z, or the desk): the train goes on, and if the table
+  is not lined up when its front reaches the pit, it is off the rails into the pit. (The user
+  wants accidents; see `memory/accidents-wanted.md`.) The breakdown crane clears it as any
+  wreck; the shed does nothing until it is cleared.
+- **A train standing on the table** (the player stops there): the table stays held. That is the
+  user's "refuse to move until it is cleared".
+- **The shed's own engines** are as now: home by the road on shed and taken by the shed once
+  the front is on the table; off shed by the road off shed. A light engine the player gives
+  back goes home. A single engine in the player's hand that runs on to the table and stops is
+  not taken by the shed (my call: the player may be passing through); giving it back is how it
+  goes on shed.
+- **The auto-driver** does not send a train with wagons this way by itself (the points off the
+  south line stay as they are for it). A train the player has put on the road and then let go
+  of is driven on over the table and out.
+- **Both ways:** the through road is run one way only, from the road on shed to the road off
+  shed, as the south line is.
+
+### 4. The look (`look: 'works'`)
 
 All drawn in `src/yard.js` from the same geometry as now (no asset pack, nothing third-party):
 
@@ -157,18 +187,18 @@ All drawn in `src/yard.js` from the same geometry as now (no asset pack, nothing
   each roofed road and a dark floor.
 - **The open roads:** an ash pit on one, a buffer stop at the end of each, lamp standards
   between them.
-- **The approach:** a coal stage (a raised timber and brick platform with a coal heap) beside
-  the road on shed and a water tower with a crane (a water column) beside the road off shed,
-  each clear of every track by the usual 2.3 m, and of the avoiding curve.
+- **Beside the through road:** a coal stage (a raised timber and brick platform with a coal
+  heap) on the way in and a water tower with a water column on the way out, on the side away
+  from the south line, each clear of every track by the usual 2.3 m.
 - **Ground:** a cinder-coloured apron inside the building's footprint and round the pit, in
   place of grass.
 - **Night:** the windows and the doorways glow, and the lamp standards light, by the same means
   stations use (`src/sky.js`, `docs/agents/daylight.md`).
 
-### 4. Stocking
+### 5. Stocking
 
 No rule change to which engines stand on shed: `spares: 'all'` gives one of each roster kind no
-train has, if it fits the table. Today that is about five engines on 15 roads: the room is for
+train has, if it fits the table. Today that is about five engines on 11 roads: the room is for
 the engines to come, and the shed is not padded with duplicates (my call).
 
 - **Which roads they take** (my call): for more than six roads, roofed and open by turns from
@@ -185,13 +215,12 @@ the engines to come, and the shed is not padded with duplicates (my call).
 
 - `AGENTS.md` hard rules: original work, no third-party assets needed here.
 - The first world's baseline (`PORT=8124 tools/baseline.sh check`) passes untouched.
-- `node generators/scene-thornfield.mjs` (or whichever script makes the pack) rebuilds it byte
-  for byte; change the generator, never the pack by hand.
+- The Thornfield pack is rebuilt by its generator, byte for byte; never edited by hand.
 - Another agent has uncommitted work in the main checkout, in files this job rewrites
   (`generators/thornfield-line.mjs` and `packs/scene-thornfield/manifest.json`: a siding for
   Brass Halcyon). The line and pack changes start from the commit that lands that work; the
-  `src/yard.js` and `src/train.js` parts may go ahead of it. All of it in a git worktree with
-  its own server on another port.
+  `src/yard.js` part may go ahead of it. All of it in a git worktree with its own server on
+  another port.
 - Docs in the same change: `docs/agents/track.md`, `docs/agents/known-gaps.md`, the header of
   `src/yard.js`, the `yard` comment in `src/layout.js`, and one summary entry in
   `src/changelog.js`.
@@ -200,21 +229,27 @@ the engines to come, and the shed is not padded with duplicates (my call).
 
 - `npm run test:all`; `node tools/check-layout.mjs scene-thornfield`;
   `node tools/check-signals.mjs`.
-- A test of the new options: six roads by default in today's order; 15 with 3 open at each end;
-  no two roads closer than 15 degrees; no road within 22 degrees of an approach road.
+- A test of the new options: six roads by default in today's order; 11 with 2 open at each end;
+  no two roads closer than 15 degrees; two `TTE` pieces facing each other give a through shed
+  with the fan on the far side from the line; roads that neither cross nor face still throw.
 - `node tools/run-world.mjs scene-thornfield 3000`: no clash, as before (it runs no shed).
-- By script in the browser: 3,000 s with engines off shed and home, no clash; and an engine
-  called off shed while a train runs round the curve, both orders.
-- By script in the browser: a driven train with wagons takes the road on shed with the points
-  as they lie, runs round the curve and out on to the south line, with no clash and nothing
-  derailed; a light engine given back goes home over the table.
+- By script in the browser (`tools/page-eval.sh`, `game.run`, `game.clashes`):
+  - 3,000 s with engines off shed and home, no clash;
+  - a driven train with wagons takes the road on shed with the table at rest: over the table
+    and out on to the south line, nothing derailed, the table not moving while it is on;
+  - the same with the shed in the middle of a move: the train is held at the disc, the move is
+    finished, the table lines up, the train crosses;
+  - the same train stopped on the table for a minute: no job starts;
+  - the disc passed at danger with the table turned away: the train is off the rails at the pit;
+  - an engine called off shed while a train is crossing: it waits, then goes.
 - Stills, looked at: the shed from above, from the ground by day, at night, a full shed, and a
-  train with wagons on the avoiding curve beside the pit. Stills are stills: say what was not
-  watched moving.
+  train with wagons on the table. Stills are stills: say what was not watched moving.
 
 ## Left to the builder
 
-- Exact piece lists for the two approach runs, and the radius if 144 is too tight by the pit.
+- Exact piece lists for the loop, its radius (R104 or wider), and where the table stands
+  between 25 and 31 m from the south line.
+- How the table's segment is joined into routes and blocks while it is lined up.
 - Proportions, colours and detail of the buildings, within the list above.
 - Whether the pit is truly sunk.
 - Whether the work is delegated (the generator geometry is a fair job for Astra) or done here.
