@@ -1,7 +1,7 @@
 # Checking your work
 Moved from AGENTS.md on 2026-12-26. Read this before working on checks, tests, screenshots, baselines and sound measurement.
 
-Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: agents-doc, atomic, closing, check-drone, daylight, drive, fleet, grow, pack, props, routes, run-world, settings, signals, sound-drone, steelworks, thornfield, train-parts, voices-drone, voices and worlds)
+Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: agents-doc, atomic, closing, check-drone, daylight, drive, fleet, grow, pack, props, routes, run-world, settings, signals, sound-drone, shed, shed-look, steelworks, thornfield, through, train-parts, voices-drone, voices and worlds, among others)
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
 the facts in `src/roster.js`. `tools/voice-render.sh <engine> drone` renders a drive's continuous

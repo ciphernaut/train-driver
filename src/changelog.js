@@ -10,6 +10,11 @@
 
 /** Newest first. `v` rises by one with each entry; an item is one short line. */
 export const CHANGES = [
+  { v: 6, date: '2026-12-27', items: [
+    'Thornfield: a new roundhouse, room for eleven engines, lit at night',
+    'Some stand outside; trains can run over the turntable when it is set',
+    'The table waits till you are clear; pass its red and land in the pit',
+  ] },
   { v: 5, date: '2026-12-27', items: [
     'Rail explorers: Gadfly, and one more hidden somewhere to be found',
     'Your train\'s head lamp lights the line at night',

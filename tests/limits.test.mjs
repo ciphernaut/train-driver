@@ -19,6 +19,13 @@ test('a board says miles an hour in fives, never more than the limit', () => {
   assert.ok(Math.abs(curveLimit({ k: -1 / 50 }) - 10) < 1e-9);
 });
 
+test('a limit of its own must be a positive number', () => {
+  for (const limit of [0, -4.5, '4.5', NaN, Infinity]) {
+    assert.throws(() => compile({ runs: [{ limit, pieces: 'BUF@b S16 BUF' }], stops: [] }), /limit/, `${limit}`);
+  }
+  assert.doesNotThrow(() => compile({ runs: [{ pieces: 'BUF@b S16 BUF' }], stops: [] }));
+});
+
 test('a run may post a limit of its own: the speed on every piece of it, and one board where a train meets it', () => {
   assert.equal(curveLimit({ k: 0, limit: 4.5 }), 4.5);
   assert.equal(curveLimit({ k: 1 / 50, limit: 4.5 }), 4.5);

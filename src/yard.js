@@ -169,7 +169,7 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
   const out = [];
   const routedIn = t => t.path.some(e => e.seg === at.arrive.seg);      // the road on shed is on this train's route
   // What the engine asked for is waiting on, for its status line: the player sees their turn.
-  const homecoming = () => (away && (at.through ? onRoad() === away.train : routedIn(away.train)) ? away : null);
+  const homecoming = () => (away && (at.through ? own(away.train) && onRoad() === away.train : routedIn(away.train)) ? away : null);
   const turn = () => (at.through && inPit ? `waiting for the turntable: ${inPit.name} lies in the pit`
     : held ? 'waiting for the turntable: a train is crossing'
     : at.through && !job && !homecoming() && onRoad() ? `next off shed, once ${onRoad().name} has crossed the turntable`

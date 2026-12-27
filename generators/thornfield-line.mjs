@@ -152,8 +152,9 @@ export const closing = solve(gap([downRun(true)], 'start'), [{ deg: HEADING.thor
 // round the east of the shed and runs north beside this one, the yard between the two, to the down
 // line just west of Ashby Vale (`northJoin`). So the crane and an engine off shed can leave north
 // as well as south. (This line is "the south line" from here on.)
+const SHED_STRAIGHT = 22;   // S16s between the shed loop's two points: `trunkRun` lays them, SHED counts on them
 const T = { a: 99 * U16, jog: 167, b: 75, j3: 23, j2: 8 };
-const trunkRun = () => ({ from: 'chordIn.branch', pieces: `RO144R R144R*5 ${cut(T.a)} SX3200 SW600R@straight:flyJoin S16*4 S16:crossSouth S16*9 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*16 SW144R@straight:yardRejoin S16*17 S16:sedgeby S16*14 R144R ${cut(T.j3)} R144R ${cut(T.j2)} R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut ${cut(T.jog)} R144L*4 SW104L:shedIn S16*22 SW104R@straight:shedOut SW144L:northOut ${cut(T.b)} SW600R:lowOut SX3200 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*6 RO144R` });
+const trunkRun = () => ({ from: 'chordIn.branch', pieces: `RO144R R144R*5 ${cut(T.a)} SX3200 SW600R@straight:flyJoin S16*4 S16:crossSouth S16*9 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*16 SW144R@straight:yardRejoin S16*17 S16:sedgeby S16*14 R144R ${cut(T.j3)} R144R ${cut(T.j2)} R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut ${cut(T.jog)} R144L*4 SW104L:shedIn S16*${SHED_STRAIGHT} SW104R@straight:shedOut SW144L:northOut ${cut(T.b)} SW600R:lowOut SX3200 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*6 RO144R` });
 const F = { level: 8 * U16, south: 16 * U16, tail: 19, d: 11 };
 const flyRun = () => ({ from: 'flyIn.branch', pieces: `RO144R R144R*6 R144L*4 ${cut(F.d)} R144L*4 S16*70^26 ${cut(F.level)} R144L*8 S16*24 S16*70^0 ${cut(F.south)} SX3200 RO600L` });
 // The old foundry line's straights, in studs: west (`w1`, then a touch south of west, `w2`),
@@ -209,7 +210,7 @@ const yardRuns = () => [
 // `shedOut`. Each half turns 45 degrees off the line, runs a cut straight, turns back parallel
 // and ends at the edge of a 96-stud turntable midway: the two face each other across it, one
 // line, 77.8 studs (22.3 m) from the south line. Ten miles an hour over all of it.
-const SHED = { toes: 22 * U16 + 2 * 40, r: 104, table: 96, end: 4 };
+const SHED = { toes: SHED_STRAIGHT * U16 + 2 * 40, r: 104, table: 96, end: 4 };
 const shedRuns = () => {
   const sin = Math.SQRT1_2, room = (SHED.toes - SHED.table) / 2 - SHED.end - 2 * SHED.r * sin, mid = cut(room / sin);   // (points and turnout curve together are an R104 arc of 33.75 degrees)
   return [{ from: 'shedIn.branch', limit: 4.5, pieces: `R104AL R104L ${mid} R104R*4 TTE:shedArr` }, { from: 'shedOut.branch', limit: 4.5, pieces: `R104AR R104R ${mid} R104L*4 TTE:shedDep` }];

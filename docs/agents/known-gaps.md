@@ -271,7 +271,7 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   given back, it goes home. A layout's `yard.spares: 'all'` stands every kind of engine no train
   has on shed, if it fits the table (the third world: Brindle, Gadfly and Spindle). Worked by
   script in the browser (called, out, driven 4.7 km, given back, home; no clash); nothing clicked.
-- The engine shed beyond the works (layout key `yard`, `?yard=off`): its two roads join the
+- The first world's engine shed, beyond the works (layout key `yard`, `?yard=off`): its two roads join the
   outer line on R104 curves (the user allowed tight radii in low-speed areas), and about every
   two minutes a spare engine is turned, runs a lap of the outer line as a light engine (one more
   train until it is back) and goes on shed again. The table and shed roads have no blocks or
@@ -293,7 +293,10 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   is held itself (11.7 m into two wagons, by script), and they stay so. The wreck lies on the ground at the pit's edge with its nose over it: it does not go down in (see below). The
   crane works on it from the signal behind the wreck, as it does on one beyond the table, on the
   road off shed (one light engine there by script). A train that backs towards a table turned away
-  is stopped only by the end of its road, at the pit's edge (not run).
+  is stopped only by the end of its road, at the pit's edge (not run). A shed engine that the player
+  takes past the disc at danger and gives back while still rolling can fall into the pit under the
+  auto-driver (accepted: it follows from the player's act). Every baseline item of the first world
+  runs with `yard=off`, so the baseline does not prove the shed, there or here.
 - Thornfield's engine shed as drawn (2026-12-27, `src/shed-look.js`): the turntable's pit is truly
   sunk, 2.1 m, with the land cut away over it in the land's shader (`pit` of a clearing in
   `src/world.js`; the mesh is whole, and `ground.at` still gives the level of the yard there, so a
@@ -302,7 +305,10 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   23:00), nothing watched moving: not the table turning in its pit, nor dusk. As everywhere, the sun's shadows
   reach only 90 m round the train the player is with, so away from it the shed casts none. Seen from
   inside at night the panes glow as they do from outside. Smoke goes through the roof, not out by the
-  vents. The first world's shed and the tables the player turns keep the painted pit.
+  vents. The first world's shed and the tables the player turns keep the painted pit. From the apron,
+  engines under the roof are seen nose or tail on, their length only through arches, windows and
+  rooflights. A doorway narrows under its arch: 5.2 m over the rail holds for 2.05 m either side of
+  its middle.
 - Sedgeby yard's sidings are open at both ends (2026-12-26; `shunt.far` names the points of a
   second ladder, the first one's mirror image, gathering them into a headshunt 55 m long; the
   sidings between are cut to measure with `SX<hundredths of a stud>` straights, invented in

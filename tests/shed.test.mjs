@@ -69,6 +69,14 @@ const loop = between => compile({ runs: [
 ] });
 const DEF = { arrive: 'shedArr', depart: 'shedDep' };
 
+test('a long engine on a short open road keeps its near end 3 m from the pit', () => {
+  const def = shedDef({ stalls: 11, open: 2, look: 'works' }), road = shedRoads(def, 0)[0];     // (112 studs: 32 m)
+  near(parkRho(26.6, road, def) - 13.3, TABLE_R + 3, 1e-9, 'clear of the pit');
+  near(parkRho(16, road, def), TABLE_R + road.len / 2, 1e-9, 'a shorter one stays mid-road');
+  const long = shedDef({ stalls: 11, open: 2, road: 130, look: 'works' }), r = shedRoads(long, 0)[0];
+  near(parkRho(26.6, r, long), TABLE_R + r.len / 2, 1e-9, 'Thornfield\'s roads: as before');
+});
+
 test('a long engine on the default road stops short of the back wall', () => {
   const def = shedDef({ look: 'works' }), road = shedRoads(def, 0)[2];
   for (const len of [8, 16, 26.6]) {

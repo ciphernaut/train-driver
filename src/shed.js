@@ -88,7 +88,7 @@ export function fillOrder(stalls, open) {
 export function parkRho(engineLen, road, def) {
   const half = engineLen / 2;
   if (def.look === 'plain') return TABLE_R + Math.min(def.roofFrom + 2, road.len - 2 - half);   // half in at the door
-  if (!road.roofed) return TABLE_R + road.len / 2;
+  if (!road.roofed) return TABLE_R + Math.max(road.len / 2, half + PIT_CLEAR);   // mid-road, unless that is too near the pit
   // Nose 2 m out of the doorway and the rest inside; a long engine comes further out to stop 2 m
   // short of the end of the road, but never nearer the pit than PIT_CLEAR, which wins.
   return TABLE_R + half + Math.max(PIT_CLEAR, Math.min(def.roofFrom - 2, road.len - 2 - engineLen));
