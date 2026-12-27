@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sceneLayout } from '../tools/scene-layout.mjs';
 import { buildTrack } from '../src/world.js';
-import { locate } from '../src/layout.js';
+import { compile, locate, pose } from '../src/layout.js';
+import { TABLE_R, shedPlace } from '../src/shed.js';
 import { buildBlocks } from '../src/signals.js';
 import { curveLimit, boardMph, bothUnits, speedBoards, MPH } from '../src/limits.js';
 import { signalStyle, WORLDS } from '../src/worlds.js';
@@ -18,6 +19,29 @@ test('a board says miles an hour in fives, never more than the limit', () => {
   assert.ok(Math.abs(curveLimit({ k: -1 / 50 }) - 10) < 1e-9);
 });
 
+test('a run may post a limit of its own: the speed on every piece of it, and one board where a train meets it', () => {
+  assert.equal(curveLimit({ k: 0, limit: 4.5 }), 4.5);
+  assert.equal(curveLimit({ k: 1 / 50, limit: 4.5 }), 4.5);
+  assert.ok(Math.abs(curveLimit({ k: 1 / 2, limit: 4.5 }) - 2) < 1e-9, 'a sharper curve still holds it lower');
+  const net = compile({ runs: [{ pieces: 'BUF@b S16*4 SW144L:in S16*4 BUF' }, { from: 'in.branch', limit: 4.5, pieces: 'S16*4 R144L S16*2 BUF' }], stops: [] });
+  const mine = net.segments.filter(s => s.limit !== undefined);
+  assert.deepEqual([mine.length, new Set(mine.map(s => s.limit)).size, mine[0].limit], [8, 1, 4.5]);
+  assert.ok(net.segments.filter(s => s.sw).every(s => s.limit === undefined), 'the points are the run\'s they are laid in');
+  // (Its points are sharper than the line, so they have a board of their own: the run's is the lower one after it.)
+  assert.deepEqual(speedBoards(net).filter(b => b.seg.limit).map(b => [b.seg, b.d, b.dir, b.mph]), [[mine[0], 0, 1, 10]]);
+});
+
+test('the shed\'s loop: a board where a train turns in to it, and one off the table that stands clear of the pit', () => {
+  const track = world('scene-thornfield'), at = shedPlace(track, track.layout.yard);
+  const boards = speedBoards(track).filter(b => b.seg.limit);
+  assert.deepEqual(boards.map(b => b.mph), [10, 10]);
+  const [on, off] = boards;
+  assert.ok(track.switches.find(x => x.id === 'shedIn').legs.branch.at(-1).ends[1].some(c => c.seg === on.seg));
+  assert.equal(off.seg, at.depart.seg);
+  const p = pose(off.seg, off.d);
+  assert.ok(Math.hypot(p.x - at.x, p.y - at.y) >= TABLE_R + 1, 'back from the edge of the pit');
+});
+
 const world = id => {
   const track = buildTrack(sceneLayout(id));
   buildBlocks(track, locate(track, 'start'), []);
@@ -28,13 +52,13 @@ test('Thornfield: a board at the start of each run of slow curves, and none insi
   const track = world('scene-thornfield'), boards = speedBoards(track);
   assert.ok(boards.length > 30 && boards.length < 160, `${boards.length} boards`);
   for (const b of boards) {
-    assert.ok((b.seg.k || b.seg.old) && !b.seg.yard, 'a board stands at a curve of the running lines, or on disused track');
+    assert.ok((b.seg.k || b.seg.old || b.seg.limit) && !b.seg.yard, 'a board stands at a curve of the running lines, on disused track or where a run has its own limit');
     assert.equal(b.mph, boardMph(curveLimit(b.seg)));
     assert.ok(b.mph < 45 && b.mph % 5 === 0);
     assert.ok(b.d === 0 || b.d === b.seg.len);
     // The piece before it is not a curve as slow: that one would carry the board.
     const prev = b.seg.ends[b.dir > 0 ? 0 : 1].find(c => c.seg.leg !== 'branch')?.seg;
-    if (prev?.k || prev?.old) assert.ok(boardMph(curveLimit(prev)) > b.mph);
+    if (prev?.k || prev?.old || prev?.limit) assert.ok(boardMph(curveLimit(prev)) > b.mph);
   }
   assert.equal(new Set(boards.map(b => `${track.segments.indexOf(b.seg)}:${b.dir}`)).size, boards.length, 'no two boards at one place');
 });

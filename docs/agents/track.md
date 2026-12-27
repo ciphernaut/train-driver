@@ -71,7 +71,7 @@ by `high` entries, then `ashbyIn`/`ashbyMeet`); not a scissors, which would need
 the middle, laid and worked north to south (`trunkRun`): in from the down line on the level
 (`chordIn`) and from the up line over a flyover (`flyIn`, `flyRun`, joining at `flyJoin`),
 past Sedgeby yard (`shunt`, set out as Ashby yard), Sedgeby Goods, Sedgeby Works on a dogleg (the
-crane's home, a loop on the left) and the engine shed's roads (`yard`), all on its left, and at
+crane's home, a loop on the left) and the engine shed in a loop of its own (`yard`), all on its left, and at
 `lowOut` either out on the level to the down line west of Thornfield (`lowRun`, `lowJoin`) or
 up the high line, through Thornfield's village as in the first world but the other way round,
 over all three lines and down into the up line (`highJoin`). A north line (the user, 2026-12-26: "a north line parallel to the
@@ -235,6 +235,23 @@ side away from the running line, or as `side` says). `look: 'works'` changes onl
 stands (nose 2 m out of the doorway, 3 m clear of the pit; the middle of an open road); the
 buildings are the same either way so far. Six roads or fewer with none open fill as they always
 did (`[1, 4, 2, 3, 0, 5]`); otherwise from the middle outwards, two roofed then one open.
+
+Thornfield's shed (`shedRuns` in `generators/thornfield-line.mjs`, 2026-12-27) stands in a loop off
+the south line with its turntable in the middle, the roads on and off shed one straight line
+through it: eleven roads on the side away from the south line, seven under the roof and two open
+at each end. The loop uses the straight between the dogleg and `northOut`, 432 studs from the toe
+of `shedIn` to that of `shedOut`: R104 out to 45 degrees, a cut straight (`SX2393`), R104 back to
+a `TTE` piece at the pit's edge. The table's middle is 22.3 m from the south line and the back wall
+25 m from the north line (`tests/thornfield.test.mjs` keeps them at 22 m and 5.5 m or more).
+Until the table is made part of the line, a train that is not the shed's own still stops at
+the end of the `TTE` piece. Run in the browser by script (4,179 s in two runs: Brindle and Gadfly
+off shed and home, four trips home in all, no clash; in the second run none over 4.5 m/s on the loop); seen in three stills.
+
+A run may post a speed limit of its own (`limit: 4.5` on the run, metres a second; `seg.limit`):
+`curveLimit` in `src/limits.js` is never more than it, so the auto-driver and the desk keep to it,
+and `speedBoards` stands a board where a train meets it, as on disused track. The loop has one
+on each road, so a board stands at the way in and another on the road off shed,
+just beyond the pit.
 
 The engine shed's roads end at the turntable with the `TTE` piece (the other end a layout may
 leave unjoined). Points with one way leading to a turntable are `toShed`; a train with

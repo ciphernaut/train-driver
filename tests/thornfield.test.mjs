@@ -3,7 +3,8 @@
 // under the player's hand takes the middle line from either side and leaves it again.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compile, pose } from '../src/layout.js';
+import { compile, pose, STUD_M } from '../src/layout.js';
+import { TABLE_R, FAN, shedDef, shedPlace, shedRoads } from '../src/shed.js';
 import { fouling } from '../tools/scene-layout.mjs';
 import { planFleet } from '../src/fleet.js';
 import { runWorld } from '../tools/run-world.mjs';
@@ -168,4 +169,41 @@ test('commerce, industry and ruins: each big thing on level ground of its own, g
   const names = new Set(scene.props.map(p => p.node));
   for (const list of [scene.gates.hedge, scene.gates.wall, [scene.gates.fill]]) for (const n of list) assert.ok(names.has(n), `${n} is a prop of the scene`);
   assert.ok(scene.place.filter(p => /^(ruin_|wagon_wreck|old_winch|scrap_heap)/.test(p.prop)).length >= 8);
+});
+
+test('the engine shed is a through shed with room round it', () => {
+  const net = compile(layout), def = shedDef(layout.yard), at = shedPlace(net, def);
+  assert.equal(at.through, true);
+  assert.deepEqual([def.stalls, def.open, def.road, def.roofFrom, def.look], [11, 2, 130, 8, 'works']);
+  assert.deepEqual([net.open.length, net.misses.length], [0, 0]);
+  assert.deepEqual(fouling(net, pose), []);
+  // The two roads on and off shed: from each TTE piece back to the points it came from.
+  const mine = new Set();
+  for (const e of [at.arrive, at.depart]) for (let s = e.seg, end = 0; s && !s.sw;) { mine.add(s); const c = s.ends[end][0]; s = c?.seg; end = 1 - (c?.end ?? 0); }
+  for (const s of mine) assert.equal(s.limit, 4.5);
+  assert.deepEqual(net.segments.filter(s => s.limit && !mine.has(s)), [], 'the limit is on those two roads alone');
+  // How far a place is from the building (the roofed roads' sector, from the doorways to the back
+  // wall, 2.5 m beyond the roads' ends) and from an open road.
+  const roads = shedRoads(def, at.out), roofed = roads.filter(r => r.roofed), open = roads.filter(r => !r.roofed);
+  const r0 = TABLE_R + def.roofFrom, r1 = TABLE_R + def.road * STUD_M + 2.5, half = roofed.length * FAN / 2;
+  const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const spoke = (r, off, a, b) => { const x = r * Math.cos(off), y = r * Math.sin(off); return Math.hypot(x - Math.max(a, Math.min(b, x)), y); };   // to a line out from the middle, from a to b
+  const building = (r, th) => { const off = turn(th - at.out); return Math.abs(off) <= half ? Math.max(r0 - r, r - r1, 0) : spoke(r, Math.abs(off) - half, r0, r1); };
+  let line = Infinity, wall = Infinity, outside = Infinity;
+  for (const seg of net.segments) for (let i = 0, n = Math.ceil(seg.len); i <= n; i++) {
+    const p = pose(seg, seg.len * i / n), r = Math.hypot(p.x - at.x, p.y - at.y), th = Math.atan2(p.y - at.y, p.x - at.x);
+    if (!mine.has(seg)) line = Math.min(line, r);
+    wall = Math.min(wall, building(r, th));
+    for (const o of open) outside = Math.min(outside, spoke(r, turn(th - o.angle), TABLE_R, TABLE_R + o.len));
+  }
+  assert.ok(line >= 22, `a line ${line.toFixed(2)} m from the middle of the table`);
+  assert.ok(wall >= 5.5, `track ${wall.toFixed(2)} m from the building`);
+  assert.ok(outside >= 2.3, `track ${outside.toFixed(2)} m from an open road`);
+});
+
+test('the loop without a shed', () => {
+  // ?yard=off: each road is a dead end at its TTE piece, as before.
+  const net = compile(layout);
+  assert.equal(net.tableEnds.length >= 2, true);
+  for (const l of ['shedArr', 'shedDep']) assert.equal(net.labels[l].paths.b[0].ends[1].length, 0);
 });

@@ -620,7 +620,9 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   turfed and overgrown, most of its fence gone, its signals relics with the arm hanging, limits
   it to 10 mph with a board at the way on, rocks whatever runs on it and puts off anything at
   more than 9.5 m/s; the points that join it to a running line belong to that line's run and
-  stay sound; no train of the timetable should be routed over it), and the ground under it stays at the level of the main line: allow 6 m of
+  stay sound; no train of the timetable should be routed over it; a run given `"limit": 4.5`
+  posts a speed limit of its own over all of it, in metres a second, with a board where a train
+  meets it), and the ground under it stays at the level of the main line: allow 6 m of
   height (21 studs or more) to cross another track, keep points on the level and stops off gradients (a stop may stand
   on raised track where it is level: see "A stop on raised track" below), and
   keep `place`d props 3.4 m clear of raised track (12 m of track on the level, as below).

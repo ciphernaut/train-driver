@@ -5,7 +5,9 @@
 // Layout format:
 //   { runs: [ { from: 'label.port', pieces: 'S16*40 SW104R:in S16*8 R120R*8 ...' }, ... ],
 //     (a run may also be { ..., bank: true }: where it is raised it stands on an earth bank,
-//      src/bank.js, not the brick viaduct; never where it crosses another track or a river)
+//      src/bank.js, not the brick viaduct; never where it crosses another track or a river; or
+//      { ..., limit: 4.5 }: no train may go faster over it, metres a second, whatever its curves
+//      allow, and a board says so where a train meets it)
 //     stops: [ { at: 'label', clearM: 70, ... } ],   clearM: how far round the stop the ground is levelled
 //     fast: [ 'label', ... ],      points whose diverging route leads to the outer line: a train
 //                                  being driven flat out is turned onto it, others keep off
@@ -200,6 +202,7 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     if (run.at && segments[first]) segments[first].own = true;   // where a line of its own begins: traffic runs the way it is laid (src/signals.js)
     if (run.bank) for (let i = first; i < segments.length; i++) segments[i].bank = true;   // on an earth bank where raised (src/bank.js)
     if (run.old) for (let i = first; i < segments.length; i++) segments[i].old = true;     // long disused: rusted and overgrown, slow and rough, one section with no signals along it
+    if (run.limit) for (let i = first; i < segments.length; i++) segments[i].limit = run.limit;   // a speed limit of its own, m/s, straight or curved (src/limits.js)
   });
 
   // Join ends that meet. A toe has two segments leaving it, so the neighbour gets two ways on.

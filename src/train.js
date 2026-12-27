@@ -7,7 +7,7 @@ import { GAUGE, RAIL_TOP, segFrame } from './world.js';
 import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, machineThrottle, partPose, takeMoving, takeGlows, derailPush, brakeHolds, restMachine, dropStored, atomicSafety, atomicPileTarget, hasDrive } from './drive.js';
 import { glowTarget } from './glows.js';
 import { lighter } from './scene.js';
-import { curveLimit, oldTip } from './limits.js';
+import { curveLimit, limited, oldTip } from './limits.js';
 
 const COUPLING_GAP = 0.6;
 
@@ -857,7 +857,7 @@ export class Train {
     for (let i = this._at(this.s - this.length); i < this.path.length; i++) {
       const e = this.path[i], d = Math.max(0, e.s0 - this.s);
       if (d > 800) break;
-      if (e.seg.k || e.seg.old) limit = Math.min(limit, Math.sqrt(curveLimit(e.seg) ** 2 + 2 * SERVICE_BRAKE * 0.8 * d));
+      if (limited(e.seg)) limit = Math.min(limit, Math.sqrt(curveLimit(e.seg) ** 2 + 2 * SERVICE_BRAKE * 0.8 * d));
     }
     const last = this.path.at(-1), room = last.s0 + last.seg.len - this.s;
     if (room < AHEAD - 1) limit = Math.min(limit, Math.sqrt(2 * SERVICE_BRAKE * 0.8 * Math.max(room - 4, 0)));

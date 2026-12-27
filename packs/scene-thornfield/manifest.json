@@ -41,7 +41,7 @@
         },
         {
           "from": "chordIn.branch",
-          "pieces": "RO144R R144R*5 S16*99 SX3200 SW600R@straight:flyJoin S16*4 S16:crossSouth S16*9 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*16 SW144R@straight:yardRejoin S16*17 S16:sedgeby S16*14 R144R SX2300 R144R SX800 R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*4 SX2832 S16*5 R144L*4 S16*6 SW104L:shedIn S16*14 SW104R@straight:shedOut S16*2 SW144L:northOut SX2279 SW600R:lowOut SX3200 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*6 RO144R"
+          "pieces": "RO144R R144R*5 S16*99 SX3200 SW600R@straight:flyJoin S16*4 S16:crossSouth S16*9 SW144L:yardIn S16*67 SW144R@straight:yardOut S16*16 SW144R@straight:yardRejoin S16*17 S16:sedgeby S16*14 R144R SX2300 R144R SX800 R144R*2 S16*4 SW144L:worksIn S16*56 SW144R@straight:worksOut S16*4 SX2832 S16*5 R144L*4 SW104L:shedIn S16*22 SW104R@straight:shedOut SW144L:northOut SX2279 SW600R:lowOut SX3200 S16*70^26 S16*53 R144L*8 S16*2 S16*70^0 R144L*8 R144R*6 RO144R"
         },
         {
           "from": "flyIn.branch",
@@ -128,11 +128,13 @@
         },
         {
           "from": "shedIn.branch",
-          "pieces": "R104AL R104L S16*3 S8 S2 S1 TTE:shedArr"
+          "limit": 4.5,
+          "pieces": "R104AL R104L SX2393 R104R*4 TTE:shedArr"
         },
         {
           "from": "shedOut.branch",
-          "pieces": "R104AR R104R S16*3 S8 S2 S1 TTE:shedDep"
+          "limit": 4.5,
+          "pieces": "R104AR R104R SX2393 R104L*4 TTE:shedDep"
         }
       ],
       "fast": [
@@ -235,7 +237,11 @@
       "yard": {
         "arrive": "shedArr",
         "depart": "shedDep",
-        "stalls": 6,
+        "stalls": 11,
+        "open": 2,
+        "road": 130,
+        "roofFrom": 8,
+        "look": "works",
         "spares": "all"
       },
       "shunt": {

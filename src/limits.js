@@ -9,12 +9,14 @@ export const CURVE_PUSH = 2.0;   // sideways acceleration the auto-driver allows
 export const MPH = 2.2369363;    // miles an hour in a metre a second
 const SAME = 250;                // a curve this near behind, as slow or slower, has said it already
 
-/** The speed a piece of track may be taken at, m/s (no limit of its own on the straight). */
 export const OLD_LIMIT = 4.5;    // m/s (10 mph): all that long-disused track (`seg.old`) is fit for, straight or curved
 export const OLD_TIP = 9.5;      // m/s: and at this an engine is off it
 /** The speed, m/s, at which this engine comes off disused track: `oldTrack` in its roster entry is how many times the limit it will stand (Gadfly, light and on tyres: 3). */
 export const oldTip = engine => (Number.isFinite(engine?.oldTrack) && engine.oldTrack > 0 ? OLD_LIMIT * engine.oldTrack : OLD_TIP);
-export const curveLimit = seg => Math.min(seg.k ? Math.sqrt(CURVE_PUSH / Math.abs(seg.k)) : Infinity, seg.old ? OLD_LIMIT : Infinity);
+/** The speed a piece of track may be taken at, m/s: for its curve, for its age, and for the limit its run posts (`seg.limit`); none on plain straight track. */
+export const curveLimit = seg => Math.min(seg.k ? Math.sqrt(CURVE_PUSH / Math.abs(seg.k)) : Infinity, seg.old ? OLD_LIMIT : Infinity, seg.limit ?? Infinity);
+/** Whether it has any limit of its own. */
+export const limited = seg => !!(seg.k || seg.old || seg.limit);
 
 /** What a board says for a limit in m/s: miles an hour, in fives, never more than the limit (5 at least). */
 export const boardMph = v => Math.max(5, Math.floor(v * MPH / 5 + 1e-6) * 5);
@@ -38,13 +40,13 @@ export function speedBoards(net, line = 22) {
       const c = prev.find(x => x.seg.leg !== 'branch') || prev[0];
       at = c.seg; way = c.end === 1 ? 1 : -1;
       if (at === seg) break;
-      if ((at.k || at.old) && boardMph(curveLimit(at)) <= mph) return;
+      if (limited(at) && boardMph(curveLimit(at)) <= mph) return;
       gone += at.len;
     }
-    out.push({ seg, d: dir > 0 ? 0 : seg.len, dir, mph });
+    out.push({ seg, d: dir > 0 || seg.piece === 'TTE' ? 0 : seg.len, dir, mph });     // (coming off a turntable: the end away from the pit)
   };
   for (const seg of net.segments) {
-    if ((!seg.k && !seg.old) || seg.yard || curveLimit(seg) >= line) continue;
+    if (!limited(seg) || seg.yard || curveLimit(seg) >= line) continue;
     board(seg, seg.fwd || 1);
     if (seg.both) board(seg, -(seg.fwd || 1));
   }
