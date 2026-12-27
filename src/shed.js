@@ -17,6 +17,7 @@ export function shedDef(def) {
   const { arrive, depart, spares, stalls = 6, open = 0, road = 112, roofFrom = 16, look = 'plain', side } = def;
   if (2 * open >= stalls) throw new Error(`yard: ${open} open roads at each end leave none of the ${stalls} under the roof`);
   if (look !== 'plain' && look !== 'works') throw new Error(`yard: no look "${look}"`);
+  if (side !== undefined && side !== 'left' && side !== 'right') throw new Error(`yard: side is 'left' or 'right', not "${side}"`);
   return { arrive, depart, spares, stalls, open, road, roofFrom, look, side };
 }
 
@@ -88,7 +89,9 @@ export function parkRho(engineLen, road, def) {
   const half = engineLen / 2;
   if (def.look === 'plain') return TABLE_R + Math.min(def.roofFrom + 2, road.len - 2 - half);   // half in at the door
   if (!road.roofed) return TABLE_R + road.len / 2;
-  return TABLE_R + half + Math.max(def.roofFrom - 2, PIT_CLEAR);        // nose 2 m out of the doorway, the rest inside
+  // Nose 2 m out of the doorway and the rest inside; a long engine comes further out to stop 2 m
+  // short of the end of the road, but never nearer the pit than PIT_CLEAR, which wins.
+  return TABLE_R + half + Math.max(PIT_CLEAR, Math.min(def.roofFrom - 2, road.len - 2 - engineLen));
 }
 
 /** The ground is levelled this far round the turntable. */

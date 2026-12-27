@@ -6,8 +6,9 @@
 // turned out next, and is theirs to drive once it is off the table.
 //
 // A layout asks for one with  yard: { arrive: 'label', depart: 'label', stalls, open, road,
-// roofFrom, spares }: the two labels are TTE pieces (the ends of the roads on and off shed) and
-// the rest sizes the shed (all may be left out: six roads under one roof). The table and the shed
+// roofFrom, look, side, spares }: the two labels are TTE pieces (the ends of the roads on and off
+// shed) and the rest sizes the shed (all may be left out: six roads under one roof; each key is
+// described in src/layout.js). The table and the shed
 // roads are not layout pieces: they are worked out (src/shed.js), in studs like the rest (a
 // 96-stud table: 27.6 m, long enough for a Pacific and its tender; shed roads of 112 studs set
 // 15 degrees apart). The table has no blocks or signals; the roads on and off shed are ordinary

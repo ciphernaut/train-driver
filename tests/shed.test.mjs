@@ -69,6 +69,19 @@ const loop = between => compile({ runs: [
 ] });
 const DEF = { arrive: 'shedArr', depart: 'shedDep' };
 
+test('a long engine on the default road stops short of the back wall', () => {
+  const def = shedDef({ look: 'works' }), road = shedRoads(def, 0)[2];
+  for (const len of [8, 16, 26.6]) {
+    const rho = parkRho(len, road, def);
+    assert.ok(rho + len / 2 <= TABLE_R + road.len - 2 + 1e-9, `far end short of the end of the road at ${len} m`);
+    assert.ok(rho - len / 2 >= TABLE_R + 3 - 1e-9, `near end clear of the pit at ${len} m`);
+  }
+  near(parkRho(8, road, def) - 4, TABLE_R + 16 - 2, 1e-9, 'a short one still noses 2 m out');
+  near(parkRho(26.6, road, def) + 13.3, TABLE_R + road.len - 2, 1e-9, 'a long one gives way to the back wall');
+  // A road too short for both: the pit's clearance wins, and the engine runs past the end.
+  near(parkRho(26.6, { len: 30, roofed: true }, def) - 13.3, TABLE_R + 3, 1e-9, 'too short a road');
+});
+
 test('roads that cross stand the table where it was', () => {
   const p = shedPlace(compile(DEFAULT_LAYOUT), DEFAULT_LAYOUT.yard);
   assert.equal(p.through, false);
@@ -106,4 +119,6 @@ test('roads that neither cross nor face are refused', () => {
 test('bad definitions throw', () => {
   assert.throws(() => shedDef({ stalls: 4, open: 2 }));
   assert.throws(() => shedDef({ look: 'grand' }));
+  assert.throws(() => shedDef({ side: 'Left' }), /side/);
+  for (const side of ['left', 'right', undefined]) assert.equal(shedDef({ side }).side, side);
 });
