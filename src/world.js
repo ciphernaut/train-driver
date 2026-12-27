@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { compile, pose, locate, DEFAULT_LAYOUT, lapOf } from './layout.js';
 import { buildViaduct } from './viaduct.js';
-import { GAUGE_M, gaugesOf, carries, railEnds } from './gauge.js';
+import { GAUGE_M, gaugesOf, carries, narrowOnly, railEnds } from './gauge.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const GAUGE = GAUGE_M.standard;
@@ -105,7 +105,7 @@ const at = (profile, c) => profile.map(([x, y]) => [x + c, y]);
 
 /**
  * The stretch of a leg of a set of points from distance a to b from the toe, as sweep parts.
- * `late` keeps a KNOWN FAULT, so that points with no narrow rails look as they always have: each
+ * `late` keeps a KNOWN FAULT, so that points with no narrow rails on either way look as they always have: each
  * piece of an open blade is shifted as if it began a whole leg further on, so it lies some 0.1 to
  * 0.24 m outside its stock rail instead of inside it. (To right them all, drop `late`.)
  */
@@ -127,8 +127,14 @@ export function buildTrackMesh(net, style = 'real') {
   const brick = style === 'brick';
   const group = new THREE.Group();
   const f = {}, g = {}, p = new THREE.Vector3();
+  const long = brick ? 8 * STUD : 2.5, short = brick ? 6 * STUD : 1.7;      // sleepers: standard, and on narrow-only track
   group.add(buildViaduct(net, style));
 
+  // Narrow points are so short that the ways are still close at the end of the branch: the track
+  // beyond it (here, with the points it belongs to) counts as theirs until there is room for a
+  // sleeper under each. (Points of standard track are drawn as they always were.)
+  const onward = new Map();
+  const longOn = seg => (narrowOnly(seg) ? short : long), apart = sw => (longOn(sw.legs.straight[0]) + longOn(sw.legs.branch[0])) / 2 + 0.2;
   // What each set of points needs to know about its own shape.
   for (const sw of net.switches) {
     segFrame(sw.legs.straight[0], 0, 1, g);
@@ -136,13 +142,17 @@ export function buildTrackMesh(net, style = 'real') {
     sw.frame = { o, along, right };
     sw.spread = [];                      // [distance along the straight route, sideways offset, distance along the branch]
     let run = 0;
-    for (const seg of sw.legs.branch) {
+    sw.branchOn = [...sw.legs.branch];   // the branch and what is drawn with it
+    for (const seg of sw.branchOn) {
       const n = Math.ceil(seg.len / 0.25);
       for (let i = 0; i <= n; i++) {
         p.copy(segFrame(seg, (i / n) * seg.len, 1, f).pos).sub(o);
         sw.spread.push([p.dot(along), p.dot(right), run + (i / n) * seg.len]);
       }
       run += seg.len;
+      const next = seg.ends[1], on = next.length === 1 && next[0].seg;
+      if (seg !== sw.branchOn.at(-1) || !narrowOnly(sw.legs.branch[0]) || !on || on.sw || next[0].end !== 0 || onward.has(on) || Math.abs(sw.spread.at(-1)[1]) >= apart(sw)) continue;
+      onward.set(on, sw); sw.branchOn.push(on);
     }
     sw.hand = Math.sign(sw.spread.at(-1)[1]);          // +1: the branch leaves to the right
     sw.offsetAt = u => {
@@ -219,8 +229,7 @@ export function buildTrackMesh(net, style = 'real') {
   // for a sleeper each. Brick track has wide moulded sleepers four studs apart, with studs.
   // Narrow-only track has shorter ones; the narrow rails of four-rail track lie on the standard kind.
   const spacing = brick ? 4 * STUD : 0.65;
-  const long = brick ? 8 * STUD : 2.5, short = brick ? 6 * STUD : 1.7, wide = brick ? 2 * STUD : 0.26;
-  const longOn = seg => (carries(seg, 'standard') ? long : short);
+  const wide = brick ? 2 * STUD : 0.26;
   const sleeperGeo = new THREE.BoxGeometry(wide, brick ? 0.115 : 0.14, long).translate(0, brick ? 0.0625 : 0.15, 0);
   const sleeperMat = new THREE.MeshStandardMaterial(brick ? { color: 0x59636b, roughness: 0.55, metalness: 0.1 } : { color: 0x4a3a2c, roughness: 1 });
   // Studs: four between the rails and one outside each, in two rows, on every brick sleeper; none where a narrow rail lies.
@@ -257,7 +266,10 @@ export function buildTrackMesh(net, style = 'real') {
     const segs = tile.segs.filter(seg => (!brick && !!seg.old) === aged);
     if (!segs.length) continue;
     if (!brick) {
-      const ballast = new THREE.Mesh(sweep(segs.map(seg => ({ seg })), aged ? [[-2.3, 0.0], [-1.5, 0.17], [1.5, 0.17], [2.3, 0.0]] : [[-2.75, 0.0], [-1.75, 0.2], [1.75, 0.2], [2.75, 0.0]], 2), aged ? turfMat : ballastMat);
+      // [half the width at the ground, at the top, the height]: narrow-only track has a bed 3.6 m wide, to go through its own tunnels.
+      const beds = [[segs.filter(seg => !narrowOnly(seg)), aged ? [2.3, 1.5, 0.17] : [2.75, 1.75, 0.2]], [segs.filter(narrowOnly), aged ? [1.8, 1.1, 0.17] : [1.8, 1.35, 0.2]]]
+        .filter(([on]) => on.length).map(([on, [foot, brow, high]]) => sweep(on.map(seg => ({ seg })), [[-foot, 0.0], [-brow, high], [brow, high], [foot, 0.0]], 2));
+      const ballast = new THREE.Mesh(beds.length > 1 ? mergeGeometries(beds) : beds[0], aged ? turfMat : ballastMat);
       ballast.receiveShadow = true;
       tile.far.push(ballast);
     }
@@ -286,12 +298,16 @@ export function buildTrackMesh(net, style = 'real') {
         p.copy(f.pos);
         const own = longOn(seg);
         size.set(1, 1, own / long);
-        if (seg.sw) {
-          const { o, along, right } = seg.sw.frame;
-          const u = g.pos.copy(f.pos).sub(o).dot(along), off = seg.sw.offsetAt(u);
-          const thru = longOn(seg.sw.legs.straight[0]), away = longOn(seg.sw.legs.branch[0]);
-          const shared = Math.abs(off) < (thru + away) / 2 + 0.2 && u < seg.sw.spread.at(-1)[0];
-          if (seg.leg === 'branch') { if (shared) continue; }       // the straight route's timber covers it
+        const sw = seg.sw || onward.get(seg);
+        if (sw) {
+          const { o, along, right } = sw.frame;
+          let u = g.pos.copy(f.pos).sub(o).dot(along);
+          // (Askew beyond a short branch, a sleeper reaches back towards the last long timber: judged by its nearer end.)
+          if (!seg.sw) u -= own / 2 * Math.abs(f.tan.dot(right)) + wide / 2;
+          const off = sw.offsetAt(u);
+          const thru = longOn(sw.legs.straight[0]), away = longOn(sw.legs.branch[0]);
+          const shared = Math.abs(off) < apart(sw) && u < sw.spread.at(-1)[0];
+          if (seg.leg !== 'straight') { if (shared) continue; }       // the straight route's timber covers it
           else if (shared) {                                          // one long timber under both routes
             const lo = Math.min(-thru / 2, off - away / 2), hi = Math.max(thru / 2, off + away / 2);
             size.z = (hi - lo) / long;
@@ -333,13 +349,15 @@ export function buildTrackMesh(net, style = 'real') {
       group.add(mesh);
     }
     const ball = tile.far[0].isInstancedMesh ? tile.far[0].boundingSphere : tile.far[0].geometry.boundingSphere;
-    tile.at = ball.center.clone(); tile.r = ball.radius;
+    const all = ball.clone();
+    if (tile.segs.some(narrowOnly)) for (const mesh of tile.far) all.union(mesh.geometry.boundingSphere);      // (the first mesh may be of the standard track alone)
+    tile.at = all.center; tile.r = all.radius;
   }
   // Check rails opposite the crossing, inside each route's outer rail.
   for (const sw of net.switches) for (const gauge of sw.gauges) {
     const [u, , along] = sw.frogs[gauge], c = GAUGE_M[gauge] / 2 - 0.11, way = 2.6 * sw.bladeM / BLADE_M;
     group.add(new THREE.Mesh(sweep(legParts(sw.legs.straight, u - way, u + way), at(profile, -sw.hand * c), 1), railMat),
-              new THREE.Mesh(sweep(legParts(sw.legs.branch, along - way, along + way), at(profile, sw.hand * c), 1), railMat));
+              new THREE.Mesh(sweep(legParts(sw.branchOn, along - way, along + way), at(profile, sw.hand * c), 1), railMat));
   }
   // A gauge changer: between the two pairs of rails, which both run through, a guide each side that
   // closes in from the standard rail to the narrow one; and outside them a check rail, standing proud.
@@ -415,7 +433,7 @@ export function updatePoints(net) {
     for (const [leg, side] of [['straight', sw.hand], ['branch', -sw.hand]]) {
       const open = sw.state !== leg;
       const shift = open ? D => -side * BLADE_GAP * (1 - D / long) : null;   // towards the middle of the track
-      const parts = legParts(sw.legs[leg], 0, long, shift, !sw.gauges.includes('narrow'));
+      const parts = legParts(sw.legs[leg], 0, long, shift, !Object.values(sw.legs).flat().some(s => s.gauge));
       for (const half of sw.gauges.map(gauge => GAUGE_M[gauge] / 2)) {
         sw.blades.meshes.push(new THREE.Mesh(sweep(parts, at(profile, side * half), 0.5), railMat),
                               new THREE.Mesh(sweep(parts, top(side * half), 0.5), shine));

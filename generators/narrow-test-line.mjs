@@ -12,7 +12,8 @@
 // It lies 27 degrees off the compass, and its branches leave at angles that are square to nothing.
 export const layout = {
   runs: [
-    { at: [0, 0, 27], pieces: 'BUF@b S16:start S16:edge' },
+    { at: [0, 0, 27], pieces: 'S16:start S16:edge' },
+    { from: 'start.a', pieces: 'BUF' },
     { from: 'edge.b', gauge: 'both', pieces: 'S16:scrap S16:scrapEnd' },
     { from: 'scrapEnd.b', pieces: 'S16*2 S16:std S16*13 S16:stdEnd' },
     { from: 'stdEnd.b', gauge: 'both', pieces: 'CH16:ch S16*2 S16:four S16*13 SW104L:fork S16*4 S16:stub S16 BUF' },

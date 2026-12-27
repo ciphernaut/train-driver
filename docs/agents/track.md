@@ -32,16 +32,22 @@ that exports `layout`.
 
 How it is drawn (`buildTrackMesh` in `src/world.js`, in both looks): a pair of rails for each gauge a
 segment carries, on standard sleepers wherever standard is carried and on shorter ones (1.7 m; 6
-studs in brick) on narrow-only track. The bed is as wide under any gauge. Where one gauge's rails end
+studs in brick) on narrow-only track. The bed is 5.5 m wide,
+and 3.6 m under narrow-only track, to go through its own tunnels. Where one gauge's rails end
 and the other's go on (`railEnds` in `src/gauge.js`) a low red chock stands on each of the two, 0.14 m
 above the rail, for the other gauge's vehicles to pass over; not where a changer joins. Buffers have
 their posts on the widest gauge there. At points, each leg has the rails it carries; only a gauge that
 goes both ways has blades and check rails, one that goes a single way runs through unbroken, and rails
-of different gauges just cross. A changer has both pairs right through, a dark guide each side closing
+of different gauges just cross. `NSW36` is so short that the track beyond its branch is drawn with it
+until there is room for a sleeper under each way. A changer has both pairs right through, a dark guide each side closing
 in from the standard rail to the narrow one, and a dark check rail outside each, standing proud.
 `buildSignals` in `src/signals.js` stands a speed board at each end of it (`changerBoards` in
 `src/limits.js`: 10 km/h, a 5 on the board) whatever the signal style; it limits no train. The map
-draws narrow-only track at 0.6 of a running line's width. The line to see it all on is
+draws narrow-only track at 0.6 of a running line's width. Narrow-only track is unsignalled: it holds no blocks and gets no signals, as a shunting yard's does
+(`buildBlocks`), and four-rail track and the changer are signalled as standard track is. A narrow way
+through points that standard gauge uses too has no block of its own, but a train on it, or about to
+take it, must have the points' (`blockFor` in `src/gauge.js`), or it would stand foul of the other way.
+The line to see it all on is
 `generators/narrow-test-line.mjs`, made a scene pack by `generators/scene-narrow-test.mjs`:
 `?scene=scene-narrow-test`, in no list of worlds.
 

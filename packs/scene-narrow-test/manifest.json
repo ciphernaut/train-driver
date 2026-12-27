@@ -22,7 +22,11 @@
             0,
             27
           ],
-          "pieces": "BUF@b S16:start S16:edge"
+          "pieces": "S16:start S16:edge"
+        },
+        {
+          "from": "start.a",
+          "pieces": "BUF"
         },
         {
           "from": "edge.b",

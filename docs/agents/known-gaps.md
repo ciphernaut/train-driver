@@ -432,11 +432,11 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   yard has track of another gauge). A wreck lying partly on narrow-only track is left out of the
   crane's queue even when it blocks the crane's road to another wreck (from the code, not run). The
   desk's own figures (`lineLimit`) do not warn of a changer's speed. No wheel is seen to slide at a
-  changer yet: only the number (`userData.slide`) moves. Narrow track has signals like any other, though
-  the design wants it unsignalled. The turntables (`src/table.js`) are drawn with standard rails only.
+  changer yet: only the number (`userData.slide`) moves. On narrow-only track, which is
+  unsignalled, nothing keeps two trains apart (as in a shunting yard). The turntables (`src/table.js`) are drawn with standard rails only.
   Narrow and four-rail track has been seen in stills only, of the test line. The refusal of standing wagons has never
   been exercised: no world has any.
 - Two old faults in how all track is drawn, found while drawing the gauges (2026-12-27) and left so that no
   world changed its look: the open blade of standard points lies 0.1 to 0.24 m outside its stock rail
-  instead of 0.14 m inside it (`late` in `legParts`, `src/world.js`; points with narrow rails are drawn
-  right), and the bright tops of the rails face down, so they are never seen (`top` in `buildTrackMesh`).
+  instead of 0.14 m inside it (`late` in `legParts`, `src/world.js`; points with narrow rails on
+  either way are drawn right), and the bright tops of the rails face down, so they are never seen (`top` in `buildTrackMesh`).

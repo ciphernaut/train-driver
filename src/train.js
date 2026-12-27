@@ -8,7 +8,7 @@ import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, mac
 import { glowTarget } from './glows.js';
 import { lighter } from './scene.js';
 import { curveLimit, limited, oldTip } from './limits.js';
-import { GAUGE_M, NoRails, canSet, setFor, across, carries, slideAt, craneReaches, CHANGER_MAX, CHANGER_AUTO } from './gauge.js';
+import { GAUGE_M, NoRails, canSet, setFor, across, carries, slideAt, craneReaches, CHANGER_MAX, CHANGER_AUTO, blockFor } from './gauge.js';
 
 const COUPLING_GAP = 0.6;
 const BY_HAND = 'no crane can reach it · press I to put it back';     // the note of a train off the rails on narrow track
@@ -732,7 +732,7 @@ export class Train {
       seen.add(key);
       // (The train in trouble's own track will do: the crane draws up short of it. But there it stands a train's length
       // from the engine, so the track beside it is taken unless that is `OWN_TRACK` further round.)
-      if (seg.block?.owner === train && train.path.some(e => e.seg === seg && e.s0 <= train.s && e.s0 + e.seg.len >= train.s - train.length)) { if (!own || d + OWN_TRACK < own.d) own = { ok: true, d: d + OWN_TRACK }; continue; }
+      if (blockFor(seg)?.owner === train && train.path.some(e => e.seg === seg && e.s0 <= train.s && e.s0 + e.seg.len >= train.s - train.length)) { if (!own || d + OWN_TRACK < own.d) own = { ok: true, d: d + OWN_TRACK }; continue; }
       const p = segFrame(seg, end === 0 ? 0 : seg.len, 1, this._b).pos;
       if (Math.hypot(p.x - pos.x, p.z - pos.z) < ABEAM) return { ok: true, d };       // (nearer than any way on to its own track, or that was returned above)
       let on = this._open(seg.ends[end === 0 ? 1 : 0], sets);
@@ -935,7 +935,7 @@ export class Train {
   _hold() {
     const here = new Set();
     for (let i = this._at(this.s - this.length); i < this.path.length && this.path[i].s0 <= this.s; i++) {
-      const b = this.path[i].seg.block;
+      const b = blockFor(this.path[i].seg);
       if (b) here.add(b);
     }
     for (const b of here) { b.owner = this; this.owned.add(b); this.claims.delete(b); }
@@ -956,9 +956,9 @@ export class Train {
     if (!this.backing) { this.behind.clear(); return Infinity; }
     const path = this.path, tail = this.s - this.length;
     const need = this.speed * this.speed / (2 * SERVICE_BRAKE * 0.8) + 40;
-    let i = this._at(tail), cur = path[i].seg.block;
+    let i = this._at(tail), cur = blockFor(path[i].seg);
     for (i--; i >= 0; i--) {
-      const e = path[i], b = e.seg.block, d = tail - (e.s0 + e.seg.len);
+      const e = path[i], b = blockFor(e.seg), d = tail - (e.s0 + e.seg.len);
       if (d > need) break;
       if (!b || b === cur) continue;
       if (b.owner !== this) {
@@ -967,7 +967,7 @@ export class Train {
         // against a train that already has the section up to them.
         const want = [[b, e.seg]];
         for (let j = i - 1; b.kind === 'points' && j >= 0; j--) {
-          const nb = path[j].seg.block;
+          const nb = blockFor(path[j].seg);
           if (!nb) break;
           if (want.some(w => w[0] === nb)) continue;
           if (nb.owner !== this) want.push([nb, path[j].seg]);
@@ -977,7 +977,7 @@ export class Train {
         if (other) { this._blocker = other; return d - 10; }
         for (const [x, seg] of want) {
           if (x.kind === 'points') {
-            for (let j = path.findIndex(p => p.seg === seg); j >= 0 && path[j].seg.block === x; j--) if (x.sw && path[j].seg.sw === x.sw) { x.sw.state = path[j].seg.leg; break; }
+            for (let j = path.findIndex(p => p.seg === seg); j >= 0 && blockFor(path[j].seg) === x; j--) if (x.sw && path[j].seg.sw === x.sw) { x.sw.state = path[j].seg.leg; break; }
           }
           x.owner = this; this.owned.add(x); this.behind.add(x);
         }
@@ -1010,9 +1010,9 @@ export class Train {
     const behind = this.follows && this.auto && this.follows !== this.errand?.train ? this._roomBehind(this.follows) : Infinity;
     need = Math.min(need, behind);
     // (Track with no blocks is not signalled: a yard, a turntable. Coming off it, the first block ahead is asked for.)
-    let i = this._at(this.s), cur = path[i].seg.block;
+    let i = this._at(this.s), cur = blockFor(path[i].seg);
     for (i++; i < path.length; i++) {
-      const e = path[i], b = e.seg.block;
+      const e = path[i], b = blockFor(e.seg);
       if (!b || b === cur) continue;
       const d = e.s0 - this.s;
       if (b.owner !== this) {
@@ -1022,7 +1022,7 @@ export class Train {
         const want = [b], into = new Map([[b, i]]);
         if (b.kind === 'points') {
           for (let j = i; j < path.length; j++) {
-            const nb = path[j].seg.block;
+            const nb = blockFor(path[j].seg);
             if (!nb) break;                            // track with no blocks beyond (a yard): the points alone
             if (into.has(nb)) continue;
             into.set(nb, j);
@@ -1033,7 +1033,7 @@ export class Train {
         this._blocker = want.find(x => x.owner)?.owner || null;   // whose train shows us the red
         // The breakdown crane is out (`giveWay`: the sections on its road ahead, and the crane): a train with its own
         // driver takes none of them, and waits at its signal. One already on that road runs on, to clear it.
-        if (this.giveWay && this.auto && !this._blocker && this.giveWay.crane.follows !== this && !this.giveWay.road.has(path[this._at(this.s)].seg.block) && want.some(x => this.giveWay.road.has(x))) this._blocker = this.giveWay.crane;
+        if (this.giveWay && this.auto && !this._blocker && this.giveWay.crane.follows !== this && !this.giveWay.road.has(blockFor(path[this._at(this.s)].seg)) && want.some(x => this.giveWay.road.has(x))) this._blocker = this.giveWay.crane;
         // (Short of the signal, which may stand further back than usual: `back` in signals.js.)
         if (this._blocker && this.danger) {
           // Passing at danger: the section is another train's and stays so, and its points lie as that train has them.
@@ -1048,7 +1048,7 @@ export class Train {
           x.owner = this; this.claims.add(x); this.owned.add(x);
           x.via = path[into.get(x) - 1].seg;
           if (x.kind === 'points') {             // (a points block may begin with a short piece of plain line)
-            for (let j = into.get(x); x.sw && j < path.length && path[j].seg.block === x; j++) if (path[j].seg.sw === x.sw) { x.sw.state = path[j].seg.leg; break; }
+            for (let j = into.get(x); x.sw && j < path.length && blockFor(path[j].seg) === x; j++) if (path[j].seg.sw === x.sw) { x.sw.state = path[j].seg.leg; break; }
           }
         }
       }
@@ -1068,7 +1068,7 @@ export class Train {
     // Clear road again once the train is out of every section it went into at danger and nothing ahead is held against it.
     if (this.danger && !passed) {
       let on = false;
-      for (let j = this._at(this.s - this.length); j < path.length && path[j].s0 <= this.s; j++) if (this.dangerIn.has(path[j].seg.block)) on = true;
+      for (let j = this._at(this.s - this.length); j < path.length && path[j].s0 <= this.s; j++) if (this.dangerIn.has(blockFor(path[j].seg))) on = true;
       if (!on) { this.danger = false; this.dangerIn.clear(); }
     }
     if (behind < Infinity) this._blocker = this.follows;

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { GAUGE_M, SLIDE_M, runGauge, gaugesOf, carries, canSet, setFor, across, NoRails, CHANGER_MAX, CHANGER_AUTO, slideAt, craneReaches, railEnds } from '../src/gauge.js';
+import { GAUGE_M, SLIDE_M, runGauge, gaugesOf, carries, canSet, setFor, across, NoRails, CHANGER_MAX, CHANGER_AUTO, slideAt, craneReaches, railEnds, narrowOnly } from '../src/gauge.js';
 import { compile, locate } from '../src/layout.js';
 import { buildTrack, buildTrackMesh, segFrame } from '../src/world.js';
 import { buildBlocks, buildSignals } from '../src/signals.js';
@@ -656,16 +656,17 @@ test('railEnds: the rails that end where the other gauge goes on, and not at a c
 });
 
 const mesh = (layout, style = 'real') => { const net = compile(layout); return { net, group: buildTrackMesh(net, style) }; };
-/** How far from the centre line each rail of a straight line laid along +x is drawn, by the bright tops. */
+/** How far from the centre line each rail of a straight line laid along +x is drawn: the middle of each rail's own mesh there. */
 function railsAt(group, x) {
   const out = new Set();
   group.traverse(o => {
-    if (!o.isMesh || o.isInstancedMesh || o.material.color.getHex() !== 0xc4c8cc) return;
-    const p = o.geometry.attributes.position, i = o.geometry.index;
+    if (!o.isMesh || o.isInstancedMesh || o.material.color.getHex() !== 0x5d4a40) return;
+    const p = o.geometry.attributes.position, i = o.geometry.index, zs = [];
     for (let t = 0; t < i.count; t += 6) {
-      const k = [0, 1, 2, 3, 4, 5].map(n => i.getX(t + n)), xs = k.map(n => p.getX(n)), zs = k.map(n => p.getZ(n));
-      if (Math.min(...xs) <= x && Math.max(...xs) >= x) out.add(((Math.min(...zs) + Math.max(...zs)) / 2).toFixed(3));
+      const k = [0, 1, 2, 3, 4, 5].map(n => i.getX(t + n)), xs = k.map(n => p.getX(n));
+      if (Math.min(...xs) <= x && Math.max(...xs) >= x) zs.push(...k.map(n => p.getZ(n)));
     }
+    if (zs.length) out.add(((Math.min(...zs) + Math.max(...zs)) / 2).toFixed(3));
   });
   return [...out].map(Number).sort((a, b) => a - b);
 }
@@ -696,6 +697,90 @@ test('an open narrow blade stands inside its stock rail at the tip and meets its
   assert.ok(Math.abs(at(0) - (0.4305 - 0.14)) < 1e-3, `tip ${at(0)}`);
   const heel = segFrame(sw.legs.branch[0], sw.bladeM, 1, {}), end = new THREE.Vector3().fromBufferAttribute(p, p.count - 2).sub(heel.pos).dot(heel.side) + 0.03;
   assert.ok(Math.abs(end - 0.4305) < 1e-3, `heel ${end}`);
+});
+test('an open standard blade is drawn right too where only one of the ways has narrow rails', () => {
+  const { net } = mesh({ runs: [{ gauge: 'both', pieces: 'BUF@b S16:a SW104L:p BUF' }, { from: 'p.branch', pieces: 'BUF' }], legGauge: { 'p.branch': 'standard' }, stops: [] });
+  const sw = net.switches[0], toe = segFrame(sw.legs.straight[0], 0, 1, {});
+  assert.deepEqual(sw.gauges, ['standard']);
+  const tip = new THREE.Vector3().fromBufferAttribute(sw.blades.meshes[3].geometry.attributes.position, 0).sub(toe.pos).dot(toe.side) + 0.03;
+  assert.ok(Math.abs(tip - (0.7175 - 0.14)) < 1e-3, `tip ${tip}`);
+});
+test('narrow points: the crossing is found beyond the short branch, and no sleeper lies across another', () => {
+  const { net, group } = mesh(TEST_LINE), sw = net.switches.find(x => x.id === 'split');
+  const legM = sw.legs.branch.reduce((sum, seg) => sum + seg.len, 0);
+  assert.ok(Math.abs(sw.frogs.narrow[1]) >= GAUGE_M.narrow && sw.frogs.narrow[2] > legM, String(sw.frogs.narrow));
+  // The middle, the way it lies and the half length of every sleeper near the points.
+  const at = segFrame(sw.legs.straight[0], 5, 1, {}).pos, m = new THREE.Matrix4(), near = [];
+  for (const o of group.children.filter(x => x.isInstancedMesh)) for (let i = 0; i < o.count; i++) {
+    o.getMatrixAt(i, m);
+    const pos = new THREE.Vector3().setFromMatrixPosition(m), z = new THREE.Vector3().setFromMatrixColumn(m, 2);
+    if (pos.distanceTo(at) < 9) near.push({ pos, half: z.length() * 1.25, along: z.normalize() });
+  }
+  assert.ok(near.length > 20);
+  const spots = s => Array.from({ length: 21 }, (_, i) => s.pos.clone().addScaledVector(s.along, s.half * (i / 10 - 1)));
+  for (const a of near) for (const b of near) if (a !== b) for (const p of spots(a)) {
+    const d = p.sub(b.pos), on = d.dot(b.along);
+    assert.ok(Math.abs(on) > b.half || d.addScaledVector(b.along, -on).length() > 0.2, 'two sleepers foul');
+  }
+});
+test('narrow-only track is on a narrower bed', () => {
+  for (const [gauge, wide] of [['standard', 5.5], ['both', 5.5], ['narrow', 3.6]]) {
+    const bed = mesh({ runs: [{ gauge, pieces: 'BUF@b S16*3 BUF' }], stops: [] }).group.children.find(o => o.isMesh && o.material.color.getHex() === 0x8d8478);
+    const size = new THREE.Box3().setFromBufferAttribute(bed.geometry.attributes.position).getSize(new THREE.Vector3());
+    assert.ok(Math.abs(size.z - wide) < 1e-5, `${gauge}: ${size.z}`);
+  }
+});
+
+// --- signals ---
+const NARROW_STOP = { ...TEST_LINE, stops: [{ name: 'Mine', type: 'halt', serves: ['light'], at: 'deep' }] };
+/** The test line with its blocks, and trains on it as the game has them: signalled, and with their own drivers. */
+function signalled(...at) {
+  const track = buildTrack(NARROW_STOP), loc = locate(track, 'deep');
+  const stops = [{ name: 'Mine', type: 'halt', serves: ['light'], seg: loc.seg, d: loc.d, pos: segFrame(loc.seg, loc.d, 1, {}).pos, lengthM: 10 }];
+  loc.seg.stops.push(stops[0]);
+  buildBlocks(track, locate(track, 'start'));
+  const trains = at.map(([label, back]) => {
+    const t = new Train(track, [stock(BOTH)], stops), where = locate(track, label, 5);
+    t.service = 'light';
+    t.place(back ? { ...where, dir: -where.dir } : where);
+    return t;
+  });
+  for (const t of trains) t.update(0);
+  return { track, trains, run: (seconds, look = () => {}) => { for (let i = 0; i < seconds * 20; i++) { for (const t of trains) t.update(0.05); look(); } } };
+}
+test('narrow-only track holds no blocks and has no signals; four-rail track and the changer do', () => {
+  const { track } = signalled(), narrow = track.segments.filter(narrowOnly);
+  assert.ok(narrow.length > 15);
+  for (const seg of narrow) assert.ok(!seg.block && !seg.sig && !seg.sigBack, seg.piece);
+  assert.ok(track.blocks.every(b => !b.segs.some(narrowOnly)));
+  assert.ok(track.signals.length && track.signals.every(sig => !narrowOnly(sig.seg)));
+  for (const seg of track.segments) if (!narrowOnly(seg)) assert.ok(seg.block, seg.piece);
+});
+test('the auto-driver goes from the standard road to the narrow one, and back, and no signal holds it', () => {
+  const been = new Set(), out = signalled(['std']), t = out.trains[0];
+  out.run(300, () => { for (const seg of t.standsOn()) been.add(seg.sw ? `${seg.sw.id}.${seg.leg}` : seg); });
+  assert.ok(been.has('fork.branch') && been.has(out.track.labels.deep.at.seg));
+  assert.equal(t.derailed, null);
+  assert.equal(t.vehicles[0].userData.gauge, 'narrow');
+  // Stood facing the other way, for the way back: to the buffers of the standard road.
+  const home = signalled(['deep', true]), b = home.trains[0];
+  home.run(300);
+  assert.equal(b.derailed, null);
+  assert.equal(b.vehicles[0].userData.gauge, 'standard');
+  assert.equal(b.status, 'end of the line');
+  assert.ok(b.path.at(-1).seg.piece === 'BUF' && b.standsOn().includes(home.track.labels.start.at.seg));
+});
+test('a train on the narrow way through points that standard gauge uses has the points: another waits, then goes', () => {
+  const { track, trains: [a, b], run } = signalled(['bend'], ['std']), sw = track.switches.find(x => x.id === 'fork');
+  a.auto = false; a.brake = 1;                                 // standing with its tail still on the branch
+  a.place({ seg: sw.legs.branch.at(-1), d: sw.legs.branch.at(-1).len - 1, dir: 1 }); a.update(0);
+  assert.equal(sw.block.owner, a);
+  run(120);
+  assert.ok(b.speed < 0.05 && b.waiting && b.standsOn().every(seg => seg.sw !== sw && seg.gauge === 'both'), 'it waits short of the points');
+  a.brake = 0; a.auto = true;
+  run(120);
+  assert.ok(!a.standsOn().some(seg => seg.sw === sw));
+  assert.ok(b.standsOn().some(narrowOnly), 'and goes on once they are clear');
 });
 test('a gauge changer has a 10 km/h board at each end, in either style of signals, and limits nothing', () => {
   for (const style of ['lights', 'semaphore']) {

@@ -12,6 +12,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { segFrame } from './world.js';
 import { semaphoreHead, showSemaphore, speedBoard } from './semaphore.js';
 import { speedBoards, changerBoards } from './limits.js';
+import { narrowOnly, blockFor } from './gauge.js';
 
 const SIGNAL_BACK = 4;        // a signal stands this far before the block it protects
 const SHORT = 60;             // plain line shorter than this between two sets of points is no section of its own
@@ -79,23 +80,32 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
     blocks.push(b);
     return b;
   };
-  // Track marked `yard` (a shunting yard) holds no blocks: trains there are not signalled.
-  for (const sw of net.switches) if (!sw.yard) block('points', Object.values(sw.legs).flat(), sw);
+  // Track marked `yard` (a shunting yard) holds no blocks: trains there are not signalled. Nor does
+  // narrow-only track. Points and crossings that have one way for each are a block of the
+  // standard way alone, kept where `blockFor` finds it for a train on the narrow one.
+  const plain = seg => !seg.yard && !narrowOnly(seg);
+  const shared = (thing, segs, sw) => {
+    const on = segs.filter(seg => !narrowOnly(seg));
+    if (!on.length) return;
+    const b = block('points', on, sw);
+    if (on.length < segs.length) thing.block = b;
+  };
+  for (const sw of net.switches) if (!sw.yard) shared(sw, Object.values(sw.legs).flat(), sw);
   // Two lines crossing on the level are one block, taken like points with the section beyond
   // (a train never stands on a crossing); it has no points to set.
-  for (const x of net.crossings || []) block('points', [...x.segs]);
+  for (const x of net.crossings || []) shared(x, [...x.segs], null);
   for (const first of net.segments) {
-    if (first.block || first.yard) continue;
+    if (first.block || !plain(first)) continue;
     // Back to where this stretch of plain track begins, then forward to where it ends.
     let seg = first;
-    for (let prev = behind(seg)[0]?.seg; prev && !prev.sw && !prev.block && !prev.yard && prev !== first; prev = behind(seg)[0]?.seg) seg = prev;
+    for (let prev = behind(seg)[0]?.seg; prev && !prev.sw && !prev.block && plain(prev) && prev !== first; prev = behind(seg)[0]?.seg) seg = prev;
     const chain = [seg];
     seg.block = true;
-    for (let next = ahead(seg)[0]?.seg; next && !next.sw && !next.block && !next.yard; next = ahead(next)[0]?.seg) { chain.push(next); next.block = true; }
+    for (let next = ahead(seg)[0]?.seg; next && !next.sw && !next.block && plain(next); next = ahead(next)[0]?.seg) { chain.push(next); next.block = true; }
     const total = chain.reduce((n, s) => n + s.len, 0), parts = Math.max(1, Math.round(total / maxLen));
     // A short piece of plain line from one set of points to the next holds no train clear of
     // both: it goes with the points ahead, and no signal stands on it. (Not where a stop is.)
-    const from0 = behind(chain[0])[0]?.seg.block, to = ahead(chain.at(-1))[0]?.seg.block;
+    const at = c => c && blockFor(c.seg), from0 = at(behind(chain[0])[0]), to = at(ahead(chain.at(-1))[0]);
     if (total < SHORT && from0?.kind === 'points' && to?.kind === 'points' && from0 !== to && !chain.some(s => atStop(s))) {
       for (const s of chain) s.block = to;
       to.segs.push(...chain); to.length += total;
@@ -121,16 +131,17 @@ export function buildBlocks(net, start, keepClear = [], maxLen = 450) {
   const signals = [];
   const signal = (seg, dir) => {
     const on = seg.ends[dir > 0 ? 1 : 0];
-    if (!on.length || !seg.block || !on[0].seg.block || on[0].seg.block === seg.block || seg.block.kind === 'points') return;
+    const beyond = on.length ? blockFor(on[0].seg) : null;
+    if (!seg.block || !beyond || beyond === seg.block || seg.block.kind === 'points') return;
     const d = dir > 0 ? Math.max(seg.len - SIGNAL_BACK, 0) : Math.min(SIGNAL_BACK, seg.len);
-    const sig = { seg, d, dir, last: seg, back: 0, protects: on[0].seg.block, clear: false, aspect: 'red', rev: dir !== seg.fwd, ground: !!seg.spur };   // (ground: off a road that only joins the line, a disc in semaphores)
+    const sig = { seg, d, dir, last: seg, back: 0, protects: beyond, clear: false, aspect: 'red', rev: dir !== seg.fwd, ground: !!seg.spur };   // (ground: off a road that only joins the line, a disc in semaphores)
     // Facing points with a way on down each leg make it a junction signal, with a route
     // indicator: an arm for each set met before the next section, keeping straight on at each
     // (two crossovers close together are one block). Arms to one side stand at 45 and 90 degrees.
     const arms = [];
     for (let at = seg, way = dir, gone = 0; gone < 200;) {
       const next = at.ends[way > 0 ? 1 : 0];
-      if (!next.length || next[0].seg.block?.kind !== 'points') break;
+      if (!next.length || blockFor(next[0].seg)?.kind !== 'points') break;
       const sw = next.length > 1 && next[0].seg.sw;
       if (sw && (!sw.trail || sw.escape)) {
         const fr = segFrame(at, way > 0 ? at.len : 0, way, {}), here = fr.pos.clone();

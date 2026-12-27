@@ -20,6 +20,16 @@ export const gaugesOf = seg => (seg.gauge === 'both' ? ['standard', 'narrow'] : 
 
 export const carries = (seg, g) => gaugesOf(seg).includes(g);
 
+/** Track with narrow rails and no standard ones: unsignalled, on a narrower bed and shorter sleepers. */
+export const narrowOnly = seg => seg.gauge === 'narrow';
+
+/**
+ * The block a train must have to run on to a piece of track: its own, or, for a narrow way through
+ * points (or over a crossing) that standard gauge uses too, which has none, that of the points (or
+ * the crossing): a train on it is in the way of one on the other. None on unsignalled track.
+ */
+export const blockFor = seg => seg.block || seg.sw?.block || seg.crossing?.block;
+
 /** The gauges a vehicle can be set to, by its manifest (`train.gaugesM`, rail to rail in metres); one that says nothing is standard only. */
 export function canSet(meta) {
   const said = meta?.train?.gaugesM;
