@@ -60,7 +60,7 @@ test('the narrow pieces are radius 36 and narrow only', () => {
 });
 test('a narrow-only piece in a run that carries standard is a fault', () => {
   const net = compile({ runs: [{ gauge: 'both', pieces: 'BUF@b S16*4 NR36L BUF' }], stops: [] });
-  assert.match(net.faults.join('\n'), /NR36L/);
+  assert.match(net.faults.join('\n'), /NR36L at 68, 0 studs/);      // as laid, before the layout is centred
 });
 test('narrow points are one fault however many of their legs carry standard', () => {
   const net = compile({ runs: [{ pieces: 'BUF@b NSW36L:p BUF' }, { from: 'p.branch', pieces: 'BUF' }], stops: [] });
@@ -69,9 +69,11 @@ test('narrow points are one fault however many of their legs carry standard', ()
 });
 test('a changer must have standard on its a side and narrow on its b side', () => {
   const net = compile({ runs: [{ gauge: 'narrow', pieces: 'BUF@b S16*4 CH16 S16*4 BUF' }], stops: [] });
-  assert.match(net.faults.join('\n'), /changer/);
+  assert.match(net.faults.join('\n'), /changer has no standard track on its a side/);
+  assert.doesNotMatch(net.faults.join('\n'), /b side/);
   const other = compile({ runs: [{ pieces: 'BUF@b S16*4 CH16 S16*4 BUF' }], stops: [] });
-  assert.match(other.faults.join('\n'), /changer/);
+  assert.match(other.faults.join('\n'), /changer has no narrow track on its b side/);
+  assert.doesNotMatch(other.faults.join('\n'), /a side/);
 });
 test('legGauge sets one leg of points apart', () => {
   const net = compile({ runs: [{ gauge: 'both', pieces: 'BUF@b S16*4 SW104L:fork S16*4 BUF' },

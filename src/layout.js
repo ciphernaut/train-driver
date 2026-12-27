@@ -276,10 +276,11 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     if (a !== b) sw.toShed = a ? 'straight' : 'branch';
   }
 
+  let dx = 0, dy = 0;                                         // how far centring moves everything
   if (centre) {                                               // put the middle of the layout at the origin
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const seg of segments) { x0 = Math.min(x0, seg.x); x1 = Math.max(x1, seg.x); y0 = Math.min(y0, seg.y); y1 = Math.max(y1, seg.y); }
-    const dx = (x0 + x1) / 2, dy = (y0 + y1) / 2;
+    dx = (x0 + x1) / 2; dy = (y0 + y1) / 2;
     for (const seg of segments) { seg.x -= dx; seg.y -= dy; }
     for (const sw of switches) { sw.x -= dx; sw.y -= dy; }
     for (const item of placed) for (const p of Object.values(item.ports)) { p.x -= dx; p.y -= dy; }
@@ -308,11 +309,12 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     for (const seg of segs) { if (gauge) seg.gauge = gauge; else delete seg.gauge; }
   }
   for (const seg of segments) if (seg.piece === 'CH16') { seg.gauge = 'both'; seg.changer = true; }
-  // What is wrong with the gauges, for tools/check-layout.mjs.
+  // What is wrong with the gauges, for tools/check-layout.mjs.  Positions are in studs as the
+  // layout was laid, before centring: the frame of a run's `at` and of an open end's report.
   const faults = [];
   for (const item of placed) {
     const segs = Object.values(item.paths).flat();
-    const where = `${item.id}${item.label ? ` "${item.label}"` : ''} at ${(segs[0].x / scale).toFixed(0)}, ${(segs[0].y / scale).toFixed(0)} studs`;
+    const where = `${item.id}${item.label ? ` "${item.label}"` : ''} at ${((segs[0].x + dx) / scale).toFixed(0)}, ${((segs[0].y + dy) / scale).toFixed(0)} studs`;
     if (getPiece(item.id).narrowOnly && segs.some(seg => carries(seg, 'standard'))) faults.push(`${where}: a narrow-only piece in track that carries standard gauge`);
     for (const seg of segs.filter(s => s.changer)) {
       for (const [end, gauge] of ['standard', 'narrow'].entries()) {
