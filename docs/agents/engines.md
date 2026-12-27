@@ -7,7 +7,7 @@ figures are published and which are estimates, and look published ones up rather
 The laws of driving live in `src/drive.js`: `pistonPull` is the law as it always was (effort at
 low speed, then power over speed, fading at top speed, shared by the weight of the whole train)
 and what the auto-driver always drives by, whatever a roster entry says. A `drive` in a roster
-entry names another law for the player's hand (so far `prop`, `turbine` and `atomic`); a drive the engine
+entry names another law for the player's hand (so far `prop`, `turbine`, `atomic` and `gyro`); a drive the engine
 does not know falls back to the piston law. The `turbine` law (`src/drive.js`, `TURBINE`) is
 weak from rest, at full force from half speed, with steam three seconds behind the regulator
 (`steam`, a stored state: shut the regulator and it falls away, rather than cutting at once) and
@@ -181,3 +181,24 @@ or heard by an agent: the fifteen Task 9 stills were seen by the orchestrator, t
 traffic and UI checks were scripted in Node or headless Chrome, and the sound was measured, not
 heard.
 
+## The gyroscope car and the rail explorers
+
+The `gyro` law (`GYRO` and `gyroPull` in `src/drive.js`; Brass Halcyon, `train-loco-gyro`;
+invented, the user's choice 2026-12-27) is the piston law times the regulator times
+`floor + (1 - floor) × spin`. `spin` (a machine state, not stored: it starts at 1 and no change
+of hands drops it) is the flywheel: the regulator runs it down towards `1 - 0.85 × regulator`
+over 16 s, a shut regulator lets its boiler wind it up over 25 s, and the brake at more than 1 m/s
+winds it over 5 s (the row's `seconds` is a function, the only one; `stepMachine` is given the
+brake for it). Its voice is `DRONES.gyro` (label `gyroscope`; variants `whirr` 420 Hz, the
+default until the user chooses, `sing` 640 Hz, `deep` 230 Hz): the wheel's note and a ring
+2.76 times above it, both falling to 35% with the wheel, and wind. Nobody has heard it, and it
+has not been measured.
+
+A rail explorer is an engine whose roster entry gives `oldTrack` (how many times the limit of
+disused track it stands: `oldTip` in `src/limits.js`; `docs/agents/track.md`, "Disused track").
+Gadfly and Brass Halcyon both have 3, and their cards say "Rail explorer". `steady: true`
+(Halcyon) makes its rocking on disused track 0.3 of the usual.
+
+Every new engine has a head lamp to drive by and seats for people later
+(`memory/night-driving-lights.md`; `generators/INSTRUCTIONS.md`, "Head lamp and seats"): a pack's
+`headlamp` and `seats`. The engine does nothing with `seats` yet.

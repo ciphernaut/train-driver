@@ -154,6 +154,25 @@ export function checkExtras(scene, meta) {
     const { problem } = glowTarget(scene, g);
     assert(!problem, problem);
   }
+  // A head lamp (where its beam leaves, its colour, how far it reaches, a carbon arc or not) and seats (for people, later).
+  if (meta.headlamp !== undefined) {
+    const h = meta.headlamp;
+    assert(h && typeof h === 'object' && Array.isArray(h.at) && h.at.length === 3 && h.at.every(Number.isFinite), 'headlamp.at must be [x, y, z]');
+    assert(h.colour === undefined || /^#[0-9a-fA-F]{6}$/.test(h.colour), 'headlamp.colour must be #rrggbb');
+    assert(h.reachM === undefined || (Number.isFinite(h.reachM) && h.reachM > 0 && h.reachM <= 300), 'headlamp.reachM must be between 0 and 300');
+    assert(h.arc === undefined || h.arc === true || h.arc === false, 'headlamp.arc must be true or false');
+    for (const key of Object.keys(h)) assert(['at', 'colour', 'reachM', 'arc'].includes(key), 'headlamp has unknown key "' + key + '"');
+  }
+  if (meta.seats !== undefined) {
+    assert(Array.isArray(meta.seats), 'seats must be a list');
+    meta.seats.forEach((s, i) => {
+      assert(s && typeof s === 'object' && Array.isArray(s.at) && s.at.length === 3 && s.at.every(Number.isFinite), 'seat ' + i + ': at must be [x, y, z]');
+      assert(Number.isFinite(s.faceDeg), 'seat ' + i + ': faceDeg must be a number');
+      assert(s.role === 'driver' || s.role === 'passenger', 'seat ' + i + ': role must be driver or passenger');
+      for (const key of Object.keys(s)) assert(['at', 'faceDeg', 'role'].includes(key), 'seat ' + i + ' has unknown key "' + key + '"');
+    });
+    assert(meta.seats.filter(s => s.role === 'driver').length <= 1, 'one driver\'s seat at most');
+  }
   for (const key of ['couples', 'tyres']) {
     assert(meta[key] === undefined || meta[key] === true || meta[key] === false, key + ' must be true or false');
   }
@@ -266,12 +285,12 @@ export function checkWheelsets(scene,meta){
   }
 }
 
-// The schema version a manifest gets: 1.4.0 a machine part moved by the pile or the rods, or
+// The schema version a manifest gets: 1.4.0 a machine part moved by the pile, the rods or the spin, or
 // glows (present even if empty); 1.3.0 adds a jackshaft or a machine part moved by steam;
 // 1.2.0 the other machine parts; 1.1.0 rods, trucks and exhausts; 1.0.0 the rest.
 export function pickSchemaVersion(train,details){
   const wheelsets=details.wheelsets||[],moving=details.moving||[];
-  if(train&&(details.glows!==undefined||moving.some(p=>p.by==='pile'||p.by==='rods')))return '1.4.0';
+  if(train&&(details.glows!==undefined||moving.some(p=>p.by==='pile'||p.by==='rods'||p.by==='spin')))return '1.4.0';
   if(train&&(wheelsets.some(w=>w.jackshaft===true)||moving.some(p=>p.by==='steam')))return '1.3.0';
   return train&&(details.moving!==undefined||details.couples!==undefined||details.tyres!==undefined)
     ?'1.2.0':details.restsOnZM||details.trucks||details.exhausts?'1.1.0':'1.0.0';

@@ -7,6 +7,7 @@ const DOME_M = 3600;          // inside the camera's far plane (4000)
 // How much brighter a glowing material is in full dark than by day, by the name the pack
 // writer gives it (generators/pack.mjs); anything else that glows gets OTHER.
 const TURN_UP = { 'Lamp glass': 7, Molten: 2.2 }, OTHER = 2.5;
+const BEAM_OIL = 260, BEAM_ARC = 1500;          // the head lamp's beam at full dark: an oil lamp's, and a carbon arc's
 const WINDOWS = 0xffc070, WINDOWS_LIT = 0.55;   // plain 'Glass' is lit from inside once it is half dark
 // Fire: whatever is made of the pack writer's 'Molten' gets a soft glow round it at dark, and
 // the few fires nearest the camera light what stands about them.
@@ -40,6 +41,11 @@ export class Sky {
     // that show where it is and light nothing.
     const lamp = color => new THREE.SpriteMaterial({ map: this.fireLook.map, color, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, opacity: 0 });
     this.headLook = lamp(0xfff0c8); this.tailLook = lamp(0xff2a1a);
+    // The beam of the head lamp of the train the player is with: one spot light, always in the
+    // scene (so no shader is rebuilt when it comes on), dark by day. See `trainLamps`.
+    this.beam = new THREE.SpotLight(0xfff0c8, 0, 140, 0.38, 0.7, 1.1);
+    this._from = new THREE.Vector3(); this._to = new THREE.Vector3();
+    scene.add(this.beam, this.beam.target);
     this.lamps = [];
     for (let i = 0; i < FIRE_LAMPS; i++) { const l = new THREE.PointLight(FIRE, 0, 90, 1.6); this.lamps.push(l); scene.add(l); }
     this.t = 0; this.pickT = 0;
@@ -142,8 +148,29 @@ export class Sky {
     }
   }
 
-  /** Call every frame: the first vehicle of each train shows a head lamp and the last a tail lamp, at dark. */
-  trainLamps(trains) {
+  /**
+   * Call every frame: the first vehicle of each train shows a head lamp and the last a tail lamp, at dark.
+   * `mine` is the train the player is with: its head lamp throws a beam down the line (an oil
+   * lamp's, short and yellow, unless its pack gives a `headlamp`: `{ at: [x, y, z] in the pack's
+   * axes, colour: "#rrggbb", reachM, arc: true for a carbon arc's hard light and flicker }`).
+   */
+  trainLamps(trains, mine) {
+    const lead = mine?.vehicles?.[0], hl = lead?.userData.meta?.train?.headlamp;
+    if (!this.beam) { /* a sky made without its lights (a test's) */ } else if (lead && this.dark > 0.08) {
+      const half = (lead.userData.length || 10) / 2, at = Array.isArray(hl?.at) && hl.at.every(Number.isFinite) ? hl.at : null;
+      // (A vehicle's own +X is the way it faces; a pack's is +Z.)
+      this._from.set(at ? at[2] : half + 0.12, at ? at[1] : 1.45, at ? -at[0] : 0);
+      const reach = Number.isFinite(hl?.reachM) && hl.reachM > 0 ? hl.reachM : 70;
+      this._to.set(this._from.x + reach * 0.45, 0, this._from.z);
+      lead.updateWorldMatrix(true, false);
+      this.beam.position.copy(lead.localToWorld(this._from));
+      this.beam.target.position.copy(lead.localToWorld(this._to));
+      this.beam.target.updateMatrixWorld();
+      this.beam.distance = reach;
+      this.beam.color.set(typeof hl?.colour === 'string' && /^#[0-9a-fA-F]{6}$/.test(hl.colour) ? hl.colour : '#ffe2a8');
+      const flicker = hl?.arc ? 0.92 + 0.05 * Math.sin(this.t * 31) + 0.03 * Math.sin(this.t * 73 + 1) : 1;
+      this.beam.intensity = (hl?.arc ? BEAM_ARC : BEAM_OIL) * Math.min(1, this.dark * 1.6) * flicker * (mine.derailed ? 0 : 1);
+    } else this.beam.intensity = 0;
     const on = this.dark > 0.08, shine = Math.min(1, this.dark * 1.6);
     this.headLook.opacity = shine; this.tailLook.opacity = shine * 0.9;
     let seenHalos = null;

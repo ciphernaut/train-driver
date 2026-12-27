@@ -28,6 +28,13 @@ export const PROP = { stall: 0.35, peakAt: 0.4, easeFrom: 0.72, easeTo: 0.8, eas
 // (`backKmh`). Real values are not known: rigged for play, as the propeller's are.
 export const TURBINE = { weak: 0.4, fullAt: 0.5, fade: 0.01, back: 0.3, backKmh: 30 };
 
+// The gyroscope car's law: a flywheel (`spin`) kept turning by a small boiler. The regulator
+// draws on the wheel: with it full open the spin runs down to `1 - drain` in about `drawS`
+// seconds, and the pull with it, to `floor` of the piston law's with the wheel stopped. Shut,
+// the boiler winds it up again over `windS`; braking at more than `regenAbove` m/s gives the
+// train's way back to the wheel, over `regenS`. All invented for play: nothing like it ran.
+export const GYRO = { floor: 0.3, drain: 0.85, windS: 25, drawS: 16, regenS: 5, regenAbove: 1 };
+
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const rad = deg => deg * Math.PI / 180;
 const TWO_PI = Math.PI * 2;
@@ -111,10 +118,18 @@ function atomicPull(engine, s) {
   return pile * pistonPull(engine, s.v, s.trailT, s.overdrive);
 }
 
+function gyroPull(engine, s) {
+  if (s.v === 0 && s.throttle === 0) return 0;                            // a shut regulator cannot start it
+  const raw = s.machine?.spin, spin = Number.isFinite(raw) ? clamp(raw, 0, 1) : 0;
+  return clamp(s.throttle || 0, 0, 1) * (GYRO.floor + (1 - GYRO.floor) * spin) * pistonPull(engine, s.v, s.trailT, s.overdrive);
+}
+const regen = s => (s.brake || 0) > 0 && Math.abs(s.speed || 0) > GYRO.regenAbove;
+
 // The drives: one row of this table for each `drive` a roster entry may name. A row is the drive's
 // word (what the card shows, and the row's place in DRIVES), its law (how hard the engine pulls)
 // and the states of its machine — every state of the drive, with the seconds it lags and the
-// target it follows. A row may name `fallSeconds` beside `seconds`: the slower time constant a
+// target it follows (`seconds` may be a function of what the target is given: the gyroscope's
+// wheel is wound up faster by the brake than by its boiler). A row may name `fallSeconds` beside `seconds`: the slower time constant a
 // state falls with, used only when the target is below where the state stands. A drive that is
 // not an own key of the table (or not a string, or no drive at all) is the row `''`, which every
 // engine without a drive of its own runs: the piston law.
@@ -133,6 +148,10 @@ const TABLE = {
              machine: [{ state: 'pile', seconds: MACHINE.pileS, fallSeconds: MACHINE.pileFallS,
                          stored: true, target: s => s.throttle },
                        { state: 'rods', seconds: MACHINE.rodsS, target: s => s.throttle },
+                       DRAUGHT] },
+  gyro:    { word: 'gyroscope', law: gyroPull,
+             machine: [{ state: 'spin', seconds: s => (regen(s) ? GYRO.regenS : GYRO.windS), fallSeconds: GYRO.drawS,
+                         target: s => (regen(s) ? 1 : 1 - GYRO.drain * s.throttle) },
                        DRAUGHT] },
 };
 export const STATES = [...new Set(Object.values(TABLE).flatMap(row => row.machine.map(m => m.state)))];
@@ -165,7 +184,7 @@ export function brakeHolds(engine, s) {
 /**
  * Follow the machine state towards what the regulator (or a derailment) asks, by one frame of
  * dt seconds. machine null starts a new one: every state at its target, except a state marked
- * `stored`, which starts at 0 (no stored pull at the start). s = { throttle, derailed, speed }.
+ * `stored`, which starts at 0 (no stored pull at the start). s = { throttle, derailed, speed, brake }.
  */
 export function stepMachine(machine, engine, s, dt, pileThrottle) {
   const row = TABLE[hasDrive(engine) ? engine.drive : ''];
@@ -182,7 +201,7 @@ export function stepMachine(machine, engine, s, dt, pileThrottle) {
     if (!Number.isFinite(machine[m.state])) machine[m.state] = m.stored || s.derailed ? 0 : target;
     // A state may fall more slowly than it rises: `fallSeconds` is used only when the target is
     // below where the state stands, so a rise keeps its own, quicker time constant.
-    const seconds = m.fallSeconds !== undefined && target < machine[m.state] ? m.fallSeconds : m.seconds;
+    const seconds = m.fallSeconds !== undefined && target < machine[m.state] ? m.fallSeconds : typeof m.seconds === 'function' ? m.seconds(t, engine) : m.seconds;
     const k = 1 - Math.exp(-dt / seconds);
     machine[m.state] += (target - machine[m.state]) * k;
   }

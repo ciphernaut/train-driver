@@ -1179,7 +1179,7 @@ export class Train {
     const atomic = hasDrive(this.engine) && this.engine.drive === 'atomic';
     const pileTarget = atomic ? atomicPileTarget(this.engine, throttleState) : machineFeed;
     this.machine = stepMachine(this.machine, this.engine, {
-      throttle: machineFeed, derailed: !!this.derailed, speed: this.speed,
+      throttle: machineFeed, derailed: !!this.derailed, speed: this.speed, brake: this.brake,
     }, dt, atomic ? pileTarget : undefined);
     const brakeIn = this.brake;
     this._drive(dt);
@@ -1255,10 +1255,10 @@ export class Train {
       // On long-disused track every length sits a little differently: the vehicle leans and
       // dips with the place it has reached (by distance, not by the clock: it stands as it stopped).
       if (!this.derailed && this.path[this._at(sc)].seg.old) {
-        const i = this.vehicles.indexOf(v);
-        v.rotateX(0.028 * Math.sin(sc * 0.83 + i * 1.7) + 0.014 * Math.sin(sc * 2.3 + i));
-        v.rotateZ(0.006 * Math.sin(sc * 1.31 + i * 0.6));
-        v.position.y += 0.025 * Math.sin(sc * 1.9 + i);
+        const i = this.vehicles.indexOf(v), easy = this.engine?.steady ? 0.3 : 1;      // a gyroscope holds its car all but level
+        v.rotateX(easy * (0.028 * Math.sin(sc * 0.83 + i * 1.7) + 0.014 * Math.sin(sc * 2.3 + i)));
+        v.rotateZ(easy * 0.006 * Math.sin(sc * 1.31 + i * 0.6));
+        v.position.y += easy * 0.025 * Math.sin(sc * 1.9 + i);
       }
       if (this.derailed) {                       // heeled over, slewed and shoved off the track
         const w = this.derailed, i = this.vehicles.indexOf(v), back = ease(Math.max(0, w.back)), p = ease(w.p) * back;

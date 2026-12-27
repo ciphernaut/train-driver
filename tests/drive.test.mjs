@@ -502,8 +502,8 @@ test('the roster: Gadfly is a prop, tips at 0.6, and its figures are inside RANG
     assert.deepEqual([e.powerKW, e.effortKN, e.topKmh, e.weightT], figures, id);
   }
   assert.deepEqual(RANGE, { powerKW: [20, 6000, 2], effortKN: [1, 500, 1], topKmh: [20, 250, 5], weightT: [1, 400, 0.5] });
-  assert.deepEqual(STATES, ['revs', 'draught', 'steam', 'pile', 'rods']);
-  assert.deepEqual(DRIVES, { prop: 'propeller', turbine: 'steam turbine', atomic: 'atomic steam' });
+  assert.deepEqual(STATES, ['revs', 'draught', 'steam', 'pile', 'rods', 'spin']);
+  assert.deepEqual(DRIVES, { prop: 'propeller', turbine: 'steam turbine', atomic: 'atomic steam', gyro: 'gyroscope' });
   assert.deepEqual(OVERDRIVE, { power: 2.5, effort: 1.4, top: 1.7 });
   assert.deepEqual(MACHINE, { idle: 0.25, revsS: 1, stand: 0.15, draughtS: 2, steamS: 3, gearS: 0.3, pileS: 12, pileFallS: 20, rodsS: 1 });
   assert.deepEqual(PROP, { stall: 0.35, peakAt: 0.4, easeFrom: 0.72, easeTo: 0.8, eased: 0.5, fade: 0.04, creep: 0.15, creepKmh: 8 });
@@ -858,7 +858,7 @@ test('the trolley and the piston engines have no steam', () => {
 });
 
 test('STATES names steam, and a moving part may follow it', () => {
-  assert.deepEqual(STATES, ['revs', 'draught', 'steam', 'pile', 'rods']);
+  assert.deepEqual(STATES, ['revs', 'draught', 'steam', 'pile', 'rods', 'spin']);
   assert.deepEqual(checkMoving([{ node: 'fan', kind: 'spin', axis: 'y', by: 'steam', perMin: 60 }]), []);
   assert.deepEqual(checkMoving([{ node: 'fan', kind: 'spin', axis: 'y', by: 'pile', perMin: 60 }]), []);
   assert.deepEqual(checkMoving([{ node: 'lever', kind: 'slide', axis: 'z', by: 'rods', travelM: 0.6 }]), []);
@@ -875,4 +875,33 @@ test('a machine made before the drive was known gains the drive\'s states: steam
   for (let i = 0; i < 200; i++) m = stepMachine(m, turbine, { throttle: 0.6, speed: 0 }, 0.05);
   assert.ok(Math.abs(m.steam - 0.6) < 0.05, String(m.steam));
   for (const dir of [1, -1]) assert.ok(handPull(turbine, { v: 0, throttle: 0.6, brake: 0, dir, trailT: 0, overdrive: false, machine: m }) > 0, 'it pulls ' + dir);
+});
+
+test('the gyroscope: the regulator runs the wheel down and the pull with it, the brake winds it up fastest', async () => {
+  const { GYRO } = await import('../src/drive.js');
+  const car = { ...ROSTER['train-loco-gyro'] };
+  assert.equal(car.drive, 'gyro');
+  assert.equal(hasDrive(car), true);
+  let m = stepMachine(null, car, { throttle: 0, derailed: false });
+  assert.equal(m.spin, 1, 'it starts wound up');
+  const pull = (machine, v = 3, throttle = 1) => handPull(car, { v, throttle, brake: 0, dir: 1, trailT: 0, overdrive: false, machine });
+  const full = pull(m);
+  assert.ok(Math.abs(full - pistonPull(car, 3, 0, false)) < 1e-12, 'wound up, the piston law whole');
+  assert.equal(handPull(car, { v: 0, throttle: 0, brake: 0, dir: 1, trailT: 0, overdrive: false, machine: m }), 0);
+  assert.ok(Math.abs(pull(m, 3, 0.5) - full / 2) < 1e-12, 'in step with the regulator');
+  // Two minutes flat out: the wheel is down to 1 - drain, the pull to floor + (1 - floor) of that.
+  for (let i = 0; i < 2400; i++) m = stepMachine(m, car, { throttle: 1, derailed: false, speed: 10, brake: 0 }, 0.05);
+  assert.ok(Math.abs(m.spin - (1 - GYRO.drain)) < 0.01, String(m.spin));
+  assert.ok(Math.abs(pull(m) / full - (GYRO.floor + (1 - GYRO.floor) * (1 - GYRO.drain))) < 0.01);
+  // Five seconds of brake at speed give back more than five of coasting; at a stand the brake gives nothing more than the boiler.
+  const after = s => { let x = { ...m }; for (let i = 0; i < 100; i++) x = stepMachine(x, car, { throttle: 0, derailed: false, ...s }, 0.05); return x.spin; };
+  const braked = after({ speed: 10, brake: 1 }), coasted = after({ speed: 10, brake: 0 }), stood = after({ speed: 0, brake: 1 });
+  assert.ok(braked > coasted + 0.3, `${braked} against ${coasted}`);
+  assert.equal(stood, coasted);
+  // Off the rails the wheel runs down.
+  let w = { ...m, spin: 1 }; for (let i = 0; i < 2000; i++) w = stepMachine(w, car, { throttle: 0, derailed: true, speed: 0 }, 0.05);
+  assert.ok(w.spin < 0.01);
+  // It is a rail explorer, steady, and harder to tip than the usual.
+  assert.deepEqual([car.oldTrack, car.steady, car.tipsAt], [3, true, 1.6]);
+  for (const k of ['powerKW', 'effortKN', 'topKmh', 'weightT']) assert.ok(car[k] >= RANGE[k][0] && car[k] <= RANGE[k][1], k);
 });

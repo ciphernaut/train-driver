@@ -745,7 +745,7 @@ renderer.setAnimationLoop(() => {
   if ((glowT -= dt) <= 0) { glowT = 5; sky.collect(scene); }       // lamps and fires in models that have come since
   const look = daylight(hour);
   sky.update(look, train.lead.position, camera, dt);
-  sky.trainLamps(trains);   // the shadow box stays centred on the train
+  sky.trainLamps(trains, train);   // the shadow box stays centred on the train
   renderer.toneMappingExposure = 1 + 0.5 * look.dark;   // eyes used to the dark
   smoke.uniforms.light.value = 0.3 + 0.7 * Math.min(1, look.hemiPower / 0.9 * (0.35 + 0.65 * look.sky));
   trackMesh.userData.cull?.(camera);      // and the line itself, patch by patch

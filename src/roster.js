@@ -107,6 +107,16 @@ export const ROSTER = {
     // a ton and a half on tyres rides what an engine cannot (the user, 2026-12-27: a bonus for exploring by rail).
     drive: 'prop', tipsAt: 0.6, oldTrack: 3,
   },
+  'train-loco-gyro': {
+    name: 'Brass Halcyon', wheels: 'six wheels, four sprung guide wheels',
+    kin: 'no real machine: a gyroscope inspection saloon of our own; every figure invented',
+    // Nothing published: there was never such a car. (A gyroscope did once keep a rail car upright, Louis
+    // Brennan's monorail car shown in 1909: recalled, not looked up, and none of these figures is its.)
+    // drive: the flywheel law (src/drive.js, GYRO). tipsAt: the gyroscope holds it on a curve well past the usual push.
+    // oldTrack: a rail explorer, as Gadfly is (src/limits.js). steady: it barely rocks on disused track (src/train.js).
+    powerKW: 90, effortKN: 14, topKmh: 70, weightT: 9,
+    drive: 'gyro', tipsAt: 1.6, oldTrack: 3, steady: true,
+  },
   'train-loco-turbine': {
     name: 'Spindle', wheels: '4-6-2',
     kin: 'no one real engine; figures of the LMS Turbomotive, British turbine Pacific of 1935',

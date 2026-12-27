@@ -433,7 +433,7 @@ const PROPELLER = [1, 0.8, 0.65, 0.5, 0.4, 0.32, 0.25, 0.2, 0.16, 0.12, 0.1, 0.0
  * the engine has rods, how dull their clank is; a drive with two tone layers puts their Hz pairs
  * here too), its `layers`, and `levels`: the one function that reckons the layers from the whole
  * machine, the chosen variant's definition and whether the safety valves are open. `m` holds
- * every state in `STATES` (src/drive.js: `revs`, `draught`, `steam`, `pile`, `rods`), each a
+ * every state in `STATES` (src/drive.js: `revs`, `draught`, `steam`, `pile`, `rods`, `spin`), each a
  * finite number clamped to 0..1 (a state the machine does not have, or one that is not a
  * number: 0), and `thrust` reckoned from the revs as ever: what one law may read of another's
  * machine.
@@ -513,6 +513,31 @@ export const DRONES = {
         { hz: Math.max(1, def.hz[0]), rms: level * shares[0] * swell },
         { hz: Math.max(1, def.hz[1]), rms: level * shares[1] * swell },
         { hz: 1200, rms: open ? level * shares[2] : 0 },
+      ];
+    },
+  },
+  gyro: {
+    label: 'gyroscope', beats: false, default: 'whirr',
+    variants: {
+      // Nobody has heard these: the wheel's own note at full spin (`hz`), and how the three layers stand.
+      whirr: { hz: 420, figures: [0.80, 0.45, 0.40] },
+      sing: { hz: 640, figures: [0.60, 0.80, 0.30] },
+      deep: { hz: 230, figures: [0.90, 0.35, 0.50] },
+    },
+    layers: [
+      { name: 'wheel', kind: 'tone', harmonics: [1, 0.45, 0.2, 0.08] },       // the flywheel
+      { name: 'ring', kind: 'tone', harmonics: [1, 0.3, 0.1] },               // its case and bearings, ringing
+      { name: 'wind', kind: 'noise', type: 'bandpass', q: 0.7 },              // the air it throws
+    ],
+    levels(m, level, shares, def) {
+      // All invented: the note falls with the wheel as the regulator draws on it and climbs again
+      // under the brake; the ring is not a whole multiple of it, so the two beat like a bowl
+      // rubbed. A stopped wheel still turns over a little (the boiler never lets it stand).
+      const sp = m.spin, turn = 0.35 + 0.65 * sp;
+      return [
+        { hz: Math.max(1, def.hz * turn), rms: level * shares[0] * (0.25 + 0.75 * sp) },
+        { hz: Math.max(1, def.hz * 2.76 * turn), rms: level * shares[1] * sp * sp },
+        { hz: 900 + 1400 * sp, rms: level * shares[2] * sp ** 1.5 },
       ];
     },
   },

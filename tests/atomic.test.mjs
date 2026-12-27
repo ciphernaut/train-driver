@@ -61,7 +61,7 @@ const machineAfter = (secs, { throttle = 1, derailed = false, steps = [1 / 60], 
 test('the atomic drive is in the table, with its word and its states', () => {
   assert.equal(hasDrive(queen), true);
   assert.equal(DRIVES.atomic, 'atomic steam');
-  assert.deepEqual(STATES, ['revs', 'draught', 'steam', 'pile', 'rods']);
+  assert.deepEqual(STATES, ['revs', 'draught', 'steam', 'pile', 'rods', 'spin']);
   assert.deepEqual(MACHINE, { idle: 0.25, revsS: 1, stand: 0.15, draughtS: 2, steamS: 3, gearS: 0.3, pileS: 12, pileFallS: 20, rodsS: 1 });
   assert.deepEqual(restMachine(queen), { pile: 0, rods: 0, draught: 0.15 });
   const open = stepMachine(null, queen, { throttle: 1, derailed: false }, 0);

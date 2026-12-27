@@ -80,7 +80,7 @@ listed and still checked against the rails.
 
 `"couples"`, `"tyres"` and a `moving` list (present even when empty) need `schemaVersion`
 `"1.2.0"`, unless a newer rule below applies (a jackshaft or `steam` part needs 1.3.0; a
-`pile`/`rods` part or a `glows` list needs 1.4.0). The schema rules below give the full
+`pile`/`rods`/`spin` part or a `glows` list needs 1.4.0). The schema rules below give the full
 precedence, newest first.
 
 ### Wheels and rods (how the engine animates them)
@@ -194,6 +194,10 @@ listed in the `moving` array of the `train` block:
     never raising it.
   - `"rods"`: where an atomic engine's control rods stand. The regulator one second behind,
     from wherever they were left (not stored: no change of hands drops them).
+  - `"spin"`: how fast a `gyro` engine's flywheel turns. It starts at 1 (wound up). The
+    regulator runs it down towards `1 - 0.85 × regulator` over about 16 s; with the regulator
+    shut its boiler winds it up again over 25 s, and the brake, at more than a walking pace,
+    over 5 s. Off the rails it runs down to nothing.
   - `"throttle"`: the regulator itself.
 - A moving node is a direct child of the scene root with no rotation and unit scale, its origin
   on its axis. It may be listed in a truck: it swings with the truck and keeps its own motion.
@@ -201,7 +205,7 @@ listed in the `moving` array of the `train` block:
 - The model's bounding box is taken as built, so build a propeller with a blade upright and keep
   the whole swept circle inside the loading gauge; a still part must not cross the swept circle.
 - These fields need `"schemaVersion": "1.2.0"`.
-- A part moved `by` `"pile"` or `"rods"` needs `"1.4.0"`. A `glows` list (below) also needs
+- A part moved `by` `"pile"`, `"rods"` or `"spin"` needs `"1.4.0"`. A `glows` list (below) also needs
   `"1.4.0"`, even when the list is empty. A part moved `by` `"steam"` needs
   `"1.3.0"`, which also covers a jackshaft (see "Wheels and rods"). Where several rules could
   apply, the newest wins: 1.4.0 over 1.3.0 over 1.2.0 over 1.1.0 over 1.0.0, and each says
@@ -296,6 +300,32 @@ these features together:
   is one (`rodRadiusM`), and `facts.driverMm / 2000` is the fallback and what the expected beat
   rate is worked out from. Keep the manifest wheel
   and roster facts equal, and list the wheelset in every rod entry that uses it.
+
+### Head lamp and seats (every new engine)
+
+Every new engine is designed to be driven after dark (`memory/night-driving-lights.md`) and to
+carry people later. Two optional fields of the `train` block say where:
+
+```json
+"headlamp": { "at": [0, 2.1, 3.9], "colour": "#dfe9ff", "reachM": 180, "arc": true },
+"seats": [ { "at": [0.45, 1.25, 2.6], "faceDeg": 0, "role": "driver" },
+           { "at": [-0.6, 1.25, 0.4], "faceDeg": 90, "role": "passenger" } ]
+```
+
+- `headlamp.at` is the middle of the lamp's glass, in the pack's axes, at or just ahead of the
+  model's front. When the player is with the train at dark the engine throws one beam from
+  there down the line: `colour` (default a yellow oil lamp's), `reachM` (default 70, at most
+  300), and `"arc": true` for a carbon arc lamp: far brighter, hard and blue-white, with a
+  slight flicker. Model the lamp itself (a drum or lantern with a face of `Lamp glass`, finish
+  4) where `at` says; nothing of the model may stand in front of it within the beam. An engine
+  without the field gets a short yellow beam from the middle of its front, 1.45 m up.
+- `seats`: one entry for each seat modelled, for figures to be sat in later (the engine does
+  nothing with them yet). `at` is the middle of the seat's cushion top in the pack's axes;
+  `faceDeg` the way the sitter faces, 0 forward (+Z), 90 to the right-hand side (−X), 180
+  backward; `role` `"driver"` (one at most, with a clear view forward through glass) or
+  `"passenger"`. Model each seat (cushion about 0.45 m square, its top 0.42 to 0.48 m above
+  the floor, a back behind it) with 1.0 m of clear room above the cushion and 0.45 m of leg
+  room in front, so a seated figure 1.35 m from cushion to crown fits inside the body.
 
 ### Parts that swing on curves (bogies, pony trucks, tenders)
 

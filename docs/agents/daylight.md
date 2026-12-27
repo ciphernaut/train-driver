@@ -14,6 +14,10 @@ generated building and coach alike), each mesh of `Molten` gets a soft glow that
 and three point lamps stand at the fires that count for most from the camera. A material with
 no name is left alone (signal and point lamps set their own, and a train pack's `glows` clone
 their materials and clear the clones' names so Sky leaves their face emission to the machine).
+The train the player is with throws a beam down the line at dark (`Sky.beam`, one spot light
+always in the scene; `trainLamps(trains, mine)`): a short yellow one (`BEAM_OIL`, 70 m) from the
+middle of its front, or what its pack's `headlamp` says (`BEAM_ARC` for a carbon arc, with a
+flicker). No other train has a beam, and it casts no shadows.
 Each train shows a white lamp at its head and a red one at its tail (`trainLamps`: glows that
 light nothing). A pack glow with an optional `halo` radius gets one private soft additive sprite
 on each of its meshes, centred on the mesh's local bounding-sphere centre and twice the radius
