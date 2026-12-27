@@ -84,6 +84,7 @@ Keep this file under 32,768 bytes: Codex loads no more of it, and `tests/agents-
 | `index.html`, `src/` | The engine: three.js, plain ES modules, no build step |
 | `src/pieces.js` | L-gauge track pieces, in studs: straights, curves, points. No engine dependency |
 | `src/layout.js` | The layout format, the default line, and the compiler from pieces to the track network |
+| `src/gauge.js` | Standard and narrow gauge: what a segment's rails carry. Pure: no three.js, no DOM |
 | `src/world.js` | Draws the track network; terrain |
 | `src/viaduct.js` | The brick viaduct under raised track |
 | `src/bank.js` | The earth bank under raised track of a layout run marked `bank: true` (the steelworks' slag line) |

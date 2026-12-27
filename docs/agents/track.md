@@ -20,6 +20,14 @@ scene has one hill, 26 m high, just beyond Ashby yard: about 235 m of tunnel on 
 Record where a piece's numbers come from in a comment beside it, and mark invented pieces
 `invented: true`. Do not guess a commercial piece's dimensions: look them up.
 
+**Gauge.** A run may say `gauge: 'narrow'` or `'both'` (four rails: 3-stud narrow inside 5-stud
+standard, one centre line), and `legGauge` sets one leg of labelled points apart. The compiler
+sets `seg.gauge` on those segments only, so a layout that says nothing compiles as before;
+`src/gauge.js` answers what a segment carries. `CH16` is the gauge changer (`seg.changer`; end 0
+its standard side, end 1 its narrow side). `NR36` and `NSW36` are narrow-only. `net.faults` lists
+a narrow-only piece in track that carries standard, and a changer without the right gauge on a
+side. So far only the compiler knows about gauge: nothing is drawn or refused by it.
+
 Trains follow the points. Points left on "auto" are set by the approaching train for a stop it
 serves; the player can override them (P, or the Points button), or click the lever beside any
 set of points (`src/levers.js`; a bigger toy lever in the brick look). A lever thrown under a

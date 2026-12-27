@@ -148,6 +148,24 @@ for (const [r, long] of [[144, 48], [600, 112]]) {
   }
 }
 
+// Narrow gauge (3 studs; src/gauge.js). Straights and the wider curves serve at any gauge; these
+// are tight ones for track that carries no standard gauge (`narrowOnly`). Invented until a
+// maker's dimensions are found: Trixbrix lists narrow points marked R36, but its category page
+// (read 2026-12-27) gives names only. NR36<L|R> is a curve of radius 36, NSW36<L|R> points with
+// a 32-stud straight route and a diverging route of that radius, both through 22.5 degrees.
+for (const [hand, turn] of [['L', 1], ['R', -1]]) {
+  const bend = { r: 36, deg: 22.5, turn };
+  add(`NR36${hand}`, { kind: 'curve', invented: true, narrowOnly: true, paths: [{ to: 'b', prims: [bend] }] });
+  add(`NSW36${hand}`, {
+    kind: 'switch', invented: true, narrowOnly: true,
+    paths: [{ to: 'straight', prims: [{ len: 32 }] }, { to: 'branch', prims: [bend] }],
+  });
+}
+
+// Invented: a gauge changer, 16 studs of straight where a road's gauge changes. Port `a` is its
+// standard side and `b` its narrow side (enter it `@b` to go from narrow to standard).
+add('CH16', { kind: 'changer', invented: true, paths: [{ to: 'b', prims: [{ len: 16 }] }] });
+
 // Buffer stops: the end of a siding. Invented: 4 studs of track with the stops on the far end,
 // which is the one end in a layout that need not join anything. (`BUF@b` begins a run with one.)
 add('BUF', { kind: 'buffer', invented: true, paths: [{ to: 'b', prims: [{ len: 4 }] }] });

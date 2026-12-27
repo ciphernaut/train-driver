@@ -7,7 +7,9 @@
 //     (a run may also be { ..., bank: true }: where it is raised it stands on an earth bank,
 //      src/bank.js, not the brick viaduct; never where it crosses another track or a river; or
 //      { ..., limit: 4.5 }: no train may go faster over it, metres a second, whatever its curves
-//      allow, and a board says so where a train meets it)
+//      allow, and a board says so where a train meets it; or
+//      { ..., gauge: 'narrow' }: the rails it carries, 'standard' (when nothing is said),
+//      'narrow' or 'both' (the narrow pair inside the standard one), see src/gauge.js)
 //     stops: [ { at: 'label', clearM: 70, ... } ],   clearM: how far round the stop the ground is levelled
 //     fast: [ 'label', ... ],      points whose diverging route leads to the outer line: a train
 //                                  being driven flat out is turned onto it, others keep off
@@ -54,6 +56,8 @@
 //                                  the driver's desk ("to the south line"); either may be left out
 //     lie: { label: 'branch', ... }  how points lie before any train has set them (straight otherwise):
 //                                  which way a train backing through them goes if nobody throws them
+//     legGauge: { 'label.branch': 'narrow', ... }  one leg ('straight' or 'branch') of labelled points
+//                                  given its own gauge, apart from its run's
 //     crossings: [ [ 'label', 'label' ], ... ]   two lines that cross on the level (where trains are
 //                                  slow: there is no crossing piece, the rails just cross). Each
 //                                  label is a plain piece on one of the lines, within 80 m of
@@ -73,6 +77,7 @@
 //   @port   enter the piece by this port, not by `a` (for example  SW104L@straight  to run
 //           through points from the heel towards the toe)
 //   TTE     the end of a road at the edge of a turntable (see `yard`); it joins nothing either
+//   CH16    a gauge changer: it carries both gauges, standard on its `a` side and narrow on its `b`
 //   BUF     buffer stops: the end of a siding, and the only end that may be left unjoined
 //   :label  name the piece, so runs can start from it, stops can stand at it, and points have a name
 //   ^height the line climbs (or falls) over these pieces to end `height` studs above the level
@@ -81,6 +86,7 @@
 //           raised is carried on a viaduct (viaduct.js); ends only join at the same height.
 // Ends that meet (same place, opposite headings) are joined automatically, which is how a run
 // closes a loop or rejoins the main line.
+import { carries, runGauge } from './gauge.js';
 import { GAUGE_STUDS, advance, getPiece, primLength } from './pieces.js';
 
 export const STUD_M = 1.435 / GAUGE_STUDS;   // the game runs standard-gauge trains on L-gauge geometry
@@ -204,6 +210,8 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     if (run.old) for (let i = first; i < segments.length; i++) segments[i].old = true;     // long disused: rusted and overgrown, slow and rough, one section with no signals along it
     if (run.limit !== undefined && !(Number.isFinite(run.limit) && run.limit > 0)) throw new Error(`run ${n}: limit is a positive number of metres a second, not ${JSON.stringify(run.limit)}`);
     if (run.limit) for (let i = first; i < segments.length; i++) segments[i].limit = run.limit;   // a speed limit of its own, m/s, straight or curved (src/limits.js)
+    const gauge = runGauge(run.gauge);
+    if (gauge) for (let i = first; i < segments.length; i++) segments[i].gauge = gauge;   // the rails it carries (src/gauge.js)
   });
 
   // Join ends that meet. A toe has two segments leaving it, so the neighbour gets two ways on.
@@ -292,6 +300,26 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     if (!sw || !sw.legs[leg]) throw new Error(`lie: no points called "${id}" with a way "${leg}"`);
     sw.state = leg;
   }
+  for (const [key, says] of Object.entries(layout.legGauge || {})) {
+    const [id, leg] = key.split('.');
+    const segs = switches.find(x => x.id === id)?.legs[leg];
+    if (!segs) throw new Error(`legGauge: no points called "${id}" with a way "${leg}"`);
+    const gauge = runGauge(says);
+    for (const seg of segs) { if (gauge) seg.gauge = gauge; else delete seg.gauge; }
+  }
+  for (const seg of segments) if (seg.piece === 'CH16') { seg.gauge = 'both'; seg.changer = true; }
+  // What is wrong with the gauges, for tools/check-layout.mjs.
+  const faults = [];
+  for (const item of placed) {
+    const segs = Object.values(item.paths).flat();
+    const where = `${item.id}${item.label ? ` "${item.label}"` : ''} at ${(segs[0].x / scale).toFixed(0)}, ${(segs[0].y / scale).toFixed(0)} studs`;
+    if (getPiece(item.id).narrowOnly && segs.some(seg => carries(seg, 'standard'))) faults.push(`${where}: a narrow-only piece in track that carries standard gauge`);
+    for (const seg of segs.filter(s => s.changer)) {
+      for (const [end, gauge] of ['standard', 'narrow'].entries()) {
+        if (!seg.ends[end].some(c => carries(c.seg, gauge))) faults.push(`${where}: the changer has no ${gauge} track on its ${'ab'[end]} side`);
+      }
+    }
+  }
   // Lines of their own: one entry or a list, each { points, service, every }.
   for (const line of [layout.high || []].flat()) for (const id of line.points || []) {
     const sw = switches.find(x => x.id === id);
@@ -346,7 +374,7 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
   }
   const count = {};
   for (const item of placed) count[item.id] = (count[item.id] || 0) + 1;
-  return { segments, switches, crossings, labels, open, misses, buffers, tableEnds, pieces: count, scale,
+  return { segments, switches, crossings, labels, open, misses, buffers, tableEnds, pieces: count, scale, faults,
            length: segments.reduce((sum, seg) => sum + seg.len, 0) };
 }
 
