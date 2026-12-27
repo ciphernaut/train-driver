@@ -1,5 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { GAUGE_M, SLIDE_M, runGauge, gaugesOf, carries } from '../src/gauge.js';
 import { compile } from '../src/layout.js';
 import { getPiece } from '../src/pieces.js';
@@ -96,4 +100,30 @@ test('no existing layout gains a gauge', () => {
     assert.equal(net.segments.some(s => 'gauge' in s || 'changer' in s), false, id);
     assert.deepEqual(net.faults, [], id);
   }
+});
+
+// The tool on a layout in a module of its own: run as a child, as a layout author runs it.
+function checkLayout(layout) {
+  const scratch = fileURLToPath(new URL('../scratch/', import.meta.url));
+  fs.mkdirSync(scratch, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(scratch, 'gauge-test-'));
+  try {
+    const file = path.join(dir, 'line.mjs');
+    fs.writeFileSync(file, `export const layout = ${JSON.stringify(layout)};\n`);
+    const tool = fileURLToPath(new URL('../tools/check-layout.mjs', import.meta.url));
+    return spawnSync(process.execPath, [tool, path.relative(process.cwd(), file)], { encoding: 'utf8' });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+test('check-layout passes a layout in a module of its own', () => {
+  const run = checkLayout({ runs: [{ pieces: 'BUF@b S16*4 BUF' }], stops: [] });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.match(run.stdout, /every end is joined/);
+});
+test('check-layout fails on a gauge fault and prints it', () => {
+  const run = checkLayout({ runs: [{ gauge: 'both', pieces: 'BUF@b S16*4 NR36L BUF' }], stops: [] });
+  assert.equal(run.status, 1, run.stdout + run.stderr);
+  assert.match(run.stdout, /^FAULT: NR36L at 68, 0 studs: a narrow-only piece/m);
+  assert.doesNotMatch(run.stdout, /every end is joined|OPEN END|NEAR MISS|FOUL/);
 });

@@ -24,9 +24,12 @@ Record where a piece's numbers come from in a comment beside it, and mark invent
 standard, one centre line), and `legGauge` sets one leg of labelled points apart. The compiler
 sets `seg.gauge` on those segments only, so a layout that says nothing compiles as before;
 `src/gauge.js` answers what a segment carries. `CH16` is the gauge changer (`seg.changer`; end 0
-its standard side, end 1 its narrow side). `NR36` and `NSW36` are narrow-only. `net.faults` lists
-a narrow-only piece in track that carries standard, and a changer without the right gauge on a
-side. So far only the compiler knows about gauge: nothing is drawn or refused by it.
+its standard side, end 1 its narrow side). `NR36` and `NSW36` are narrow-only. A fault (a string
+in `net.faults`, saying what and where in studs as laid) is a narrow-only piece in track that
+carries standard, or a changer without the right gauge on a side. `tools/check-layout.mjs` prints
+each as a `FAULT:` line and fails on any; it takes a scene pack id, or the path of a `.mjs` module
+that exports `layout`. So far only the compiler and that check know about gauge: nothing is drawn
+or refused by it.
 
 Trains follow the points. Points left on "auto" are set by the approaching train for a stop it
 serves; the player can override them (P, or the Points button), or click the lever beside any
