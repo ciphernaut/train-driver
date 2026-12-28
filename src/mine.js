@@ -72,9 +72,11 @@ export function mineParts(net, def, { covered, within, hill, boreFor }) {
       return { d: (a + b) / 2, mouth: true };
     };
     // The end of a run at the segment's own end: a mouth only if the next piece begins in the open.
+    // (Looked for a hair past JOINT, as much as the halving may be out by, so that a run addGallery drops as
+    // too short always leaves its mouth here. Within that hair there may be two, but never none.)
     const jointAt = end => {
       const on = seg.ends[end][0];
-      return { d: end ? seg.len : 0, mouth: !!on && open(on.seg, on.end ? on.seg.len - JOINT : JOINT) };
+      return { d: end ? seg.len : 0, mouth: !!on && open(on.seg, on.end ? on.seg.len - JOINT - 0.0002 : JOINT + 0.0002) };
     };
     let from = null;
     for (let i = 0; i <= n; i++) {
@@ -87,7 +89,7 @@ export function mineParts(net, def, { covered, within, hill, boreFor }) {
   }
   function addGallery(seg, from, to) {
     const long = to.d - from.d;
-    if (long < JOINT / 2) return;
+    if (long < JOINT) return;
     const bore = boreFor(seg), line = [], n = Math.ceil(long / MINE.step);
     for (let i = 0; i <= n; i++) { const p = placeOn(seg, from.d + long * i / n); line.push([p.x, p.z]); }
     for (const [end, way] of [[from, -1], [to, 1]]) if (end.mouth) {
@@ -100,6 +102,11 @@ export function mineParts(net, def, { covered, within, hill, boreFor }) {
     }
     parts.push({ kind: 'gallery', line, halves: line.map(() => bore.half), spring: bore.spring, crown: bore.crown, seg, d0: from.d, d1: to.d });
   }
+
+  mouths.forEach((a, i) => { for (const b of mouths.slice(i + 1)) {
+    const dx = b.x - a.x, dz = b.z - a.z, apart = Math.hypot(dx, dz);
+    if (a.tx * b.tx + a.tz * b.tz < 0 && dx * a.tx + dz * a.tz < 0 && apart <= Math.max(reachOf(a), reachOf(b))) problems.push(`mouths ${apart.toFixed(1)} m apart face away from each other: the mine between them is too short`);
+  } });
 
   for (const c of def.caverns || []) {
     const { part, problem } = cavern(net, c, { covered, within, hill, boreFor });
@@ -129,6 +136,8 @@ function cavern(net, { name, near, alongM = 0, lengthM, halfM, crownM, lamp, glo
     const { seg, d } = locate(net, near, alongM + lengthM * i / n);
     on.push({ ...placeOn(seg, d), bore: boreFor(seg).half });
   }
+  // `locate` stops at the buffers: a step that falls short has run out of track.
+  if (on.some((p, i) => i && Math.hypot(p.x - on[i - 1].x, p.z - on[i - 1].z) < 0.95 * lengthM / n)) return { problem: 'runs past the end of the track' };
   if (!on.every(p => covered(p.x, p.z) && within(p.x, p.z))) return { problem: 'not all of its line is in the tunnel under this hill' };
   const least = Math.min(...on.flatMap(p => [-halfM, 0, halfM].map(off => hill(...setOut(p, off, 0)))));
   if (least < crownM + 1) return { problem: `the hill is too low: ${least.toFixed(1)} m at the least over it, and a roof of ${crownM} m needs ${crownM + 1}` };
@@ -143,19 +152,28 @@ function cavern(net, { name, near, alongM = 0, lengthM, halfM, crownM, lamp, glo
 }
 
 /**
+ * How far off a mouth still says what is outside it, m: far enough to take in all of the line drawn
+ * on beyond it, its round end and a camera's grace. (At 8 m flat the end of a standard bore's, 9.2 m
+ * out, was a piece of mine in the open.)
+ */
+const reachOf = m => Math.max(8, MINE.out + m.half + MINE.grace);
+
+/**
  * How far a place is outside the mouths' planes, m: 0 inside the mine, or too far from every mouth
- * for them to say. Where mouths stand close together a place is outside only if it is outside each
- * of them, by the least: else the plane of one would stand as rock across the road into another.
- * (A mouth answers far enough to take in all of the line drawn on beyond it, its round end and a
- * camera's grace: at 8 m flat the end of a standard bore's, 9.2 m out, was a piece of mine in the open.)
+ * for them to say. Where mouths that face the same way stand close together a place is outside only
+ * if it is outside each of them, by the least: else the plane of one would stand as rock across the
+ * road into another. One that faces the other way excuses nothing: all that is outside one end of a
+ * short mine is on the inner side of its other end.
  */
 function outsideOf(mouths, x, z) {
-  let least = Infinity;
-  for (const m of mouths) {
-    const dx = x - m.x, dz = z - m.z;
-    if (Math.hypot(dx, dz) <= Math.max(8, MINE.out + m.half + MINE.grace)) least = Math.min(least, dx * m.tx + dz * m.tz);
+  const near = mouths.filter(m => Math.hypot(x - m.x, z - m.z) <= reachOf(m)), out = m => (x - m.x) * m.tx + (z - m.z) * m.tz;
+  let most = 0;
+  for (const a of near) {
+    let least = Infinity;
+    for (const b of near) if (b === a || a.tx * b.tx + a.tz * b.tz > 0) least = Math.min(least, out(b));
+    most = Math.max(most, least);
   }
-  return least > 1e-6 && least < Infinity ? least : 0;          // (a hair, or the plane itself is now and then outside by rounding)
+  return most > 1e-6 ? most : 0;          // (a hair, or the plane itself is now and then outside by rounding)
 }
 
 /**
@@ -234,10 +252,16 @@ export function mineField(parts, mouths = []) {
   return { sd, roof, inside, holds, box };
 }
 
-/** How deep in the mine a place is, by the straight distance to the nearest mouth: 0 outside, 1 from `MINE.deep` on. */
+/**
+ * How deep in the mine a place is: 0 outside, 1 from `MINE.deep` on. It goes by the straight distance
+ * to the nearest mouth's middle, and close to the mouth by no more than four times the distance in from
+ * its plane: beside the centre line it then rises from nothing there too, and does not step.
+ */
 export function depthAt(field, mouths, x, z) {
-  const far = Math.min(...mouths.map(m => Math.hypot(x - m.x, z - m.z)));
-  if (!mouths.length || outsideOf(mouths, x, z) || field.sd(x, z) > MINE.grace) return 0;
+  let near = null, far = Infinity;
+  for (const m of mouths) { const d = Math.hypot(x - m.x, z - m.z); if (d < far) { far = d; near = m; } }
+  if (!near || outsideOf(mouths, x, z) || field.sd(x, z) > MINE.grace) return 0;
+  if (far <= reachOf(near)) far = Math.min(far, 4 * Math.max(0, (near.x - x) * near.tx + (near.z - z) * near.tz));
   return Math.min(1, far / MINE.deep);
 }
 

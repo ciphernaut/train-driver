@@ -30,9 +30,9 @@ and a bay for the lever each side of every toe, drawn out 4 m back so that the l
 coming up. Each is a line with a width, and the hollow is all of them together (`mineField`: how far a
 place is from rock, how high the roof is), so a junction needs no rule of its own: its two roads are
 simply in one room. A mouth is where the tunnel begins, as `src/tunnel.js` finds it, and outside it all is
-rock; close to several mouths, what is outside every one of them. It reports, and throws nothing: a
-cavern that is left out (a label the layout has not got, a figure missing, a line not all in the tunnel, a hill less than 1 m
-over its roof), points that lie across a mouth, and (`thinRock`) two roads with under 1.2 m of rock
+rock; close to several mouths that face the same way, what is outside every one of them. It reports, and throws nothing: a
+cavern that is left out (a label the layout has not got, a figure missing, a line that runs past the end of its track or is not all in the tunnel, a hill less than 1 m
+over its roof), points that lie across a mouth, two mouths that face away from each other within 10 m or so, and (`thinRock`) two roads with under 1.2 m of rock
 between them for 5 m or more. Nothing is drawn from it yet. The line to try it on is
 `generators/mine-test-line.mjs` (`?scene=scene-mine-test`).
 

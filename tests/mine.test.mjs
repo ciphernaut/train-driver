@@ -211,10 +211,11 @@ test('nothing outside the mouth is in the mine, as far out as the gallery is dra
 });
 test('the mouth is found wherever it falls, on a joint of two pieces or just past one', () => {
   const track = buildTrack({ runs: [{ pieces: 'BUF@b S16*3 S16:joint S16*6 BUF' }], stops: [] }), joint = at(track, 'joint').x;
-  for (const past of [-1.5, -0.5, -0.01, 0, 0.001, 0.01, 0.03, 0.4, 0.9, 1.5]) {
-    const { mouths, parts } = mineParts(track, {}, { covered: x => x > joint + past, within: () => true, hill: () => 40, boreFor });
-    assert.equal(mouths.length, 1, `${past} m past the joint`);
-    assert.ok(Math.abs(mouths[0].x - joint - past) < 0.03 && Math.abs(mouths[0].tx + 1) < 1e-9, `${past} m past the joint`);
+  // The mine beyond the joint, its mouth facing back, and the mine before it, its mouth facing on.
+  for (const way of [-1, 1]) for (const past of [-1.5, -0.5, -0.03, -0.015, -0.01, 0, 0.001, 0.01, 0.015, 0.0195, 0.021, 0.03, 0.4, 0.9, 1.5]) {
+    const { mouths, parts } = mineParts(track, {}, { covered: x => (x - joint - past) * way < 0, within: () => true, hill: () => 40, boreFor }), say = `${past} m past the joint, facing ${way}`;
+    assert.equal(mouths.length, 1, say);
+    assert.ok(Math.abs(mouths[0].x - joint - past) < 0.03 && Math.abs(mouths[0].tx - way) < 1e-9, say);
     assert.ok(parts.every(p => p.line.length === p.halves.length && p.line.length > 1));
   }
 });
@@ -254,4 +255,40 @@ test('where the tunnel goes on under another hill the mine ends, and that is no 
   assert.deepEqual(mouths, []);
   const west = Math.min(...parts.flatMap(p => p.line.map(([x]) => x)));
   assert.ok(west > joint + 2.5 && west < joint + 2.5 + MINE.step);
+});
+test('a cavern that runs past the end of its track is left out and said, by a little or by a lot', () => {
+  for (const lengthM of [60, 43.2]) {                          // 42.7 m of track from where it begins to the buffers' end
+    const m = mineOf(LINE, { hills: [{ ...LAND.hills[0], mine: { name: 'Odd', caverns: [{ name: 'ore', near: 'ore', alongM: -14, lengthM, halfM: 9, crownM: 8 }] } }] });
+    assert.deepEqual(m.problems, ['cavern "ore": runs past the end of the track']);
+    assert.equal(m.parts.some(p => p.kind === 'cavern'), false);
+    assert.ok(m.parts.some(p => p.kind === 'gallery') && m.parts.some(p => p.kind === 'bay'));
+  }
+});
+test('a short mine open at both ends is rock outside each mouth, and is said', () => {
+  const track = buildTrack({ runs: [{ pieces: 'BUF@b S16*6 S16:mid S16*6 BUF' }], stops: [] }), mid = at(track, 'mid');
+  const short = long => mineParts(track, {}, { covered: x => Math.abs(x - mid.x) < long / 2, within: () => true, hill: () => 40, boreFor });
+  for (const long of [3, 6, 9]) {
+    const { parts, mouths, problems } = short(long), field = mineField(parts, mouths);
+    assert.equal(mouths.length, 2);
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /^mouths [\d.]+ m apart face away from each other/);
+    assert.ok(field.sd(mid.x, mid.z) < -3);
+    for (const m of mouths) for (const out of [0.1, 1, 3, 5, 8]) {
+      const x = m.x + m.tx * out, z = m.z + m.tz * out;
+      assert.ok(field.sd(x, z) > 0, `${long} m long, ${out} m out`);
+      assert.equal(depthAt(field, mouths, x, z), 0);
+    }
+  }
+  assert.deepEqual(short(12).problems, []);
+});
+test('beside the centre line the depth rises from nothing at the plane of the mouth, with no step', () => {
+  const m = mineOf(), [q] = m.mouths;
+  for (const side of [-2, 2]) {
+    const depth = far => depthAt(m.field, m.mouths, q.x - q.tx * far - q.tz * side, q.z - q.tz * far + q.tx * side);
+    assert.ok(depth(0) < 1e-6 && depth(0.1) > 0 && depth(0.1) < 0.02);
+    for (let far = -1; far < 12; far += 0.1) {
+      assert.ok(Math.abs(depth(far + 0.1) - depth(far)) <= 0.02, `${far.toFixed(1)} m in`);
+      if (far >= 1) assert.ok(Math.abs(depth(far) - Math.hypot(far, side) / 25) < 1e-9);
+    }
+  }
 });
