@@ -910,6 +910,23 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
     plain level track: no points, stops, raised track, yard or shed within its radius, and
     clear of lakes, towns and forests. The engine keeps signals 30 m clear of a tunnel and
     leaves `along` props out of it; scatter still lands on the hill.
+    A hill may also say it is a mine: `"mine": { "name", "caverns": [{ "name", "near",
+    "alongM", "lengthM", "halfM", "crownM", "lamp", "glow" }] }`. `name` is the mine's, and each
+    cavern has its own `name`; `near` is a label of the layout and `alongM` how far past it
+    (negative is short of it, and on the track only where the pieces before the label are
+    straight: the place is found by running straight on back from the labelled piece) the cavern begins; `lengthM` is how long it is, `halfM` half its
+    width, `crownM` the height of its roof; `lamp: true` (optional) says it is lit, and `glow`
+    (optional, `"#rrggbb"`) the colour it glows. (A lit cavern's lamp
+    burns at every hour, and `glow` puts veins of that colour in its walls. Give a cavern one or the other: with both, its lamp still burns at every hour, but no fitting is drawn, its light is the ore's colour and burns at the ore's strength (20 while the mine is dark, 180 while it is lit, where a lamp's is 60), and the halo round it, seen from the line, stays a lamp's amber.) A hill with `mine` may stand over points and
+    over narrow-only and four-rail track, and still not over a stop, raised track, a yard or a
+    shed. A mine has one mouth, on plain track, with no points within 15 m of it either way: all
+    the narrow-only track of a mine is one section that holds one train, so a second mouth would
+    let two trains in to stand facing each other. A cavern lies wholly where the hill stands at
+    least 4 m over its `crownM`, and its `halfM` is no more than 1.2 times the hill's height over
+    the track there, less 4.6 m (a hill of 13.7 m: 11.8 m), or the land comes up through its
+    floor (the engine itself leaves out, with a warning, a cavern the hill does not cover by
+    1 m). Two roads of a mine which do not meet at points keep either under one bore's width
+    apart or at least 1.2 m of rock between them, or lie in one cavern.
 - `props`: every prop node in the GLB, with its height (top to lowest point, including any
   part below ground). Nothing else in the GLB. The bounding-box check in "Before you hand back"
   means this height for a scene pack.

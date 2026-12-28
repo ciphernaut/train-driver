@@ -1,7 +1,7 @@
 // The time of day (src/daylight.js): the sun's path, a light for every hour, and the clock.
 import test from 'node:test';
 import assert from './assert.mjs';
-import { daylight, advance, clock, sunHeight, SUNRISE, SUNSET } from '../src/daylight.js';
+import { daylight, underground, HAZE, UNDER, advance, clock, sunHeight, SUNRISE, SUNSET } from '../src/daylight.js';
 
 test('the sun is on the horizon at sunrise and sunset, high at midday, under at midnight', () => {
   assert.ok(Math.abs(sunHeight(SUNRISE)) < 1e-9 && Math.abs(sunHeight(SUNSET)) < 1e-9);
@@ -48,4 +48,34 @@ test('the clock: a day takes the minutes asked, the dark hours go faster, nought
   assert.ok(Math.abs(advance(23, 60, 24) - 2) < 1e-9);
   assert.ok(Math.abs(advance(20, 60, 48) - 20.5) < 1e-9);
   assert.equal(clock(18.75), '18:45'); assert.equal(clock(24), '00:00'); assert.equal(clock(-0.5), '23:30');
+});
+
+// --- in a mine ---
+test('in the open the light is the day\'s own, the very same', () => {
+  for (const h of [0, 6, 12, 21.5]) { const d = daylight(h); assert.equal(underground(d, 0), d); assert.equal(underground(d, -1, true), d); }
+});
+test('deep in a dark mine there is no light of the day\'s at any hour, and the lamps are wanted', () => {
+  for (const h of [0, 6, 12, 21.5]) {
+    const u = underground(daylight(h), 1);
+    assert.deepEqual([u.sunPower, u.lightPower, u.hemiPower, u.env, u.sky, u.stars, u.fog, u.horizon, u.zenith, u.dark], [0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+    assert.deepEqual([u.fogNear, u.fogFar], [UNDER.near, UNDER.far]);
+    assert.deepEqual([u.sunDir, u.lightDir, u.hour], [daylight(h).sunDir, daylight(h).lightDir, daylight(h).hour]);
+  }
+});
+test('lit, a mine has a low warm light of its own and is seen further', () => {
+  const u = underground(daylight(12), 1, true);
+  assert.deepEqual([u.hemiPower, u.hemiSky, u.hemiGround, u.fogNear, u.fogFar, u.dark, u.lightPower], [UNDER.hemi, UNDER.hemiSky, UNDER.hemiGround, UNDER.litNear, UNDER.litFar, 1, 0]);
+});
+test('nothing jumps on the way in, and it only gets darker', () => {
+  for (const lit of [false, true]) for (const h of [0, 12]) {
+    const day = daylight(h);
+    let last = underground(day, 0.0001, lit);
+    assert.ok(Math.abs(last.hemiPower - day.hemiPower) < 0.01 && Math.abs(last.fogFar - HAZE.far) < 1);
+    for (let d = 0.01; d <= 1.0001; d += 0.01) {
+      const u = underground(day, d, lit);
+      assert.ok(u.dark >= last.dark - 1e-9 && u.lightPower <= last.lightPower + 1e-9);
+      assert.ok(Math.abs(u.hemiPower - last.hemiPower) < 0.02 && Math.abs(u.fogFar - last.fogFar) < 20 && Math.abs(u.dark - last.dark) < 0.02);
+      last = u;
+    }
+  }
 });

@@ -24,8 +24,10 @@ The mission stands on two other pieces of work:
 - **A step is done with a train**, never by a camera.
 - **Nothing earned is ever lost**, except that the mushroom clears "batch refined".
 - Ashby Vale and the steelworks do not change: `PORT=8124 tools/baseline.sh check` passes at the end
-  of every task that changes `src/`. A plan that changes Thornfield's line re-records only the
-  Thornfield items, in a step of its own, after showing that every other item still passes.
+  of every task that changes `src/`. Its items are of the first world only: the steelworks, and
+  Thornfield while no plan changes it, are held by comparing what `tools/run-world.mjs` prints for
+  them before and after. A plan that changes Thornfield's line re-records only the Thornfield items,
+  in a step of its own, after showing that every other item still passes.
 - Logic that must be tested lives in a pure module (no three.js, no DOM): code in `src/main.js`
   cannot be tested in Node. Tests import `assert` from `'./assert.mjs'`.
 - **Never run `npm test` or `node --test` uncapped** (`docs/agents/checking.md`, "A failing test must
@@ -103,7 +105,7 @@ The design left these open, or the code forced them. One line each.
 7. The map draws no gallery more than 25 m inside a mine until the mine is lit, and names a mine as a place, not as "Tunnel".
 8. A lever underground can be thrown from inside the mine only (or with P from the train).
 9. Coupling on plain track is at the tail only: the engine backs on to a wagon. Every siding the mission uses is laid to be backed into.
-10. A wagon set down holds no block (as `Train.split` makes it); the timetable never runs where the mission sets wagons down. Fixed when Plan 2 is written.
+10. A wagon set down owns no block, but marks the pieces and the blocks it stands on: its section is at red to a train with its own driver, and a train the player drives is let in to fetch it. So wagons on a running line hold the timetable until they are fetched; the timetable never runs where the mission sets wagons down. (Fixed by Plan 2.)
 11. Thornfield: one mineral loop leaves the up line by Hollin Mill and rejoins it on the north side. The lab's bay and the mine are on it. The mine yard is entered through a wye, so Halcyon goes in head first and a wagon is backed in.
 12. The exchange siding is the straight four-rail road to buffers; the way into the mine leaves it by four-rail points; the standard road for the charging engine lies beside the exchange siding, 4.59 m off.
 13. The station's siding joins the up line trailing, so the green load is backed in over the rough track and the Queen drives out head first.
@@ -134,6 +136,19 @@ points, black inside. Its code is never merged; its findings are committed
 | The biggest vehicle that clears a radius-36 curve in the narrow bore | (recorded) | Plan 3: the mine loading gauge in the air engine's brief. Plan 7: the flask wagon's |
 | How the mouth looks from 300 m by day and at dusk | Task 6 | Plan 4: which way the mouth faces, so that the glow is seen from the line |
 
+What it found, for each later plan (2026-12-28):
+
+- **Plan 2:** nothing in the spike bears on it.
+- **Plan 3:** the mine loading gauge, square-topped, is 2.6 m wide by 3.4 m high (over the rails) by 7.5 m long, with the riding points 0.45 to 0.72 of its length apart. A narrower or rounded top may go higher: Brass Halcyon, 4.54 m, passes. *As built:* she clears the narrow bore on the radius-36 curve by 0.27 m (`tests/gauge.test.mjs`), but a lamp fitting in a narrow gallery ends 1.7 cm over her, so nothing taller than she is may go under the lamps.
+- **Plan 4, the maze:** how close junctions may stand and how near two galleries may pass: not settled by the spike (Plan 1's contract asks for 1.2 m of rock between two roads, or one room). A bay is a round of 1.6 m at 2.7 m from the track, drawn out 4 m back from the toe (*as built:* `MINE.bay` 1.6 m half-width at the lever, which is 2.7 m out and 1 m behind the toe, narrowing to 0.6 m 4 m further back, 5 m behind the toe; the points' lamp stands in a bay too, the lever's or the other). A cavern 20 m long, 8 m to each side and 10 m high was seen and is good; one may be as wide to each side as 1.2 times the hill's height over the track there, less 4.6 m, with 4 m of hill over its roof (both from the figures only; the contract says so, and the test line's caverns, 26 m by 7 m by 9 m and 34 m by 9 m by 11 m, were built and seen). The Queen's cavern with two roads: not settled by the spike.
+- **Plan 4, the light:** a lamp every 22 m of gallery, however many that makes: four real lights go to the nearest, and one weak one to the nearest junction (*as built:* the four go to lamps within 120 m, 60 strong; the ore's light is 20 dark and 180 lit, or its cavern's walls are not read; the weak one, 8, goes to the bulb over the nearest lever). The first cavern begins within 25 m of the mouth, so that no curtain stands before its lamp. The mouth's axis points to within 8 degrees of the piece of line the glow is to be seen from.
+- **Plan 5:** in a mine eight views stand on the track 9 m ahead of the train looking back at it, Rear lookout 9 m behind its tail, and Cab keeps its own (as do Free and Walking: built so), so only the cab looks on ahead of the engine: the bird must drop where those views see it. A look given to the drawing makes a mine wholly black, so foul air can be dimmed the same way (not tried). A smoking engine's puffs never go darker than 0.3 and would show grey in a black mine: for this plan, which owns the canary and brings the first smoking engine in, to put right; and smoke rises through the rock (as built, `src/smoke.js` knows nothing of mines). Coming out engine first, Chase and Rear lookout jump to the hillside for a few seconds (`docs/agents/known-gaps.md`).
+- **Plan 6:** the loading gauge and the views as above; nothing else.
+- **Plan 7:** the flask wagon, the same loading gauge: 2.6 m by 3.4 m by 7.5 m.
+- **Plan 8:** nothing in the spike bears on it.
+- **Plan 9:** the mushroom's flash: not settled by the spike.
+- **Plan 10:** her light in the cavern: not settled by the spike. Four more real lights cost 8% to 18% of a frame's drawing on this machine; a tablet was not measured. *As built:* 1.5 ms a frame at `j2` with the four, 1.3 ms without; 1.6 and 1.4 ms with the light over the levers as a fifth.
+
 ---
 
 ## Plan 1: Under the hill
@@ -159,6 +174,8 @@ junctions, two dead ends, an ore cavern, all by the arc lamp; `?lit=1` lights it
 9. *The map.* A mine is a named place; galleries are not drawn until lit.
 10. *The whole thing checked.* Suite, baseline, the notes, the known gaps.
 
+**What landed** (2026-12-29, `radium-mission-1`, 3bd4fd5 to the notes): all ten tasks, the mine as the goal says, at `?scene=scene-mine-test` only; driven in by script, seen in stills. **What did not:** a mine's own sound, smoke kept out of the rock, a rule for speed boards underground; nothing watched moving or driven by hand (`docs/agents/known-gaps.md`, "Left for the mine").
+
 **Owns:** mine drawing (rock-lined galleries, caverns bigger than a bore, darkness, lamps, the glow
 at the mouth); black beyond the first cavern until lit, whatever the hour, for the free camera too;
 the arc lamp lighting the way by day; point levers that work underground; the mine lamps and the
@@ -179,23 +196,24 @@ longer find Brass Halcyon by flying a camera to it.
 
 **Needs:** nothing: not Plan 1, and not engine cards. (The test it makes for "found by a train" is the one Plans 6 and 10 give to engine cards' `markSeen`; nothing calls `markSeen` before Plan 6.)
 
-**Tasks:**
-1. *The rules, pure.* `src/couple.js`: who may couple to whom (a pack's `couples`, rails of a gauge each can run on under the place they meet), and what a meeting at each speed is (couple, jolt, accident).
-2. *Picking up.* `Train.join` from the desk and the Y key outside a yard, at the tail.
-3. *Setting down.* `Train.split` anywhere but on points or a changer; the cut stays where it is and can be picked up again.
-4. *Wagons a layout stands or hides.* A layout's `standing` wagons become real ones; an entry may be hidden until come upon, as `find` hides an engine.
-5. *Meetings on plain track.* A train that runs into another, or into a standing wagon, faster than a buffering pace: an accident for both, told to whoever asks (the rules, later). `?accidents=off` holds.
-6. *Blocks.* A driven train is let on to a road held only by wagons, at a buffering pace, without being put off the rails for it.
-7. *Finding needs a train.* The camera no longer counts; the same test for "seen".
-8. *`tools/check-alone.sh`* made to pass: its one failing case (a hard hit on a cut) is settled by task 5.
-9. *Checked:* a script in the page couples, hauls through points and over the changer, and sets down; notes; changelog.
+**Tasks** (as in `docs/superpowers/plans/2026-12-28-radium-mission-2.md`; put right on 2026-12-28, when that plan was amended):
+1. *The rules, pure.* `src/couple.js`: who may couple to whom (a pack's `couples`, rails of a gauge each can run on under the place they meet), what a meeting at each speed is (couple, jolt, accident), where wagons may be set down, and what finds a hidden thing.
+2. *Wagons that stand on plain track.* `src/wagons.js`: the cuts and the marks they leave on pieces and blocks; the coupling test line. This comes before picking up: there is otherwise nothing to pick up.
+3. *What the signals make of them, and a layout's own.* A section with wagons in it is red to a train with its own driver; a driven train is let in, and nothing holds its speed: how it arrives is for the meeting to judge. A layout's `standing` wagons become real ones; an entry may be hidden until come upon, as `find` hides an engine.
+4. *Picking up.* `Train.join` from the desk and the Y key outside a yard, at the tail (not confirmed by the user: question 3); what a meeting with standing wagons does.
+5. *Setting down.* `Train.split` anywhere but on points, a changer, a crossing or a turntable; the cut stays where it is and can be picked up again.
+6. *The edge of the yard: the hand-over.* A yard's wagons set down on the line are the line's; taken back into an empty siding they are the yard's again.
+7. *The edge of the yard: what is in tow, the engine shed and the desk.* With this the player has it in the three worlds.
+8. *Trains that meet trains.* After a signal passed at danger, faster than 4 m/s: off the rails for both, the small kind of derailment (a train whose accidents are off, as the breakdown crane's are, stays on), told to whoever asks (the rules, later); slower, buffers meet. `?accidents=off` holds. A hard hit in a yard puts the yard's wagons off too, which settles the one failing case of `tools/check-alone.sh`.
+9. *Finding needs a train.* The camera no longer counts; the same test for "seen". `tools/card-checks/collection.js`, which found its engine by the camera, finds it by a train.
+10. *Checked:* scripts in the page couple, haul through points and over the changer, set down, and work the yard's edge; notes; changelog.
 
 **Owns:** Step 0 (finding, and "seen", need a train); Step 5's picking up and setting down on any
 plain track; that the two gauges couple on four-rail track; the meetings that Step 7 later judges.
 
 **Risky or unknown:** a cut that changes gauge behind an engine that does not (`Train.join` already
 lays the route again when the tail has no rails for it, `src/train.js:484`). What a set-down wagon
-does to the timetable on a running line. Whether the tail-only rule is too awkward to play
+does to the timetable on a running line (it stops it: decision 10). Whether the tail-only rule is too awkward to play
 (question 3).
 
 **Must be learnt first:** nothing.
@@ -326,6 +344,9 @@ standing outside the mouth facing in with its reverser forward (it asks for 150 
 all of it, and the air engine waits at the mouth with nothing to say why. Task 7's script must
 show the air engine let in after Halcyon has lit the mine and been left there (the way out takes
 Halcyon off, decision 23), and what the desk shows while it waits.
+An engine hidden or standing dead holds the section it stands in: a train the player drives towards it
+is held at a red signal that names it, before it is found (known gap, Plan 2). Either it can be come
+within 40 m of from a road beside it, or it must not hold its section.
 
 **Must be learnt first:** from Plan 4, the way out as built.
 
@@ -406,7 +427,9 @@ from anywhere; and find the station.
 
 **Owns:** Step 7; the station's building; no lasting harm.
 
-**Risky or unknown:** a cloud seen from 3 km through the haze (`scene.fog` ends at 1,700 m).
+**Risky or unknown:** a cloud seen from 3 km through the haze (`scene.fog` ends at 1,700 m). Engines off
+an engine shed have no accidents (`accidents: false`, `src/yard.js`): at Thornfield one that hits
+something at speed comes to no harm, so a judgement that waits for an accident would miss it.
 
 **Must be learnt first:** from Plan 2, how a meeting is told.
 
@@ -432,7 +455,8 @@ hoisted into her; then she is the player's.
 
 **Owns:** Steps 1 and 8 but for the track and the station; Goals 1, 4 and 5.
 
-**Risky or unknown:** every list an engine can appear in must be found. The baseline uses her.
+**Risky or unknown:** every list an engine can appear in must be found. The baseline uses her. Waiting
+in her cavern she holds her section, and the red signal before it names her before she is found (as Plan 6).
 
 **Must be learnt first:** nothing new.
 

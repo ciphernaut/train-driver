@@ -3,7 +3,8 @@
 // file roofs the cutting over: a lid that carries the hillside across, a brick lining inside,
 // and a portal wall at each mouth. Nothing here is in a layout: it all follows from the hills.
 // Tracks side by side (the main and outer lines) share one bore. Narrow-only track is bored
-// smaller than any other.
+// smaller than any other. Under a hill that is a mine it leaves the inside to src/mine-look.js, and
+// builds the portal in rock.
 import * as THREE from 'three';
 import { segFrame, sweep, bareGround, TRACK_Y, CUT_FLOOR, CUT_SLOPE, COVER, LID_LAP } from './world.js';
 import { narrowOnly } from './gauge.js';
@@ -14,7 +15,7 @@ const BORE = { half: 3.2, spring: 4.6, crown: 6.5 };
 // 4.5 m wide, a mine passage. The crown is half a metre over Brass Halcyon, which stands 4.89 above the datum.
 const NARROW_BORE = { half: 2.25, spring: 3.4, crown: 5.4 };
 const ABREAST = 6;         // another track nearer than this shares the bore
-const LOOKS = { real: { brick: 0x7d4a3d, stone: 0xb9b2a3, soot: 0x2b2624 }, brick: { brick: 0xa3a8ad, stone: 0xe6e6e6, soot: 0x4a4e52 } };
+const LOOKS = { real: { brick: 0x7d4a3d, stone: 0xb9b2a3, soot: 0x2b2624, rock: 0x6b6358 }, brick: { brick: 0xa3a8ad, stone: 0xe6e6e6, soot: 0x4a4e52, rock: 0x8a8f94 } };
 
 /** The bore a segment is tunnelled with: { half, spring, crown }. */
 export const boreFor = seg => (narrowOnly(seg) ? NARROW_BORE : BORE);
@@ -57,6 +58,7 @@ export function buildTunnels(track, ground, style = 'real') {
 
   const brick = new THREE.MeshStandardMaterial({ color: look.brick, roughness: 0.95, side: THREE.DoubleSide });
   const stone = new THREE.MeshStandardMaterial({ color: look.stone, roughness: 0.9 });
+  const rock = new THREE.MeshStandardMaterial({ color: look.rock, roughness: 0.95, side: THREE.DoubleSide });      // a mine's portal
   const soot = new THREE.MeshStandardMaterial({ color: look.soot, roughness: 1, side: THREE.DoubleSide });
 
   // The lining: a wall and half an arch on each open side; towards a neighbour the roof runs
@@ -65,8 +67,9 @@ export function buildTunnels(track, ground, style = 'real') {
   const linings = [];
   for (const st of stretches) {
     const mid = (st.d0 + st.d1) / 2, left = beside(st.seg, mid, -1), right = beside(st.seg, mid, 1);
-    const bore = boreFor(st.seg);
-    st.left = left; st.right = right; st.bore = bore;
+    const bore = boreFor(st.seg), { x, z } = segFrame(st.seg, mid, 1, f).pos;
+    st.left = left; st.right = right; st.bore = bore; st.mine = !!ground.mineAt(x, z);
+    if (st.mine) continue;                  // src/mine-look.js draws the inside of a mine
     linings.push(sweep([st], [...half(-1, left, bore).reverse(), [0, bore.crown], ...half(1, right, bore)], 2));
     linings.push(sweep([st], [[left ? -left / 2 : -bore.half, 0.1], [right ? right / 2 : bore.half, 0.1]], 2));   // cinders between the walls, not grass
   }
@@ -84,7 +87,7 @@ export function buildTunnels(track, ground, style = 'real') {
     group.add(b);
   };
   // The corner between the arch and the square of the mouth, filled in.
-  const haunch = (s, z0, z1, bore) => {
+  const haunch = (mat, s, z0, z1, bore) => {
     const [, spring, knee, top] = boreProfile(bore).map(([x, y]) => [s * x, y]);
     const q = [[s * bore.half, bore.crown], top, knee, spring], v = [];
     const tri = (a, b, c) => { for (const [p, z] of [a, b, c]) v.push(...new THREE.Vector3(p[0], p[1], z).applyMatrix4(m4)); };
@@ -93,11 +96,11 @@ export function buildTunnels(track, ground, style = 'real') {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
     geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, brick); m.castShadow = m.receiveShadow = true; group.add(m);
+    const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; group.add(m);
   };
   const mouths = [];
   for (const st of stretches) for (const [d, way] of [[st.d0, -1], [st.d1, 1]]) {
-    const fr = segFrame(st.seg, d, 1, {}), beyond = fr.pos.clone().addScaledVector(fr.tan, way * 2.5);
+    const fr = segFrame(st.seg, d, 1, {}), beyond = fr.pos.clone().addScaledVector(fr.tan, way * (st.mine ? 0.02 : 2.5));      // (2.5 m gives a mouth just before a joint a second portal at the joint: unseen in brick, but a mine's rock is fitted to one)
     if (ground.at(beyond.x, beyond.z, g).tunnel) continue;              // the tunnel goes on in the next piece of track
     mouths.push({ st, way, fr });
   }
@@ -117,16 +120,17 @@ export function buildTunnels(track, ground, style = 'real') {
     // x across (to the left, looking out), y up, z out of the mouth
     m4.makeBasis(fr.side.clone().multiplyScalar(-way), THREE.Object3D.DEFAULT_UP, fr.tan.clone().multiplyScalar(way)).setPosition(fr.pos);
     const l = way > 0 ? st.right : st.left, r = way > 0 ? st.left : st.right;      // the neighbours on the -x and +x sides
+    const wall = st.mine ? rock : brick, trim = st.mine ? rock : stone;
     const { bore } = st, { half: wide, crown } = bore;
     const xl = l ? -l / 2 : -wide, xr = r ? r / 2 : wide;
-    if (!l) slab(fr, brick, -OUT, -wide, -0.3, TOP, -back, 0.8);
-    if (!r) slab(fr, brick, wide, OUT, -0.3, TOP, -back, 0.8);
-    slab(fr, brick, xl, xr, crown, TOP, -back, 0.8);
-    slab(fr, stone, l ? xl : -OUT - 0.2, r ? xr : OUT + 0.2, TOP, TOP + 0.35, -back - 0.2, 1.0);            // coping
-    slab(fr, stone, xl - (l ? 0 : 0.5), xr + (r ? 0 : 0.5), crown, crown + 0.5, 0.8, 1.0);          // a band over the mouth
-    if (!l) haunch(-1, -back, 0.8, bore);
-    if (!r) haunch(1, -back, 0.8, bore);
-    for (const [x, open] of [[xl, !l], [xr, !r]]) if (open) slab(fr, stone, x - (x < 0 ? 0.5 : 0), x + (x < 0 ? 0 : 0.5), -0.3, crown, 0.8, 1.0);   // and down its sides
+    if (!l) slab(fr, wall, -OUT, -wide, -0.3, TOP, -back, 0.8);
+    if (!r) slab(fr, wall, wide, OUT, -0.3, TOP, -back, 0.8);
+    slab(fr, wall, xl, xr, crown, TOP, -back, 0.8);
+    slab(fr, trim, l ? xl : -OUT - 0.2, r ? xr : OUT + 0.2, TOP, TOP + 0.35, -back - 0.2, 1.0);            // coping
+    slab(fr, trim, xl - (l ? 0 : 0.5), xr + (r ? 0 : 0.5), crown, crown + 0.5, 0.8, 1.0);          // a band over the mouth
+    if (!l) haunch(wall, -1, -back, 0.8, bore);
+    if (!r) haunch(wall, 1, -back, 0.8, bore);
+    for (const [x, open] of [[xl, !l], [xr, !r]]) if (open) slab(fr, trim, x - (x < 0 ? 0.5 : 0), x + (x < 0 ? 0 : 0.5), -0.3, crown, 0.8, 1.0);   // and down its sides
   }
 
   // The skin: the true ground laid finely over every cutting through a hill, and the hillside

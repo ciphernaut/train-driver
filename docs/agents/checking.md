@@ -18,7 +18,7 @@ own with a ceiling, where it can only kill itself:
 (the whole suite: `-p MemoryMax=12G`, `timeout -s KILL 420 npm test`). Exit 137 is the ceiling or the
 clock. To find which statement it is, write marks with `fs.writeSync(1, ...)` between them.
 
-Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: agents-doc, atomic, closing, check-drone, collection, daylight, drive, fleet, gauge, grow, pack, portraits, props, routes, run-world, settings, signals, sound-drone, shed, shed-look, steelworks, thornfield, through, train-parts, voices-drone, voices and worlds, among others)
+Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: agents-doc, atomic, closing, check-drone, collection, daylight, drive, fleet, gauge, grow, mine, pack, portraits, props, routes, run-world, settings, signals, sound-drone, shed, shed-look, steelworks, thornfield, through, train-parts, voices-drone, voices and worlds, among others)
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
 the facts in `src/roster.js`. `tools/voice-render.sh <engine> drone` renders a drive's continuous
@@ -77,12 +77,26 @@ earned, and an engine only seen. It is run four times, as `tools/page-eval.sh
 address which case it has, and fails on any other. Allow each a minute.
 
 The gauge test line (`generators/narrow-test-line.mjs`, made the scene pack `scene-narrow-test`, in no list of
-worlds: `?scene=scene-narrow-test`) is the only narrow track there is. After changing `src/gauge.js` run
+worlds: `?scene=scene-narrow-test`) is one of the two narrow lines there are. After changing `src/gauge.js` run
 `node --test tests/gauge.test.mjs` (the compiler, routes, the changer, the drawing, the tunnel bores),
 `node tools/check-layout.mjs generators/narrow-test-line.mjs`, `node tools/check-signals.mjs scene-narrow-test`,
 `node generators/train-loco-gyro.mjs` (it takes `SLIDE_M` from there; its pack must come out unchanged unless the
 slide was meant to change) and the baseline, which shows that standard track is as it was. After changing the test
 line run `node generators/scene-narrow-test.mjs`: a test compares the pack with the line.
+
+The mine test line (`generators/mine-test-line.mjs`, made the scene pack `scene-mine-test`, in no list of worlds:
+`?scene=scene-mine-test`) is a second one, with a hill marked as a mine. `tests/mine.test.mjs` covers it;
+`node tools/check-layout.mjs generators/mine-test-line.mjs` checks the line. After changing the line or its
+land run `node generators/scene-mine-test.mjs`: a test compares the pack with them.
+After changing `src/mine.js`, `src/mine-look.js`, `src/tunnel.js` or the test line, run `tests/mine.test.mjs` and
+`tests/gauge.test.mjs`, each capped (above: "A failing test must not take the machine with it"), and take these stills, each `scene=scene-mine-test&time=12&step=0` and
+opened: `stand=j1,-10&cam=cab` (the chamber: both roads open, a bay each side); `at=canary,0,0,2.5,0,0`
+(the first cavern, looking in); `at=ore,0,2.5,3,90,0` (the ore cavern across); `at=lost,0,0,2.5,0,0`
+(a gallery and its timbering); `at=mouth,-25,0,3,0,0` (the mouth from outside: rock wall, timber frame, the
+way in open); `at=j2,24,0,2.5,180,0` (back at the junction: the nose of rock between the roads); and one with
+`track=brick`. Say what stands where, and whether a hole shows grass, sky or the underside of the hill. By day the
+mine is black but for its lamps and the beam (add `lit=1` to read the rock). For Brass Halcyon's room on the curve,
+`stand=j2,-23&lit=1` with `at=j1,14,0,2.6,0,0` and `at=j1,39,0,2.6,180,0`.
 
 `node tools/run-world.mjs <scene pack id|default> <seconds> [trains]` runs the trains with nothing
 drawn (hundreds of times as fast as life) and prints clashes, calls at each stop by service

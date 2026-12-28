@@ -64,6 +64,33 @@ export function daylight(hour) {
   return out;
 }
 
+/** The haze in the open: it begins at `near` and hides all from `far` on, m. */
+export const HAZE = { near: 300, far: 1700 };
+/**
+ * A mine's own light and haze: how far a lamp reaches in a dark one (`near`, `far`) and in one that is
+ * lit (`litNear`, `litFar`), m; and the low warm light of a lit one. Chosen by eye from stills.
+ */
+export const UNDER = { near: 6, far: 70, litNear: 12, litFar: 180, hemi: 1.2, hemiSky: 0xffc890, hemiGround: 0x8a6a48 };
+
+/**
+ * The light where the camera is, if that is so deep in a mine: `depth` from 0 (in the open: `look`
+ * itself, the same object) to 1 (nothing of the day's is left). `look` is what daylight() gives;
+ * `lit` says the mine's lamps burn. The haze's two distances, `fogNear` and `fogFar`, come with it.
+ */
+export function underground(look, depth, lit = false) {
+  if (!(depth > 0)) return look;
+  const t = Math.min(1, depth), to = (a, b) => a * (1 - t) + b * t;        // (exactly `b` at the end, which mix() need not be)
+  const out = { ...look };
+  for (const k of ['sunPower', 'lightPower', 'env', 'sky', 'stars']) out[k] = to(look[k], 0);
+  for (const k of ['fog', 'skyTint', 'horizon', 'zenith']) out[k] = mixHex(look[k], 0, t);
+  out.hemiPower = to(look.hemiPower, lit ? UNDER.hemi : 0);
+  if (lit) for (const k of ['hemiSky', 'hemiGround']) out[k] = mixHex(look[k], UNDER[k], t);
+  out.dark = to(look.dark, 1);
+  out.fogNear = to(HAZE.near, lit ? UNDER.litNear : UNDER.near);
+  out.fogFar = to(HAZE.far, lit ? UNDER.litFar : UNDER.far);
+  return out;
+}
+
 /** The hour after `dt` seconds of play, when a whole day takes `dayMin` minutes of daylight pace (0: the clock stands). */
 export function advance(hour, dt, dayMin) {
   if (!(dayMin > 0) || !(dt > 0)) return hour;

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { touchMove } from './touch.js';
 import * as input from './input.js';
 import { settings } from './settings.js';
+import { MINE, viewIn, boredAt } from './mine.js';
 
 export const MODES = [
   { id: 'chase', label: 'Chase' },
@@ -236,11 +237,16 @@ export class CameraRig {
     this.camera.rotation.set(this.pan.pitch, k.yaw + this.pan.yaw, 0, 'YXZ');
   }
 
-  /** Keep the camera out of the earth: above the ground (over a tunnel, above the hill) unless it is inside the bore with the train. */
+  /**
+   * Keep the camera out of the earth: above the ground (over a tunnel, above the hill) unless it is
+   * inside the bore with the train, or in the hollow of a mine (`rig.mines`, set by src/main.js).
+   */
   _aboveGround() {
     if (!this.ground) return;
-    const p = this.camera.position, g = this.ground.at(p.x, p.z, this._g || (this._g = {}));
-    if (g.tunnel && g.dist < 3 && p.y < g.y + 6) return;
+    const p = this.camera.position;
+    if (this.mines?.at(p)) return;
+    const g = this.ground.at(p.x, p.z, this._g || (this._g = {}));
+    if (g.tunnel && !this.ground.mineAt(p.x, p.z) && g.dist < 3 && p.y < g.y + 6) return;
     const floor = (g.under ? g.top : g.y) + 1.2;
     if (p.y < floor) p.y = floor;
   }
@@ -319,11 +325,19 @@ export class CameraRig {
         want.copy(lead.position).addScaledVector(fwd, -len / 2 - 14).addScaledVector(side, 15).add(v3(0, 7, 0));
         look.copy(lead.position).addScaledVector(fwd, 12).add(v3(0, 2, 0));
     }
+    // In a mine every view but the cab goes into the gallery, ahead of the train or behind it (src/mine.js).
     // In a tunnel the views from close in front and beside the wheels go into the bore ahead
     // of the engine and watch it come on; the others keep following from above the hill.
     const under = this.mode !== 'cab' && this.ground ? this.ground.at(lead.position.x, lead.position.z, this._g || (this._g = {})) : null;
-    const bored = !!under?.tunnel && ['front', 'wheels'].includes(this.mode);
-    if (bored) {
+    const mine = this.mines?.at(lead.position), way = mine ? viewIn(this.mode) : 'own';
+    const bored = way !== 'own' ? boredAt(train, way).to : !!under?.tunnel && ['front', 'wheels'].includes(this.mode);   // (which end is watched, in a mine)
+    if (way !== 'own') {
+      train.frameAt(boredAt(train, way).s, f);
+      const roof = mine.field.roof(f.pos.x, f.pos.z) || Infinity;          // (none where it stands outside the mouth)
+      want.copy(f.pos).add(v3(0, Math.min(MINE.eye, roof - 1), 0));
+      const end = bored === 'tail' ? train.vehicles.at(-1) : lead;
+      look.set(bored === 'tail' ? -1 : 1, 0, 0).applyQuaternion(end.quaternion).multiplyScalar(end.userData.length * 0.3).add(end.position).add(v3(0, 2.6, 0));
+    } else if (bored) {
       train.frameAt(train.s + 18, f);
       want.copy(f.pos).add(v3(0, 3.1, 0));
       look.copy(lead.position).addScaledVector(fwd, len * 0.3).add(v3(0, 2.6, 0));

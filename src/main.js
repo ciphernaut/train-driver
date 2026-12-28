@@ -5,6 +5,7 @@ import { loadScene, loadKit, buildScenery } from './scene.js';
 import { grow } from './grow.js';
 import { DEFAULT_LAYOUT } from './layout.js';
 import { buildTunnels } from './tunnel.js';
+import { buildMines } from './mine-look.js';
 import { buildBridges } from './bridge.js';
 import { buildTrails } from './trails.js';
 import { buildBanks } from './bank.js';
@@ -16,7 +17,7 @@ import { CameraRig, MODES } from './cameras.js';
 import * as input from './input.js';
 import { Smoke } from './smoke.js';
 import { Sky } from './sky.js';
-import { daylight, advance, clock } from './daylight.js';
+import { daylight, underground, HAZE, advance, clock } from './daylight.js';
 import { buildConsole } from './console.js';
 import { Sound } from './sound.js';
 import { loadVoices, voiceFor, cardVoiceLine } from './voices.js';
@@ -31,6 +32,7 @@ import { LATEST, news } from './changelog.js';
 import { WORLDS, FIRST_OPENED, chosenWorld, plainAddress, withChoices, signalStyle } from './worlds.js';
 import { buildMap } from './map.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
+import { leverReach } from './mine.js';
 import { buildTables } from './table.js';
 import { buildYard, yardPlace } from './yard.js';
 import { landHole, wreckInPit } from './shed-look.js';
@@ -70,6 +72,7 @@ import { bothUnits } from './limits.js';
 //   ?improve=<pack>:can|done,...  (or none) which engines can be improved or have been, for this visit. Any one of
 //                             ?found, ?seen and ?improve speaks for all three: one not given counts as none,
 //                             whatever the browser keeps, and nothing marked on such a visit is kept
+//   ?lit=1                    every lamp of a scene's mines burns from the start (else only what the scene lights)
 //   ?sound=off                start silent (U or the Sound button turns it on)
 //   ?voices=off               no measured voice parts from voices/ (every engine without a drive keeps the
 //                             plain voice; a driven engine keeps its synthesised drone, and the atomic engine's
@@ -78,6 +81,9 @@ import { bothUnits } from './limits.js';
 //   ?steam=off                no smoke from the scenery's chimneys or steam from its leaks (V or the Steam button)
 //   ?speed=<m/s>              start already moving
 //   ?drive=<0..1>             start under the player's hand with the regulator this far open
+//   ?stand=<label>,<alongM>   the first train stands with its front that far past the label, at rest, under
+//                             the player's hand (a label the layout has not got, or a place with no rails
+//                             for the train, leaves it where it was, with a warning)
 //   ?pan=<yaw>,<pitch>,<zoom> swing a follow camera round from its home position (degrees, degrees, distance factor)
 //   ?puck=debug               show the 3D mouse's raw axes, for checking a device
 // The player's own settings (free-camera speed and sprint, how hard a 3D mouse pushes and turns)
@@ -109,7 +115,7 @@ document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9fc4e8);
-scene.fog = new THREE.Fog(0x9fc4e8, 300, 1700);
+scene.fog = new THREE.Fog(0x9fc4e8, HAZE.near, HAZE.far);
 
 // Sky: a CC0 Poly Haven HDRI gives both the backdrop and the reflections that
 // metallic (generated or imported) models need to not render black.
@@ -222,8 +228,13 @@ scene.add(tables.group);
 await stage(0.34, 'Painting the fields');
 const terrain = buildTerrain(ground, { trees: !scenePack, size: land });
 let tunnels = buildTunnels(track, ground, trackStyle);       // where a scene's hill stands over the line
+let mines = buildMines(track, ground, trackStyle, { glow: sky.fireLook.map });       // and the inside of one that is a mine
+let map = null;                                              // made further down, once the stops and the trains are
+if (params.get('lit')) mines.userData.light(true);
+// Lit while the game runs, the map draws their galleries too. (The mines there are now: K makes them again.)
+const lightMines = on => { mines.userData.light(on); map?.repaint(); return on; };
 let bridges = buildBridges(track, ground, trackStyle);       // where the line crosses a scene's river
-scene.add(trackMesh, terrain, tunnels, bridges, buildBanks(track, ground));   // banks: earth under raised track a layout marks `bank`
+scene.add(trackMesh, terrain, tunnels, mines, bridges, buildBanks(track, ground));   // banks: earth under raised track a layout marks `bank`
 // An engine off shed is one more train on the line until it is back on the turntable.
 const yard = yardDef ? buildYard(track, yardDef, trackStyle, {
   leave: t => { if (!trains.includes(t)) trains.push(t); },
@@ -384,6 +395,16 @@ train.speed = Number(params.get('speed') || 0);
 if (params.get('blow')) for (const t of trains) t.pressure = 1;
 if (params.get('drive')) Object.assign(train, { auto: false, throttle: THREE.MathUtils.clamp(Number(params.get('drive')), 0, 1) });
 if (params.get('od')) train.overdrive = true;   // ?od=1: in overdrive from the start (it only tells with ?drive=)
+// ?stand=<label>,<alongM>: the first train stands with its front there, at rest, under the player's hand.
+if (params.get('stand')) {
+  const [label, along = 0] = params.get('stand').split(',');
+  try {
+    train.reroute();                // hand back what it had asked for ahead of where it was
+    train.place(locate(track, label, Number(along) || 0));
+    Object.assign(train, { auto: false, speed: 0, throttle: 0, brake: 1 });
+    train.update(0);                // take up the blocks where it stands now
+  } catch (e) { console.warn(`?stand: cannot stand the train at "${label}": ${e.message}`); }
+}
 fact(`${trains.length} trains`);
 await stage(0.92, 'Setting the signals');
 // Semaphores or colour lights: the address, the player's setting, or the world's own (src/worlds.js).
@@ -399,6 +420,7 @@ const followed = trains[Number(params.get('follow') || 1) - 1] || train;
 const rig = new CameraRig(camera, followed, track, renderer.domElement);
 rig.ways = trails.userData.ways;                 // the Walking view follows a scene's footpaths
 rig.ground = ground;
+rig.mines = { at: p => mines.userData.at(p) };     // (the mines there are now: K makes them again)
 rig.setMode(params.get('cam') || 'chase');
 if (params.get('at')) {
   const [label, ...n] = params.get('at').split(','), [along = 0, off = 0, high = 3, turn = 0, pitch = 0] = n.map(Number);
@@ -507,6 +529,10 @@ const actions = {
     scene.add(levers = buildLevers(track, trackStyle));
     scene.remove(tunnels);
     scene.add(tunnels = buildTunnels(track, ground, trackStyle));
+    const lit = mines.userData.mines.some(m => m.lit);
+    scene.remove(mines);
+    scene.add(mines = buildMines(track, ground, trackStyle, { glow: sky.fireLook.map }));
+    if (lit) mines.userData.light(true);
     scene.remove(bridges);
     scene.add(bridges = buildBridges(track, ground, trackStyle));
     yard?.setStyle(trackStyle);
@@ -566,7 +592,8 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (e.code === 'Space') actions.brake(false); });
 // A lever by the track throws its points by hand, whatever is on them. Thrown under a moving
-// train, the points split it and it comes off; under a standing one the lever is locked.
+// train, the points split it and it comes off; under a standing one the lever is locked. A lever in a
+// mine is thrown only from inside that mine (P throws the points ahead wherever the camera is).
 watchLevers(renderer.domElement, camera, () => levers, sw => {
   const on = trains.filter(t => t.occupies(sw));
   if (on.some(t => Math.abs(t.speed) < 1 || !t.accidents || t.derailed)) return;
@@ -581,7 +608,7 @@ watchLevers(renderer.domElement, camera, () => levers, sw => {
   if (sw.state !== was) for (const t of on) t.derail(sw.state === 'branch' ? 1 : -1);
   for (const t of trains) t.reroute();
   shunt?.reroute();
-});
+}, sw => leverReach(mines.userData.at(camera.position), mines.userData.at(sw.lever.hit.getWorldPosition(new THREE.Vector3()))));
 // The engine cards. Every train there is, hidden ones and those on shed too, each once: the same
 // engine may be on several, and a change to its card is a change to all of them.
 const runners = () => [...new Set([...trains, ...(yard ? yard.engines.map(e => e.train) : [])])];
@@ -619,8 +646,10 @@ const ui = buildUi({ camera: id => rig.setMode(id), train: i => actions.followTr
   { modes: MODES.filter(m => m.id !== 'walk' || trails.userData.ways.length), mode: () => rig.mode, trains: listed, train: () => train, worlds: WORLDS, world: scenePack?.id,
     engines: Object.entries(ROSTER).filter(([id]) => id.startsWith('train-loco-')).map(([id, e]) => ({ id, name: `${e.name} (${e.wheels})` })) });
 // The map (L): a click stands the free camera over that spot, or beside a named place looking at it.
-const map = buildMap({ track, ground, stops: stops.filter(st => st.name), land, ways: trails.userData.ways,
+map = buildMap({ track, ground, stops: stops.filter(st => st.name), land, ways: trails.userData.ways,
+    hides: seg => mines.userData.hides(seg),
     extra: [...(yardDef ? [{ name: 'Engine shed', kind: 'shed', x: yardPlace(track, yardDef).pos.x, z: yardPlace(track, yardDef).pos.z }] : []),
+      ...mines.userData.mines.filter(m => m.mouths.length).map(m => ({ name: m.name, kind: 'mine', x: m.mouths[0].x, z: m.mouths[0].z })),
       ...(scenePack?.places || []).map(p => ({ name: p.name, kind: p.kind || 'place', x: p.at[0], z: -p.at[1] })), ...trails.userData.spots] }, {
   go: (x, z, place) => {
     const at = new THREE.Vector3(x, 0, z), g = ground.at(x, z);
@@ -808,11 +837,11 @@ if (yard) for (const e of yard.engines) e.train.smoke = smoke;
 if (shunt?.engine) shunt.engine.smoke = smoke;
 for (const t of trains) t.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
 train = followed;
-window.game = { camera, sound, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt, card, run: runOn, listed, follow: i => actions.followTrain(i), get clashes() { return clashes; } };
+window.game = { camera, renderer, scene, sound, get mines() { return { ...mines.userData, light: lightMines }; }, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt, card, run: runOn, listed, follow: i => actions.followTrain(i), get clashes() { return clashes; } };
 
 // Dev: ?hide=scenery,track,terrain,trains,stops,signals,yard leaves those out of the picture, to see what each costs.
 for (const name of hidden) {
-  const what = { scenery: [scenery], track: [trackMesh, levers, tunnels, bridges], terrain: [terrain], trains: [...trains.map(t => t.group), shunt?.group], stops: stops.map(st => st.object), signals: [signals], yard: [yard?.group] }[name] || [];
+  const what = { scenery: [scenery], track: [trackMesh, levers, tunnels, mines, bridges], terrain: [terrain], trains: [...trains.map(t => t.group), shunt?.group], stops: stops.map(st => st.object), signals: [signals], yard: [yard?.group] }[name] || [];
   for (const o of what) if (o) o.visible = false;
 }
 await stage(1, null);
@@ -863,7 +892,10 @@ renderer.setAnimationLoop(() => {
   if (settings.hour !== hourSet) hour = hourSet = settings.hour;   // the player moved the clock on the panel
   hour = advance(hour, dt, dayMin());
   if ((glowT -= dt) <= 0) { glowT = 5; sky.collect(scene); }       // lamps and fires in models that have come since
-  const look = daylight(hour);
+  // In a mine the light goes by how deep the camera is; anywhere else `look` is the day's own.
+  const day = daylight(hour), look = underground(day, mines.userData.depth(camera.position), mines.userData.lit(camera.position));
+  scene.fog.near = look.fogNear ?? HAZE.near; scene.fog.far = look.fogFar ?? HAZE.far;
+  mines.userData.update(dt, camera, day);
   sky.update(look, train.lead.position, camera, dt);
   sky.trainLamps(trains, train);   // the shadow box stays centred on the train
   renderer.toneMappingExposure = 1 + 0.5 * look.dark;   // eyes used to the dark

@@ -34,3 +34,40 @@ round patches added to the floor, the yard and the walls under each lamp (black 
 Its lamps are `Lamp glass`. Three heaps of live coals (a stove in each half of the shed, the ash
 pit) are `Molten`, each a mesh of its own, so the fire lamps go to them when the camera is near:
 they are what lights the engines, and the shed has no lights of its own.
+
+**Underground.** In a mine it is black at every hour, and the light goes by where the camera is.
+`underground(look, depth, lit)` (`src/daylight.js`, pure) takes what `daylight` gives and how deep the
+camera is (`depthAt` in `src/mine.js`: 0 at the mouth, 1 from 25 m on). In the open it gives back the
+very same object, so nothing changes there; on the way in the sun, the sky's light and its
+reflections go to nothing, the haze to black and close by (`UNDER`: from 6 to 70 m, against `HAZE`'s
+300 to 1,700), and `dark` to 1, which turns up the lamps, the head lamp's beam and the exposure as
+nightfall does. A mine whose lamps burn (`lit`, false until something lights it) keeps a low warm
+light and is seen further. Only a hill marked `mine` is dark: a plain tunnel is lit as before.
+The reflections go out by the scene's own strength (`environmentIntensity`), for rock, timbers and trains alike;
+a material's `envMapIntensity` says nothing to the scene's picture of the sky.
+
+All that is seen is lit by the one look, so a camera outside sees a mine's inside lit as the day is.
+Two things at each mouth put that right (`src/mine-look.js`, faded each frame by `userData.update`).
+Five thin black *curtains* 3 m apart, seen from outside only, make the way in go dark: from 4 m in,
+or from 2 m past a lit cavern that begins within 25 m, so that its glow is seen from outside. They
+fade with the camera's depth, and each over the last 3 m before the camera passes it. One *card*,
+just outside and facing in, is the colour of the hour's horizon and shows as the camera goes deeper:
+from inside, the mouth is a patch of sky and not a black hole. Seen in stills of the test line only.
+
+**Lamps in a mine** (`src/mine-look.js`). A cavern with `lamp` is lit at every hour, one with `glow` has
+veins of ore in its walls in that colour, and all the other lamps are dead until the mine is lit
+(`userData.light(on)`; `game.mines.light(true)`, `?lit=1`; K keeps it). The ore is a band cut from the
+cave's own triangles along a smooth noise, seen through any haze. However many lamps burn, a scene with a
+mine has four real lights (`MINE_LAMPS`, `lamp-0` to `lamp-3`; one with none has none): each frame they go
+to the nearest lamps that burn within 120 m of the camera, 60 strong and warm, or in the ore's colour 20 while the mine is dark and 180 while it is lit (`GLOW`, `GLOW_LIT`),
+the first strength tried at which the rock of that wide cavern's walls was plainly read in a still; the veins do not change;
+and those to spare are put out by their strength, never hidden, or every shader would be made again. A
+lamp that always burns has a halo 9 m across, the same by day and by night, so that the mouth glows from
+the line outside. The lamp is too high to be seen through the mouth from far off, so for a camera
+outside the mine the halo sinks: at the lamp within 35 m of it, 5.5 m over the datum from 55 m on. From inside it is always at the lamp. No material here has
+a name, so `Sky` leaves them alone. The low light of a lit mine (`UNDER.hemi`, 1.2) was looked at in stills
+with the lamps on: the lamps' pools stand out from it, and roof facets turned from a lamp are nearly black still.
+
+Over each point lever in a mine hangs a small bulb (`lever-bulbs`, 2.4 m over the datum, at `leverSpots` of
+`src/levers.js`), always alight, lit mine or dark. One weak real light more (`lever-lamp`, strength 8 to 7 m),
+none of the four above, stands at the bulb nearest the camera. A scene whose mines have no points has neither.

@@ -18,12 +18,16 @@ function gather(points, reach) {
   return out;
 }
 
+/** The tunnels the map lists and dots: [{ x, z, n }]. One through a mine is not among them, for it would say where the mine goes. */
+export const tunnelPlaces = ground => gather(ground.tunnels.filter(p => !ground.mineAt(p.x, p.z)), 200);
+
 /**
  * land: metres, a number or [wide, deep].  extra: more places, [{ name, kind, x, z }].
  * ways: footpaths, [{ points: [{ x, z }] }], drawn as dotted lines.
+ * hides(seg): is this piece of track left undrawn. Asked each time the still part is painted: `repaint()` when the answer changes.
  * on: { go(x, z, place), train(i) }.  get: { trains(), train(), camera() -> { x, z, heading } }.
  */
-export function buildMap({ track, ground, stops, land, extra = [], ways = [] }, on, get) {
+export function buildMap({ track, ground, stops, land, extra = [], ways = [], hides = () => false }, on, get) {
   const box = $('map'), canvas = box.querySelector('canvas'), list = box.querySelector('.places');
   // The map shows the line and 350 m of country round it, not the empty land beyond.
   const [landW, landD] = Array.isArray(land) ? land : [land, land];
@@ -39,7 +43,7 @@ export function buildMap({ track, ground, stops, land, extra = [], ways = [] }, 
     ...stops.map(st => ({ name: st.name, kind: st.type === 'station' ? 'station' : st.type === 'yard' ? 'yard' : 'depot', x: st.pos.x, z: st.pos.z })),
     ...extra,
     ...gather(ground.bridges, 90).map((c, i, all) => ({ name: all.length > 1 ? `River bridge ${i + 1}` : 'River bridge', kind: 'bridge', x: c.x, z: c.z })),
-    ...gather(ground.tunnels, 200).map((c, i, all) => ({ name: all.length > 1 ? `Tunnel ${i + 1}` : 'Tunnel', kind: 'tunnel', x: c.x, z: c.z })),
+    ...tunnelPlaces(ground).map((c, i, all) => ({ name: all.length > 1 ? `Tunnel ${i + 1}` : 'Tunnel', kind: 'tunnel', x: c.x, z: c.z })),
     ...ground.countries.map(c => ({ name: c.kind === 'dry' ? 'The dry country' : c.kind, kind: 'country', x: c.cx, z: c.cz })),
   ];
   list.replaceChildren(...places.map(p => {
@@ -81,7 +85,7 @@ export function buildMap({ track, ground, stops, land, extra = [], ways = [] }, 
     for (const pass of [true, false]) for (const thin of [false, true]) {
       c.beginPath();
       for (const seg of track.segments) {
-        if (!!seg.yard !== pass || carries(seg, 'standard') === thin) continue;
+        if (!!seg.yard !== pass || carries(seg, 'standard') === thin || hides(seg)) continue;
         const n = seg.k === 0 ? 1 : Math.max(2, Math.ceil(seg.len / 6));
         for (let i = 0; i <= n; i++) { const p = segFrame(seg, (i / n) * seg.len, 1, f).pos; c[i ? 'lineTo' : 'moveTo'](X(p.x), Y(p.z)); }
       }
@@ -142,6 +146,8 @@ export function buildMap({ track, ground, stops, land, extra = [], ways = [] }, 
   return {
     toggle() { box.hidden = !box.hidden; if (!box.hidden) { size(); draw(); } },
     close,
+    // (A shut map needs no mark that it is stale: opening it always paints it afresh, in size().)
+    repaint() { if (!box.hidden) paint(); },
     get open() { return !box.hidden; },
     places,
     tick(now) { if (!box.hidden && now - drawn > 200) { drawn = now; draw(); } },
