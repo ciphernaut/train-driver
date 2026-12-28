@@ -9,6 +9,7 @@ import { glowTarget } from './glows.js';
 import { lighter } from './scene.js';
 import { curveLimit, limited, oldTip } from './limits.js';
 import { GAUGE_M, SLIDE_M, NoRails, canSet, setFor, across, carries, slideAt, craneReaches, CHANGER_MAX, CHANGER_AUTO, blockFor } from './gauge.js';
+import { MEET } from './couple.js';
 
 const COUPLING_GAP = 0.6;
 const BY_HAND = 'no crane can reach it · press I to put it back';     // the note of a train off the rails on narrow track
@@ -1608,7 +1609,7 @@ export class Train {
     const ds = to - this.s;
     if (Math.abs(ds - this.speed * dt) > 1e-9) {
       // The end of a siding, or of some vehicle's rails. Into the buffers at more than a walking pace and it comes off.
-      const hard = Math.abs(this.speed) > 4 && this.accidents && !this.derailed;
+      const hard = Math.abs(this.speed) > MEET.bump && this.accidents && !this.derailed;
       if (hard) { this.speed *= 0.3; this.derail(1); } else this.speed = 0;
     }
     const from = this.s;

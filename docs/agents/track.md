@@ -530,6 +530,13 @@ every section it went into that way with nothing held against it ahead. While it
 the same piece of track or one crossing it (`derailed.into`, named on the desk); the train struck
 is not moved. A train with its own driver never passes a signal, and handing the train back ends it.
 
+## Wagons on plain track
+
+The rules are in `src/couple.js`, which is pure: what a meeting at each speed is, who couples, where wagons may be
+set down and what finds a hidden thing. Its figures (`MEET`) are the yard's own, and the yard and the buffers read
+them from there. A meeting is a coupling at 2 m/s or less, a jolt up to 4 m/s and an accident above, and never an
+accident with `?accidents=off`.
+
 ## Semaphores, colour lights and speed boards
 
 A world's signals are drawn as semaphores or as colour lights (`signalStyle` in `src/worlds.js`:
