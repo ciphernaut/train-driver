@@ -17,6 +17,7 @@ const BEHIND = 0.1;        // how far outside the bore the rock stands where the
 const LAP = 0.3;           // and how far it reaches in behind the portal's inner end, m
 const STEEP = 1.5;         // the roof climbs no more than this many metres in one, but where a bore's own arch does
 const CLEAR = 0.35;        // no corner of the roof stands nearer the wall than this, m: from one that did, a tall splinter ran down to the wall
+const LIFT = 0.03;         // the roof is drawn this much over what the bores need, m: straight from the wall to its first corner in, it cut 2 cm off the bend of a narrow bore's arch
 const UNEVEN = 0.8;        // the courses of a wall go up and down by this much between them, m
 const LEAST = 0.5;         // no piece of wall is lower than this, m
 const TIMBER_M = 0.3;      // a timber is this thick each way
@@ -29,8 +30,9 @@ const CARD_OUT = 0.05, CARD_OVER = 0.5;            // the card: this far outside
 /** How many real lights a scene with a mine has, however many lamps: they stand at the nearest that burn. */
 export const MINE_LAMPS = 4;
 const LAMP = 0xffb060, LAMP_FAR = 120;             // a lamp's colour, and how far from the camera one may be and still have a real light, m
+const BURN = 60, GLOW = 20, GLOW_LIT = 180;         // how strong that light is: a lamp's, that of a cavern's ore while its mine is dark, and while it is lit, for the walls to be read
 const HALO_M = 9;                                  // the glow round a lamp that always burns is this wide, to be seen from the line outside,
-const HALO_LOW = 5.5, HALO_NEAR = 35, HALO_FAR = 55;                // from HALO_FAR on it is seen no higher than this, for the mouth hides what is much over it, and within HALO_NEAR it is at its lamp, m
+const HALO_LOW = 5.5, HALO_NEAR = 35, HALO_FAR = 55;                // from outside it is seen no higher than this from HALO_FAR on, for the mouth hides what is much over it, and within HALO_NEAR it is at its lamp, m
 const VEIN = { long: 3.2, high: 2.2, least: 0.05, most: 0.25 };     // the ore: how big its windings are, along and up, and half the width of a vein where it is thinnest and widest, m
 const HALVINGS = 14;       // a place on the edge of the hollow is found by halving a square's side so often
 
@@ -85,17 +87,18 @@ export function buildMines(track, ground, style = 'real', { glow = null } = {}) 
   }
   // (A light with nothing to stand at is put out by its strength: were it hidden, every shader would be made again.)
   function moveLights({ position: p }) {
-    const near = mines.flatMap(m => m.lamps).filter(l => l.on).map(l => ({ l, d: Math.hypot(l.x - p.x, l.y - p.y, l.z - p.z) })).filter(n => n.d <= LAMP_FAR).sort((a, b) => a.d - b.d);
+    const near = mines.flatMap(m => m.lamps.filter(l => l.on).map(l => ({ l, power: !l.glow ? BURN : m.lit ? GLOW_LIT : GLOW, d: Math.hypot(l.x - p.x, l.y - p.y, l.z - p.z) }))).filter(n => n.d <= LAMP_FAR).sort((a, b) => a.d - b.d);
     lights.forEach((light, i) => {
       const l = near[i]?.l;
-      light.intensity = l ? (l.glow ? 20 : 60) : 0;
+      light.intensity = near[i]?.power ?? 0;
       if (l) { light.position.set(l.x, l.y, l.z); light.color.set(l.glow || LAMP); }
     });
   }
   function update(dt, camera, day) {
     if (lights.length) moveLights(camera);
-    for (const h of halos) {
-      const { x, z } = h.position, y = h.userData.lampY, off = Math.hypot(camera.position.x - x, camera.position.z - z);
+    const inside = halos.length > 0 && !!at(camera.position);
+    for (const h of halos) {                                                   // (in the mine nothing hides a lamp's upper half: there the halo stays on it)
+      const { x, z } = h.position, y = h.userData.lampY, off = inside ? 0 : Math.hypot(camera.position.x - x, camera.position.z - z);
       h.position.y = y - Math.max(0, y - TRACK_Y - HALO_LOW) * Math.min(1, Math.max(0, (off - HALO_NEAR) / (HALO_FAR - HALO_NEAR)));
     }
     if (!cards.length) return;
@@ -118,7 +121,7 @@ export function buildMines(track, ground, style = 'real', { glow = null } = {}) 
 function lampsOf(lamps) {
   const hung = lamps.filter(l => !l.glow), m = new THREE.Matrix4(), c = new THREE.Color();
   if (!hung.length) return [];
-  // The glass hangs at the spot. Nothing is more than 0.15 m under it: an engine 4.89 m high passes there, with 1 cm to spare in a narrow gallery.
+  // The glass hangs at the spot. Nothing is more than 0.15 m under it: an engine 4.89 m high passes there, with 1.7 cm to spare in a narrow gallery.
   const rod = new THREE.CylinderGeometry(0.02, 0.02, 0.9, 5).translate(0, 0.57, 0), cap = new THREE.CylinderGeometry(0.05, 0.17, 0.08, 10).translate(0, 0.13, 0);
   const bars = [0, 1, 2, 3].map(i => new THREE.BoxGeometry(0.015, 0.23, 0.015).translate(0.13, -0.015, 0).rotateY(i * Math.PI / 2));
   const ring = new THREE.TorusGeometry(0.13, 0.01, 4, 10).rotateX(Math.PI / 2).translate(0, -0.13, 0);
@@ -146,7 +149,8 @@ function haloAt({ x, y, z }, map) {
 
 /**
  * The ore in the walls of a cavern that glows: bands cut from the very triangles of its rock where a
- * smooth noise passes its middle value, so a vein runs on unbroken from facet to facet; brightest along its middle.
+ * smooth noise passes its middle value, brightest along their middle. A vein runs on from facet to facet of the wall, and ends in
+ * a straight cut where it comes to a facet that is not all wall: at the floor, and where the roof bends over. Where the noise hardly changes it swells into a patch.
  */
 function veins(rock, cavern) {
   const { index, attributes: { position: a } } = rock.geometry, room = mineField([cavern]), pos = [], col = [];
@@ -304,7 +308,7 @@ function cave(parts, mouths, field, colour) {
     const { x, z } = p.edge ? p : settled(p), [nx, nz] = p.edge ? slope(x, z) : [];
     const spots = p.edge ? [0.25, 0.05].map(k => [-nx * k, -nz * k]) : [[0, 0], [REACH, 0], [-REACH, 0], [0, REACH], [0, -REACH]];
     const over = (f, share) => { const all = spots.map(([dx, dz]) => f.roof(x + dx * share, z + dz * share)); return p.edge ? all.find(y => y > 0) || lowest : Math.max(...all); };
-    return { x, z, y: over(hollow, 1), least: over(bores, p.edge ? 1 : 0.7) };         // (0.7: enough to keep the bores clear, and less steep beside a wall)
+    return { x, z, y: over(hollow, 1) + LIFT, least: over(bores, p.edge ? 1 : 0.7) + LIFT };         // (0.7: enough to keep the bores clear, and less steep beside a wall)
   });
   // Then no steeper than STEEP from any corner to the next: a cavern's end, 6 m over the gallery's roof, comes down to it at a slant.
   function easeRoof(pieces) {

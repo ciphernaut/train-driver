@@ -351,8 +351,8 @@ function clearOfRoads(w, name, levels, allowed = 0.05) {
     for (const v of found) { const { d, bore } = nearestTrack(line, v); assert.ok(boreTop(d + allowed, bore) <= high + allowed, `${name} at ${high} m: ${d.toFixed(2)} m from the middle of a road`); }
   }
 }
-const LEVELS = [0.5, 1.5, 3, 3.5, 4.5, 4.7, 4.8, 5.2];    // the walls; over 3 m the roof, and a cap through an engine's; at 4.7 and 4.8 the bend of a narrow bore's arch, where the roof comes nearest
-// (The rock is allowed 5 mm: it clears every bore by 10 mm or more, and with no corner settled away from the wall the roof stood 44 mm inside one, at 4.7 m.)
+const LEVELS = [0.5, 1.5, 3, 3.5, 4.5, 4.7, 4.75, 4.8, 5.2];    // the walls; over 3 m the roof, and a cap through an engine's; from 4.7 to 4.8 the bend of a narrow bore's arch, where the roof comes nearest
+// (The rock is allowed 5 mm. Cut every 0.02 m from 3 to 5.6 m it clears every bore by 10 mm or more, the least at 4.78 m; with no corner settled away from the wall it stands 29 mm inside one, at 4.74 m.)
 
 test('a scene with no mine has nothing drawn for one, and its tunnel is lined as ever', () => {
   const pack = JSON.parse(fs.readFileSync(new URL('../packs/scene-narrow-test/manifest.json', import.meta.url), 'utf8')).scene;
@@ -527,8 +527,10 @@ test('dark, only the first cavern\'s lamp and the ore are alight; lit, every lam
   assert.equal(lights.length, MINE_LAMPS);
   assert.equal(mine.lamps.filter(l => l.on).length, 2);
   const eye = label => ({ position: new THREE.Vector3(at(track, label).x, TRACK_Y + 3, at(track, label).z) }), day = { horizon: 0xc3d3e0 };
+  const burning = () => lights.filter(l => l.intensity > 0).map(l => [l.intensity, l.color.getHex()]).sort((a, b) => a[0] - b[0]);
   mines.userData.update(0.1, eye('lost'), day);                  // from `lost` the two are 64 m and 92 m off
   assert.equal(lights.filter(l => l.intensity > 0).length, 2);
+  assert.deepEqual(burning(), [[20, 0xffb060], [60, 0xffb060]]);                          // the ore's, and the first cavern's
   assert.equal(mines.userData.light(true), true);
   assert.equal(mines.userData.lit(eye('lost').position), true);
   assert.ok(mine.lamps.every(l => l.on));
@@ -536,8 +538,12 @@ test('dark, only the first cavern\'s lamp and the ore are alight; lit, every lam
   assert.equal(lights.filter(l => l.intensity > 0).length, 4);
   const far = [...mine.lamps].sort((a, b) => eye('lost').position.distanceTo(new THREE.Vector3(a.x, a.y, a.z)) - eye('lost').position.distanceTo(new THREE.Vector3(b.x, b.y, b.z)))[3];
   for (const l of lights) assert.ok(l.position.distanceTo(eye('lost').position) <= eye('lost').position.distanceTo(new THREE.Vector3(far.x, far.y, far.z)) + 0.01);
+  mines.userData.update(0.1, eye('ore'), day);
+  assert.deepEqual(burning(), [[60, 0xffb060], [60, 0xffb060], [60, 0xffb060], [180, 0xffb060]]);        // lit, the ore's is the strongest: its walls are far off
   mines.userData.light(false);
   mines.userData.update(0.1, eye('lost'), day);
+  assert.deepEqual(burning(), [[20, 0xffb060], [60, 0xffb060]]);
+  assert.ok(lights.every(l => l.visible));                                                // never hidden, or every shader would be made again
   assert.equal(lights.filter(l => l.intensity > 0).length, 2);
   assert.equal(mine.lamps.filter(l => l.on).length, 2);
 });
@@ -553,6 +559,11 @@ test('the halo is at its lamp when seen from near, and low enough to be seen thr
   const from = out => { mines.userData.update(0.1, { position: new THREE.Vector3(m.x + m.tx * out, TRACK_Y + 3, m.z + m.tz * out) }, { horizon: 0xc3d3e0 }); return halo.position.y - TRACK_Y; };
   assert.ok(Math.abs(from(-5) - 8.4) < 1e-9 && Math.abs(from(10) - 8.4) < 1e-9);
   assert.ok(Math.abs(from(40) - 5.5) < 1e-9 && Math.abs(from(300) - 5.5) < 1e-9);
+  // From the galleries nothing hides the lamp: there the halo stays on it, however far off.
+  const lamp = mine.lamps.find(l => l.always), off = p => Math.hypot(p.f.pos.x - lamp.x, p.f.pos.z - lamp.z), [there] = alongGalleries(mineOf()).sort((a, b) => Math.abs(off(a) - 45) - Math.abs(off(b) - 45)), eye = { x: there.f.pos.x, y: TRACK_Y + 3, z: there.f.pos.z };
+  assert.ok(Math.abs(off(there) - 45) < 0.5 && mines.userData.at(eye) === mine);
+  mines.userData.update(0.1, { position: new THREE.Vector3(eye.x, eye.y, eye.z) }, { horizon: 0xc3d3e0 });
+  assert.ok(Math.abs(halo.position.y - TRACK_Y - 8.4) < 1e-9);
   for (let out = -20, last = from(-20); out < 40; out += 0.5) { const y = from(out); assert.ok(Math.abs(y - last) < 0.08); last = y; }
 });
 test('a scene with no mine gets no light for one', () => {

@@ -59,10 +59,11 @@ veins of ore in its walls in that colour, and all the other lamps are dead until
 (`userData.light(on)`; `game.mines.light(true)`, `?lit=1`; K keeps it). The ore is a band cut from the
 cave's own triangles along a smooth noise, seen through any haze. However many lamps burn, a scene with a
 mine has four real lights (`MINE_LAMPS`, `lamp-0` to `lamp-3`; one with none has none): each frame they go
-to the nearest lamps that burn within 120 m of the camera, 60 strong and warm, or 20 in the ore's colour,
+to the nearest lamps that burn within 120 m of the camera, 60 strong and warm, or in the ore's colour 20 while the mine is dark and 180 while it is lit (`GLOW`, `GLOW_LIT`),
+the first strength tried at which the rock of that wide cavern's walls was plainly read in a still; the veins do not change;
 and those to spare are put out by their strength, never hidden, or every shader would be made again. A
 lamp that always burns has a halo 9 m across, the same by day and by night, so that the mouth glows from
-the line outside. The lamp is too high to be seen through the mouth from far off, so the halo goes by the
-camera: at the lamp within 35 m of it, sinking to 5.5 m over the datum from 55 m on. No material here has
+the line outside. The lamp is too high to be seen through the mouth from far off, so for a camera
+outside the mine the halo sinks: at the lamp within 35 m of it, 5.5 m over the datum from 55 m on. From inside it is always at the lamp. No material here has
 a name, so `Sky` leaves them alone. The low light of a lit mine (`UNDER.hemi`, 1.2) was looked at in stills
 with the lamps on: the lamps' pools stand out from it, and roof facets turned from a lamp are nearly black still.

@@ -568,7 +568,7 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     without (medians of 300 each, on a clock that reads in tenths, on a GPU shared with other work, and no tablet's).
   - The glow of the first cavern's lamp is seen from outside only within about 8 degrees of the line of the mouth. Coming up
     to the mouth, between 55 and 35 m from the lamp, the halo rises from 5.5 m to its lamp and stands under it meanwhile (stills only).
-  - The ore cavern of a lit mine is the darkest place in it: its one light is the ore's, 20 against a lamp's 60, 10.4 m up.
+    From inside it stays on its lamp, so with a lamp more than 35 m in from the mouth it would jump as the camera passes the mouth (from the code; the test mine's is 23 m in).
   - The curtains at a mouth follow one road: at points among them they stand across the first leg only, and a lit cavern on the
     other leg is not known to them, so they stand at the mouth. From the code; the test line's end before its first points.
   - Smoke never goes darker than 0.3 (`smoke.uniforms.light` in `src/main.js`), so a smoking engine's puffs would show grey in a

@@ -917,7 +917,7 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
     straight: the place is found by running straight on back from the labelled piece) the cavern begins; `lengthM` is how long it is, `halfM` half its
     width, `crownM` the height of its roof; `lamp: true` (optional) says it is lit, and `glow`
     (optional, `"#rrggbb"`) the colour it glows. (A lit cavern's lamp
-    burns at every hour, and `glow` puts veins of that colour in its walls.) A hill with `mine` may stand over points and
+    burns at every hour, and `glow` puts veins of that colour in its walls. Give a cavern one or the other: with both, its lamp has the ore's colour and no fitting is drawn.) A hill with `mine` may stand over points and
     over narrow-only and four-rail track, and still not over a stop, raised track, a yard or a
     shed. A mine has one mouth, on plain track, with no points within 15 m of it either way: all
     the narrow-only track of a mine is one section that holds one train, so a second mouth would
