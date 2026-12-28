@@ -18,7 +18,7 @@ own with a ceiling, where it can only kill itself:
 (the whole suite: `-p MemoryMax=12G`, `timeout -s KILL 420 npm test`). Exit 137 is the ceiling or the
 clock. To find which statement it is, write marks with `fs.writeSync(1, ...)` between them.
 
-Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: agents-doc, atomic, closing, check-drone, collection, daylight, drive, fleet, gauge, grow, pack, props, routes, run-world, settings, signals, sound-drone, shed, shed-look, steelworks, thornfield, through, train-parts, voices-drone, voices and worlds, among others)
+Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: agents-doc, atomic, closing, check-drone, collection, daylight, drive, fleet, gauge, grow, pack, portraits, props, routes, run-world, settings, signals, sound-drone, shed, shed-look, steelworks, thornfield, through, train-parts, voices-drone, voices and worlds, among others)
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
 the facts in `src/roster.js`. `tools/voice-render.sh <engine> drone` renders a drive's continuous
@@ -138,6 +138,20 @@ uv run tools/measure_voice.py scratch/voices/train-loco-saddle-exhaust.wav --par
 
 It reports differences and judges nothing: no tolerance has been agreed. Say that it was
 measured, not heard.
+
+The picture on an engine's card (`packs/<id>/portrait.png`) is made from the pack's own model, at one
+angle and in one light for every engine:
+
+```
+PORT=8124 tools/portrait.sh train-loco-saddle     # one or more pack ids, or `all`: every engine in the roster
+```
+
+Run it after every change to an engine's model, and look at the picture: the whole engine, its front
+towards you, metal lit, the ground clear. It notes the model's sha256 in `tools/portraits.json`, and
+`tests/portraits.test.mjs` fails when a pack's model is not the one its portrait was made from. Change
+the angle or the light (`tools/portrait.html`) for all of them or none, and make them all again. The
+three imported engines have no portrait yet and the test leaves them out. Made twice, a portrait came
+out the same to the byte (Cinder, 2026-12-28).
 
 WebGL works in headless Chrome here with `--use-angle=vulkan --enable-features=Vulkan`.
 Do not use `--virtual-time-budget` for screenshots: model and texture loads do not finish under it.

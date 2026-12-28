@@ -119,11 +119,11 @@ Keep this file under 32,768 bytes: Codex loads no more of it, and `tests/agents-
 | `src/worlds.js` | The worlds listed on the settings panel, which one to open (address, then the player's stored choice, then Thornfield Main Line: `FIRST_OPENED`), and the address a newly chosen one opens at. Pure |
 | `src/ui.js`, `src/settings.js` | The camera list, the train list and the settings panel (their frames are in `index.html`); the player's settings, kept in local storage, and the choice of a drive's drone variant (Sounds in the panel) |
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
-| `packs/<id>/` | Asset packs: `manifest.json` + `model.glb` |
+| `packs/<id>/` | Asset packs: `manifest.json` + `model.glb`, and an engine's `portrait.png` (the picture on its card) |
 | `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack; `closing.mjs` closes a line that is not square; `thornfield-line.mjs` is the third world's line; `narrow-test-line.mjs` the gauge test line (`?scene=scene-narrow-test`) |
-| `tools/` | Dev tools: screenshots, importing and slimming third-party models (`import-prop.mjs` makes a slimmed GLB into a prop pack's model: scaled, turned, stood on the ground), measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), checks |
+| `tools/` | Dev tools: screenshots, importing and slimming third-party models (`import-prop.mjs` makes a slimmed GLB into a prop pack's model: scaled, turned, stood on the ground), measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), an engine's picture for its card (`portrait.sh`; `portraits.json` says which model each was made from), checks |
 | `tools/route-curves.mjs` | Lists the curves and points a train meets from the start on the main or flat-out route, in the default line or a grown world; pure, used by the tests |
-| `tests/`, `tools/tests/` | Automated tests (Node, under `tests/`): voices and drone plans, world grower, driving laws, atomic engine, pack checks, props, routes, signals, worlds, fleet, settings, sound drone, train parts, daylight, closing, run-world, steelworks, thornfield, changelog, touch, limits, breakdown, gauge (with the test line and the narrow bore), the tests' own assert, the engine shed and its look, collection (the engine cards' facts); and `tools/measure_voice.py` (Python, under `tools/tests/`) |
+| `tests/`, `tools/tests/` | Automated tests (Node, under `tests/`): voices and drone plans, world grower, driving laws, atomic engine, pack checks, props, routes, signals, worlds, fleet, settings, sound drone, train parts, daylight, closing, run-world, steelworks, thornfield, changelog, touch, limits, breakdown, gauge (with the test line and the narrow bore), the tests' own assert, the engine shed and its look, collection (the engine cards), portraits (the pictures on them); and `tools/measure_voice.py` (Python, under `tools/tests/`) |
 | `assets/` | Shared third-party assets, `CREDITS.md`, and `SOURCING.md` (how to find and bring in a third-party asset) |
 | `memory/` | Shared agent memory (see above) |
 | `docs/agents/` | Agent reference files split out of this one: track, the steelworks, grown worlds, engines, daylight, known gaps, useful URLs and checking |
@@ -236,8 +236,11 @@ expected beat rate is worked out from), so the manifest and roster facts must ag
 If the engine and the instructions disagree, fix both in the same change. `moveRod` in
 `src/train.js` and the "Wheels and rods" section must always agree exactly.
 
-Generated packs are reproducible: `node generators/<id>.mjs` rebuilds `packs/<id>/` byte for
-byte. Change the generator and re-run it; never hand-edit a generated `model.glb`.
+Generated packs are reproducible: `node generators/<id>.mjs` rebuilds its two files in `packs/<id>/`
+(`manifest.json` and `model.glb`) byte for byte. Change the generator and re-run it; never hand-edit a
+generated `model.glb`. An engine's pack also holds `portrait.png`, the picture on its card, which no
+generator makes and no manifest names: whoever checks the pack by eye runs `tools/portrait.sh <id>`
+after every change to the model, and the engine's entry in `src/roster.js` needs `card`.
 
 ### Generating a new pack
 

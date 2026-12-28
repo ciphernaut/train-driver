@@ -18,6 +18,12 @@ export function cardIds(got = [], roster = ROSTER) {
 /** The number on an engine's card, from 1; null if the player has no card of it. */
 export const cardNumber = (id, got = [], roster = ROSTER) => cardIds(got, roster).indexOf(id) + 1 || null;
 
+/** How big the picture on an engine's card is (made by tools/portrait.sh, which reads it here). */
+export const PORTRAIT = { widthPx: 720, heightPx: 360 };
+
+/** Where the picture on an engine's card is; null for an engine the roster does not have. */
+export const portraitUrl = (id, roster = ROSTER) => (Object.hasOwn(roster, id) ? `./packs/${id}/portrait.png` : null);
+
 const thousands = n => n.toLocaleString('en-GB');
 const BARS = {
   powerKW: ['Power', v => `${thousands(v)} kW`],

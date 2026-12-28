@@ -1,4 +1,6 @@
-// The facts on an engine's card (src/roster.js, `card`), held against the packs and the worlds.
+// The engine cards: the facts on them (src/roster.js, `card`), held against the packs and the worlds;
+// which cards the player has and what a front says (src/collection.js); and a change made on a card
+// given to every engine of its pack (`giveTo` in src/roster.js).
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from './assert.mjs';
@@ -88,6 +90,10 @@ test('an engine with no entry in the roster still has a front', () => {
 });
 test('a change is given to every engine of the same pack', () => {
   const a = engineFor('train-loco-pacific'), b = engineFor('train-loco-pacific'), c = engineFor('train-loco-saddle');
-  giveTo([a, null, b, c], { ...a, name: 'Mabel', topKmh: 90 });
-  assert.deepEqual([a.name, b.name, b.topKmh, c.name, c.topKmh], ['Mabel', 'Mabel', 90, 'Cinder', 65]);
+  const figures = e => [e.name, e.powerKW, e.effortKN, e.topKmh, e.weightT], saddle = figures(c);
+  const mine = { name: 'Mabel', powerKW: 1234, effortKN: 111, topKmh: 90, weightT: 77 };
+  giveTo([a, null, b, c], { ...a, ...mine });
+  assert.deepEqual(figures(a), ['Mabel', 1234, 111, 90, 77]);
+  assert.deepEqual(figures(b), ['Mabel', 1234, 111, 90, 77]);
+  assert.deepEqual(figures(c), saddle);
 });
