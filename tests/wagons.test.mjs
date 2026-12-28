@@ -210,3 +210,22 @@ test('run-world stands a layout\'s wagons, and the engine that waits there does 
   const go = await runWorld({ layout: LINE, trains: [{ name: 'Pilot', service: 'light', locos: ['train-loco-saddle'], rake: [], label: 'start', alongM: 20 }], seconds: 300 });
   assert.deepEqual([go.clashes, go.derailed, go.ends[0].kmh, go.ends[0].blocker], [0, [], 0, 'wagons']);
 });
+test('the breakdown crane on its errand claims the points before a section that holds only wagons, and stops ten metres short of them', () => {
+  const w = world(200), { track, wagons } = w;
+  const cut = wagons.stand([stock()], locate(track, 'mid', 60)), P = train(track, 'P', 'east', 60), yd = blockFor(points(track, 'yd').legs.straight[0]), pts = blockFor(points(track, 'in').legs.straight[0]);
+  P.derail(1);
+  assert.notEqual(blocksOf(P)[0], blocksOf(cut)[0]);                     // the wreck lies in a section beyond the wagons'
+  const crane = train(track, 'Crane', 'start', 60, [STD, STD], { auto: true });
+  Object.assign(crane, { accidents: false, service: 'breakdown', errand: { train: P, pos: P.lead.position.clone(), stop: { name: 'the derailment' }, arrived: false, work: 0 } });
+  let claimed = false;
+  for (let t = 0; t < 120; t += 0.05) {
+    step(w, [P, crane]);
+    const on = crane.standsOn().map(blockFor);
+    claimed ||= pts.owner === crane && !on.includes(pts);
+    for (const b of on) if (b === yd || b === pts || b === blocksOf(cut)[0]) assert.equal(b.owner?.name, 'Crane', 'it is on a section it has not claimed');
+  }
+  assert.equal(claimed, true);                                           // before it was on them
+  near(gapAhead(crane, cut), MEET.standOff, 'how far short', 0.5);
+  assert.deepEqual([crane.speed, crane.errand.arrived, crane.derailed], [0, false, null]);
+  assert.equal(crane._blocker, cut);
+});

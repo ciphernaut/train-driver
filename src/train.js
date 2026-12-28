@@ -1092,7 +1092,8 @@ export class Train {
         }
         this._blocker = want.find(x => x.owner)?.owner || null;   // whose train shows us the red
         // Standing wagons close a section to a train with its own driver, as a train in it would (src/wagons.js marks it).
-        if (!this._blocker && this.auto) this._blocker = want.map(x => (x.wagons?.size ? [...x.wagons][0] : null)).find(Boolean) || null;
+        // (Not to the breakdown crane: it claims the section and the points before it, and stops short of the wagons: `_wagonsAhead`.)
+        if (!this._blocker && this.auto && !this.hurrying) this._blocker = want.map(x => (x.wagons?.size ? [...x.wagons][0] : null)).find(Boolean) || null;
         // The breakdown crane is out (`giveWay`: the sections on its road ahead, and the crane): a train with its own
         // driver takes none of them, and waits at its signal. One already on that road runs on, to clear it.
         if (this.giveWay && this.auto && !this._blocker && this.giveWay.crane.follows !== this && !this.giveWay.road.has(blockFor(path[this._at(this.s)].seg)) && want.some(x => this.giveWay.road.has(x))) this._blocker = this.giveWay.crane;
