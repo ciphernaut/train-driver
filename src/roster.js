@@ -269,3 +269,8 @@ export function keep(id, engine) {
     localStorage.setItem(key(id), JSON.stringify(mine));
   } catch { /* private browsing: changes last for this visit only */ }
 }
+
+/** Give an engine's name and figures to every one of `engines` of the same pack (the same engine may be on several trains); a null among them is passed over. */
+export function giveTo(engines, engine) {
+  for (const other of engines) if (other?.id === engine.id) for (const f of ['name', ...FIELDS]) other[f] = engine[f];
+}

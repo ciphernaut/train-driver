@@ -2,7 +2,8 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from './assert.mjs';
-import { ROSTER, TYPES, GIVES, engineFacts } from '../src/roster.js';
+import { ROSTER, TYPES, GIVES, engineFacts, engineFor, giveTo } from '../src/roster.js';
+import { cardIds, cardNumber, cardFront } from '../src/collection.js';
 import { WORLDS } from '../src/worlds.js';
 import { canSet } from '../src/gauge.js';
 
@@ -39,6 +40,54 @@ test('a fact depends on the state: Radium Queen', () => {
 
 test('a state changes nothing on an engine with no improvement; an unknown pack has no facts', () => {
   assert.deepEqual(engineFacts('train-loco-gyro', 'can'), engineFacts('train-loco-gyro'));
+  assert.deepEqual(engineFacts('train-loco-gyro', 'done'), engineFacts('train-loco-gyro'));
   assert.equal(engineFacts('no-such-pack'), null);
   assert.equal(engineFacts('bare', null, { bare: { name: 'Bare' } }), null);
+});
+
+const HAD = ['train-loco-pacific', 'train-loco-garratt', 'train-loco-steampunk', 'train-loco-saddle', 'train-loco-works-tank', 'train-crane-steam', 'train-br01', 'train-loco-soviet', 'train-loco-prop', 'train-loco-turbine', 'train-loco-atomic'];
+test('an engine that need not be found is had from the start; a hidden one has no card and leaves no gap', () => {
+  assert.deepEqual(cardIds([]), HAD);
+  assert.equal(cardNumber('train-loco-gyro', []), null);
+  assert.equal(cardNumber('train-loco-turbine', []), 10);
+});
+test('an engine met has a card, numbered after those had, in the order met; nonsense and doubles are left out', () => {
+  assert.deepEqual(cardIds(['gone', 'train-loco-gyro', 'train-loco-pacific', 'train-loco-gyro']), [...HAD, 'train-loco-gyro']);
+  const roster = { a: {}, h1: { toFind: true }, b: {}, h2: { toFind: true } };
+  assert.deepEqual(cardIds(['h2', 'h1'], roster), ['a', 'b', 'h2', 'h1']);
+  assert.equal(cardNumber('h1', ['h2', 'h1'], roster), 4);
+});
+test('the front of Radium Queen', () => {
+  const f = cardFront(engineFor('train-loco-atomic'), { number: 11 });
+  assert.deepEqual([f.name, f.type, f.number, f.sub], ['Radium Queen', 'Atomic', 11, '6-8-6 · Thornfield Main Line']);
+  assert.deepEqual(f.bars.map(b => [b.label, b.figure]), [['Power', '5,220 kW'], ['Pull', '400 kN'], ['Speed', '150 km/h · 93 mph'], ['Weight', '326.5 t']]);
+  assert.ok(Math.abs(f.bars[0].share - 5200 / 5980) < 1e-9);
+  assert.deepEqual(f.facts.map(x => [x.label, x.words]), [['Burns', 'refined radium'], ['Driven by', 'an atomic pile, steam to pistons'], ['Gives off', 'vented steam'], ['Gauge', 'standard']]);
+  assert.deepEqual([f.explorer, f.altered, f.seal, f.earned], [null, false, false, null]);
+});
+test('a state reaches the front', () => {
+  const f = cardFront(engineFor('train-loco-atomic'), { state: 'can' });
+  assert.deepEqual([f.facts[0].words, f.seal], ['refined radium: none aboard', true]);
+  assert.equal(cardFront(engineFor('train-loco-atomic'), { state: 'done' }).earned, 'Fuelled');
+});
+test('altered figures do not change the figures printed, and a new name is not an altered figure', () => {
+  const built = cardFront(engineFor('train-loco-pacific')), mine = { ...engineFor('train-loco-pacific'), name: 'Mabel' };
+  assert.deepEqual([cardFront(mine).name, cardFront(mine).altered], ['Mabel', false]);
+  mine.powerKW = 3000;
+  assert.equal(cardFront(mine).altered, true);
+  assert.deepEqual(cardFront(mine).bars, built.bars);
+});
+test('Brass Halcyon runs on both gauges and is a rail explorer', () => {
+  const f = cardFront(engineFor('train-loco-gyro'));
+  assert.equal(f.facts[3].words, 'standard and narrow');
+  assert.equal(f.explorer, 'Rail explorer: stands 30 mph on disused track');
+});
+test('an engine with no entry in the roster still has a front', () => {
+  const f = cardFront(engineFor('train-cc0-transit-01'));
+  assert.deepEqual([f.name, f.type, f.number, f.sub, f.facts, f.bars.length], ['Engine', '', null, '', [], 4]);
+});
+test('a change is given to every engine of the same pack', () => {
+  const a = engineFor('train-loco-pacific'), b = engineFor('train-loco-pacific'), c = engineFor('train-loco-saddle');
+  giveTo([a, null, b, c], { ...a, name: 'Mabel', topKmh: 90 });
+  assert.deepEqual([a.name, b.name, b.topKmh, c.name, c.topKmh], ['Mabel', 'Mabel', 90, 'Cinder', 65]);
 });
