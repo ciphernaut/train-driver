@@ -593,6 +593,29 @@ test('no lamp is in the rock as it is drawn, nor hangs in the way of an engine',
   assert.equal(fittings.count, mine.lamps.filter(l => !l.glow).length);
   for (const l of mine.lamps) if (!l.glow) assert.ok(l.y - TRACK_Y + fittings.geometry.boundingBox.min.y > 4.89, 'Brass Halcyon stands 4.89 m over the datum');
 });
+test('the ore\'s light and veins are in the colour its cavern says, not a lamp\'s; the halo stays a lamp\'s', () => {
+  // (The test line's ore is #ffb060, a lamp's own colour, so here it glows green, and the first cavern glows too.)
+  const [first, ore] = LAND.hills[0].mine.caverns, caverns = [{ ...first, glow: '#30d060' }, { ...ore, glow: '#40c0ff' }];
+  const { track, ground } = world(LINE, { hills: [{ ...LAND.hills[0], mine: { ...LAND.hills[0].mine, caverns } }] });
+  const mines = buildMines(track, ground, 'real', { glow: new THREE.Texture() }), [mine] = mines.userData.mines;
+  const lights = mines.children.filter(o => o.isPointLight && o.name.startsWith('lamp-')), day = { horizon: 0xc3d3e0 };
+  const eye = label => ({ position: new THREE.Vector3(at(track, label).x, TRACK_Y + 3, at(track, label).z) });
+  const burning = () => lights.filter(l => l.intensity > 0).map(l => [l.intensity, l.color.getHex()]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  mines.userData.update(0.1, eye('lost'), day);
+  assert.deepEqual(burning(), [[20, 0x30d060], [20, 0x40c0ff]]);                       // dark: both glow, at the ore's strength
+  mines.userData.light(true);
+  mines.userData.update(0.1, eye('ore'), day);
+  const lit = burning();                                                                 // lit: a lamp's at 60 in its own colour, the ore's at 180 in the ore's
+  assert.equal(lit.length, MINE_LAMPS);
+  for (const [power, colour] of lit) assert.ok(power === 60 ? colour === 0xffb060 : power === 180 && [0x30d060, 0x40c0ff].includes(colour), `${power} ${colour.toString(16)}`);
+  assert.ok(lit.some(([power, colour]) => power === 180 && colour === 0x40c0ff), JSON.stringify(lit));
+  const veins = mines.children.filter(o => o.name === 'ore').map(o => o.material.color.getHex()).sort((a, b) => a - b);
+  assert.deepEqual(veins, [0x30d060, 0x40c0ff]);
+  const halos = mines.children.filter(o => o.name === 'halo');
+  assert.deepEqual(halos.map(h => h.material.color.getHex()), [0xffb060]);              // the first cavern's lamp burns always: its halo is amber
+  assert.equal(mines.children.find(o => o.name === 'fittings').count, mine.lamps.filter(l => !l.glow).length);
+  assert.equal(mine.lamps.filter(l => l.glow).length, 2);
+});
 test('the veins lie on the walls of the ore cavern, in its colour, and are seen through any haze', () => {
   const { mines } = built(), [mine] = mines.userData.mines, veins = mines.children.filter(o => o.name === 'ore'), cavern = mineField([mine.parts.find(p => p.glow)]);
   assert.equal(veins.length, 1);

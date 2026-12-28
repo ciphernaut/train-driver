@@ -23,34 +23,7 @@ engine is in a tunnel the views keep following from above the hill (the user's c
 front and wheels views, which stand in the bore ahead of it. The default
 scene has one hill, 26 m high, just beyond Ashby yard: about 235 m of tunnel on both running lines. Points and signals are always on the level; a stop may also stand on raised track where it is level (`railHeightM` on the stop; the viaduct leaves a gap `lengthM` long and the stop's own model, or a plain trestle stand-in, carries the rails: `src/viaduct.js`, `src/stops.js`).
 
-**Mines.** A hill may say it is a mine (`mine` on one of `terrain.hills`: its name and its caverns; the
-contract is in `generators/INSTRUCTIONS.md`). `src/mine.js` makes the track under such a hill one hollow:
-a gallery along every piece of track in the tunnel, as wide as its bore, the caverns the scene names,
-and a bay for the lever each side of every toe, drawn out 4 m back so that the lever is seen from a train
-coming up. Each is a line with a width, and the hollow is all of them together (`mineField`: how far a
-place is from rock, how high the roof is), so a junction needs no rule of its own: its two roads are
-simply in one room. A mouth is where the tunnel begins, as `src/tunnel.js` finds it, and outside it all is
-rock; close to several mouths that face the same way, what is outside every one of them. It reports, and throws nothing: a
-cavern that is left out (a label the layout has not got, a figure missing, a line that runs past the end of its track or is not all in the tunnel, a hill less than 1 m
-over its roof), points that lie across a mouth, two mouths that face away from each other within 10 m or so, and (`thinRock`) two roads with under 1.2 m of rock
-between them for 5 m or more.
-
-`src/mine-look.js` draws it: marching squares over the field at 0.75 m (`MINE.grid`), a floor at 0.1 m, a roof
-and walls cut every 1.2 m of height or so (uneven by up to 0.4 m), no corner of the roof nearer a wall than 0.35 m and
-no slope of it over 1.5 in 1 but where a bore's own arch is steeper (before it is roughened: up to 0.45 m is added after, so a drawn facet may be steeper; and all of it 3 cm over what the bores need, for it runs straight from corner to corner where an arch bends), 78 triangles a metre of track in the test mine. The rock is pushed outwards by up to
-0.45 m of smooth noise (`rockNoise`), never past the middle of the rock there, so none comes out in the next
-road; every face is turned inwards and there is no outer shell. The portal is still `src/tunnel.js`'s, in rock
-instead of brick and one for each mouth: over its 4.6 m (`MINE.portal`) the cave has a floor only, and its walls and roof begin just
-inside the portal's inner end, 0.1 m or more behind its face, since two surfaces in one place showed as torn
-patches. A set of timbers stands every 6 m of gallery and one 1 m outside each mouth: posts, rakers and a cap
-that follow the bore's arch from outside it, left out in caverns, bays and junctions. Its lamps (`lampSpots` in `src/mine.js`) hang one in each cavern, 0.6 m under its crown, and one every 22 m of gallery
-(`MINE.lampEvery`, all the galleries taken as one length), 0.35 m under the roof: a fitting ends 4.9 m over the datum in a narrow gallery, 1.7 cm over Brass Halcyon. What makes it dark inside by day, and its mouths dark from outside, is in `docs/agents/daylight.md`, "Underground". The line to try it on is
-`generators/mine-test-line.mjs` (`?scene=scene-mine-test`).
-
-While the engine is in a mine the camera views go into the gallery (`viewIn` and `boredAt` in `src/mine.js`, used by `src/cameras.js`):
-on the track, 3.1 m up (`MINE.eye`), 9 m ahead of the way the train is going (`MINE.ahead`), or for Rear lookout always 9 m behind
-its tail. Cab, Free and Walking keep their own places. A camera the mine `holds` is left where it is; one
-in the rock is put on top of the hill. The rig asks for the mines through `rig.mines`, set in `src/main.js`, since K makes them again.
+A hill may also be a mine, its track one hollow of galleries and caverns: see "Mines" below.
 
 Record where a piece's numbers come from in a comment beside it, and mark invented pieces
 `invented: true`. Do not guess a commercial piece's dimensions: look them up.
@@ -427,6 +400,94 @@ crane's way 3.6 to 5.9 km (the shortest there is going forward out of the works:
 
 The track is drawn in one of two looks, `real` (ballast, timber sleepers) or `brick` (studded
 toy-brick track, generic and unbranded): `?track=brick` or the K key. Both must keep working.
+
+
+## Mines
+
+Built 2026-12-28/29 (the mission's first plan). In no world a player can pick yet: only the test line has one.
+
+**What a scene says.** A hill may say it is a mine (`mine` on one of `terrain.hills`: its `name` and its
+`caverns`, each with a `name`, a label it is `near`, `alongM` past that label, `lengthM`, `halfM`, `crownM`,
+and `lamp: true` or `glow: "#rrggbb"`; the contract is in `generators/INSTRUCTIONS.md`). Nothing else in a
+layout changes: the mine is the track under that hill, as the hill has it covered.
+
+**What `src/mine.js` makes of it** (pure). `mineParts` makes the track under such a hill one hollow of
+parts: a gallery along every piece of track in the tunnel, as wide as its bore (standard or narrow:
+`boreFor` in `src/tunnel.js`) and drawn on 6 m out of a mouth (`MINE.out`) so its walls run square to the
+opening; the caverns the scene names, each easing in from the bore over 6 m (`MINE.ease`); and a bay for the
+lever each side of every toe (`MINE.bay`, 1.6 m half-width at the lever, drawn out 4 m back to 0.6 m:
+`bayBack`, `bayEnd`), so that the lever is seen from a train coming up. Each part is a line with a width, and
+the hollow is all of them together (`mineField`: how far a place is from rock, `sd`, and how high the roof
+is, `roof`; `inside` asks whether a place is in the open, `holds` whether a camera there is still in the mine), so a junction needs no rule of its own:
+its two roads are simply in one room. A mouth is where the tunnel begins, as `src/tunnel.js` finds it, and
+outside its plane all is rock; close to several mouths that face the same way, what is outside every one of
+them. `depthAt` is 0 at the mouth and 1 from 25 m in (`MINE.deep`), by the straight distance to the mouth and,
+within its reach, no more than four times the distance in from its plane. It reports, and throws nothing: a
+cavern that is left out (a label the layout has not got, a figure missing, a line that runs past the end of
+its track or is not all in the tunnel, a hill less than 1 m over its roof), points that lie across a mouth,
+two mouths that face away from each other within 10 m or so, and (`thinRock`) two roads with under 1.2 m of
+rock between them for 5 m or more. `buildMines` writes each to the console as `mine "<name>": ...`.
+
+**What `src/mine-look.js` draws** (`buildMines`, which builds in Node). One `cave` mesh for each mine: marching
+squares over the field at 0.75 m (`MINE.grid`), a floor at 0.1 m, a roof
+and walls cut every 1.2 m of height or so (uneven by up to 0.4 m), no corner of the roof nearer a wall than 0.35 m and
+no slope of it over 1.5 in 1 but where a bore's own arch is steeper (before it is roughened: up to 0.45 m is added after, so a drawn facet may be steeper; and all of it 3 cm over what the bores need, for it runs straight from corner to corner where an arch bends), 78 triangles a metre of track in the test mine. The rock is pushed outwards by up to
+0.45 m of smooth noise (`rockNoise`), never past the middle of the rock there, so none comes out in the next
+road; every face is turned inwards and there is no outer shell. A set of timbers (`sets`, instanced) stands every 6 m of gallery and one 1 m outside each mouth: posts, rakers and a cap
+of two timbers that follow the bore's arch from outside it, left out in caverns, bays and junctions. Its lamps (`lampSpots` in `src/mine.js`) hang one in each cavern, 0.6 m under its crown, and one every 22 m of gallery
+(`MINE.lampEvery`, all the galleries taken as one length), 0.35 m under the roof: a fitting ends 4.9 m over the datum in a narrow gallery, 1.7 cm over Brass Halcyon. A cavern with `glow` has no fitting but veins of
+ore in its walls (`ore`). At each mouth stand the curtains and the card that keep it dark from outside and light from inside
+(`docs/agents/daylight.md`, "Underground"). The group's `userData` says which mines there are (`mines`), which
+one a place is in (`at`), how deep (`depth`), whether it is lit (`lit`, `light(on)`), and whether the map leaves a
+piece of track out (`hides`); `update(dt, camera, day)` runs each frame.
+
+**What `src/tunnel.js` still does for a mine.** It judges where the tunnel is, and so where a mouth is (the cutting is `makeGround`'s), lays the
+hill's skin over the cutting and the lid as for any tunnel, and stands the portal, in `LOOKS[style].rock` instead of brick, one for each mouth
+(it looks 0.02 m past a mine's mouth for the next piece, not 2.5 m, so a mouth 1.15 m before a joint gets no second portal).
+Over the portal's 4.6 m (`MINE.portal`) the cave has a floor only, and its walls and roof begin just
+inside the portal's inner end, 0.1 m or more behind its face, since two surfaces in one place showed as torn
+patches. Under a mine it lays no lining and no cinders.
+
+**What stands at a junction.** The chamber is the two roads' galleries and the two bays together. In a bay the point lever,
+2.7 m out from the toe and 1 m back on the side with more room (`LEVER`, `leverSpots` in `src/levers.js`), with a bulb over it, 0.07 m, 2.4 m over the datum,
+always alight and hung on nothing (`lever-bulbs`); and the points' own lamp, white or amber, 2.9 m out on the side
+the branch does not use (`src/world.js`): in the other bay at the test line's `j1`, in the lever's at `j2`. One weak real light (`lever-lamp`: 8, 7 m, the lamps' amber) goes each
+frame to the bulb nearest the camera. The bay's tail, 4 m back, is what lets the lever be seen from the cab coming up.
+A speed board stands where it would in the open (`docs/agents/known-gaps.md`).
+
+**Rules a layout must keep** (in `generators/INSTRUCTIONS.md`, where the hills are): a mine's hill may stand over points and
+narrow-only and four-rail track, not over a stop, raised track, a yard or a shed; one mouth, on plain track, with no points
+within 15 m of it either way; each cavern wholly where the hill stands at least 4 m over its `crownM`, with `halfM` no more
+than 1.2 times the hill's height over the track there less 4.6 m; two roads that do not meet at points under one bore's
+width apart, or with at least 1.2 m of rock between them, or in one cavern; all of a mine's track under its one hill.
+
+**How it behaves.** *Light:* black at every hour by where the camera is, the head lamp's beam and the lamps the only light;
+a lit cavern's lamp burns always, the ore glows, and everything else waits for the mine to be lit (`?lit=1`,
+`game.mines.light(true)`; K keeps it): `docs/agents/daylight.md`, "Underground" and "Lamps in a mine". *Levers:* one in a mine
+is thrown only with the camera in that mine (`leverReach` in `src/mine.js`); P is not held back. *Cameras:* while the engine
+is in a mine the views go into the gallery (`viewIn` and `boredAt` in `src/mine.js`, used by `src/cameras.js`):
+on the track, 3.1 m up (`MINE.eye`), 9 m ahead of the way the train is going (`MINE.ahead`), or for Rear lookout always 9 m behind
+its tail. Cab, Free and Walking keep their own places. A camera the mine `holds` is left where it is; one
+in the rock is put on top of the hill. The rig asks for the mines through `rig.mines`, set in `src/main.js`, since K makes them
+again (K makes the whole mine afresh, lamps, bulbs and all, in the new look; about 0.6 s in the test line's page). *The map:*
+a piece of track whose middle is quite dark (`mapHides`: depth 1) is left off until its mine is lit, and the mine's name stands at
+its first mouth in the list of places (`src/map.js`, `hides`, `repaint`).
+
+**One section.** All of a mine's narrow-only track, its points and both their roads, is one plain block with no signal
+(see "Gauge" above), so one train is in the mine at a time and a second is held before it until it is free. An engine
+standing outside the mouth, facing in with its reverser forward, asks for 150 m ahead and so holds the whole mine though it is not
+in it; one that backs out gives it up once it is through. On Auto no train goes in: the auto-driver is not sent up a road that
+ends at buffers by a lever thrown by hand.
+
+**The test line** is `generators/mine-test-line.mjs` (`?scene=scene-mine-test`, made a pack by
+`generators/scene-mine-test.mjs`; in no list of worlds). Brass Halcyon stands at `start` by the buffers; `steam` points lead
+to the charging road (`steamRoad`); straight on, `stdEnd`, the changer `ch`, then four-rail track to `mine` points, whose
+straight way is the exchange siding (`exchange`) and whose branch goes into the hill: `mouth`, the lit first cavern (`canary`,
+cavern `first`, 26 m, crown 9 m), `railEnd` where the four-rail track ends, then narrow: `j1` (its branch to the dead end `lost`),
+two radius-36 curves, `j2` (its branch round three more to `worked`), and straight on to the ore cavern (`ore`, cavern `ore`,
+34 m, crown 11 m, glowing `#ffb060`) and its buffers. The one signal is on the way to `steam`. `?stand=<label>,<m>` stands the
+train in it (`docs/agents/urls.md`); `?points=mine:branch,j1:straight,j2:straight&drive=0.25` alone does not take it in (the route
+the train planned on Auto is kept: `docs/agents/known-gaps.md`).
 
 
 ## Disused track

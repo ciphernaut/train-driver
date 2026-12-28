@@ -88,6 +88,15 @@ The mine test line (`generators/mine-test-line.mjs`, made the scene pack `scene-
 `?scene=scene-mine-test`) is a second one, with a hill marked as a mine. `tests/mine.test.mjs` covers it;
 `node tools/check-layout.mjs generators/mine-test-line.mjs` checks the line. After changing the line or its
 land run `node generators/scene-mine-test.mjs`: a test compares the pack with them.
+After changing `src/mine.js`, `src/mine-look.js`, `src/tunnel.js` or the test line, run `tests/mine.test.mjs` and
+`tests/gauge.test.mjs`, each capped (below), and take these stills, each `scene=scene-mine-test&time=12&step=0` and
+opened: `stand=j1,-10&cam=cab` (the chamber: both roads open, a bay each side); `at=canary,0,0,2.5,0,0`
+(the first cavern, looking in); `at=ore,0,2.5,3,90,0` (the ore cavern across); `at=lost,0,0,2.5,0,0`
+(a gallery and its timbering); `at=mouth,-25,0,3,0,0` (the mouth from outside: rock wall, timber frame, the
+way in open); `at=j2,24,0,2.5,180,0` (back at the junction: the nose of rock between the roads); and one with
+`track=brick`. Say what stands where, and whether a hole shows grass, sky or the underside of the hill. By day the
+mine is black but for its lamps and the beam (add `lit=1` to read the rock). For Brass Halcyon's room on the curve,
+`stand=j2,-23&lit=1` with `at=j1,14,0,2.6,0,0` and `at=j1,39,0,2.6,180,0`.
 
 `node tools/run-world.mjs <scene pack id|default> <seconds> [trains]` runs the trains with nothing
 drawn (hundreds of times as fast as life) and prints clashes, calls at each stop by service
