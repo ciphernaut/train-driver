@@ -149,9 +149,10 @@ PORT=8124 tools/portrait.sh train-loco-saddle     # one or more pack ids, or `al
 Run it after every change to an engine's model, and look at the picture: the whole engine, its front
 towards you, metal lit, the ground clear. It notes the model's sha256 in `tools/portraits.json`, and
 `tests/portraits.test.mjs` fails when a pack's model is not the one its portrait was made from. Change
-the angle or the light (`tools/portrait.html`) for all of them or none, and make them all again. The
-three imported engines have no portrait yet and the test leaves them out. Made twice, a portrait came
-out the same to the byte (Cinder, 2026-12-28).
+the angle or the light (`tools/portrait.html`) for all of them or none, and make them all again. Every
+engine in the roster has one. Harrow Vale's model is not in the repository, so where it is missing the
+test cannot check its picture against it and `all` fails on that engine. Run over all twelve a second
+time, every picture came out the same to the byte (2026-12-28).
 
 WebGL works in headless Chrome here with `--use-angle=vulkan --enable-features=Vulkan`.
 Do not use `--virtual-time-budget` for screenshots: model and texture loads do not finish under it.

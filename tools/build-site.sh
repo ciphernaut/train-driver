@@ -8,7 +8,8 @@
 #   LICENSE-CC-BY-SA-4.0, LICENSING.md).
 # - three.js is copied to lib/three/ and the copy's import map pointed there: hosts do not serve a
 #   folder named node_modules (tmp.now dropped it on upload; Vercel does not serve it).
-# - train-br01 (29 MB, an early import test, not a default) is left out.
+# - The model of train-br01 (29 MB, an early import test, not a default) is left out; the rest of the
+#   pack goes in, for the picture on its card.
 # - Fails if anything private got in: dot-files, scratch/, tools/, generators/, memory/, node_modules.
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
@@ -20,7 +21,7 @@ from=${2:-$repo}
 mkdir -p "$out"
 
 (cd "$from" && tar -c index.html src packs assets voices LICENSE LICENSE-CC-BY-SA-4.0 LICENSING.md) | tar -x -C "$out"
-rm -rf "$out/packs/train-br01"
+rm -f "$out/packs/train-br01/model.glb"
 
 mkdir -p "$out/lib/three/examples"
 cp -r "$repo/node_modules/three/build" "$repo/node_modules/three/LICENSE" "$out/lib/three/"

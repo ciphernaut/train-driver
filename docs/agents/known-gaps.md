@@ -416,6 +416,11 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
 - The saddle tank runs at the same cruising speed as the express engines (no per-locomotive top speed).
 - The user ran it on a tablet on 2026-12-24 and said it looks good; no frame rate was measured.
 - `train-br01` (CC-BY, 29 MB) and `train-cc0-transit-01` are early import tests, not defaults.
+- The pictures of the imported engines (2026-12-28), beside our own: the works tank's smokebox and
+  wheels come out as polished metal, black with white streaks, not the flat paint of ours; Harrow Vale
+  is as dark as Ashby Belle or a little darker, its black boiler and tender showing little detail at
+  card size, and it carries the number 01 118 that the model came with. The published copy has Harrow
+  Vale's picture but still not its model.
 
 
 - Semaphores (2026-12-27): seen in stills (a post, a bracket, a bridge, a disc, a board, the desk) and their arms counted moving by a script; not watched by a person. No white sighting boards behind arms, no signal box, no shunting discs inside yards (yard track is unsignalled), nothing marks the end of a speed limit, and a board does not bind a driven train (the curve does). The speed boards' look (cut-out numerals, yellow) is from memory of LNER and later British practice, not looked up: no page found said. A bracket can stand right beside a bridge where one signal is just out of line with its neighbours.

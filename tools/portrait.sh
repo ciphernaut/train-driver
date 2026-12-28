@@ -9,6 +9,7 @@ cd "$(dirname "$0")/.."
 [ $# -gt 0 ] || { echo "usage: PORT=<port> tools/portrait.sh <pack id>... | all" >&2; exit 1; }
 ids=("$@")
 [ "$*" = all ] && mapfile -t ids < <(node --input-type=module -e "import { ROSTER } from './src/roster.js'; console.log(Object.keys(ROSTER).join('\n'))")
+[ ${#ids[@]} -gt 0 ] || { echo "no engines read from src/roster.js" >&2; exit 1; }   # mapfile hides node's failure
 mkdir -p scratch/portraits
 
 chrome=
@@ -36,10 +37,10 @@ for id in "${ids[@]}"; do
   chrome=$!
   for _ in $(seq 120); do [ -s "$said" ] && break; sleep 0.5; done
   stop_chrome
-  node - "$id" "$hash" "$said" <<'JS' || failed=1
-const fs = require('node:fs'), [id, hash, said] = process.argv.slice(2), list = 'tools/portraits.json';
+  node - "$id" "$hash" "$said" "${PORT:-8123}" <<'JS' || failed=1
+const fs = require('node:fs'), [id, hash, said, port] = process.argv.slice(2), list = 'tools/portraits.json';
 const fail = why => { console.log(`${id}: FAILED: ${why}`); process.exit(1); };
-if (!fs.existsSync(said)) fail("nothing after 60 s: is this checkout's dev server on $PORT?");
+if (!fs.existsSync(said)) fail(`no .done from the page on port ${port} within 60 s: is this checkout's dev server there?`);
 const { error, triangles } = JSON.parse(fs.readFileSync(said, 'utf8'));
 if (error) fail(error);
 const made = { ...(fs.existsSync(list) ? JSON.parse(fs.readFileSync(list, 'utf8')) : {}), [id]: hash };
