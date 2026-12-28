@@ -4,6 +4,20 @@
 opened, most of them side by side on a contact sheet. Nothing was watched moving. The stills are in
 `scratch/shots/` (not tracked) under the names given here.
 
+## What was changed in the plan because of this
+
+The rulings on the pre-flight scan went into the plan in the same pass; those are marked (scan).
+
+- **Task 2:** the contract gives a cavern's greatest half-width under a given hill; a second still for the mouth, a wrong `?stand=` that only warns, and notes in the same change (scan).
+- **Task 3:** `MINE.rough` 0.45, and the bay drawn out 4 m back to a 0.6 m round; mouths found as exactly as the portal's; a cavern under too low a hill refused, and depth 0 outside a mouth (scan).
+- **Task 4:** smooth noise on a 1.1 m lattice, walls cut every 1.2 m of height, nothing of the cave on the portal's face for its 4.6 m; tests by level cuts and timbering outside the bore (scan).
+- **Task 5:** curtains that fade with depth and within 3 m of the camera, and that stand beyond a lit first cavern; the card 0.5 m bigger all round; no darkened rock; grey smoke written down for the canary's plan.
+- **Task 6:** the low light 1.2 with ground colour `0x8a6a48`, still to be looked at; the halo 9 m across at 0.9, by day too; stills from 150 m on the line of the mouth; the cost of lights timed by drawing, not by frames (scan).
+- **Task 7:** a bulb over each lever, one weak real light at the nearest junction, and the points' own lamp in the bay.
+- **Task 8:** Rear lookout on the track 9 m behind the tail; the other eight views 9 m ahead, as planned.
+- **Task 9:** as planned (line, dot, list entry); the rule in one function that the game and the test both call (scan).
+- **Task 10:** its free-camera places given from a label before the curve, since `locate` does not walk back.
+
 **The inside can be made black by the look alone.** Forty metres in, at noon, every pixel is exactly 0 (Q4).
 Nothing has to go to the user.
 

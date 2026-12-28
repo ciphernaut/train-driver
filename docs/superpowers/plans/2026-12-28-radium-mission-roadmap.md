@@ -134,6 +134,19 @@ points, black inside. Its code is never merged; its findings are committed
 | The biggest vehicle that clears a radius-36 curve in the narrow bore | (recorded) | Plan 3: the mine loading gauge in the air engine's brief. Plan 7: the flask wagon's |
 | How the mouth looks from 300 m by day and at dusk | Task 6 | Plan 4: which way the mouth faces, so that the glow is seen from the line |
 
+What it found, for each later plan (2026-12-28):
+
+- **Plan 2:** nothing in the spike bears on it.
+- **Plan 3:** the mine loading gauge, square-topped, is 2.6 m wide by 3.4 m high (over the rails) by 7.5 m long, with the riding points 0.45 to 0.72 of its length apart. A narrower or rounded top may go higher: Brass Halcyon, 4.54 m, passes.
+- **Plan 4, the maze:** how close junctions may stand and how near two galleries may pass: not settled by the spike (Plan 1's contract asks for 1.2 m of rock between two roads, or one room). A bay is a round of 1.6 m at 2.7 m from the track, drawn out 4 m back from the toe. A cavern 20 m long, 8 m to each side and 10 m high was seen and is good; one may be as wide to each side as 1.2 times the hill's height over the track there, less 4.6 m, with 4 m of hill over its roof (both from the figures only). The Queen's cavern with two roads: not settled by the spike.
+- **Plan 4, the light:** a lamp every 22 m of gallery, however many that makes: four real lights go to the nearest, and one weak one to the nearest junction. The first cavern begins within 25 m of the mouth, so that no curtain stands before its lamp. The mouth's axis points to within 8 degrees of the piece of line the glow is to be seen from.
+- **Plan 5:** in a mine eight views stand on the track 9 m ahead of the train looking back at it, Rear lookout 9 m behind its tail, and Cab keeps its own, so only the cab looks on ahead of the engine: the bird must drop where those views see it. A look given to the drawing makes a mine wholly black, so foul air can be dimmed the same way (not tried). A smoking engine's puffs never go darker than 0.3 and would show grey in a black mine: for this plan, which owns the canary and brings the first smoking engine in, to put right.
+- **Plan 6:** the loading gauge and the views as above; nothing else.
+- **Plan 7:** the flask wagon, the same loading gauge: 2.6 m by 3.4 m by 7.5 m.
+- **Plan 8:** nothing in the spike bears on it.
+- **Plan 9:** the mushroom's flash: not settled by the spike.
+- **Plan 10:** her light in the cavern: not settled by the spike. Four more real lights cost 8% to 18% of a frame's drawing on this machine; a tablet was not measured.
+
 ---
 
 ## Plan 1: Under the hill
