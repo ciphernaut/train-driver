@@ -5,13 +5,14 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { locate } from '../src/layout.js';
-import { buildTrack, makeGround, segFrame, TRACK_Y } from '../src/world.js';
+import { buildTrack, buildTrackMesh, makeGround, segFrame, TRACK_Y } from '../src/world.js';
 import { narrowOnly, carries } from '../src/gauge.js';
 import { buildBlocks } from '../src/signals.js';
 import { buildPackVehicle, Train } from '../src/train.js';
 import { WORLDS } from '../src/worlds.js';
 import { boreFor, boreProfile, buildTunnels } from '../src/tunnel.js';
-import { LEVER, MINE, mineParts, mineField, depthAt, thinRock, rockNoise, lampSpots } from '../src/mine.js';
+import { LEVER, MINE, mineParts, mineField, depthAt, thinRock, rockNoise, lampSpots, leverReach } from '../src/mine.js';
+import { buildLevers } from '../src/levers.js';
 import { buildMines, MINE_LAMPS } from '../src/mine-look.js';
 import { layout as LINE, terrain as LAND } from '../generators/mine-test-line.mjs';
 
@@ -595,4 +596,50 @@ test('the veins lie on the walls of the ore cavern, in its colour, and are seen 
   assert.deepEqual([material.fog, material.name, material.color.getHex()], [false, '', 0xffb060]);
   assert.ok(found.length > 300, `${found.length} corners`);
   for (const v of found) assert.ok(cavern.sd(v.x, v.z) < MINE.rough + 0.1);
+});
+
+// --- the levers ---------------------------------------------------------------
+test('a lever in a mine is thrown from inside that mine only; one in the open from anywhere', () => {
+  const a = { name: 'a' }, b = { name: 'b' };
+  assert.deepEqual([leverReach(null, null), leverReach(a, null), leverReach(a, a), leverReach(null, a), leverReach(b, a)], [true, true, true, false, false]);
+});
+test('every lever of the test mine stands in the open of a bay, clear of the rock; the yard\'s stand where they did', () => {
+  const { track, mines } = built(), [mine] = mines.userData.mines, group = buildLevers(track), p = new THREE.Vector3();
+  group.updateMatrixWorld(true);
+  for (const id of ['j1', 'j2']) {
+    const sw = track.switches.find(s => s.id === id);
+    sw.lever.hit.getWorldPosition(p);
+    assert.equal(mines.userData.at(p), mine, id);
+    assert.ok(mine.field.inside(p.x, 1.1, p.z, 0.3), `${id}: ${mine.field.sd(p.x, p.z).toFixed(2)} m from the rock`);
+  }
+  for (const id of ['steam', 'mine']) {
+    const sw = track.switches.find(s => s.id === id), toe = segFrame(sw.legs.straight[0], 0, 1, {});
+    sw.lever.hit.getWorldPosition(p);
+    assert.equal(mines.userData.at(p), null, id);
+    assert.ok(Math.abs(Math.hypot(p.x - toe.pos.x, p.z - toe.pos.z) - Math.hypot(2.7, 1)) < 0.01, id);
+  }
+});
+test('the points\' own lamp stands in the bay, clear of the rock', () => {
+  const { track, mines } = built(), [mine] = mines.userData.mines, p = new THREE.Vector3();
+  buildTrackMesh(track).updateMatrixWorld(true);
+  for (const id of ['j1', 'j2']) {
+    const lamp = track.switches.find(s => s.id === id).lamp;
+    new THREE.Box3().setFromObject(lamp).getCenter(p);
+    assert.ok(mine.field.inside(p.x, p.y - TRACK_Y, p.z, 0.4), `${id}: ${mine.field.sd(p.x, p.z).toFixed(2)} m from the rock`);     // (0.58 m clear, by a probe)
+  }
+});
+test('each lever in a mine has a bulb over it, and one weak light goes to the junction nearest the camera', () => {
+  const { track, mines } = built(), bulbs = mines.children.filter(o => o.name === 'lever-bulbs'), lamps = mines.children.filter(o => o.name === 'lever-lamp');
+  buildLevers(track).updateMatrixWorld(true);
+  assert.deepEqual([bulbs.length, bulbs[0].count, lamps.length], [1, 2, 1]);
+  assert.deepEqual([lamps[0].isPointLight, lamps[0].distance], [true, 7]);
+  const mat = new THREE.Matrix4(), hang = [0, 1].map(i => { bulbs[0].getMatrixAt(i, mat); return new THREE.Vector3().setFromMatrixPosition(mat); }), p = new THREE.Vector3();
+  for (const lit of [false, true]) for (const id of ['j1', 'j2']) {
+    track.switches.find(s => s.id === id).lever.hit.getWorldPosition(p);
+    assert.ok(hang.some(b => Math.hypot(b.x - p.x, b.z - p.z) < 0.01 && Math.abs(b.y - TRACK_Y - 2.4) < 0.01), `${id}: a bulb over its lever`);
+    const eye = at(track, id, -8);
+    mines.userData.light(lit);
+    mines.userData.update(0.1, { position: new THREE.Vector3(eye.x, TRACK_Y + 3, eye.z) }, { horizon: 0xc3d3e0 });
+    assert.ok(Math.hypot(lamps[0].position.x - p.x, lamps[0].position.z - p.z) < 0.01 && lamps[0].intensity === 8, `${id}: the light is at it, ${lit ? 'lit' : 'dark'}`);
+  }
 });

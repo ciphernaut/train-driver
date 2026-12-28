@@ -108,7 +108,8 @@ ten minutes, as any train the crane never comes to.
 
 Trains follow the points. Points left on "auto" are set by the approaching train for a stop it
 serves; the player can override them (P, or the Points button), or click the lever beside any
-set of points (`src/levers.js`; a bigger toy lever in the brick look). A lever thrown under a
+set of points (`src/levers.js`; a bigger toy lever in the brick look). A lever in a mine is thrown only
+with the camera in that mine (`leverReach` in `src/mine.js`); P is not held back. A lever thrown under a
 moving train derails it; under a standing train it is locked.
 
 Trains run the way a line is laid, so traffic the other way has a line of its own, laid the other

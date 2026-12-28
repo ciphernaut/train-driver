@@ -67,3 +67,7 @@ the line outside. The lamp is too high to be seen through the mouth from far off
 outside the mine the halo sinks: at the lamp within 35 m of it, 5.5 m over the datum from 55 m on. From inside it is always at the lamp. No material here has
 a name, so `Sky` leaves them alone. The low light of a lit mine (`UNDER.hemi`, 1.2) was looked at in stills
 with the lamps on: the lamps' pools stand out from it, and roof facets turned from a lamp are nearly black still.
+
+Over each point lever in a mine hangs a small bulb (`lever-bulbs`, 2.4 m over the datum, at `leverSpots` of
+`src/levers.js`), always alight, lit mine or dark. One weak real light more (`lever-lamp`, strength 8 to 7 m),
+none of the four above, stands at the bulb nearest the camera. A scene whose mines have no points has neither.

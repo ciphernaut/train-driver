@@ -1,6 +1,6 @@
 // Draws a mine: the hollow of src/mine.js as rock (floor, walls and roof, one mesh for each mine), the
-// timbering that stands along its galleries, its lamps and glowing ore, and what makes its mouths dark
-// from outside and light from inside. src/tunnel.js draws the portal at the mouth and the hillside over it all, and leaves the
+// timbering that stands along its galleries, its lamps and glowing ore, the light over each point lever,
+// and what makes its mouths dark from outside and light from inside. src/tunnel.js draws the portal at the mouth and the hillside over it all, and leaves the
 // lining to this file. There is no outer shell: every face of the rock is turned inwards, so a camera that has gone into the rock sees through it into the gallery.
 // Nothing here needs a browser while it builds: the tests build it in Node.
 import * as THREE from 'three';
@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { segFrame, TRACK_Y } from './world.js';
 import { boreFor, boreProfile } from './tunnel.js';
 import { locate } from './layout.js';
+import { leverSpots } from './levers.js';
 import { MINE, mineParts, mineField, depthAt, thinRock, rockNoise, lampSpots } from './mine.js';
 
 const ROCK = { real: 0x3b352f, brick: 0x5a5e62 };
@@ -31,6 +32,7 @@ const CARD_OUT = 0.05, CARD_OVER = 0.5;            // the card: this far outside
 export const MINE_LAMPS = 4;
 const LAMP = 0xffb060, LAMP_FAR = 120;             // a lamp's colour, and how far from the camera one may be and still have a real light, m
 const BURN = 60, GLOW = 20, GLOW_LIT = 180;         // how strong that light is: a lamp's, that of a cavern's ore while its mine is dark, and while it is lit, for the walls to be read
+const BULB_HIGH = 2.4, BULB = 0xffd9a0, LEVER_BURN = 8;   // the bulb over a lever in a mine: how high over the datum, m, its colour, and how strong the light there is
 const HALO_M = 9;                                  // the glow round a lamp that always burns is this wide, to be seen from the line outside,
 const HALO_LOW = 5.5, HALO_NEAR = 35, HALO_FAR = 55;                // from outside it is seen no higher than this from HALO_FAR on, for the mouth hides what is much over it, and within HALO_NEAR it is at its lamp, m
 const VEIN = { long: 3.2, high: 2.2, least: 0.05, most: 0.25 };     // the ore: how big its windings are, along and up, and half the width of a vein where it is thinnest and widest, m
@@ -40,8 +42,9 @@ const HALVINGS = 14;       // a place on the edge of the hollow is found by halv
  * Every mine of a scene, drawn: a group of `cave` meshes and `sets` of timbers. Its `userData` says
  * which mines there are (`mines`), which of them a place in the world is in (`at`) and how deep
  * (`depth`), and whether the mine a place is in is lit (`lit`). `update(dt, camera, day)` is called each
- * frame with the hour's look as it is in the open: it fades the curtains and the card, and moves the few
- * real lights to the nearest lamps that burn. `light(on)` lights every mine or darkens them: then only the
+ * frame with the hour's look as it is in the open: it fades the curtains and the card, moves the few
+ * real lights to the nearest lamps that burn, and the one over the levers to the nearest lever's bulb.
+ * `light(on)` lights every mine or darkens them: then only the
  * caverns the scene lights and the ore are alight. `glow` is the picture of a lamp's glow. With no mine it is empty.
  */
 export function buildMines(track, ground, style = 'real', { glow = null } = {}) {
@@ -80,6 +83,14 @@ export function buildMines(track, ground, style = 'real', { glow = null } = {}) 
   const at = p => mines.find(m => m.field.holds(p.x, p.y - TRACK_Y, p.z)) || null;
   const depth = p => { const m = at(p); return m ? depthAt(m.field, m.mouths, p.x, p.z) : 0; };
   const lit = p => !!at(p)?.lit;
+  // Over each lever in a mine a bulb that is always alight, and one weak real light for the nearest of them.
+  const hung = mines.length ? [...leverSpots(track).values()].map(({ x, z }) => new THREE.Vector3(x, TRACK_Y + BULB_HIGH, z)).filter(at) : [];
+  const leverLamp = hung.length ? new THREE.PointLight(LAMP, LEVER_BURN, 7, 1.6) : null;
+  if (leverLamp) {
+    leverLamp.name = 'lever-lamp';
+    leverLamp.position.copy(hung[0]);
+    group.add(leverBulbs(hung), leverLamp);
+  }
   function light(on) {
     for (const m of mines) { m.lit = on; for (const l of m.lamps) l.on = on || l.always || !!l.glow; }
     for (const o of group.children) o.userData.burn?.();
@@ -96,6 +107,7 @@ export function buildMines(track, ground, style = 'real', { glow = null } = {}) 
   }
   function update(dt, camera, day) {
     if (lights.length) moveLights(camera);
+    if (leverLamp) leverLamp.position.copy(hung.reduce((a, b) => (b.distanceToSquared(camera.position) < a.distanceToSquared(camera.position) ? b : a)));
     const inside = halos.length > 0 && !!at(camera.position);
     for (const h of halos) {                                                   // (in the mine nothing hides a lamp's upper half: there the halo stays on it)
       const { x, z } = h.position, y = h.userData.lampY, off = inside ? 0 : Math.hypot(camera.position.x - x, camera.position.z - z);
@@ -134,6 +146,14 @@ function lampsOf(lamps) {
   bulbs.userData.burn = () => { hung.forEach((l, i) => bulbs.setColorAt(i, c.setHex(l.on ? 0xffe2b0 : 0x000000))); bulbs.instanceColor.needsUpdate = true; };
   bulbs.userData.burn();
   return [fittings, bulbs];
+}
+
+/** The bulbs over the levers: one at each of the places given. Its material has no name, as a lamp's has none. */
+function leverBulbs(places) {
+  const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: BULB, fog: false, toneMapped: false }), places.length), m = new THREE.Matrix4();
+  places.forEach((p, i) => bulbs.setMatrixAt(i, m.makeTranslation(p.x, p.y, p.z)));
+  bulbs.name = 'lever-bulbs';
+  return bulbs;
 }
 
 /** The glow round a lamp that always burns, the same at every hour: it is to be seen in the mouth by day too. */

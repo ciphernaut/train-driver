@@ -4,16 +4,15 @@
 // Two looks, to go with the track: a cast-iron ground lever, or a chunky toy-brick one.
 import * as THREE from 'three';
 import { RAIL_TOP, segFrame } from './world.js';
+import { LEVER } from './mine.js';
 
 const LEAN = 0.6;             // radians the lever leans either way
 
-/** Build a lever for each set of points. Returns a Group; each lever is at sw.lever. */
-export function buildLevers(net, style = 'real') {
-  const group = new THREE.Group(), brick = style === 'brick';
-  const mat = (color, rough = 0.6, metal = 0.3) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
-  const base = brick ? mat(0xe2b020, 0.5, 0) : mat(0x2a2c2e), iron = brick ? mat(0xc8281e, 0.45, 0) : mat(0x1c1d1f, 0.5, 0.5);
-  const k = brick ? 1.5 : 1;  // the toy lever is bigger, to be seen and hit from further off
-
+/**
+ * Where each lever stands: a Map from a set of points to { x, z }, beside the toe on whichever side
+ * is further from any other rail. Points that get no lever are not in it.
+ */
+export function leverSpots(net) {
   // Every track, sampled closely, to find the side of the points that has room.
   const pts = [], f = {};
   for (const seg of net.segments) {
@@ -22,14 +21,28 @@ export function buildLevers(net, style = 'real') {
   }
   const room = p => { let best = Infinity; for (let i = 0; i < pts.length; i += 2) best = Math.min(best, (pts[i] - p.x) ** 2 + (pts[i + 1] - p.z) ** 2); return Math.sqrt(best); };
 
+  const spots = new Map();
   for (const sw of net.switches) {
     if (sw.yard && !net.layout?.shunt?.levers) continue;   // the shunter works the yard's own points (a layout may give them levers too: `shunt.levers`)
     const toe = segFrame(sw.legs.straight[0], 0, 1, {});
-    // Beside the toe, on whichever side is further from any other rail.
-    const spot = side => toe.pos.clone().addScaledVector(toe.side, side * 2.7).addScaledVector(toe.tan, -1);
-    const side = room(spot(1)) >= room(spot(-1)) ? 1 : -1;
+    const spot = side => toe.pos.clone().addScaledVector(toe.side, side * LEVER.out).addScaledVector(toe.tan, -LEVER.back);
+    const { x, z } = spot(room(spot(1)) >= room(spot(-1)) ? 1 : -1);
+    spots.set(sw, { x, z });
+  }
+  return spots;
+}
+
+/** Build a lever for each set of points. Returns a Group; each lever is at sw.lever. */
+export function buildLevers(net, style = 'real') {
+  const group = new THREE.Group(), brick = style === 'brick';
+  const mat = (color, rough = 0.6, metal = 0.3) => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+  const base = brick ? mat(0xe2b020, 0.5, 0) : mat(0x2a2c2e), iron = brick ? mat(0xc8281e, 0.45, 0) : mat(0x1c1d1f, 0.5, 0.5);
+  const k = brick ? 1.5 : 1;  // the toy lever is bigger, to be seen and hit from further off
+
+  for (const [sw, { x, z }] of leverSpots(net)) {
+    const toe = segFrame(sw.legs.straight[0], 0, 1, {});
     const g = new THREE.Group();
-    g.position.copy(spot(side)).y += RAIL_TOP - 0.3;
+    g.position.set(x, toe.pos.y + RAIL_TOP - 0.3, z);
     g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(toe.tan, THREE.Object3D.DEFAULT_UP, toe.side));
     g.scale.setScalar(k);
     const add = (parent, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
@@ -68,9 +81,9 @@ export function updateLevers(net, dt) {
 
 /**
  * Let the player throw levers with a click or tap (not a drag) on the canvas.
- * `onThrow(sw)` is called with the points whose lever was hit.
+ * `onThrow(sw)` is called with the points whose lever was hit, if `reach(sw)` says it may be thrown.
  */
-export function watchLevers(dom, camera, levers, onThrow) {
+export function watchLevers(dom, camera, levers, onThrow, reach = () => true) {
   const ray = new THREE.Raycaster(), at = new THREE.Vector2();
   let down = null;
   dom.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
@@ -80,6 +93,6 @@ export function watchLevers(dom, camera, levers, onThrow) {
     at.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(at, camera);
     const hit = ray.intersectObjects(levers().userData.hits, false)[0];
-    if (hit && hit.distance < 400) onThrow(hit.object.userData.sw);
+    if (hit && hit.distance < 400 && reach(hit.object.userData.sw)) onThrow(hit.object.userData.sw);
   });
 }

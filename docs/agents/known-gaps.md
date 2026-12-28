@@ -565,7 +565,8 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   - A lit mine has four real lights however many lamps burn (`MINE_LAMPS`), so a lamp far from the camera is a bright bulb that lights
     nothing round it, and one may light up or go out in view, some 40 m off or more (from the code; nothing was watched moving). No rock stops a lamp's
     light: it shines into the next gallery too. Drawing a frame at `j2` in the test mine took 1.5 ms with the four and 1.3 ms
-    without (medians of 300 each, on a clock that reads in tenths, on a GPU shared with other work, and no tablet's).
+    without, and with the light over the levers too, 1.6 ms with the five and 1.4 ms without (medians of 300 each, on a
+    clock that reads in tenths, on a GPU shared with other work, and no tablet's).
   - The glow of the first cavern's lamp is seen from outside only within about 8 degrees of the line of the mouth. Coming up
     to the mouth, between 55 and 35 m from the lamp, the halo rises from 5.5 m to its lamp and stands under it meanwhile (stills only).
     From inside it stays on its lamp, so with a lamp more than 35 m in from the mouth it would jump as the camera passes the mouth (from the code; the test mine's is 23 m in).
@@ -576,7 +577,14 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   - Where a tunnel goes on from a mine's hill under another hill, `src/mine.js` ends the gallery in rock and says nothing (a test in Node, no such scene): keep a mine's track under its one hill.
   - Two mouths of one mine that face each other over an open gap of less than about 10 m: `src/mine.js` takes the road just inside each for the outside of the other, so rock stands across it (a gap of 2 m: from the mouth to 8 m in; a probe in Node), and says nothing. A mine has one mouth.
   - A point lever stands 2.7 m from the toe (`src/levers.js`), and a narrow bore's wall is 2.25 m from the track: in a
-    narrow tunnel that is no mine the lever is inside the lining, unseen and not to be clicked. (A mine has a bay for it.)
+    narrow tunnel that is no mine the lever is inside the lining, unseen and not to be clicked. (A mine has a bay for it,
+    so this no longer holds for points in a mine; it still does for points in a plain narrow tunnel.)
+  - Only the lever nearest the camera in a mine has a real light over it (`lever-lamp`); the others show their bulb and
+    the points' own lamp, two dots. The light passes through rock, as the lamps' does.
+  - The bulb over a lever hangs on nothing: no rod or bracket. At `j1` it is seen against the speed board behind it; at
+    `j2`, with nothing behind, it is a dot in the air (stills only).
+  - A lever in a mine has been thrown by a script (a made-up pointer), not by hand. P throws the points ahead wherever
+    the camera is.
   - Points in a plain tunnel have no chamber (in a mine they have): each leg is lined as plain track, and one leg's lining comes within about
     0.65 m of the other leg's centre line (`beside` in `src/tunnel.js` knows a neighbour only from 2 m off). So on
     standard track too; no world has points in a tunnel.

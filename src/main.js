@@ -32,6 +32,7 @@ import { LATEST, news } from './changelog.js';
 import { WORLDS, FIRST_OPENED, chosenWorld, plainAddress, withChoices, signalStyle } from './worlds.js';
 import { buildMap } from './map.js';
 import { buildLevers, updateLevers, watchLevers } from './levers.js';
+import { leverReach } from './mine.js';
 import { buildTables } from './table.js';
 import { buildYard, yardPlace } from './yard.js';
 import { landHole, wreckInPit } from './shed-look.js';
@@ -588,7 +589,8 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { if (e.code === 'Space') actions.brake(false); });
 // A lever by the track throws its points by hand, whatever is on them. Thrown under a moving
-// train, the points split it and it comes off; under a standing one the lever is locked.
+// train, the points split it and it comes off; under a standing one the lever is locked. A lever in a
+// mine is thrown only from inside that mine (P throws the points ahead wherever the camera is).
 watchLevers(renderer.domElement, camera, () => levers, sw => {
   const on = trains.filter(t => t.occupies(sw));
   if (on.some(t => Math.abs(t.speed) < 1 || !t.accidents || t.derailed)) return;
@@ -603,7 +605,7 @@ watchLevers(renderer.domElement, camera, () => levers, sw => {
   if (sw.state !== was) for (const t of on) t.derail(sw.state === 'branch' ? 1 : -1);
   for (const t of trains) t.reroute();
   shunt?.reroute();
-});
+}, sw => leverReach(mines.userData.at(camera.position), mines.userData.at(sw.lever.hit.getWorldPosition(new THREE.Vector3()))));
 // The engine cards. Every train there is, hidden ones and those on shed too, each once: the same
 // engine may be on several, and a change to its card is a change to all of them.
 const runners = () => [...new Set([...trains, ...(yard ? yard.engines.map(e => e.train) : [])])];
