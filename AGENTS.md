@@ -99,7 +99,10 @@ Keep this file under 32,768 bytes: Codex loads no more of it, and `tests/agents-
 | `src/shed-look.js` | What a shed with `look: 'works'` looks like (Thornfield's): roundhouse, sunk pit, open roads, coal stage, water tower, cinder yard, lights; drawn once by `src/yard.js`, which keeps the plain look |
 | `src/train.js` | Pack loading, placeholder vehicles, driving, routing through points (only over rails every vehicle fits; a vehicle that can changes gauge on a changer, its wheels sliding), wheel and rod animation, swinging trucks, machine parts (`moving`: nodes spinning, rocking or sliding with the machine state), and a pack's `glows` (cloned machine-lit materials, ramped each frame beside its moving parts) |
 | `src/glows.js` | Model checks for a pack's `glows` (the named root child, its meshes and their emissive materials), shared by the strict pack check and the tolerant loader. Pure: no three.js, no DOM |
-| `src/roster.js`, `src/card.js` | Each engine's name and figures (from a real class of its kind, or invented with its own facts as for Radium Queen), and the in-game card that changes them |
+| `src/roster.js` | Each engine's name, figures (from a real class of its kind, or invented with its own facts as for Radium Queen) and card facts (`engineFacts`) |
+| `src/card.js` | An engine's collectable card, drawn: the front (`cardFace`, from what `src/collection.js` says), and the back with the name and the sliders that change the figures (`buildCard`); styled in `index.html` (`.tc`) |
+| `src/cards.js` | The collection (the Cards button): a panel with a grid of small cards, any of which opens large (`buildCards`); framed and styled in `index.html` (`#cards`) |
+| `src/collection.js` | The engine cards: which ones the player has, their numbers and what a card's front says (the figures as built). Pure: no three.js, no DOM |
 | `src/drive.js` | Driving laws (piston, propeller, turbine, atomic), the machine state every law, moving part and voice reads (the atomic pile rising twelve seconds and falling twenty, its control rods one second behind, not stored), the stored states a law keeps through a change of hands (the turbine's steam, the atomic pile; lowered to the regulator when the train changes hands or the reverser moves: what is above the regulator is dropped, what is at or below it stays), the safety-valve decision and pile target (`atomicSafety`, `atomicPileTarget`, `AUTO_PILE_MODE`), how a machine part moves and how a pack's `moving` and `glows` lists are checked (`takeGlows`). Pure: no three.js, no DOM |
 | `src/smoke.js` | Exhaust puffs |
 | `src/daylight.js`, `src/sky.js` | The time of day: the sun's path, the light and colours for each hour and the clock (pure); and the drawing of it: sky dome, sun or moon, haze, lamps, lit windows, fire and a pack glow's optional halo at dark |
@@ -118,11 +121,11 @@ Keep this file under 32,768 bytes: Codex loads no more of it, and `tests/agents-
 | `src/worlds.js` | The worlds listed on the settings panel, which one to open (address, then the player's stored choice, then Thornfield Main Line: `FIRST_OPENED`), and the address a newly chosen one opens at. Pure |
 | `src/ui.js`, `src/settings.js` | The camera list, the train list and the settings panel (their frames are in `index.html`); the player's settings, kept in local storage, and the choice of a drive's drone variant (Sounds in the panel) |
 | `src/main.js` | Scene setup, consist, controls, HUD, URL options (documented at the top) |
-| `packs/<id>/` | Asset packs: `manifest.json` + `model.glb` |
+| `packs/<id>/` | Asset packs: `manifest.json` + `model.glb`, and an engine's `portrait.png` (the picture on its card) |
 | `generators/` | `INSTRUCTIONS.md` (the pack contract) and one script per generated pack; `closing.mjs` closes a line that is not square; `thornfield-line.mjs` is the third world's line; `narrow-test-line.mjs` the gauge test line (`?scene=scene-narrow-test`) |
-| `tools/` | Dev tools: screenshots, importing and slimming third-party models (`import-prop.mjs` makes a slimmed GLB into a prop pack's model: scaled, turned, stood on the ground), measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), checks |
+| `tools/` | Dev tools: screenshots, importing and slimming third-party models (`import-prop.mjs` makes a slimmed GLB into a prop pack's model: scaled, turned, stood on the ground), measuring recordings (`measure_voice.py`), rendering our own sound (`voice-render.sh`), an engine's picture for its card (`portrait.sh`; `portraits.json` says which model each was made from), checks |
 | `tools/route-curves.mjs` | Lists the curves and points a train meets from the start on the main or flat-out route, in the default line or a grown world; pure, used by the tests |
-| `tests/`, `tools/tests/` | Automated tests (Node, under `tests/`): voices and drone plans, world grower, driving laws, atomic engine, pack checks, props, routes, signals, worlds, fleet, settings, sound drone, train parts, daylight, closing, run-world, steelworks, thornfield, changelog, touch, limits, breakdown, gauge (with the test line and the narrow bore), the tests' own assert, the engine shed and its look; and `tools/measure_voice.py` (Python, under `tools/tests/`) |
+| `tests/`, `tools/tests/` | Automated tests (Node, under `tests/`): voices and drone plans, world grower, driving laws, atomic engine, pack checks, props, routes, signals, worlds, fleet, settings, sound drone, train parts, daylight, closing, run-world, steelworks, thornfield, changelog, touch, limits, breakdown, gauge (with the test line and the narrow bore), the tests' own assert, the engine shed and its look, collection (the engine cards), portraits (the pictures on them); and `tools/measure_voice.py` (Python, under `tools/tests/`) |
 | `assets/` | Shared third-party assets, `CREDITS.md`, and `SOURCING.md` (how to find and bring in a third-party asset) |
 | `memory/` | Shared agent memory (see above) |
 | `docs/agents/` | Agent reference files split out of this one: track, the steelworks, grown worlds, engines, daylight, known gaps, useful URLs and checking |
@@ -184,7 +187,7 @@ Useful URLs (every `?option`, places to stand, ways to start a train): `docs/age
 - `node tools/check-signals.mjs` — fails if a signal post, gantry leg or ground disc stands within 2.3 m of any track.
 - `node tools/run-world.mjs <scene pack id|default> <seconds> [trains]` — runs the trains with nothing drawn and prints clashes, calls at each stop and derailments as JSON.
 - `tools/page-eval.sh '<query>' <script.js>` — runs a script inside the loaded game and prints what it returns (`game.run(seconds)` runs the trains, crane, shed and yard on; `game.clashes`): use it to check anything the state of a still cannot say.
-- `tools/shed-checks/*.js` — scripts for `tools/page-eval.sh` that work Thornfield's engine shed; run them after changing `src/yard.js` or how trains ask for blocks.
+- `tools/shed-checks/*.js` — scripts for `tools/page-eval.sh` that work Thornfield's engine shed; run them after changing `src/yard.js` or how trains ask for blocks. `tools/card-checks/card.js` works the engine card, `collection.js` beside it the collection, and `marks.js` the seal and an engine only seen (four addresses): run all three after changing `src/card.js` or `src/cards.js`.
 - `tools/check-alone.sh` — checks that a vehicle whose pack says it does not couple is left alone.
 - `tools/shot.sh <name> 'cam=side&warp=30'` — needs the dev server on :8123; saves `scratch/shots/<name>.png` and `<name>.page.png` and prints the train's state. Look at the image; do not report a visual change as working without doing so. Screenshots are stills: say so when motion or interaction has not been watched.
 - `PORT=8124 tools/baseline.sh check` — makes the whole baseline afresh and compares each item. Every item must PASS; run it at the end of every task that changes `src/`.
@@ -235,8 +238,11 @@ expected beat rate is worked out from), so the manifest and roster facts must ag
 If the engine and the instructions disagree, fix both in the same change. `moveRod` in
 `src/train.js` and the "Wheels and rods" section must always agree exactly.
 
-Generated packs are reproducible: `node generators/<id>.mjs` rebuilds `packs/<id>/` byte for
-byte. Change the generator and re-run it; never hand-edit a generated `model.glb`.
+Generated packs are reproducible: `node generators/<id>.mjs` rebuilds its two files in `packs/<id>/`
+(`manifest.json` and `model.glb`) byte for byte. Change the generator and re-run it; never hand-edit a
+generated `model.glb`. An engine's pack also holds `portrait.png`, the picture on its card, which no
+generator makes and no manifest names: whoever checks the pack by eye runs `tools/portrait.sh <id>`
+after every change to the model, and the engine's entry in `src/roster.js` needs `card`.
 
 ### Generating a new pack
 

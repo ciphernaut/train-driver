@@ -9,12 +9,18 @@ must return one **asset pack** the game can load without any engine change.
 generators/<id>.mjs        the script that builds the pack (deterministic, no network)
 packs/<id>/manifest.json
 packs/<id>/model.glb       self-contained glTF 2.0 binary, textures embedded
+packs/<id>/portrait.png    (an engine only) the picture on its card, made afterwards by tools/portrait.sh
 ```
 
-`node generators/<id>.mjs` must recreate `packs/<id>/` exactly. Build geometry in code
+`node generators/<id>.mjs` must recreate the script's two files exactly. Build geometry in code
 (three.js is installed; write the GLB with whatever works under Node 22 and say what you used).
 Do not download models, textures or anything else. Original work only: no names, liveries,
 logos or look taken from any existing game.
+
+The generator does not make the portrait, because it runs no browser. Whoever checks the pack by
+eye runs `tools/portrait.sh <id>` (it needs the dev server) after every change to the model, and
+looks at the picture. The manifest does not name it and `schemaVersion` does not change for it. The
+engine's entry in `src/roster.js` needs `card`: the facts its card prints.
 
 ## Conventions (all packs)
 

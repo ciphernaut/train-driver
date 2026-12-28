@@ -20,11 +20,13 @@ import { daylight, advance, clock } from './daylight.js';
 import { buildConsole } from './console.js';
 import { Sound } from './sound.js';
 import { loadVoices, voiceFor, cardVoiceLine } from './voices.js';
-import { engineFor, trailingT, ROSTER } from './roster.js';
+import { engineFor, giveTo, trailingT, ROSTER } from './roster.js';
 import { voiceChoice } from './settings.js';
 import { buildCard } from './card.js';
+import { buildCards } from './cards.js';
+import { cardFront, cardIds, cardNumber } from './collection.js';
 import { buildUi } from './ui.js';
-import { settings, setSetting, firstVisit, hasFound, markFound, forgetAll } from './settings.js';
+import { settings, setSetting, firstVisit, hasFound, markFound, gotCards, improvementOf, forgetAll } from './settings.js';
 import { LATEST, news } from './changelog.js';
 import { WORLDS, FIRST_OPENED, chosenWorld, plainAddress, withChoices, signalStyle } from './worlds.js';
 import { buildMap } from './map.js';
@@ -63,6 +65,11 @@ import { bothUnits } from './limits.js';
 //   ?accidents=off            a train taken far too fast round a curve stays on the rails
 //   ?crane=off                no breakdown crane: a derailed train rights itself after ten minutes
 //   ?follow=<n>               start with the cameras on the n-th train (the breakdown crane is the last)
+//   ?found=<pack>,...         (or none) which engines have been found, for this visit (src/settings.js)
+//   ?seen=<pack>,...          (or none) which engines have only been seen, for this visit
+//   ?improve=<pack>:can|done,...  (or none) which engines can be improved or have been, for this visit. Any one of
+//                             ?found, ?seen and ?improve speaks for all three: one not given counts as none,
+//                             whatever the browser keeps, and nothing marked on such a visit is kept
 //   ?sound=off                start silent (U or the Sound button turns it on)
 //   ?voices=off               no measured voice parts from voices/ (every engine without a drive keeps the
 //                             plain voice; a driven engine keeps its synthesised drone, and the atomic engine's
@@ -78,7 +85,8 @@ import { bothUnits } from './limits.js';
 // Dev: ?at=<label>,<alongM>,<offsetM>,<heightM>,<turnDeg>,<pitchDeg> stands the free camera at a spot set out
 //      from the line as a scene's `place` rule is (offset positive to the right), that high above the
 //      ground, turned from facing along the track (positive to the left) and tilted (negative is down).
-//      ?card=1 opens the engine card (G). ?menu=cam|train|settings|map opens that list or panel.
+//      ?card=1 opens the engine card (G), ?card=back turned over. ?cards=1 opens the collection of cards,
+//      ?cards=<pack id> with that engine's large in it. ?menu=cam|train|settings|map opens that list or panel.
 //      ?hold=loading leaves the loading screen up when everything has loaded, to look at it.
 //      ?news=all shows the whole list of changes on the loading screen (src/changelog.js), whoever asks, and stamps nothing.
 //      ?go=<start of a place's name> stands the free camera at that place, as a click in the map's list does.
@@ -433,7 +441,7 @@ function setView(v) {
   view = v;
   document.body.dataset.view = v;
   $('desk').hidden = v !== 'console';
-  if (v === 'scenery') { ui.closeAll(); map.close(); }
+  if (v === 'scenery') { ui.closeAll(); map.close(); cards.close(); }
   if (v === 'console' && !['cab', 'free'].includes(rig.mode)) rig.setMode('cab');
   frame();
 }
@@ -457,17 +465,18 @@ const actions = {
     else { note = `Only a rail explorer's party can put it back themselves: ${train.name} waits for the crane`; noteFor = 5; }
   },
   overdrive: () => { if (shedHas()) return; train.overdrive = !train.overdrive; if (train.overdrive) { train.auto = false; train.brake = 0; } },
-  card: () => (card.open ? card.hide() : card.show(train.engine)),
+  card: () => { cards.close(); if (card.open) card.hide(); else card.show(train.engine); },
+  cards: () => { ui.closeAll(); map.close(); card.hide(); cards.toggle(); },
   whistle: () => { sound.start(); sound.whistle(train); },
   console: () => setView(view === 'console' ? 'hud' : 'console'),
   scenery: () => setView(view === 'scenery' ? viewBefore : 'scenery'),
-  camMenu: () => ui.cameras(),
-  trainMenu: () => ui.trains(),
-  settings: () => ui.settings(),
-  keys: () => ui.keys(),
-  credits: () => ui.credits(),
+  camMenu: () => { cards.close(); ui.cameras(); },
+  trainMenu: () => { cards.close(); ui.trains(); },
+  settings: () => { cards.close(); ui.settings(); },
+  keys: () => { cards.close(); ui.keys(); },
+  credits: () => { cards.close(); ui.credits(); },
   sprint: () => { rig.sprint = !rig.sprint; },
-  map: () => { ui.closeAll(); map.toggle(); },
+  map: () => { cards.close(); ui.closeAll(); map.toggle(); },
   camPrev: () => rig.cycle(-1),
   camNext: () => rig.cycle(1),
   auto: () => { if (shedHas()) return; train.overdrive = false; train.auto = !train.auto; train.throttle = 0; train.brake = train.auto ? 0 : 1; if (train.auto) train.dir = 1; },
@@ -519,7 +528,11 @@ const actions = {
   },
 };
 addEventListener('keydown', e => {
-  if (e.target.closest?.('input, textarea, select')) return;   // typing a name, working a slider, or choosing from a list
+  // Typing a name, working a slider, or choosing from a list drives nothing. (A slider keeps the
+  // focus once it has been moved, so Esc and G still work from there: Esc puts away whatever is
+  // open over the view, the followed engine's card last, and opens the settings when nothing is.)
+  const field = e.target.closest?.('input, textarea, select');
+  if (field && !(field.matches('input[type=range]') && ['Escape', 'KeyG'].includes(e.code))) return;
   if (e.repeat && e.code !== 'ArrowUp' && e.code !== 'ArrowDown') return;
   const n = e.code.startsWith('Digit') ? (Number(e.code.slice(5)) + 9) % 10 : -1; // 1..9 then 0
   if (n >= 0 && n < MODES.length) rig.setMode(MODES[n].id);
@@ -547,7 +560,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyX') actions.sprint();
   else if (e.code === 'KeyL') actions.map();
   else if (e.key === '?') actions.keys();
-  else if (e.code === 'Escape') { if (view === 'scenery') actions.scenery(); else if (map.open) map.close(); else if (!ui.closeAll()) ui.settings(); }
+  else if (e.code === 'Escape') { if (view === 'scenery') actions.scenery(); else if (map.open) map.close(); else if (cards.back()) return; else if (cards.open) cards.close(); else if (ui.closeAll()) return; else if (card.open) card.hide(); else ui.settings(); }
   else if (e.code === 'BracketLeft') actions.camPrev();
   else if (e.code === 'BracketRight') actions.camNext();
 });
@@ -569,11 +582,26 @@ watchLevers(renderer.domElement, camera, () => levers, sw => {
   for (const t of trains) t.reroute();
   shunt?.reroute();
 });
-const card = buildCard(engine => { for (const t of trains) if (t.engine === engine) t.name = engine.name; },
-  // The card's choice (driven voices, ?voices=off and the plain-off line are in cardVoiceLine,
-  // src/voices.js) is made with nothing but these arguments.
-  engine => cardVoiceLine(voiceFor(engine, voices, { variant: voiceChoice(engine.drive) }), engine, voicesOn));
+// The engine cards. Every train there is, hidden ones and those on shed too, each once: the same
+// engine may be on several, and a change to its card is a change to all of them.
+const runners = () => [...new Set([...trains, ...(yard ? yard.engines.map(e => e.train) : [])])];
+const onChange = engine => {
+  giveTo(runners().map(t => t.engine), engine);
+  for (const t of runners()) if (t.engine?.id === engine.id) t.name = engine.name;
+  cards.refresh();
+};
+const frontFor = engine => cardFront(engine, { number: cardNumber(engine.id, gotCards()), state: improvementOf(engine.id) });
+// The card's choice (driven voices, ?voices=off and the plain-off line are in cardVoiceLine,
+// src/voices.js) is made with nothing but these arguments.
+const voiceLineFor = engine => cardVoiceLine(voiceFor(engine, voices, { variant: voiceChoice(engine.drive) }), engine, voicesOn);
+const card = buildCard(onChange, { voiceLineFor, frontFor });      // the followed engine's
+card.node.id = 'card';
 document.body.append(card.node);
+// The collection (the Cards button). An engine on the line or on shed is shown as it stands there;
+// any other is made for its card.
+const cards = buildCards($('cards'), { ids: () => cardIds(gotCards()), frontFor,
+  engineOf: id => runners().find(t => t.engine?.id === id)?.engine ?? engineFor(id),
+  makeBig: onHide => buildCard(onChange, { voiceLineFor, frontFor, onHide }) });
 const ui = buildUi({ camera: id => rig.setMode(id), train: i => actions.followTrain(i),
     world: id => { setSetting('world', id); history.replaceState(null, '', plainAddress(location.href)); location.reload(); },
     forget: () => {
@@ -609,10 +637,10 @@ const map = buildMap({ track, ground, stops: stops.filter(st => st.name), land, 
 }, { trains: () => trains.filter(t => !t.hidden), train: () => train, camera: () => ({ x: camera.position.x, z: camera.position.z, heading: Math.atan2(-camera.matrixWorld.elements[8], -camera.matrixWorld.elements[10]) }) });
 // A 3D mouse's buttons: the first sprints, the second steps to the next camera.
 input.onSpaceMouseButton(n => { if (n === 0) actions.sprint(); else if (n === 1) actions.camNext(); });
-if (params.get('card')) card.show(train.engine);
+if (params.get('card')) card.show(train.engine, { back: params.get('card') === 'back' });
 // Measured voices of real engines (voices/): each of ours takes the nearest. Until they have
 // loaded, and if they never do or are switched off, every engine has the plain voice.
-if (voicesOn) loadVoices().then(list => { voices.push(...list); sound.setCatalogue(voices); if (card.open) card.show(train.engine); });
+if (voicesOn) loadVoices().then(list => { voices.push(...list); sound.setCatalogue(voices); if (card.open) card.show(train.engine); cards.refresh(); });
 const desk = buildConsole({
   regulator: v => { if (shedHas()) return; train.auto = false; train.throttle = v; if (v > 0) train.brake = 0; },
   brake: v => { if (yard?.holds(train)) return; train.auto = false; train.brake = v; if (v > 0) train.throttle = 0; },
@@ -631,6 +659,7 @@ document.body.append(desk.node);
 addEventListener('resize', frame);
 setView(['console', 'scenery'].includes(params.get('view')) ? params.get('view') : 'hud');
 if (params.get('menu')) ({ cam: ui.cameras, train: ui.trains, settings: ui.settings, map: () => map.toggle(), credits: ui.credits, keys: ui.keys })[params.get('menu')]?.();
+if (params.get('cards')) { actions.cards(); if (params.get('cards') !== '1') cards.show(params.get('cards')); }
 if (params.get('go')) { const p = map.places.find(q => q.name.toLowerCase().startsWith(params.get('go').toLowerCase())); if (p) map.places.indexOf(p) >= 0 && document.querySelectorAll('#map .places button')[map.places.indexOf(p)].click(); }
 
 let pointsText = '', note = '', noteFor = 0;      // `note`: a line shown in place of the train's status for a few seconds
@@ -779,7 +808,7 @@ if (yard) for (const e of yard.engines) e.train.smoke = smoke;
 if (shunt?.engine) shunt.engine.smoke = smoke;
 for (const t of trains) t.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
 train = followed;
-window.game = { camera, sound, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt, run: runOn, listed, follow: i => actions.followTrain(i), get clashes() { return clashes; } };
+window.game = { camera, sound, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt, card, run: runOn, listed, follow: i => actions.followTrain(i), get clashes() { return clashes; } };
 
 // Dev: ?hide=scenery,track,terrain,trains,stops,signals,yard leaves those out of the picture, to see what each costs.
 for (const name of hidden) {
@@ -806,6 +835,7 @@ renderer.setAnimationLoop(() => {
   struck();
   for (const t of trains) if (t.hidden && Math.min(t.lead.position.distanceTo(camera.position), t.lead.position.distanceTo(train.lead.position)) < FIND_M) {
     markFound(t.hidden); t.hidden = false;
+    cards.refresh();
     note = `You have found ${t.name}. It is yours to drive: pick it from the train list. From now on it lives at the engine shed.`; noteFor = 14;
   }
   breakdown(dt);

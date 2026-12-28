@@ -416,11 +416,47 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
 - The saddle tank runs at the same cruising speed as the express engines (no per-locomotive top speed).
 - The user ran it on a tablet on 2026-12-24 and said it looks good; no frame rate was measured.
 - `train-br01` (CC-BY, 29 MB) and `train-cc0-transit-01` are early import tests, not defaults.
+- The pictures of the imported engines (2026-12-28), beside our own: the works tank's smokebox and
+  wheels come out as polished metal, black with white streaks, not the flat paint of ours; Harrow Vale
+  is as dark as Ashby Belle or a little darker, its black boiler and tender showing little detail at
+  card size, and it carries the number 01 118 that the model came with. The works tank's cab windows
+  come out as flat near-white discs. The published copy has Harrow
+  Vale's picture but still not its model.
+- The engine card (2026-12-28): seen in stills at 1280 by 720 and 1024 by 768 (front, back, over the
+  driver's desk, an engine with no card of its own) and worked by a script (`tools/card-checks/card.js`);
+  not touched on a tablet, and not watched turning over. Its lettering is whichever of its list of fonts the
+  machine has (URW Gothic here), so names and lines may break elsewhere on another. Over the desk at
+  1280 by 720 its buttons are below the fold, and the card has to be scrolled to reach them. The yard
+  pilot never takes a card's figures: `stand()` in `src/shunt.js` makes it with no `engine` at all, so it
+  runs on the default figures.
+- The collection of cards (2026-12-28): worked by a script (`tools/card-checks/collection.js`) and seen in stills
+  at 1280 by 720, 1024 by 768 and 800 by 1280. Scrolling the grid by touch has not been tried on a tablet, and
+  nothing was tapped by hand. Where the bottom bar takes two lines it lies over the panel's lower edge, as it does
+  over the map's. The top bar keeps its buttons to one line at 1024 wide; the free camera's two more
+  buttons, or a longer name given to an engine, still make it two, and the panel then covers the second. (At
+  1010 px wide and under the panel starts below a second line; seen at 960.) At 1366 px wide in the Free view
+  the top bar is one line with about 45 px to spare (still `bar-1366-free`, Ashby Vale). Above 1180 px a long
+  note in the status line still wraps status, speed and gear to a second line, under any open panel (the
+  Cards button took 80 px of the bar; how wide a note fitted before it was not measured). At 1180 px wide
+  and under, the status line has its own line at 64 px, so a note in it (such as "You have found Brass
+  Halcyon…", up for 14 s) is hidden behind the settings panel (right-aligned, like the status), and behind
+  the collection while it is open above 1010 px; the new card still appears. Read from the styles, not measured.
+- The seal and the earned line (2026-12-28): no engine carries the seal, and nothing marks one seen, until the first
+  mission: nothing in the game calls `markSeen` or `setImprovement` yet. Only Radium Queen has an `improvement` in the
+  roster. Drawn and checked through `?improve=` and `?seen=` only (`tools/card-checks/marks.js`, and stills at 1280 by
+  720 and 1024 by 768). The seal covers the lower part of the Queen's tender, on the small card its wheels and more; the
+  small seal's words are set at 7.5 px, readable in a still at 1024 by 768 and not tried on a tablet. A mark made while a card
+  is on screen is not drawn there by itself: the mission has to call `cards.refresh()` (and `card.show`) in `src/main.js` too. The card type "Air" has no engine yet.
+- The pictures over the card's rays (2026-12-28, all twelve, in one still at card size and one small): all stand clear
+  of the rays. The weakest are Brass Halcyon, whose warm cream and brass are nearest the orange (its
+  thin guard at the front is nearly lost when small), Copper Kestrel's boiler for the same reason, Gadfly's propeller
+  ring, thin when small, and Ashby Belle and Harrow Vale, whose black boilers read as outline more than detail.
 
 
 - Semaphores (2026-12-27): seen in stills (a post, a bracket, a bridge, a disc, a board, the desk) and their arms counted moving by a script; not watched by a person. No white sighting boards behind arms, no signal box, no shunting discs inside yards (yard track is unsignalled), nothing marks the end of a speed limit, and a board does not bind a driven train (the curve does). The speed boards' look (cut-out numerals, yellow) is from memory of LNER and later British practice, not looked up: no page found said. A bracket can stand right beside a bridge where one signal is just out of line with its neighbours.
 
 - Finding Brass Halcyon and Amnesia (2026-12-27): by script in the page (hidden from the list; found by flying the camera to it; kept; driven off south at 4 m/s; with `found` set it stands on shed; Amnesia with the question answered no and yes, storage emptied, nothing stored after, the trains standing still), and the car seen at the foundry by day and at 23:00. Not done by hand: the note on finding it, the Amnesia button and its page as drawn, "Start new game", and turning the found car out of the shed. Found by coming within 40 m, even with a wall between.
+- The engine collection's record (2026-12-28): what is kept as found, met and improved is checked by `tests/settings.test.mjs`. Amnesia and "Start new game" were worked by a script with the game in a frame of another page: twelve cards and a seal before, eleven and none after. The "Back to defaults" button has not been clicked.
 - The gyroscope drive, the head lamp beam and seats (2026-12-27): the law is tested in Node; its three voices have been neither heard nor measured; the beam was seen in one still (an oil lamp's, at 23:00), not from the desk, not in motion, and it lights the ground and models but there is no cone in the air. Only the player's train has one. A pack's `seats` are recorded and checked but nothing sits in them.
 - Passing a signal at danger (2026-12-27): checked by script in the page only (held 335 m behind a standing train and told whose; passed at 6.7 m/s; off the rails on reaching it; and, with the train ahead moving off, free again and then held at the next red). No automated test, the desk's button and its wording not seen, no key pressed by hand. The train struck stands unharmed, points set against a train passing at danger were not tried, and backing past a train behind has no such leave.
 - Thornfield's disused line and the rebuilt Garrow Foundry (2026-12-27): driven by script only (Copper Kestrel right through at 4 m/s, into siding A to the buffers, and off the rails at 9.4 m/s; 1,200 s of the timetable with no clash), and seen in stills from the rails and the air. Nobody has driven it by hand, backed into siding B, watched the lurching ride move, or seen it at dark. The abandoned wagon and the dead engine are part of the foundry's model: they cannot be coupled to or moved (coupling exists only in Sedgeby yard). No points are seized, nothing lives there, and old track sounds as any other does (a change of sound wants variants to hear: `memory/sound-by-ear.md`). A gantry still spans the three roads at the south end, black as a new one, with relic arms on it. No footpath leads there.

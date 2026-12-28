@@ -18,7 +18,7 @@ own with a ceiling, where it can only kill itself:
 (the whole suite: `-p MemoryMax=12G`, `timeout -s KILL 420 npm test`). Exit 137 is the ceiling or the
 clock. To find which statement it is, write marks with `fs.writeSync(1, ...)` between them.
 
-Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: agents-doc, atomic, closing, check-drone, daylight, drive, fleet, gauge, grow, pack, props, routes, run-world, settings, signals, sound-drone, shed, shed-look, steelworks, thornfield, through, train-parts, voices-drone, voices and worlds, among others)
+Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: agents-doc, atomic, closing, check-drone, collection, daylight, drive, fleet, gauge, grow, pack, portraits, props, routes, run-world, settings, signals, sound-drone, shed, shed-look, steelworks, thornfield, through, train-parts, voices-drone, voices and worlds, among others)
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
 the facts in `src/roster.js`. `tools/voice-render.sh <engine> drone` renders a drive's continuous
@@ -65,6 +65,16 @@ turntable, one scenario each, and return `ok` and what they saw: `PAGE_EVAL_TIME
 tools/page-eval.sh 'scene=scene-thornfield&trains=2' tools/shed-checks/cross.js` (`helper.mjs` is
 shared by them). Run them after changing `src/yard.js` or how trains ask for blocks: every baseline
 item runs with `yard=off`. `tests/through.test.mjs` has some of the cases with nothing drawn.
+`tools/page-eval.sh 'scene=scene-thornfield&found=none&card=1' tools/card-checks/card.js` works the engine
+card: turning it over, the sliders, the name, every train of the same engine taking the change, and Esc.
+`tools/page-eval.sh 'scene=scene-thornfield&found=none' tools/card-checks/collection.js` works the collection
+(the Cards button): the grid, a card opened large, Esc, an engine found while it is open, and that nothing in the
+page tells of an engine still hidden or how many there are. Run it with `&yard=off` as well: most engines are then
+on no train. `tools/card-checks/marks.js` checks the seal of an engine that can be improved, the line for what one has
+earned, and an engine only seen. It is run four times, as `tools/page-eval.sh
+'scene=scene-thornfield&cards=train-loco-atomic<one of these>' tools/card-checks/marks.js`, with `&found=none`,
+`&improve=train-loco-atomic:can`, `&improve=train-loco-atomic:done` and `&seen=train-loco-gyro`; it tells from the
+address which case it has, and fails on any other. Allow each a minute.
 
 The gauge test line (`generators/narrow-test-line.mjs`, made the scene pack `scene-narrow-test`, in no list of
 worlds: `?scene=scene-narrow-test`) is the only narrow track there is. After changing `src/gauge.js` run
@@ -138,6 +148,21 @@ uv run tools/measure_voice.py scratch/voices/train-loco-saddle-exhaust.wav --par
 
 It reports differences and judges nothing: no tolerance has been agreed. Say that it was
 measured, not heard.
+
+The picture on an engine's card (`packs/<id>/portrait.png`) is made from the pack's own model, at one
+angle and in one light for every engine:
+
+```
+PORT=8124 tools/portrait.sh train-loco-saddle     # one or more pack ids, or `all`: every engine in the roster
+```
+
+Run it after every change to an engine's model, and look at the picture: the whole engine, its front
+towards you, metal lit, the ground clear. It notes the model's sha256 in `tools/portraits.json`, and
+`tests/portraits.test.mjs` fails when a pack's model is not the one its portrait was made from. Change
+the angle or the light (`tools/portrait.html`) for all of them or none, and make them all again. Every
+engine in the roster has one. Harrow Vale's model is not in the repository, so where it is missing the
+test cannot check its picture against it and `all` fails on that engine. Run over all twelve a second
+time, every picture came out the same to the byte (2026-12-28).
 
 WebGL works in headless Chrome here with `--use-angle=vulkan --enable-features=Vulkan`.
 Do not use `--virtual-time-budget` for screenshots: model and texture loads do not finish under it.

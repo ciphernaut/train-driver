@@ -1,7 +1,7 @@
 // The menus over the 3D view: the camera list, the train list and the settings panel. Their
 // frames are in index.html (so the buttons in them are wired with every other button, by
 // `data-act`); this fills the lists, works the sliders and opens and closes things.
-import { settings, setSetting, DEFAULTS, voiceChoice } from './settings.js';
+import { settings, setSetting, resetSettings, voiceChoice } from './settings.js';
 import { DRONES, droneVariant } from './voices.js';
 
 const $ = id => document.getElementById(id);
@@ -111,7 +111,7 @@ export function buildUi(on, get) {
     show();
   });
   $('amnesia')?.addEventListener('click', () => on.forget());
-  $('set-reset')?.addEventListener('click', () => { for (const [k, v] of Object.entries(DEFAULTS)) if (!['world', 'loco', 'trainCount', 'grow', 'growLong'].includes(k)) setSetting(k, v); show(); });
+  $('set-reset')?.addEventListener('click', () => { resetSettings(); show(); });
   show();
 
   // Credits: the first table of assets/CREDITS.md, a line for each thing made by someone else.

@@ -4,6 +4,9 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on engines, drives,
 Every locomotive pack has an entry in `src/roster.js`: an invented name, the real class its
 figures come from, and power, tractive effort, top speed and weight. Say in a comment which
 figures are published and which are estimates, and look published ones up rather than guess.
+The entry needs `card` too: what the engine's collectable card says (type, line, what it burns, how
+it is driven, what it gives off, its gauge; see the comment at the top of `src/roster.js`), read
+through `engineFacts`. `tests/collection.test.mjs` compares its gauge with the pack's.
 The laws of driving live in `src/drive.js`: `pistonPull` is the law as it always was (effort at
 low speed, then power over speed, fading at top speed, shared by the weight of the whole train)
 and what the auto-driver always drives by, whatever a roster entry says. A `drive` in a roster
@@ -53,7 +56,8 @@ latch stays its own. Under the auto-driver the machine follows the regulator tha
 hold the speed, not the one shown (`machineThrottle` in `src/drive.js`): the shown throttle is
 dv / (push·dt), 0 at a steady speed, so without the rule a driven machine idles while cruising. An entry may set `tipsAt` (default 1): the sideways acceleration
 that derails is times it. The player changes the figures on
-the engine card (G); changes are kept in the browser's local storage per pack. Overdrive (O)
+the back of the engine's card (G, or the collection; "Turn over"): a change reaches every train of
+that engine at once, running or on shed, and is kept in the browser's local storage per pack. Overdrive (O)
 multiplies power by 2.5, effort by 1.4 and top speed by 1.7 while the player is driving, which is
 how a train gets fast enough to derail. Add a roster entry in the same change as a new
 locomotive pack; without one it runs on middling defaults and is called "Engine". The engine
@@ -214,7 +218,7 @@ train does: back over a changer it is driven, or turned.
 A vehicle that changes gauge is built as `generators/INSTRUCTIONS.md`, "Wheels that change gauge", says
 (schema 1.5.0); how it runs is in `docs/agents/track.md`, "Gauge".
 
-## Engines to be found, and amnesia
+## Engines to be found
 
 A layout's `find: [{ loco, name, at, alongM, facing }]` leaves an engine standing to be found
 (the user, 2026-12-27: "hidden from the list of trains to operate until it has been discovered;
@@ -222,15 +226,46 @@ once found, it starts in the engine shed on future game starts"). `src/main.js` 
 waiting train with `hidden` set: it is in no train list, not on the map, and `nextTrain` passes
 it by. When the camera or the player's train comes within `FIND_M` (40 m) it is found: a note
 says so, it joins the list, and its pack id goes into the setting `found` (`hasFound`,
-`markFound` in `src/settings.js`). At later starts it is not made at its place; a roster
+`markFound` in `src/settings.js`), and its card joins the collection (`src/cards.js`), at once if that is
+open; until then nothing in the collection tells of it. At later starts it is not made at its place; a roster
 entry's `toFind: true` keeps it off every shed until found, and after that a shed with
 `spares: 'all'` holds it. `?found=none` or `?found=<pack>,...` overrides what is kept for a
 visit and keeps nothing (the tools' browser profiles remember, so a check that needs the engine
 where it was left must say `found=none`). Thornfield hides Brass Halcyon on the foundry's
 trailing siding (label `halcyon`).
 
+Beside `found`, the settings keep `met` (every engine the player has had a card for since cards
+began, found or only seen with `markSeen`, in the order got) and `improve` (`<pack>:can` or
+`<pack>:done`, with `setImprovement` and `improvementOf`). `gotCards()` gives the order the cards
+are numbered in: those found before `met` was kept, then `met`. `?seen=` and `?improve=` are the
+address's words for them; any one of the three options speaks for all three for the visit.
+
+## Cards
+
+Every engine in `src/roster.js` has a collectable card. Its facts are the entry's `card` (the comment at the
+top of the file says what each is), and rules read them through `engineFacts(id, state)`, never from
+`card` or from the words printed: `gives`, `boiler` and `gauge` are the ones made to be asked.
+`src/collection.js` says which cards the player has and what a front prints, `src/card.js` draws it,
+`src/cards.js` is the panel. The bars are the figures as built, whatever the player has changed.
+
+The cards are numbered from 1: first every engine that need not be found, in the roster's order, then those
+marked `toFind` in the order the player got them (`gotCards`). So a new engine goes at the end of the roster,
+or the numbers move; even there it moves those of the engines found. No page says how many there are.
+
+An engine is given an improvement in the roster: `improvement: { until: { burns: '…' }, earned: 'Fuelled' }`
+in its `card`, where `until` holds the facts that read otherwise before it is made. Nothing shows until
+`setImprovement(id, 'can')`: then the card has the round seal, "Can be improved", and the facts in `until`; after
+`setImprovement(id, 'done')` it has its own facts again and the `earned` line under them. The seal says no more
+than that: how is for the player to find out. `markSeen(id)` gives the card of an engine that cannot be driven yet.
+
+A mark made while a card is on screen is not redrawn by itself: the caller in `src/main.js` must also call
+`cards.refresh()`, as finding an engine does, and, if the followed engine's card is up (`card.open`),
+`card.show(train.engine)`.
+
+## Amnesia
+
 The panel's Amnesia button (`forgetAll` in `src/settings.js`, `forget` in `src/main.js`) asks
 once, removes every `train-driver:` key from local storage (settings, each engine's changed
-figures, what was found, the changes seen), stops the frame loop and the sound, and shows "All
-forgotten" with one button that opens the game afresh at its bare address. Nothing is stored
+figures, what was found, seen and earned, the changes seen), stops the frame loop and the sound,
+and shows "All forgotten" with one button that opens the game afresh at its bare address. Nothing is stored
 again on that page.

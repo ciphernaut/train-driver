@@ -1,0 +1,101 @@
+<!doctype html>
+<!-- Dev tool: takes the picture on an engine's card from the pack's own model, as built and alone on a
+     clear ground. Run by tools/portrait.sh.
+     ?id=<pack id>   Saves packs/<id>/portrait.png, then scratch/portraits/<id>.done, via the dev server. -->
+<script type="importmap">
+{ "imports": { "three": "../node_modules/three/build/three.module.js",
+               "three/addons/": "../node_modules/three/examples/jsm/" } }
+</script>
+<body><pre id="out">pending</pre>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { PORTRAIT } from '../src/collection.js';
+
+// One angle, one light and one fit for every engine, so the cards look like a set.
+const ROUND = THREE.MathUtils.degToRad(38), UP = THREE.MathUtils.degToRad(9);   // from +Z towards +X; above level
+const FILL_WIDTH = 0.94, FILL_HEIGHT = 0.90;
+
+const out = document.getElementById('out');
+const id = new URLSearchParams(location.search).get('id');
+const put = async (path, body) => {
+  const answer = await fetch(path, { method: 'PUT', body });
+  if (!answer.ok) throw new Error(`PUT ${path}: ${answer.status}`);
+};
+const done = said => put(`/scratch/portraits/${id}.done`, JSON.stringify({ id, ...said }));
+
+/** The corners of every mesh's bounding box, in the world. */
+function cornersOf(model) {
+  const corners = [];
+  model.updateMatrixWorld(true);
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    o.geometry.computeBoundingBox();
+    const { min, max } = o.geometry.boundingBox;
+    for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) corners.push(new THREE.Vector3(x, y, z).applyMatrix4(o.matrixWorld));
+  });
+  return corners;
+}
+
+/** Stands the camera where the corners fill the picture, centred. */
+function fit(camera, corners) {
+  const back = new THREE.Vector3(Math.sin(ROUND) * Math.cos(UP), Math.sin(UP), Math.cos(ROUND) * Math.cos(UP));
+  const target = new THREE.Box3().setFromPoints(corners).getCenter(new THREE.Vector3());
+  let away = 60;
+  const stand = () => {
+    camera.position.copy(target).addScaledVector(back, away);
+    camera.lookAt(target);
+    camera.updateMatrixWorld(true);
+  };
+  stand();
+  const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+  for (let i = 0; i < 4; i++) {         // near corners grow faster than far ones, so go round again
+    const seen = new THREE.Box3().setFromPoints(corners.map(c => c.clone().project(camera)));   // -1 to 1 each way
+    const halfHeight = away * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    target.addScaledVector(right, (seen.min.x + seen.max.x) / 2 * halfHeight * camera.aspect);
+    target.addScaledVector(up, (seen.min.y + seen.max.y) / 2 * halfHeight);
+    away *= Math.max((seen.max.x - seen.min.x) / 2 / FILL_WIDTH, (seen.max.y - seen.min.y) / 2 / FILL_HEIGHT);
+    stand();
+  }
+  return { right, up, back };
+}
+
+try {
+  const pack = `/packs/${id}/`;
+  const manifest = await (await fetch(`${pack}manifest.json`)).json();
+  const model = (await new GLTFLoader().loadAsync(pack + manifest.files.model)).scene;
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setClearAlpha(0);
+  renderer.setPixelRatio(1);
+  renderer.setSize(PORTRAIT.widthPx, PORTRAIT.heightPx);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  document.body.append(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.add(model);
+  const sky = await new HDRLoader().setDataType(THREE.FloatType).loadAsync('/assets/sky/kloofendal_48d_partly_cloudy_puresky_2k.hdr');
+  const px = sky.image.data;            // the sun's disc would turn the reflections black (src/main.js)
+  for (let i = 0; i < px.length; i++) if (px[i] > 60) px[i] = 60;
+  scene.environment = new THREE.PMREMGenerator(renderer).fromEquirectangular(sky).texture;
+
+  const camera = new THREE.PerspectiveCamera(18, PORTRAIT.widthPx / PORTRAIT.heightPx, 0.5, 1000);
+  const { right, up, back } = fit(camera, cornersOf(model));
+  const lamp = new THREE.DirectionalLight(0xffffff, 2.5);       // shines at the origin, from the camera's upper left
+  lamp.position.copy(back).sub(right).add(up);
+  scene.add(lamp);
+
+  renderer.render(scene, camera);
+  const { triangles } = renderer.info.render;
+  if (!triangles) throw new Error('nothing was drawn');
+  const png = await new Promise(resolve => renderer.domElement.toBlob(resolve, 'image/png'));
+  await put(`${pack}portrait.png`, png);
+  await done({ triangles });
+  out.textContent = `DONE ${triangles} triangles`;
+} catch (e) {
+  out.textContent = 'ERROR ' + e.stack;
+  await done({ error: String(e.stack) });
+}
+</script></body>

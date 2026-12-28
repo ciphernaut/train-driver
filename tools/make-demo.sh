@@ -4,7 +4,7 @@
 # scratch/demo-<time>/ and scratch/demo-<time>.zip. Never deletes anything; remove old copies by hand.
 #
 # Only committed work goes in (git archive HEAD); tools/build-site.sh makes the copy (three.js moved
-# out of node_modules, train-br01 left out, nothing private) and is what Vercel builds on a push to main.
+# out of node_modules, train-br01's model left out, nothing private) and is what Vercel builds on a push to main.
 #
 # Publishing is the user's step. Never put this machine on the internet to show it (no tunnels):
 # see memory/public-demo-external-host.md.

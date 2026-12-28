@@ -28,6 +28,8 @@ export const DEFAULTS = {
   voiceTurbine: 'whine', // the variant of the continuous voice for the steam turbine drive (src/voices.js, DRONES)
   signals: 'auto',  // how signals are drawn: 'semaphore', 'lights', or 'auto' for the world's own (src/worlds.js, signalStyle)
   found: '',        // the packs of the engines the player has come upon (a layout's `find`), with commas between: they live on shed from then on
+  met: '',          // the packs of the engines the player has had a card for since cards began, in the order got: found or only seen
+  improve: '',      // engines that can be improved or have been: <pack>:can or <pack>:done, with commas between
   seen: 0,          // the newest entry of the list of changes this player has been shown (src/changelog.js)
   voiceGyro: 'whirr',  // the variant of the continuous voice for the gyroscope drive (src/voices.js, DRONES)
   voiceAtomic: 'mid',  // the variant of the continuous voice for the atomic drive (src/voices.js, DRONES)
@@ -62,24 +64,61 @@ export function voiceChoice(drive) {
   return TRY[key] ?? settings[key];
 }
 
-// ?found=<pack>[,<pack>] (or ?found=none) says what has been found for this visit, whatever is
-// kept, and nothing found on such a visit is kept: for checks and stills that must come out the same.
-let FOUND = null;
-try { FOUND = new URLSearchParams(globalThis.location?.search || '').get('found'); } catch { /* nonsense in the URL */ }
-if (FOUND !== null) FOUND = FOUND === 'none' ? [] : FOUND.split(',').filter(Boolean);
+// What the player has found (and may drive), seen and earned: three lists with commas between,
+// kept with the settings. ?found=<pack>,..., ?seen=<pack>,... and ?improve=<pack>:can|done,...
+// (or =none) say them for this visit: any one of the three speaks for all, one not given counts
+// as none, whatever is kept, and nothing marked on such a visit is kept: for checks and stills
+// that must come out the same.
+const list = text => (text ?? '').split(',').filter(Boolean);
+let visit = null;      // the three lists as the address says them, or null: the settings' own
+try {
+  const asked = new URLSearchParams(globalThis.location?.search || '');
+  const [found, seen, improve] = ['found', 'seen', 'improve'].map(name => asked.get(name));
+  if (found !== null || seen !== null || improve !== null) {
+    const ids = text => (text === 'none' ? [] : list(text));
+    visit = { found: ids(found).join(','), met: [...new Set([...ids(found), ...ids(seen)])].join(','), improve: ids(improve).join(',') };
+  }
+} catch { /* nonsense in the URL */ }
+const book = () => visit ?? settings;
+const keep = (name, ids) => { if (visit) visit[name] = ids.join(','); else setSetting(name, ids.join(',')); };
+
 /** Has the player found this engine (a pack id)? */
-export const hasFound = id => (FOUND || settings.found.split(',')).includes(id);
-/** The player has come upon it: kept (unless the address says what is found). */
+export const hasFound = id => list(book().found).includes(id);
+/** Has the player come on this engine at all: found it, or only seen it? */
+export const hasMet = id => hasFound(id) || list(book().met).includes(id);
+/** The player has seen it but cannot drive it: it has a card, and is not found. */
+export function markSeen(id) {
+  if (!hasMet(id)) keep('met', [...list(book().met), id]);      // (one already met keeps its place)
+}
+/** The player has come upon it and may drive it: found, and so met. */
 export function markFound(id) {
   if (hasFound(id)) return;
-  if (FOUND) FOUND.push(id); else setSetting('found', [...settings.found.split(',').filter(Boolean), id].join(','));
+  markSeen(id);
+  keep('found', [...list(book().found), id]);
+}
+/** The engines the player has come upon (pack ids), in the order got, none twice. */
+export function gotCards() {
+  const met = list(book().met);
+  const before = list(book().found).filter(id => !met.includes(id));      // (found before `met` was kept)
+  return [...new Set([...before, ...met])];
+}
+
+const improvements = () => new Map(list(book().improve).map(entry => /^([^:]+):(can|done)$/.exec(entry)).filter(Boolean).map(m => [m[1], m[2]]));
+/** An engine's improvement: 'can' (to be earned), 'done' (earned), or null (none). */
+export const improvementOf = id => improvements().get(id) ?? null;
+/** Mark an engine's improvement 'can' or 'done'; null takes the mark away, and anything else changes nothing. */
+export function setImprovement(id, state) {
+  if (!['can', 'done', null].includes(state)) return;
+  const marks = improvements();
+  if (state === null) marks.delete(id); else marks.set(id, state);
+  keep('improve', [...marks].map(([engine, how]) => `${engine}:${how}`));
 }
 
 let forgotten = false;
 /**
  * Forget everything this game keeps in the browser: the settings, each engine's changed figures
- * and what has been found. Nothing is stored again on this page afterwards: the game is to be
- * started afresh.
+ * and what has been found, seen and earned. Nothing is stored again on this page afterwards: the
+ * game is to be started afresh.
  */
 export function forgetAll() {
   forgotten = true;
@@ -95,4 +134,11 @@ export function setSetting(name, value) {
   delete TRY[name];        // choosing in the panel clears the ?try= override for that setting
   settings[name] = value;
   try { globalThis.localStorage?.setItem(KEY, JSON.stringify(settings)); } catch { /* private window: kept for this visit only */ }
+}
+
+/** The settings "Back to defaults" leaves alone: the choice of world and its trains, what the
+ *  player has collected, and which changes they have been shown. */
+export const NOT_RESET = ['world', 'loco', 'trainCount', 'grow', 'growLong', 'found', 'met', 'improve', 'seen'];
+export function resetSettings() {
+  for (const [name, value] of Object.entries(DEFAULTS)) if (!NOT_RESET.includes(name)) setSetting(name, value);
 }
