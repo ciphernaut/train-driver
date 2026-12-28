@@ -32,6 +32,17 @@ test('a boiler a hose could be put to: the coal engines and no other', () => {
   for (const [id, e] of Object.entries(ROSTER)) assert.equal(engineFacts(id).boiler, e.card.burns === 'coal', id);
 });
 
+// The words a card may print for each class of what comes off (`gives`), and the types for each driving law.
+const WORDS = { smoke: ['smoke and steam'], fumes: ['fumes'], steam: ['vented steam'], none: ['nothing'] };
+const BY_DRIVE = { piston: ['Steam'], turbine: ['Turbine'], prop: ['Propeller'], gyro: ['Gyroscope'], atomic: ['Atomic'] };
+test('the words printed agree with the class the rules read, and the type with the drive', () => {
+  for (const [id, e] of Object.entries(ROSTER)) for (const state of [null, 'can']) {
+    const f = engineFacts(id, state);
+    assert.ok(WORDS[f.gives]?.includes(f.givesOff), `${id}: gives off "${f.givesOff}", class ${f.gives}`);
+    assert.ok(BY_DRIVE[e.drive || 'piston']?.includes(f.type), `${id}: type ${f.type}, drive ${e.drive || 'piston'}`);
+  }
+});
+
 test('a fact depends on the state: Radium Queen', () => {
   const q = s => engineFacts('train-loco-atomic', s);
   assert.deepEqual([q().burns, q().seal, q().earned], ['refined radium', false, null]);

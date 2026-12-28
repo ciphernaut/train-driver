@@ -15,7 +15,7 @@ Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=7
 `/?cards=1` (the collection, the Cards button) and `/?cards=<pack>` (that engine's card large in it; only the collection if the player has no such card),
 `/?found=none` (nothing has been found yet, whatever the browser keeps: an engine a layout hides stands where it was left; `?found=train-loco-gyro` has it on shed; nothing found on such a visit is kept),
 `/?seen=<pack>,...` and `/?improve=<pack>:can|done,...` (or `=none`: engines seen but not yet to be driven, and engines
-that can be improved or have been; the first have a round seal on their card, "Can be improved", the others a line saying what they earned; with
+that can be improved or have been; `:can` gives the card the round seal "Can be improved", `:done` gives it the line saying what was earned; with
 `&cards=<pack>` to see it. Any one of `?found=`, `?seen=` and `?improve=` speaks for
 all three: one not given counts as none, whatever the browser keeps, and nothing marked on such a visit is kept),
 `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,

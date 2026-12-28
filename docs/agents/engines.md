@@ -258,6 +258,10 @@ in its `card`, where `until` holds the facts that read otherwise before it is ma
 `setImprovement(id, 'done')` it has its own facts again and the `earned` line under them. The seal says no more
 than that: how is for the player to find out. `markSeen(id)` gives the card of an engine that cannot be driven yet.
 
+A mark made while a card is on screen is not redrawn by itself: the caller in `src/main.js` must also call
+`cards.refresh()`, as finding an engine does, and, if the followed engine's card is up (`card.open`),
+`card.show(train.engine)`.
+
 ## Amnesia
 
 The panel's Amnesia button (`forgetAll` in `src/settings.js`, `forget` in `src/main.js`) asks

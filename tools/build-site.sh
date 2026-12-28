@@ -35,5 +35,9 @@ if grep -rl node_modules "$out/index.html" "$out/src" >/dev/null; then echo "nod
 bad=$(cd "$out" && find . -mindepth 1 \( -name '.*' -o -name node_modules -o -path './scratch*' -o -path './tools*' \
   -o -path './generators*' -o -path './memory*' \) -print | head -5)
 [ -z "$bad" ] || { echo "private files in the copy: $bad" >&2; exit 1; }
+# Every engine's picture for its card came along.
+for p in "$from"/packs/*/portrait.png; do
+  [ -f "$out/${p#"$from"/}" ] || { echo "portrait not in the copy: ${p#"$from"/}" >&2; exit 1; }
+done
 
 echo "site: $out ($(find "$out" -type f | wc -l) files, $(du -sh "$out" | cut -f1))"

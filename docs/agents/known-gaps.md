@@ -426,16 +426,21 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   driver's desk, an engine with no card of its own) and worked by a script (`tools/card-checks/card.js`);
   not touched on a tablet, and not watched turning over. Its lettering is whichever of its list of fonts the
   machine has (URW Gothic here), so names and lines may break elsewhere on another. Over the desk at
-  1280 by 720 its buttons are below the fold, and the card has to be scrolled to reach them. An engine
-  changed while it shunts in the yard (the pilot) takes the change at the next start, as before.
+  1280 by 720 its buttons are below the fold, and the card has to be scrolled to reach them. The yard
+  pilot never takes a card's figures: `stand()` in `src/shunt.js` makes it with no `engine` at all, so it
+  runs on the default figures.
 - The collection of cards (2026-12-28): worked by a script (`tools/card-checks/collection.js`) and seen in stills
   at 1280 by 720, 1024 by 768 and 800 by 1280. Scrolling the grid by touch has not been tried on a tablet, and
   nothing was tapped by hand. Where the bottom bar takes two lines it lies over the panel's lower edge, as it does
   over the map's. The top bar keeps its buttons to one line at 1024 wide; the free camera's two more
   buttons, or a longer name given to an engine, still make it two, and the panel then covers the second. (At
-  1010 px wide and under the panel starts below a second line; seen at 960.) At 1180 px wide and under, a note
-  in the top bar's status line (such as "You have found Brass Halcyon…", up for 14 s) is hidden behind the
-  collection while it is open; the new card still appears.
+  1010 px wide and under the panel starts below a second line; seen at 960.) At 1366 px wide in the Free view
+  the top bar is one line with about 45 px to spare (still `bar-1366-free`, Ashby Vale). Above 1180 px a long
+  note in the status line still wraps status, speed and gear to a second line, under any open panel, as a long
+  note already did at 1280 px before the Cards button took its 80 px. At 1180 px wide and under, the status
+  line has its own line at 64 px, where every panel starts, so a note in it (such as "You have found Brass
+  Halcyon…", up for 14 s) is hidden behind the collection while it is open, and the settings panel
+  (right-aligned, like the status) covers it too; the new card still appears.
 - The seal and the earned line (2026-12-28): no engine carries the seal, and nothing marks one seen, until the first
   mission: nothing in the game calls `markSeen` or `setImprovement` yet. Only Radium Queen has an `improvement` in the
   roster. Drawn and checked through `?improve=` and `?seen=` only (`tools/card-checks/marks.js`, and stills at 1280 by

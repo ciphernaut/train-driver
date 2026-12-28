@@ -101,7 +101,8 @@ For every asset, including one used only as reference for a generated pack.
    triangles). The result is `packs/<id>/model.glb` with a hand-written manifest, or a file
    under `assets/<kind>/`. The untouched original stays in `scratch/research/`, uncommitted.
 9. Add the row to `assets/CREDITS.md` in the same change as the file (format below). A new
-   locomotive also needs its `src/roster.js` entry in that change.
+   locomotive also needs, in that change, its `src/roster.js` entry with `card` in it, a
+   `portrait.png` made by `tools/portrait.sh <id>`, and "and its portrait.png" in its credit row.
 10. Look at it in the game (`tools/shot.sh`) and commit locally. Never push.
 11. Report what you added: file, source URL, licence, what you changed, and anything you were
     unsure about.
