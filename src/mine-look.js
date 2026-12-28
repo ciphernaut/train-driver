@@ -1,13 +1,14 @@
 // Draws a mine: the hollow of src/mine.js as rock (floor, walls and roof, one mesh for each mine), the
-// timbering that stands along its galleries, and what makes its mouths dark from outside and light from
-// inside. src/tunnel.js draws the portal at the mouth and the hillside over it all, and leaves the
+// timbering that stands along its galleries, its lamps and glowing ore, and what makes its mouths dark
+// from outside and light from inside. src/tunnel.js draws the portal at the mouth and the hillside over it all, and leaves the
 // lining to this file. There is no outer shell: every face of the rock is turned inwards, so a camera that has gone into the rock sees through it into the gallery.
 // Nothing here needs a browser while it builds: the tests build it in Node.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { segFrame, TRACK_Y } from './world.js';
 import { boreFor, boreProfile } from './tunnel.js';
 import { locate } from './layout.js';
-import { MINE, mineParts, mineField, depthAt, thinRock, rockNoise } from './mine.js';
+import { MINE, mineParts, mineField, depthAt, thinRock, rockNoise, lampSpots } from './mine.js';
 
 const ROCK = { real: 0x3b352f, brick: 0x5a5e62 };
 const TIMBER = 0x5a4630;
@@ -24,18 +25,25 @@ const CURTAINS = 5, APART = 3, SHADE = 0.32;       // how many, how far apart, m
 const FIRST = 4, PAST = 2;                         // the first stands this far in from the mouth, or this far past a lit cavern, m,
 const LIT_NEAR = 25;                               // if one begins within this of the mouth, m
 const OVER = 0.6;                                  // and each reaches this far over the bore, for the rock is rough, m
-const CARD_OUT = 1, CARD_OVER = 0.5;               // the card: this far outside the mouth, and this much bigger than the bore all round, m
+const CARD_OUT = 0.05, CARD_OVER = 0.5;            // the card: this far outside the mouth (at 1 m the ground between showed unveiled at its foot), and this much bigger than the bore all round, m
+/** How many real lights a scene with a mine has, however many lamps: they stand at the nearest that burn. */
+export const MINE_LAMPS = 4;
+const LAMP = 0xffb060, LAMP_FAR = 120;             // a lamp's colour, and how far from the camera one may be and still have a real light, m
+const HALO_M = 9;                                  // the glow round a lamp that always burns is this wide, to be seen from the line outside,
+const HALO_LOW = 5.5, HALO_NEAR = 35, HALO_FAR = 55;                // from HALO_FAR on it is seen no higher than this, for the mouth hides what is much over it, and within HALO_NEAR it is at its lamp, m
+const VEIN = { long: 3.2, high: 2.2, least: 0.05, most: 0.25 };     // the ore: how big its windings are, along and up, and half the width of a vein where it is thinnest and widest, m
 const HALVINGS = 14;       // a place on the edge of the hollow is found by halving a square's side so often
 
 /**
  * Every mine of a scene, drawn: a group of `cave` meshes and `sets` of timbers. Its `userData` says
  * which mines there are (`mines`), which of them a place in the world is in (`at`) and how deep
  * (`depth`), and whether the mine a place is in is lit (`lit`). `update(dt, camera, day)` is called each
- * frame with the hour's look as it is in the open: it fades the curtains and the card. `glow` is the
- * picture of a lamp's glow, for the lamps to come. With no mine it is empty.
+ * frame with the hour's look as it is in the open: it fades the curtains and the card, and moves the few
+ * real lights to the nearest lamps that burn. `light(on)` lights every mine or darkens them: then only the
+ * caverns the scene lights and the ore are alight. `glow` is the picture of a lamp's glow. With no mine it is empty.
  */
 export function buildMines(track, ground, style = 'real', { glow = null } = {}) {
-  const group = new THREE.Group(), mines = [], curtains = [], cards = [];
+  const group = new THREE.Group(), mines = [], curtains = [], cards = [], halos = [], lights = [];
   for (const hill of ground.hills || []) if (hill.mine) {
     const name = hill.mine.name, g = {};
     const { parts, mouths, problems } = mineParts(track, hill.mine, {
@@ -47,19 +55,49 @@ export function buildMines(track, ground, style = 'real', { glow = null } = {}) 
     const field = mineField(parts, mouths);
     for (const p of problems) console.warn(`mine "${name}": ${p}`);
     for (const t of thinRock(parts, field)) console.warn(`mine "${name}": under ${MINE.thin} m of rock between two roads for ${t.lengthM.toFixed(0)} m, about ${t.x.toFixed(0)}, ${t.z.toFixed(0)}`);
-    mines.push({ name, hill, parts, mouths, problems, field, lit: false });
+    const lamps = lampSpots(parts, field).map(l => ({ ...l, y: TRACK_Y + l.y, on: l.always || !!l.glow }));
+    mines.push({ name, hill, parts, mouths, problems, field, lamps, lit: false });
     if (!parts.length) continue;
-    group.add(cave(parts, mouths, field, ROCK[style] ?? ROCK.real), timbering(track, parts, mouths, field));
+    const rock = cave(parts, mouths, field, ROCK[style] ?? ROCK.real);
+    group.add(rock, timbering(track, parts, mouths, field), ...lampsOf(lamps));
+    for (const part of parts) if (part.glow) group.add(veins(rock, part));
+    if (glow) halos.push(...lamps.filter(l => l.always).map(l => haloAt(l, glow)));
     for (const mouth of mouths) {
       curtains.push(...curtainsAt(mouth, parts, field));
       cards.push(cardAt(mouth));
     }
   }
   if (cards.length) group.add(...curtains, ...cards);
+  if (halos.length) group.add(...halos);
+  if (mines.some(m => m.lamps.length)) for (let i = 0; i < MINE_LAMPS; i++) {
+    const light = new THREE.PointLight(LAMP, 0, 38, 1.6);
+    light.name = `lamp-${i}`;
+    lights.push(light);
+  }
+  if (lights.length) group.add(...lights);
   const at = p => mines.find(m => m.field.holds(p.x, p.y - TRACK_Y, p.z)) || null;
   const depth = p => { const m = at(p); return m ? depthAt(m.field, m.mouths, p.x, p.z) : 0; };
   const lit = p => !!at(p)?.lit;
+  function light(on) {
+    for (const m of mines) { m.lit = on; for (const l of m.lamps) l.on = on || l.always || !!l.glow; }
+    for (const o of group.children) o.userData.burn?.();
+    return on;
+  }
+  // (A light with nothing to stand at is put out by its strength: were it hidden, every shader would be made again.)
+  function moveLights({ position: p }) {
+    const near = mines.flatMap(m => m.lamps).filter(l => l.on).map(l => ({ l, d: Math.hypot(l.x - p.x, l.y - p.y, l.z - p.z) })).filter(n => n.d <= LAMP_FAR).sort((a, b) => a.d - b.d);
+    lights.forEach((light, i) => {
+      const l = near[i]?.l;
+      light.intensity = l ? (l.glow ? 20 : 60) : 0;
+      if (l) { light.position.set(l.x, l.y, l.z); light.color.set(l.glow || LAMP); }
+    });
+  }
   function update(dt, camera, day) {
+    if (lights.length) moveLights(camera);
+    for (const h of halos) {
+      const { x, z } = h.position, y = h.userData.lampY, off = Math.hypot(camera.position.x - x, camera.position.z - z);
+      h.position.y = y - Math.max(0, y - TRACK_Y - HALO_LOW) * Math.min(1, Math.max(0, (off - HALO_NEAR) / (HALO_FAR - HALO_NEAR)));
+    }
     if (!cards.length) return;
     const { x, z } = camera.position, deep = depth(camera.position);
     const show = (mesh, opacity) => { mesh.material.opacity = opacity; mesh.visible = opacity > 0; };
@@ -69,8 +107,85 @@ export function buildMines(track, ground, style = 'real', { glow = null } = {}) 
     }
     for (const c of cards) { c.material.color.setHex(day.horizon); show(c, deep); }
   }
-  group.userData = { mines, at, depth, lit, update };
+  group.userData = { mines, at, depth, lit, light, update };
   return group;
+}
+
+/**
+ * The lamps of one mine: `fittings`, a cage lamp on a rod for each spot but the ore's, and `bulbs`,
+ * the glass in them. None of the materials here has a name, so Sky leaves them alone (`collect` in src/sky.js).
+ */
+function lampsOf(lamps) {
+  const hung = lamps.filter(l => !l.glow), m = new THREE.Matrix4(), c = new THREE.Color();
+  if (!hung.length) return [];
+  // The glass hangs at the spot. Nothing is more than 0.15 m under it: an engine 4.89 m high passes there, with 1 cm to spare in a narrow gallery.
+  const rod = new THREE.CylinderGeometry(0.02, 0.02, 0.9, 5).translate(0, 0.57, 0), cap = new THREE.CylinderGeometry(0.05, 0.17, 0.08, 10).translate(0, 0.13, 0);
+  const bars = [0, 1, 2, 3].map(i => new THREE.BoxGeometry(0.015, 0.23, 0.015).translate(0.13, -0.015, 0).rotateY(i * Math.PI / 2));
+  const ring = new THREE.TorusGeometry(0.13, 0.01, 4, 10).rotateX(Math.PI / 2).translate(0, -0.13, 0);
+  const fittings = new THREE.InstancedMesh(mergeGeometries([rod, cap, ring, ...bars]), new THREE.MeshStandardMaterial({ color: 0x2c2a28, roughness: 0.8 }), hung.length);
+  const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), hung.length);
+  hung.forEach((l, i) => { m.makeTranslation(l.x, l.y, l.z); fittings.setMatrixAt(i, m); bulbs.setMatrixAt(i, m); });
+  fittings.name = 'fittings';
+  bulbs.name = 'bulbs';
+  // (Dead glass is black: this material is seen as it is, and anything lighter would show in the dark.)
+  bulbs.userData.burn = () => { hung.forEach((l, i) => bulbs.setColorAt(i, c.setHex(l.on ? 0xffe2b0 : 0x000000))); bulbs.instanceColor.needsUpdate = true; };
+  bulbs.userData.burn();
+  return [fittings, bulbs];
+}
+
+/** The glow round a lamp that always burns, the same at every hour: it is to be seen in the mouth by day too. */
+function haloAt({ x, y, z }, map) {
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: LAMP, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, opacity: 0.9 }));
+  halo.position.set(x, y, z);
+  halo.userData.lampY = y;
+  halo.scale.set(HALO_M, HALO_M, 1);
+  halo.raycast = () => {};
+  halo.name = 'halo';
+  return halo;
+}
+
+/**
+ * The ore in the walls of a cavern that glows: bands cut from the very triangles of its rock where a
+ * smooth noise passes its middle value, so a vein runs on unbroken from facet to facet; brightest along its middle.
+ */
+function veins(rock, cavern) {
+  const { index, attributes: { position: a } } = rock.geometry, room = mineField([cavern]), pos = [], col = [];
+  const [p, q, r] = [0, 1, 2].map(() => new THREE.Vector3()), n = new THREE.Vector3(), e = new THREE.Vector3();
+  const winding = (x, y, z) => rockNoise(x * MINE.lattice / VEIN.long, y * MINE.lattice / VEIN.high, z * MINE.lattice / VEIN.long) - 0.5;
+  // 0 in the middle of a vein, 1 and -1 at its edges: the noise over how fast it changes there is about the metres to the middle.
+  const across = ({ x, y, z }) => {
+    const here = winding(x, y, z), fast = 10 * Math.hypot(winding(x + 0.1, y, z) - here, winding(x, y + 0.1, z) - here, winding(x, y, z + 0.1) - here);
+    return here / Math.max(fast, 0.02) / (VEIN.least + (VEIN.most - VEIN.least) * rockNoise(x - 71, y, z + 37));
+  };
+  const onWall = v => { const d = room.sd(v.x, v.z); return d > -1 && d < MINE.rough + 0.1; };
+  // What is left of a piece where `t`, times `sign`, is at least `least`. (A side is cut the same from either end, or cracks would show between two facets.)
+  const before = (u, v) => u.at.x - v.at.x || u.at.y - v.at.y || u.at.z - v.at.z;
+  const keep = (piece, sign, least) => piece.flatMap((u, i) => {
+    const v = piece[(i + 1) % piece.length], tu = u.t * sign - least, tv = v.t * sign - least, out = tu >= 0 ? [u] : [];
+    if (tu >= 0 !== tv >= 0) { const [a, b] = before(u, v) < 0 ? [u, v] : [v, u], k = (a.t - sign * least) / (a.t - b.t); out.push({ at: a.at.clone().lerp(b.at, k), t: a.t + (b.t - a.t) * k }); }
+    return out;
+  });
+  for (let i = 0; i < index.count; i += 3) {
+    [p, q, r].forEach((v, j) => v.fromBufferAttribute(a, index.getX(i + j)));
+    n.subVectors(q, p).cross(e.subVectors(r, p)).normalize();
+    if (n.y > 0.7 || ![p, q, r].every(onWall)) continue;                  // (the floor has none)
+    const piece = [p, q, r].map(v => ({ at: v.clone(), t: across(v) }));
+    for (const s of [1, -1]) {
+      const band = keep(keep(piece, s, 0), -s, -1);
+      for (let k = 2; k < band.length; k++) for (const { at, t } of [band[0], band[k - 1], band[k]]) {
+        const bright = 1 - 0.75 * Math.abs(t);
+        pos.push(at.x, at.y, at.z);
+        col.push(bright, bright, bright);
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  // (It lies in the very face of the rock, and is drawn as if a hair before it. Its colour is seen as given: toned with the rest it went pale.)
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: cavern.glow, vertexColors: true, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+  mesh.name = 'ore';
+  return mesh;
 }
 
 /** An upright plane across a road at (x, z), facing the way (tx, tz) points, from `low` to `high` over the datum. */
@@ -99,7 +214,9 @@ function curtainsAt(mouth, parts, field) {
   const all = [];
   for (let i = 0; i < CURTAINS; i++) {
     const { seg, pos, tan } = inBy(first + i * APART);
-    if (field.sd(pos.x, pos.z) >= 0) break;                             // the mine is shorter than that
+    if (field.sd(pos.x, pos.z) >= 0) break;                             // the mine is shorter than that, and open at its other end;
+    const last = all.at(-1)?.position;
+    if (last && Math.hypot(pos.x - last.x, pos.z - last.z) < 0.01) break;       // or it ends at buffers, where `inBy` stops: one there is enough
     const { half, crown } = boreFor(seg), out = { tx: -tan.x, tz: -tan.z };
     const mesh = across({ x: pos.x, z: pos.z, ...out }, half + OVER, 0, crown + OVER, { color: 0x000000, opacity: SHADE });
     mesh.name = 'curtains';

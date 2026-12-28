@@ -11,8 +11,8 @@ import { buildBlocks } from '../src/signals.js';
 import { buildPackVehicle, Train } from '../src/train.js';
 import { WORLDS } from '../src/worlds.js';
 import { boreFor, boreProfile, buildTunnels } from '../src/tunnel.js';
-import { LEVER, MINE, mineParts, mineField, depthAt, thinRock, rockNoise } from '../src/mine.js';
-import { buildMines } from '../src/mine-look.js';
+import { LEVER, MINE, mineParts, mineField, depthAt, thinRock, rockNoise, lampSpots } from '../src/mine.js';
+import { buildMines, MINE_LAMPS } from '../src/mine-look.js';
 import { layout as LINE, terrain as LAND } from '../generators/mine-test-line.mjs';
 
 /** A line and its land, as the game makes them. */
@@ -342,16 +342,17 @@ function boreTop(across, bore) {
   for (let i = 1; i < p.length; i++) { const [a, ya] = p[i - 1], [b, yb] = p[i]; if (across <= a && across >= b) return ya + (yb - ya) * (a - across) / (a - b); }
   return 0;
 }
-/** At each level, no cut of the meshes called `name` is inside the bore of the road nearest to it (0.05 m allowed). */
-function clearOfRoads(w, name, levels) {
+/** At each level, no cut of the meshes called `name` is inside the bore of the road nearest to it, by more than is allowed, m. */
+function clearOfRoads(w, name, levels, allowed = 0.05) {
   const line = everyTrack(w.track), meshes = w.mines.children.filter(o => o.name === name);
   for (const high of levels) {
     const found = cuts(meshes, high);
     assert.ok(found.length > 20, `${name} at ${high} m: only ${found.length} points to look at`);
-    for (const v of found) { const { d, bore } = nearestTrack(line, v); assert.ok(boreTop(d + 0.05, bore) <= high + 0.05, `${name} at ${high} m: ${d.toFixed(2)} m from the middle of a road`); }
+    for (const v of found) { const { d, bore } = nearestTrack(line, v); assert.ok(boreTop(d + allowed, bore) <= high + allowed, `${name} at ${high} m: ${d.toFixed(2)} m from the middle of a road`); }
   }
 }
-const LEVELS = [0.5, 1.5, 3, 3.5, 4.5, 5.2];              // the walls; over 3 m the roof, and a cap through an engine's
+const LEVELS = [0.5, 1.5, 3, 3.5, 4.5, 4.7, 4.8, 5.2];    // the walls; over 3 m the roof, and a cap through an engine's; at 4.7 and 4.8 the bend of a narrow bore's arch, where the roof comes nearest
+// (The rock is allowed 5 mm: it clears every bore by 10 mm or more, and with no corner settled away from the wall the roof stood 44 mm inside one, at 4.7 m.)
 
 test('a scene with no mine has nothing drawn for one, and its tunnel is lined as ever', () => {
   const pack = JSON.parse(fs.readFileSync(new URL('../packs/scene-narrow-test/manifest.json', import.meta.url), 'utf8')).scene;
@@ -374,7 +375,7 @@ test('the test mine is one cave of a size a tablet can draw, and the tunnel leav
 });
 test('no wall of the cave stands on a road or across the mouth, and no timber is inside the bore at any height', () => {
   const w = built(), [{ mouths: [mouth] }] = w.mines.userData.mines;
-  clearOfRoads(w, 'cave', LEVELS);
+  clearOfRoads(w, 'cave', LEVELS, 0.005);
   clearOfRoads(w, 'sets', LEVELS);
   // One set stands 1 m outside the mouth.
   const out = v => (v.x - mouth.x) * mouth.tx + (v.z - mouth.z) * mouth.tz;
@@ -382,9 +383,9 @@ test('no wall of the cave stands on a road or across the mouth, and no timber is
 });
 test('nor on a road where the rock is thin, nor where points lie across the mouth; and the console is told of both', t => {
   const { mock } = t.mock.method(console, 'warn', () => {});
-  clearOfRoads(built(TWO({ gauge: 'narrow' }), OVER_A), 'cave', LEVELS);                    // 9 cm of rock between two roads
+  clearOfRoads(built(TWO({ gauge: 'narrow' }), OVER_A), 'cave', LEVELS, 0.005);                    // 9 cm of rock between two roads
   const edge = built(EDGE, { hills: [{ near: 'p', alongM: 38, radiusM: 60, heightM: 40, mine: { name: 'Edge', caverns: [] } }] });
-  clearOfRoads(edge, 'cave', LEVELS);
+  clearOfRoads(edge, 'cave', LEVELS, 0.005);
   clearOfRoads(edge, 'sets', LEVELS);
   for (const say of [/^mine "Two roads": under 1.2 m of rock between two roads/, /^mine "Edge": points "p" lie across the mouth/]) assert.ok(mock.calls.some(c => say.test(c.arguments[0])));
 });
@@ -495,4 +496,92 @@ test('with no lit cavern near the mouth the curtains stand at the mouth; they fa
   near(from(-30), [0.32, 0.32, 0.32, 0.32, 0.32]);                                        // from outside: all of it
   near(from(8.5), [0, 0, 0.32 * 0.66 / 2, 0.32 * 0.66, 0.32 * 0.66]);                     // 8.5 of 25 m in, two passed, the third 1.5 m ahead
   near(from(25), [0, 0, 0, 0, 0]);
+});
+test('in a short mine that ends at buffers no two curtains stand in one place', () => {
+  const track = buildTrack({ runs: [{ pieces: 'BUF@b S16*3 S16:in S16*3 BUF' }], stops: [] }), buffers = at(track, 'in', 1000).x;
+  const hill = { mine: { name: 'Short', caverns: [] } }, tunnel = x => x > buffers - 6;
+  const ground = { hills: [hill], at: x => ({ tunnel: tunnel(x), hill: 40, top: 40 }), mineAt: x => (tunnel(x) ? hill : null) };
+  const mines = buildMines(track, ground), along = mines.children.filter(o => o.name === 'curtains').map(c => c.position.x);
+  assert.equal(mines.userData.mines[0].mouths.length, 1);
+  assert.equal(along.length, 2);                                       // 4 m in, and at the buffers
+  assert.ok(along[1] - along[0] > 1.9 && along[1] - along[0] < 2.1, `${along}`);
+});
+
+// --- its lamps ------------------------------------------------------------------
+test('a lamp in each cavern and one every 22 m of gallery, each hanging in the open', () => {
+  const m = mineOf(), lamps = lampSpots(m.parts, m.field);
+  const always = lamps.filter(l => l.always), glow = lamps.filter(l => l.glow), plain = lamps.filter(l => !l.always && !l.glow);
+  assert.equal(always.length, 1);
+  assert.deepEqual(glow.map(l => l.glow), ['#ffb060']);
+  const canary = at(m.track, 'canary'), ore = at(m.track, 'ore');
+  assert.ok(Math.hypot(always[0].x - canary.x, always[0].z - canary.z) < 4 && Math.abs(always[0].y - 8.4) < 0.01);
+  assert.ok(Math.hypot(glow[0].x - ore.x, glow[0].z - ore.z) < 6 && Math.abs(glow[0].y - 10.4) < 0.01);
+  assert.ok(plain.length >= 8 && plain.length <= 16, `${plain.length} gallery lamps`);        // 302 m of gallery: 14 places, less those in the two caverns
+  for (const l of lamps) assert.ok(m.field.inside(l.x, l.y, l.z, 0.2));
+  const caverns = m.parts.filter(p => p.kind === 'cavern').map(p => mineField([p]));
+  for (const l of plain) assert.ok(caverns.every(c => c.sd(l.x, l.z) > 0));
+});
+test('dark, only the first cavern\'s lamp and the ore are alight; lit, every lamp, and four real lights at the nearest', () => {
+  const { track, mines } = built(), [mine] = mines.userData.mines, lights = mines.children.filter(o => o.isPointLight && o.name.startsWith('lamp-'));
+  assert.equal(MINE_LAMPS, 4);
+  assert.equal(lights.length, MINE_LAMPS);
+  assert.equal(mine.lamps.filter(l => l.on).length, 2);
+  const eye = label => ({ position: new THREE.Vector3(at(track, label).x, TRACK_Y + 3, at(track, label).z) }), day = { horizon: 0xc3d3e0 };
+  mines.userData.update(0.1, eye('lost'), day);                  // from `lost` the two are 64 m and 92 m off
+  assert.equal(lights.filter(l => l.intensity > 0).length, 2);
+  assert.equal(mines.userData.light(true), true);
+  assert.equal(mines.userData.lit(eye('lost').position), true);
+  assert.ok(mine.lamps.every(l => l.on));
+  mines.userData.update(0.1, eye('lost'), day);
+  assert.equal(lights.filter(l => l.intensity > 0).length, 4);
+  const far = [...mine.lamps].sort((a, b) => eye('lost').position.distanceTo(new THREE.Vector3(a.x, a.y, a.z)) - eye('lost').position.distanceTo(new THREE.Vector3(b.x, b.y, b.z)))[3];
+  for (const l of lights) assert.ok(l.position.distanceTo(eye('lost').position) <= eye('lost').position.distanceTo(new THREE.Vector3(far.x, far.y, far.z)) + 0.01);
+  mines.userData.light(false);
+  mines.userData.update(0.1, eye('lost'), day);
+  assert.equal(lights.filter(l => l.intensity > 0).length, 2);
+  assert.equal(mine.lamps.filter(l => l.on).length, 2);
+});
+test('the first cavern\'s lamp has a halo to be seen from the line, the same by day and by night', () => {
+  const { track, ground, mines: plain } = built(), mines = buildMines(track, ground, 'real', { glow: new THREE.Texture() }), halos = mines.children.filter(o => o.name === 'halo');
+  assert.equal(plain.children.some(o => o.name === 'halo'), false);          // no texture, no halo
+  assert.equal(halos.length, 1);
+  assert.deepEqual([halos[0].scale.x, halos[0].scale.y, halos[0].material.name], [9, 9, '']);
+  for (const dark of [0, 1]) { mines.userData.update(0.1, { position: new THREE.Vector3(0, 9, 0) }, { horizon: 0xc3d3e0, dark }); assert.equal(halos[0].material.opacity, 0.9); }
+});
+test('the halo is at its lamp when seen from near, and low enough to be seen through the mouth from far off', () => {
+  const { track, ground } = built(), mines = buildMines(track, ground, 'real', { glow: new THREE.Texture() }), [mine] = mines.userData.mines, [m] = mine.mouths, halo = mines.children.find(o => o.name === 'halo');
+  const from = out => { mines.userData.update(0.1, { position: new THREE.Vector3(m.x + m.tx * out, TRACK_Y + 3, m.z + m.tz * out) }, { horizon: 0xc3d3e0 }); return halo.position.y - TRACK_Y; };
+  assert.ok(Math.abs(from(-5) - 8.4) < 1e-9 && Math.abs(from(10) - 8.4) < 1e-9);
+  assert.ok(Math.abs(from(40) - 5.5) < 1e-9 && Math.abs(from(300) - 5.5) < 1e-9);
+  for (let out = -20, last = from(-20); out < 40; out += 0.5) { const y = from(out); assert.ok(Math.abs(y - last) < 0.08); last = y; }
+});
+test('a scene with no mine gets no light for one', () => {
+  const pack = JSON.parse(fs.readFileSync(new URL('../packs/scene-narrow-test/manifest.json', import.meta.url), 'utf8')).scene, w = world(pack.layout, pack.terrain);
+  const mines = buildMines(w.track, w.ground);
+  let n = 0; mines.traverse(o => { if (o.isLight) n++; });
+  assert.equal(n, 0);
+  assert.equal(mines.userData.light(true), true);
+});
+test('no lamp is in the rock as it is drawn, nor hangs in the way of an engine', () => {
+  const { mines } = built(), [mine] = mines.userData.mines, cave = mines.children.find(o => o.name === 'cave'), ray = new THREE.Raycaster(), up = new THREE.Vector3(0, 1, 0);
+  cave.updateMatrixWorld(true);
+  for (const { x, y, z } of mine.lamps) {
+    // (Every face of the rock looks into the open: from inside the rock none is met.)
+    const say = `at ${x.toFixed(1)}, ${z.toFixed(1)}`, met = [up, up.clone().negate()].map(way => { ray.set(new THREE.Vector3(x, y, z), way); return ray.intersectObject(cave)[0]?.distance; });
+    assert.ok(met[0] > 0.2, `${say}: the roof ${met[0]} m over it`);
+    assert.ok(Math.abs(met[1] - (y - TRACK_Y - 0.1)) < 0.01, `${say}: the floor ${met[1]} m under it`);
+    for (let a = 0; a < 8; a++) { ray.set(new THREE.Vector3(x, y, z), new THREE.Vector3(Math.cos(a * Math.PI / 4), 0, Math.sin(a * Math.PI / 4))); const [wall] = ray.intersectObject(cave); assert.ok(!wall || wall.distance > 0.3, `${say}: rock ${wall?.distance} m beside it`); }
+  }
+  const fittings = mines.children.find(o => o.name === 'fittings');
+  fittings.geometry.computeBoundingBox();
+  assert.equal(fittings.count, mine.lamps.filter(l => !l.glow).length);
+  for (const l of mine.lamps) if (!l.glow) assert.ok(l.y - TRACK_Y + fittings.geometry.boundingBox.min.y > 4.89, 'Brass Halcyon stands 4.89 m over the datum');
+});
+test('the veins lie on the walls of the ore cavern, in its colour, and are seen through any haze', () => {
+  const { mines } = built(), [mine] = mines.userData.mines, veins = mines.children.filter(o => o.name === 'ore'), cavern = mineField([mine.parts.find(p => p.glow)]);
+  assert.equal(veins.length, 1);
+  const { material } = veins[0], found = vertices(veins);
+  assert.deepEqual([material.fog, material.name, material.color.getHex()], [false, '', 0xffb060]);
+  assert.ok(found.length > 300, `${found.length} corners`);
+  for (const v of found) assert.ok(cavern.sd(v.x, v.z) < MINE.rough + 0.1);
 });

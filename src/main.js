@@ -71,6 +71,7 @@ import { bothUnits } from './limits.js';
 //   ?improve=<pack>:can|done,...  (or none) which engines can be improved or have been, for this visit. Any one of
 //                             ?found, ?seen and ?improve speaks for all three: one not given counts as none,
 //                             whatever the browser keeps, and nothing marked on such a visit is kept
+//   ?lit=1                    every lamp of a scene's mines burns from the start (else only what the scene lights)
 //   ?sound=off                start silent (U or the Sound button turns it on)
 //   ?voices=off               no measured voice parts from voices/ (every engine without a drive keeps the
 //                             plain voice; a driven engine keeps its synthesised drone, and the atomic engine's
@@ -227,6 +228,8 @@ await stage(0.34, 'Painting the fields');
 const terrain = buildTerrain(ground, { trees: !scenePack, size: land });
 let tunnels = buildTunnels(track, ground, trackStyle);       // where a scene's hill stands over the line
 let mines = buildMines(track, ground, trackStyle, { glow: sky.fireLook.map });       // and the inside of one that is a mine
+if (params.get('lit')) mines.userData.light(true);
+const lightMines = on => mines.userData.light(on);           // (the mines there are now: K makes them again)
 let bridges = buildBridges(track, ground, trackStyle);       // where the line crosses a scene's river
 scene.add(trackMesh, terrain, tunnels, mines, bridges, buildBanks(track, ground));   // banks: earth under raised track a layout marks `bank`
 // An engine off shed is one more train on the line until it is back on the turntable.
@@ -522,8 +525,10 @@ const actions = {
     scene.add(levers = buildLevers(track, trackStyle));
     scene.remove(tunnels);
     scene.add(tunnels = buildTunnels(track, ground, trackStyle));
+    const lit = mines.userData.mines.some(m => m.lit);
     scene.remove(mines);
     scene.add(mines = buildMines(track, ground, trackStyle, { glow: sky.fireLook.map }));
+    if (lit) mines.userData.light(true);
     scene.remove(bridges);
     scene.add(bridges = buildBridges(track, ground, trackStyle));
     yard?.setStyle(trackStyle);
@@ -825,7 +830,7 @@ if (yard) for (const e of yard.engines) e.train.smoke = smoke;
 if (shunt?.engine) shunt.engine.smoke = smoke;
 for (const t of trains) t.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
 train = followed;
-window.game = { camera, renderer, scene, sound, get mines() { return mines.userData; }, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt, card, run: runOn, listed, follow: i => actions.followTrain(i), get clashes() { return clashes; } };
+window.game = { camera, renderer, scene, sound, get mines() { return { ...mines.userData, light: lightMines }; }, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt, card, run: runOn, listed, follow: i => actions.followTrain(i), get clashes() { return clashes; } };
 
 // Dev: ?hide=scenery,track,terrain,trains,stops,signals,yard leaves those out of the picture, to see what each costs.
 for (const name of hidden) {

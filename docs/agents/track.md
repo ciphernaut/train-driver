@@ -37,13 +37,14 @@ between them for 5 m or more.
 
 `src/mine-look.js` draws it: marching squares over the field at 0.75 m (`MINE.grid`), a floor at 0.1 m, a roof
 and walls cut every 1.2 m of height or so (uneven by up to 0.4 m), no corner of the roof nearer a wall than 0.35 m and
-no slope of it over 1.5 in 1 but where a bore's own arch is steeper, 78 triangles a metre of track in the test mine. The rock is pushed outwards by up to
+no slope of it over 1.5 in 1 but where a bore's own arch is steeper (before it is roughened: up to 0.45 m is added after, so a drawn facet may be steeper), 78 triangles a metre of track in the test mine. The rock is pushed outwards by up to
 0.45 m of smooth noise (`rockNoise`), never past the middle of the rock there, so none comes out in the next
 road; every face is turned inwards and there is no outer shell. The portal is still `src/tunnel.js`'s, in rock
 instead of brick and one for each mouth: over its 4.6 m (`MINE.portal`) the cave has a floor only, and its walls and roof begin just
 inside the portal's inner end, 0.1 m or more behind its face, since two surfaces in one place showed as torn
 patches. A set of timbers stands every 6 m of gallery and one 1 m outside each mouth: posts, rakers and a cap
-that follow the bore's arch from outside it, left out in caverns, bays and junctions. What makes it dark inside by day, and its mouths dark from outside, is in `docs/agents/daylight.md`, "Underground". The line to try it on is
+that follow the bore's arch from outside it, left out in caverns, bays and junctions. Its lamps (`lampSpots` in `src/mine.js`) hang one in each cavern, 0.6 m under its crown, and one every 22 m of gallery
+(`MINE.lampEvery`, all the galleries taken as one length), 0.35 m under the roof: a fitting ends 4.9 m over the datum in a narrow gallery, 1 cm over Brass Halcyon. What makes it dark inside by day, and its mouths dark from outside, is in `docs/agents/daylight.md`, "Underground". The line to try it on is
 `generators/mine-test-line.mjs` (`?scene=scene-mine-test`).
 
 Record where a piece's numbers come from in a comment beside it, and mark invented pieces

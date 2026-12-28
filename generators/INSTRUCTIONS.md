@@ -916,15 +916,15 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
     (negative is short of it, and on the track only where the pieces before the label are
     straight: the place is found by running straight on back from the labelled piece) the cavern begins; `lengthM` is how long it is, `halfM` half its
     width, `crownM` the height of its roof; `lamp: true` (optional) says it is lit, and `glow`
-    (optional, `"#rrggbb"`) the colour it glows. (The engine so far only answers which places
-    are under a mine; it draws none of this yet.) A hill with `mine` may stand over points and
+    (optional, `"#rrggbb"`) the colour it glows. (A lit cavern's lamp
+    burns at every hour, and `glow` puts veins of that colour in its walls.) A hill with `mine` may stand over points and
     over narrow-only and four-rail track, and still not over a stop, raised track, a yard or a
     shed. A mine has one mouth, on plain track, with no points within 15 m of it either way: all
     the narrow-only track of a mine is one section that holds one train, so a second mouth would
     let two trains in to stand facing each other. A cavern lies wholly where the hill stands at
     least 4 m over its `crownM`, and its `halfM` is no more than 1.2 times the hill's height over
     the track there, less 4.6 m (a hill of 13.7 m: 11.8 m), or the land comes up through its
-    floor (the engine itself is to leave out, with a warning, a cavern the hill does not cover by
+    floor (the engine itself leaves out, with a warning, a cavern the hill does not cover by
     1 m). Two roads of a mine which do not meet at points keep either under one bore's width
     apart or at least 1.2 m of rock between them, or lie in one cavern.
 - `props`: every prop node in the GLB, with its height (top to lowest point, including any

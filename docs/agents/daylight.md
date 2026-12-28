@@ -51,5 +51,18 @@ Two things at each mouth put that right (`src/mine-look.js`, faded each frame by
 Five thin black *curtains* 3 m apart, seen from outside only, make the way in go dark: from 4 m in,
 or from 2 m past a lit cavern that begins within 25 m, so that its glow is seen from outside. They
 fade with the camera's depth, and each over the last 3 m before the camera passes it. One *card*,
-1 m outside and facing in, is the colour of the hour's horizon and shows as the camera goes deeper:
+just outside and facing in, is the colour of the hour's horizon and shows as the camera goes deeper:
 from inside, the mouth is a patch of sky and not a black hole. Seen in stills of the test line only.
+
+**Lamps in a mine** (`src/mine-look.js`). A cavern with `lamp` is lit at every hour, one with `glow` has
+veins of ore in its walls in that colour, and all the other lamps are dead until the mine is lit
+(`userData.light(on)`; `game.mines.light(true)`, `?lit=1`; K keeps it). The ore is a band cut from the
+cave's own triangles along a smooth noise, seen through any haze. However many lamps burn, a scene with a
+mine has four real lights (`MINE_LAMPS`, `lamp-0` to `lamp-3`; one with none has none): each frame they go
+to the nearest lamps that burn within 120 m of the camera, 60 strong and warm, or 20 in the ore's colour,
+and those to spare are put out by their strength, never hidden, or every shader would be made again. A
+lamp that always burns has a halo 9 m across, the same by day and by night, so that the mouth glows from
+the line outside. The lamp is too high to be seen through the mouth from far off, so the halo goes by the
+camera: at the lamp within 35 m of it, sinking to 5.5 m over the datum from 55 m on. No material here has
+a name, so `Sky` leaves them alone. The low light of a lit mine (`UNDER.hemi`, 1.2) was looked at in stills
+with the lamps on: the lamps' pools stand out from it, and roof facets turned from a lamp are nearly black still.

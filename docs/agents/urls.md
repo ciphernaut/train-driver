@@ -41,4 +41,6 @@ synthesised drone; Radium Queen's card still names the hum and its variant and r
 
 `&stand=<label>[,<alongM>]` stands the first train with its front that far past the label, at rest, under the player's hand (`&stand=j2,-10`: in the mine, on narrow track). A label the layout has not got, or a place with no rails for the train, leaves it where it was, with a warning in the console. A vehicle that changes gauge, stood on four-rail track, is set standard: `j1,-10` puts Brass Halcyon's front on the last four-rail piece with its wheels set wide, good for a still but not for judging wheels or driving on.
 
+`?lit=1` lights every lamp of a scene's mines from the start (`game.mines.light(true)` in a script does the same, and `light(false)` puts them out); without it only the caverns the scene lights and the ore are alight.
+
 `?signals=semaphore` or `?signals=lights` draws the signals that way whatever the world and the setting. `?news=all` shows the whole list of changes (`src/changelog.js`) first on the loading screen and stamps nothing; with `hold=loading` the screen stays up to be looked at. A returning player (stored settings, `seen` below the newest entry) sees what is newer, once, and the loading screen then waits for Start (not under a script: `navigator.webdriver`).

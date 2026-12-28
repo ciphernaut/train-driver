@@ -560,6 +560,15 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   - How dark it is goes by the straight distance to the middle of the nearest mouth, not by the way there (within about 10 m of the
     mouth by no more than four times the distance in from its plane), so a gallery that comes back within 25 m of the mouth
     behind rock is lighter than it should be.
+  - Two mouths that face the same way can make the dark step, where one joins or leaves at the edge of its reach (`depthAt` in
+    `src/mine.js`; a probe found a step of up to 0.298, with mouths 8.65 m aside and 9 m on). A mine has one mouth.
+  - A lit mine has four real lights however many lamps burn (`MINE_LAMPS`), so a lamp far from the camera is a bright bulb that lights
+    nothing round it, and one may light up or go out in view, some 40 m off or more (from the code; nothing was watched moving). No rock stops a lamp's
+    light: it shines into the next gallery too. Drawing a frame at `j2` in the test mine took 1.5 ms with the four and 1.3 ms
+    without (medians of 300 each, on a clock that reads in tenths, on a GPU shared with other work, and no tablet's).
+  - The glow of the first cavern's lamp is seen from outside only within about 8 degrees of the line of the mouth. Coming up
+    to the mouth, between 55 and 35 m from the lamp, the halo rises from 5.5 m to its lamp and stands under it meanwhile (stills only).
+  - The ore cavern of a lit mine is the darkest place in it: its one light is the ore's, 20 against a lamp's 60, 10.4 m up.
   - The curtains at a mouth follow one road: at points among them they stand across the first leg only, and a lit cavern on the
     other leg is not known to them, so they stand at the mouth. From the code; the test line's end before its first points.
   - Smoke never goes darker than 0.3 (`smoke.uniforms.light` in `src/main.js`), so a smoking engine's puffs would show grey in a

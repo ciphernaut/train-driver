@@ -276,7 +276,10 @@ export function mineField(parts, mouths = []) {
  * to the nearest mouth's middle, and close to the mouth by no more than four times the distance in from
  * its plane: beside the centre line it then rises from nothing there too, and does not step. (Where
  * mouths that face the same way stand close together, in from the plane of the one it is furthest in
- * from: by the nearest's alone it fell to nothing where the road into another passes that plane.)
+ * from: by the nearest's alone it fell to nothing where the road into another passes that plane. It can
+ * still step where one of two such mouths comes to the edge of its reach, and is counted or not: by up to
+ * 0.298 with mouths 8.65 m aside and 9 m on, in a probe. The contract allows a mine one mouth; a cure
+ * would need one mouth to give way to the other by degrees.)
  */
 export function depthAt(field, mouths, x, z) {
   let near = null, far = Infinity;
@@ -315,4 +318,29 @@ export function thinRock(parts, field) {
     const lengthM = run.at(-1).along, { x, z } = run.find(p => p.along >= lengthM / 2);
     return { x, z, lengthM };
   });
+}
+
+const HUNG = 0.35, HUNG_HIGH = 0.6;       // a lamp hangs this far under a gallery's roof, and under a cavern's, m
+
+/**
+ * Where a mine's lamps hang: [{ x, y, z, always, glow }]. One in the middle of each cavern (`always`
+ * if the scene says it is lit, `glow` the colour of its ore or null), and one every `MINE.lampEvery`
+ * metres along the galleries, but in no cavern. The galleries are measured as one length, in the order
+ * they come: each is one piece of track, and by itself mostly too short for a lamp.
+ */
+export function lampSpots(parts, field) {
+  const caverns = parts.filter(p => p.kind === 'cavern'), rooms = mineField(caverns), spots = [];
+  for (const { line, crown, lamp, glow } of caverns) {
+    const n = line.length - 1, [a, b] = [line[Math.floor(n / 2)], line[Math.ceil(n / 2)]];         // (its points are evenly spaced)
+    spots.push({ x: (a[0] + b[0]) / 2, y: crown - HUNG_HIGH, z: (a[1] + b[1]) / 2, always: !!lamp, glow: glow || null });
+  }
+  let from = 0, next = MINE.lampEvery / 2;
+  for (const { kind, seg, d0, d1 } of parts) if (kind === 'gallery') {
+    for (; next < from + d1 - d0; next += MINE.lampEvery) {
+      const { x, z } = placeOn(seg, d0 + next - from);
+      if (rooms.sd(x, z) > 0) spots.push({ x, y: field.roof(x, z) - HUNG, z, always: false, glow: null });
+    }
+    from += d1 - d0;
+  }
+  return spots;
 }
