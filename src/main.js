@@ -63,6 +63,11 @@ import { bothUnits } from './limits.js';
 //   ?accidents=off            a train taken far too fast round a curve stays on the rails
 //   ?crane=off                no breakdown crane: a derailed train rights itself after ten minutes
 //   ?follow=<n>               start with the cameras on the n-th train (the breakdown crane is the last)
+//   ?found=<pack>,...         (or none) which engines have been found, for this visit (src/settings.js)
+//   ?seen=<pack>,...          (or none) which engines have only been seen, for this visit
+//   ?improve=<pack>:can|done,...  (or none) which engines can be improved or have been, for this visit. Any one of
+//                             ?found, ?seen and ?improve speaks for all three: one not given counts as none,
+//                             whatever the browser keeps, and nothing marked on such a visit is kept
 //   ?sound=off                start silent (U or the Sound button turns it on)
 //   ?voices=off               no measured voice parts from voices/ (every engine without a drive keeps the
 //                             plain voice; a driven engine keeps its synthesised drone, and the atomic engine's

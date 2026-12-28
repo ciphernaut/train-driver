@@ -14,6 +14,8 @@ const visit = (search = '', stored = {}) => {
     getItem: k => stored[k] ?? null,
     setItem: (k, v) => { writes.push([k, v]); stored[k] = v; },
     removeItem: k => { delete stored[k]; },
+    get length() { return Object.keys(stored).length; },
+    key: i => Object.keys(stored)[i] ?? null,
   };
   return { settings: import(`../src/settings.js?case=${++fresh}`), writes };
 };
@@ -139,4 +141,70 @@ test('atomic unknown and inherited variants resolve to mid', async () => {
   const byStore = await visit('', { 'train-driver:settings': JSON.stringify({ voiceAtomic: 'gone' }) }).settings;
   assert.equal(byStore.voiceChoice('atomic'), 'gone');
   assert.equal(droneVariant('atomic', byStore.voiceChoice('atomic')), 'mid');
+});
+
+// --- What the player has found, seen and earned (the engine cards) --------------------------
+const KEY = 'train-driver:settings', kept = o => ({ [KEY]: JSON.stringify(o) });
+
+test('found before there were cards: the engine is met, ahead of what is met later', async () => {
+  const s = await visit('', kept({ found: 'train-loco-gyro' })).settings;
+  assert.deepEqual(s.gotCards(), ['train-loco-gyro']);
+  s.markSeen('b');
+  assert.deepEqual(s.gotCards(), ['train-loco-gyro', 'b']);
+});
+
+test('seeing an engine found before there were cards does not move its number', async () => {
+  const stored = kept({ found: 'a' }), s = await visit('', stored).settings;
+  s.markSeen('b');
+  s.markSeen('a');
+  assert.deepEqual(s.gotCards(), ['a', 'b']);
+  assert.deepEqual((await visit('', stored).settings).gotCards(), ['a', 'b']);
+});
+
+test('seen is not found; found later, it keeps its place', async () => {
+  const stored = {}, s = await visit('', stored).settings;
+  s.markSeen('a'); s.markFound('b'); s.markSeen('a');
+  assert.deepEqual([s.hasMet('a'), s.hasFound('a'), s.hasFound('b')], [true, false, true]);
+  s.markFound('a');
+  assert.deepEqual(s.gotCards(), ['a', 'b']);
+  assert.deepEqual((await visit('', stored).settings).gotCards(), ['a', 'b']);      // kept for the next visit
+});
+
+test('the address says found, seen and improved together for one visit, and nothing is kept', async () => {
+  const { settings, writes } = visit('?seen=b,a', kept({ found: 'x', met: 'x,y', improve: 'x:can' })), s = await settings;
+  assert.deepEqual([s.gotCards(), s.hasFound('x'), s.improvementOf('x')], [['b', 'a'], false, null]);
+  s.markFound('c'); s.setImprovement('c', 'done');
+  assert.deepEqual([s.gotCards(), s.improvementOf('c'), writes.length], [['b', 'a', 'c'], 'done', 0]);
+});
+
+test('?found= and ?seen= together: the found first, none twice', async () => {
+  assert.deepEqual((await visit('?found=a&seen=b,a').settings).gotCards(), ['a', 'b']);
+  assert.deepEqual((await visit('?found=none', kept({ met: 'x' })).settings).gotCards(), []);
+});
+
+test('an improvement is kept, changed and taken away; nonsense is ignored', async () => {
+  const stored = {}, s = await visit('', stored).settings;
+  s.setImprovement('q', 'can'); s.setImprovement('r', 'can'); s.setImprovement('q', 'done');
+  const again = await visit('', stored).settings;
+  assert.deepEqual([again.improvementOf('q'), again.improvementOf('r')], ['done', 'can']);
+  again.setImprovement('r', null);
+  assert.equal(again.improvementOf('r'), null);
+  const odd = await visit('?improve=q,r:maybe,:can,t:can').settings;
+  assert.deepEqual(['q', 'r', '', 't'].map(odd.improvementOf), [null, null, null, 'can']);
+});
+
+test('back to defaults keeps what was found, met and earned, and the changes shown', async () => {
+  const mine = { found: 'a', met: 'a,b', improve: 'b:can', seen: 5, world: 'scene-steelworks' };
+  const s = await visit('', kept({ ...mine, sndWind: 1.5 })).settings;
+  s.resetSettings();
+  assert.equal(s.settings.sndWind, s.DEFAULTS.sndWind);
+  for (const [k, v] of Object.entries(mine)) assert.equal(s.settings[k], v, k);
+});
+
+test('amnesia forgets the collection', async () => {
+  const stored = kept({ found: 'a', met: 'a,b', improve: 'b:done' });
+  const s = await visit('', stored).settings;
+  s.forgetAll(); s.markSeen('c');
+  assert.deepEqual(Object.keys(stored), []);
+  assert.deepEqual((await visit('', stored).settings).gotCards(), []);
 });

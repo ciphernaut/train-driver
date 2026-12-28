@@ -232,8 +232,14 @@ visit and keeps nothing (the tools' browser profiles remember, so a check that n
 where it was left must say `found=none`). Thornfield hides Brass Halcyon on the foundry's
 trailing siding (label `halcyon`).
 
+Beside `found`, the settings keep `met` (every engine the player has had a card for since cards
+began, found or only seen with `markSeen`, in the order got) and `improve` (`<pack>:can` or
+`<pack>:done`, with `setImprovement` and `improvementOf`). `gotCards()` gives the order the cards
+are numbered in: those found before `met` was kept, then `met`. `?seen=` and `?improve=` are the
+address's words for them; any one of the three options speaks for all three for the visit.
+
 The panel's Amnesia button (`forgetAll` in `src/settings.js`, `forget` in `src/main.js`) asks
 once, removes every `train-driver:` key from local storage (settings, each engine's changed
-figures, what was found, the changes seen), stops the frame loop and the sound, and shows "All
-forgotten" with one button that opens the game afresh at its bare address. Nothing is stored
+figures, what was found, seen and earned, the changes seen), stops the frame loop and the sound,
+and shows "All forgotten" with one button that opens the game afresh at its bare address. Nothing is stored
 again on that page.
