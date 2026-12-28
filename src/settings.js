@@ -106,8 +106,9 @@ export function gotCards() {
 const improvements = () => new Map(list(book().improve).map(entry => /^([^:]+):(can|done)$/.exec(entry)).filter(Boolean).map(m => [m[1], m[2]]));
 /** An engine's improvement: 'can' (to be earned), 'done' (earned), or null (none). */
 export const improvementOf = id => improvements().get(id) ?? null;
-/** Mark an engine's improvement 'can' or 'done'; null takes the mark away. */
+/** Mark an engine's improvement 'can' or 'done'; null takes the mark away, and anything else changes nothing. */
 export function setImprovement(id, state) {
+  if (!['can', 'done', null].includes(state)) return;
   const marks = improvements();
   if (state === null) marks.delete(id); else marks.set(id, state);
   keep('improve', [...marks].map(([engine, how]) => `${engine}:${how}`));

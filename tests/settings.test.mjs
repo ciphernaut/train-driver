@@ -193,8 +193,20 @@ test('an improvement is kept, changed and taken away; nonsense is ignored', asyn
   assert.deepEqual(['q', 'r', '', 't'].map(odd.improvementOf), [null, null, null, 'can']);
 });
 
-test('back to defaults keeps what was found, met and earned, and the changes shown', async () => {
-  const mine = { found: 'a', met: 'a,b', improve: 'b:can', seen: 5, world: 'scene-steelworks' };
+test('an improvement marked with a wrong word, or none, leaves the mark as it was', async () => {
+  const { settings, writes } = visit('', kept({ improve: 'q:can,r:done' })), s = await settings;
+  for (const wrong of [undefined, 'maybe', '', 'Done', true, 'constructor']) { s.setImprovement('q', wrong); s.setImprovement('new', wrong); }
+  assert.deepEqual(['q', 'r', 'new'].map(s.improvementOf), ['can', 'done', null]);
+  assert.equal(writes.length, 0);
+});
+
+test('?improve= alone speaks for all: what is kept as found and met is not looked at', async () => {
+  const s = await visit('?improve=x:can', kept({ found: 'x', met: 'x,y' })).settings;
+  assert.deepEqual([s.gotCards(), s.hasFound('x'), s.hasMet('y'), s.improvementOf('x')], [[], false, false, 'can']);
+});
+
+test('back to defaults keeps what was found, met and earned, the changes shown, and the world and its trains', async () => {
+  const mine = { found: 'a', met: 'a,b', improve: 'b:can', seen: 5, world: 'scene-steelworks', loco: 'train-loco-prop', trainCount: 4, grow: '7', growLong: 300 };
   const s = await visit('', kept({ ...mine, sndWind: 1.5 })).settings;
   s.resetSettings();
   assert.equal(s.settings.sndWind, s.DEFAULTS.sndWind);

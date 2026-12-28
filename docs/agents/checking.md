@@ -66,11 +66,15 @@ tools/page-eval.sh 'scene=scene-thornfield&trains=2' tools/shed-checks/cross.js`
 shared by them). Run them after changing `src/yard.js` or how trains ask for blocks: every baseline
 item runs with `yard=off`. `tests/through.test.mjs` has some of the cases with nothing drawn.
 `tools/page-eval.sh 'scene=scene-thornfield&found=none&card=1' tools/card-checks/card.js` works the engine
-card: turning it over, the sliders, the name, and every train of the same engine taking the change.
+card: turning it over, the sliders, the name, every train of the same engine taking the change, and Esc.
 `tools/page-eval.sh 'scene=scene-thornfield&found=none' tools/card-checks/collection.js` works the collection
 (the Cards button): the grid, a card opened large, Esc, an engine found while it is open, and that nothing in the
 page tells of an engine still hidden or how many there are. Run it with `&yard=off` as well: most engines are then
-on no train. Allow each a minute.
+on no train. `tools/card-checks/marks.js` checks the seal of an engine that can be improved, the line for what one has
+earned, and an engine only seen. It is run four times, as `tools/page-eval.sh
+'scene=scene-thornfield&cards=train-loco-atomic<one of these>' tools/card-checks/marks.js`, with `&found=none`,
+`&improve=train-loco-atomic:can`, `&improve=train-loco-atomic:done` and `&seen=train-loco-gyro`; it tells from the
+address which case it has, and fails on any other. Allow each a minute.
 
 The gauge test line (`generators/narrow-test-line.mjs`, made the scene pack `scene-narrow-test`, in no list of
 worlds: `?scene=scene-narrow-test`) is the only narrow track there is. After changing `src/gauge.js` run

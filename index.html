@@ -119,6 +119,9 @@
   .tc .badge { border: 1.5px solid #3bb7a8; color: #3bb7a8; border-radius: 20px; padding: 2px 9px; }
   .tc .pic { position: relative; height: 150px; margin-top: 8px; overflow: hidden; border-radius: 8px 8px 60px 8px; background: repeating-conic-gradient(from 0deg at 50% 100%, #f2a03d 0 6deg, #e2752b 6deg 12deg); }
   .tc .pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .tc .frame { position: relative; }      /* (the picture and, over its cut corner, the seal of an engine that can be improved) */
+  .tc .seal { position: absolute; right: 4px; bottom: 4px; width: 62px; height: 62px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; text-align: center; background: #f2a03d; color: #10213c;
+              font-weight: 800; font-size: 9.5px; line-height: 1.15; letter-spacing: .04em; text-transform: uppercase; box-shadow: 0 0 0 3px #10213c, 0 0 0 4.5px #f2a03d; }
   .tc h2.name { margin: 9px 0 0; font-weight: 800; font-size: 23px; line-height: 1.05; letter-spacing: .12em; text-transform: uppercase; overflow-wrap: anywhere; }
   .tc .sub { margin: 5px 0 8px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #3bb7a8; }
   .tc dl, .tc dt, .tc dd { margin: 0; }
@@ -130,6 +133,7 @@
   .tc .facts { margin-top: 8px; padding-top: 7px; border-top: 1.5px solid #f2a03d; }
   .tc .facts div { display: flex; gap: 8px; margin: 3px 0; }
   .tc .facts dt { width: 78px; flex: none; padding-top: 1px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #3bb7a8; }
+  .tc .earned { margin: 8px 0 0; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #f2a03d; }
   .tc .note { margin: 7px 0 0; font-size: 12px; color: #8fa3c4; }
   .tc input.name { width: 100%; box-sizing: border-box; margin: 0; padding: 6px 8px; font-family: inherit; font-size: 18px; color: inherit; background: #1d3760; border: 1px solid #3bb7a8; border-radius: 6px; }
   .tc label { position: relative; display: grid; grid-template-columns: 92px 1fr 74px; align-items: center; gap: 8px; min-height: 40px; }
@@ -142,6 +146,7 @@
   .tc.small .top { font-size: 10.5px; letter-spacing: .14em; }
   .tc.small .badge { padding: 1px 7px; }
   .tc.small .pic { height: 88px; margin-top: 6px; border-radius: 6px 6px 34px 6px; }
+  .tc.small .seal { width: 50px; height: 50px; font-size: 7.5px; }
   .tc.small h2.name { font-size: 14px; margin-top: 7px; }
   .tc.small .sub { font-size: 10.5px; letter-spacing: .08em; margin: 4px 0 0; }
   /* The collection (src/cards.js): a grid of small cards, and one of them large over it. */
@@ -152,7 +157,7 @@
                 grid-auto-rows: max-content; }      /* (or the rows are squashed to fit, and never scroll) */
   #cards .big { position: absolute; inset: 0; display: grid; place-items: center; overflow-y: auto; background: #0b1218d9; }
   #cards .hand, #cards .big { padding-bottom: 30px; scrollbar-width: thin; scrollbar-color: #f2a03d #10213c; }      /* (clear of the bottom bar when that takes two lines) */
-  @media (max-width: 900px) { #cards { top: 116px; } }      /* (the top bar takes two lines) */
+  @media (max-width: 1010px) { #cards { top: 116px; } }      /* (the top bar takes two lines, or may with a long train name) */
   #desk .levers { display: flex; gap: 14px; height: 100%; }
   #desk .lever { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #e6d7b0; }
   #desk .slot { --v: 0; position: relative; flex: 1; width: 46px; border-radius: 8px; background: #0c1412; border: 2px solid #b08d4a;
@@ -296,7 +301,7 @@
     <dt>C, H, G</dt><dd>driver's desk, scenery only, engine card</dd>
     <dt>K, U, V</dt><dd>track look, sound, scenery steam</dd>
     <dt>L</dt><dd>the map: tap a spot to fly the free camera there, a train to follow it</dd>
-    <dt>Esc</dt><dd>the settings</dd>
+    <dt>Esc</dt><dd>put away what is open; with nothing open, the settings</dd>
     <dt>?</dt><dd>this list</dd>
     <dt>3D mouse</dt><dd>flies the free camera and swings the others; its first button sprints, its second steps the camera</dd>
   </dl>

@@ -1,5 +1,5 @@
 // Works the followed engine's card through the page: its front, turning it over, the sliders and
-// the name on its back, and that every train of the same engine takes the change. Run with
+// the name on its back, that every train of the same engine takes the change, and Esc. Run with
 //   tools/page-eval.sh 'scene=scene-thornfield&found=none&card=1' tools/card-checks/card.js
 // and returns { ok, failed: [what] }. It presses "As built" at the end, whatever failed: the
 // browser profile the tools share keeps an engine's changed figures.
@@ -9,6 +9,7 @@ const card = document.getElementById('card');
 const one = s => card.querySelector(s), all = s => [...card.querySelectorAll(s)];
 const drawn = node => !!node && node.getClientRects().length > 0;
 const set = (input, value, event) => { input.value = value; input.dispatchEvent(new Event(event, { bubbles: true })); };
+const press = (code, on = document.body) => { for (const type of ['keydown', 'keyup']) on.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true })); };
 const bars = () => all('.bars dd').map(dd => dd.textContent).join('|');
 const engine = game.train.engine;
 // Every train on the line, hidden ones too, and those on shed.
@@ -61,6 +62,21 @@ try {
   check('a wide name fits the back', fits());
   one('.turn').click();
   check('a wide name fits the front', drawn(one('h2.name')) && fits());
+
+  const settings = document.getElementById('settings');
+  one('.turn').click();
+  one('[data-f=powerKW] input').focus();
+  press('Escape', one('[data-f=powerKW] input'));
+  check('Esc from a slider puts the card away', !drawn(card) && settings.hidden);
+  press('KeyG');
+  check('G shows it again', drawn(card));
+  press('Escape');
+  check('Esc puts the card away, and the settings do not open', !drawn(card) && settings.hidden);
+  press('Escape');
+  check('Esc again opens the settings', !settings.hidden);
+  press('Escape');
+  check('and once more shuts them', settings.hidden);
+  game.card.show(game.train.engine);
 
   const missing = one('.pic img');
   await new Promise(done => { missing.addEventListener('error', done, { once: true }); missing.src = './packs/none/portrait.png'; });

@@ -529,7 +529,8 @@ const actions = {
 };
 addEventListener('keydown', e => {
   // Typing a name, working a slider, or choosing from a list drives nothing. (A slider keeps the
-  // focus once it has been moved, so Esc and G still put things away from there.)
+  // focus once it has been moved, so Esc and G still work from there: Esc puts away whatever is
+  // open over the view, the followed engine's card last, and opens the settings when nothing is.)
   const field = e.target.closest?.('input, textarea, select');
   if (field && !(field.matches('input[type=range]') && ['Escape', 'KeyG'].includes(e.code))) return;
   if (e.repeat && e.code !== 'ArrowUp' && e.code !== 'ArrowDown') return;
@@ -559,7 +560,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyX') actions.sprint();
   else if (e.code === 'KeyL') actions.map();
   else if (e.key === '?') actions.keys();
-  else if (e.code === 'Escape') { if (view === 'scenery') actions.scenery(); else if (map.open) map.close(); else if (cards.back()) return; else if (cards.open) cards.close(); else if (!ui.closeAll()) ui.settings(); }
+  else if (e.code === 'Escape') { if (view === 'scenery') actions.scenery(); else if (map.open) map.close(); else if (cards.back()) return; else if (cards.open) cards.close(); else if (ui.closeAll()) return; else if (card.open) card.hide(); else ui.settings(); }
   else if (e.code === 'BracketLeft') actions.camPrev();
   else if (e.code === 'BracketRight') actions.camNext();
 });

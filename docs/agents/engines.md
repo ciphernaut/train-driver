@@ -218,7 +218,7 @@ train does: back over a changer it is driven, or turned.
 A vehicle that changes gauge is built as `generators/INSTRUCTIONS.md`, "Wheels that change gauge", says
 (schema 1.5.0); how it runs is in `docs/agents/track.md`, "Gauge".
 
-## Engines to be found, and amnesia
+## Engines to be found
 
 A layout's `find: [{ loco, name, at, alongM, facing }]` leaves an engine standing to be found
 (the user, 2026-12-27: "hidden from the list of trains to operate until it has been discovered;
@@ -239,6 +239,26 @@ began, found or only seen with `markSeen`, in the order got) and `improve` (`<pa
 `<pack>:done`, with `setImprovement` and `improvementOf`). `gotCards()` gives the order the cards
 are numbered in: those found before `met` was kept, then `met`. `?seen=` and `?improve=` are the
 address's words for them; any one of the three options speaks for all three for the visit.
+
+## Cards
+
+Every engine in `src/roster.js` has a collectable card. Its facts are the entry's `card` (the comment at the
+top of the file says what each is), and rules read them through `engineFacts(id, state)`, never from
+`card` or from the words printed: `gives`, `boiler` and `gauge` are the ones made to be asked.
+`src/collection.js` says which cards the player has and what a front prints, `src/card.js` draws it,
+`src/cards.js` is the panel. The bars are the figures as built, whatever the player has changed.
+
+The cards are numbered from 1: first every engine that need not be found, in the roster's order, then those
+marked `toFind` in the order the player got them (`gotCards`). So a new engine goes at the end of the roster,
+or the numbers move; even there it moves those of the engines found. No page says how many there are.
+
+An engine is given an improvement in the roster: `improvement: { until: { burns: '…' }, earned: 'Fuelled' }`
+in its `card`, where `until` holds the facts that read otherwise before it is made. Nothing shows until
+`setImprovement(id, 'can')`: then the card has the round seal, "Can be improved", and the facts in `until`; after
+`setImprovement(id, 'done')` it has its own facts again and the `earned` line under them. The seal says no more
+than that: how is for the player to find out. `markSeen(id)` gives the card of an engine that cannot be driven yet.
+
+## Amnesia
 
 The panel's Amnesia button (`forgetAll` in `src/settings.js`, `forget` in `src/main.js`) asks
 once, removes every `train-driver:` key from local storage (settings, each engine's changed

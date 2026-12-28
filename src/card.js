@@ -23,14 +23,16 @@ function picture(id) {
 
 /**
  * The front of a card, from what cardFront (src/collection.js) says of the engine: a `div.tc`, or,
- * `small`, a `button.tc.small` with only the badge, number, picture, name and the line under it.
+ * `small`, a `button.tc.small` with only the badge, number, picture (and seal), name and the line under it.
  */
 export function cardFace(front, { small = false } = {}) {
   const face = make(small ? 'button' : 'div', small ? 'tc small' : 'tc');
   const top = make('div', 'top');
   if (front.type) top.append(make('span', 'badge', front.type));
   if (front.number) top.append(make('span', 'number', `No. ${front.number}`));
-  face.append(top, picture(front.id), make('h2', 'name', front.name));
+  const frame = make('div', 'frame', picture(front.id));      // (the seal hangs here: the picture clips at its cut corner)
+  if (front.seal) frame.append(make('span', 'seal', 'Can be ', make('br', ''), 'improved'));
+  face.append(top, frame, make('h2', 'name', front.name));
   if (front.sub) face.append(make('div', 'sub', front.sub));
   if (small) return face;
   face.append(make('dl', 'bars', ...front.bars.map(({ label, figure, share }) => {
@@ -39,6 +41,7 @@ export function cardFace(front, { small = false } = {}) {
     return make('div', '', make('dt', '', label), make('i', '', bar), make('dd', '', figure));
   })));
   if (front.facts.length) face.append(make('dl', 'facts', ...front.facts.map(({ label, words }) => make('div', '', make('dt', '', label), make('dd', '', words)))));
+  if (front.earned) face.append(make('p', 'earned', front.earned));
   if (front.explorer) face.append(make('p', 'note', front.explorer));
   if (front.altered) face.append(make('p', 'note', 'Its figures have been changed: see the back'));
   return face;
