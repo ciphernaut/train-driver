@@ -11,10 +11,13 @@ import { buildBlocks } from '../src/signals.js';
 import { buildPackVehicle, Train } from '../src/train.js';
 import { WORLDS } from '../src/worlds.js';
 import { boreFor, boreProfile, buildTunnels } from '../src/tunnel.js';
-import { LEVER, MINE, mineParts, mineField, depthAt, thinRock, rockNoise, lampSpots, leverReach } from '../src/mine.js';
+import { LEVER, MINE, mineParts, mineField, depthAt, thinRock, rockNoise, lampSpots, leverReach, viewIn, boredAt } from '../src/mine.js';
 import { buildLevers } from '../src/levers.js';
 import { buildMines, MINE_LAMPS } from '../src/mine-look.js';
 import { layout as LINE, terrain as LAND } from '../generators/mine-test-line.mjs';
+
+globalThis.addEventListener ??= () => {};   // src/input.js, which the cameras read, listens for keys as it loads
+const { CameraRig, MODES } = await import('../src/cameras.js');
 
 /** A line and its land, as the game makes them. */
 const world = (layout = LINE, terrain = LAND) => { const track = buildTrack(layout); return { track, ground: makeGround(track, [], terrain) }; };
@@ -641,5 +644,58 @@ test('each lever in a mine has a bulb over it, and one weak light goes to the ju
     mines.userData.light(lit);
     mines.userData.update(0.1, { position: new THREE.Vector3(eye.x, TRACK_Y + 3, eye.z) }, { horizon: 0xc3d3e0 });
     assert.ok(Math.hypot(lamps[0].position.x - p.x, lamps[0].position.z - p.z) < 0.01 && lamps[0].intensity === 8, `${id}: the light is at it, ${lit ? 'lit' : 'dark'}`);
+  }
+});
+test('in a mine every view but the cab, the rear lookout, the free camera and walking goes in ahead of the train, and the rear lookout behind it', () => {
+  assert.deepEqual(['chase', 'front', 'trackside', 'side', 'wheels', 'heli', 'circle', 'orbit'].map(viewIn), Array(8).fill('bored'));
+  assert.equal(viewIn('tail'), 'behind');
+  assert.deepEqual(['cab', 'free', 'walk'].map(viewIn), Array(3).fill('own'));
+});
+test('the camera stands nine metres ahead of the way the train is going: beyond its tail when it backs, and there always for the rear lookout', () => {
+  assert.equal(MINE.ahead, 9);
+  for (const [speed, backing] of [[2, false], [0, false], [-2, true]]) assert.deepEqual(boredAt({ s: 100, length: 8, speed, backing }, 'behind'), { s: 83, to: 'tail' });
+  assert.deepEqual(boredAt({ s: 100, length: 8, speed: 2, backing: false }), { s: 100 + MINE.ahead, to: 'front' });
+  assert.deepEqual(boredAt({ s: 100, length: 8, speed: 0, backing: false }), { s: 100 + MINE.ahead, to: 'front' });
+  assert.deepEqual(boredAt({ s: 100, length: 8, speed: -2, backing: true }), { s: 100 - 8 - MINE.ahead, to: 'tail' });
+  assert.deepEqual(boredAt({ s: 100, length: 8, speed: -2, backing: false }), { s: 100 - 8 - MINE.ahead, to: 'tail' });
+});
+test('at eye height there is open gallery all along the test mine', () => {
+  const m = mineOf();
+  for (const p of m.parts.filter(q => q.kind === 'gallery')) for (let d = p.d0; d <= p.d1; d += 1) {
+    const f = segFrame(p.seg, d, 1, {}), roof = m.field.roof(f.pos.x, f.pos.z);
+    assert.ok(m.field.inside(f.pos.x, Math.min(MINE.eye, roof - 1), f.pos.z, 0.3));
+  }
+});
+/** The camera views on an engine in the test mine, with no page: { rig, train, ground, mines }. */
+function views(label, along) {
+  const { track, ground } = world(), mines = buildMines(track, ground), train = new Train(track, [stock([1.435, 0.861])], []);
+  train.auto = false;
+  train.place(locate(track, label, along));
+  train.update(0);
+  const rig = new CameraRig(new THREE.PerspectiveCamera(), train, track, { style: {}, addEventListener() {} });
+  Object.assign(rig, { ground, mines: { at: p => mines.userData.at(p) } });
+  return { rig, train, ground, mines };
+}
+test('the views themselves stand there, and turn at once to the other end when the train backs', () => {
+  const { rig, train } = views('j2', -10), stand = {};
+  const there = (s, what) => { train.frameAt(s, stand); assert.ok(rig.camera.position.distanceTo(stand.pos.add(new THREE.Vector3(0, MINE.eye, 0))) < 0.01, what); };
+  for (const { id } of MODES) if (viewIn(id) !== 'own') {
+    rig.setMode(id);
+    rig.update(0.02);
+    there(id === 'tail' ? train.s - train.length - MINE.ahead : train.s + MINE.ahead, id);
+  }
+  rig.setMode('chase');
+  rig.update(0.02);
+  train.backing = true;
+  rig.update(0.02);
+  there(train.s - train.length - MINE.ahead, 'backing');
+});
+test('the free camera is let be in a gallery and a cavern, and put on the hill from in the rock beside, above and below them', () => {
+  const { rig, train, ground, mines } = views('j2', -10), field = mines.userData.mines[0].field;
+  const put = (label, off, y) => { const p = at(rig.track, label, 0, off); rig.setMode('free'); rig.free.pos.set(p.x, TRACK_Y + y, p.z); rig.update(0); return { y: rig.camera.position.y - TRACK_Y, top: ground.at(p.x, p.z, {}).top + 1.2 - TRACK_Y, sd: field.sd(p.x, p.z) }; };
+  for (const [label, off] of [['j2', 0], ['ore', 0], ['ore', 4], ['lost', 1.5]]) assert.equal(put(label, off, 2.5).y, 2.5, label);
+  for (const [off, y] of [[4, 2.5], [0, -1.5], [2.2, 5.9], [0, 9]]) {
+    const { y: now, top, sd } = put('lost', off, y);
+    assert.ok(Math.abs(now - top) < 1e-9, `${off} aside, ${y} up: ${now.toFixed(1)}, the hill ${top.toFixed(1)}, ${sd.toFixed(2)} m from the wall`);
   }
 });

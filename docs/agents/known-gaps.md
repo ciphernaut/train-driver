@@ -519,7 +519,17 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   figures that go with the standard bore and were not changed for the narrow one (2.25 m to the wall, 5.4 m to the crown):
   in a narrow bore it can be 0.75 m into the wall at rail level, outside the arch anywhere above the springing
   (about 1.8 m outside at the upper corner) and up to 0.6 m over the crown. The standard bore's upper corners are
-  outside its arch too, by about 0.6 m. The chase and side views will sit in a mine's lining. From the figures; not looked at.
+  outside its arch too, by about 0.6 m. From the figures; not looked at. They still hold for a plain tunnel; a mine has its own rule (next).
+- The camera views in a mine (stills and a probe in Node; none of it watched moving):
+  - Eight views show the same thing there, the train coming on from 9 m ahead (from beyond its tail when it backs), and Rear lookout shows
+    its tail from 9 m behind. The player's pan does nothing to them there, as in a tunnel, and Trackside does not stand beside the line underground.
+    At the end of a road the camera stands at the buffers, nearer than 9 m (5 m before the engine's front in the test mine's ore cavern).
+  - From ahead in the dark mine the engine is its lit windows and its lamp: its own beam does not light it, so its body is black unless the mine is lit
+    or the ore is by.
+  - A free camera flown more than a metre into the rock (or a metre under the floor, or two over the roof) jumps to the top of the hill.
+    Nearer than that it stays, and sees through the rock into the gallery.
+  - The views go by where the engine is, not its tail. Coming out engine first, Chase swings past the engine and then stands up over the hill, and
+    Rear lookout jumps from the gallery to the hillside, some 12 m, and back down when the tail is clear: for 3 to 5 s at 3 m/s (the probe).
 - A stretch of tunnel shorter than 2.5 m at a mouth (`src/tunnel.js`, older than the narrow bore) gets a second
   portal just inside the first: at each end of the test scene's tunnel and once in the steelworks (1.15 m apart),
   and six times at Thornfield (0.57 m).
@@ -552,11 +562,11 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     in a cavern; pointed facets up to 2 m high still stand where a narrow gallery's roof meets its wall; the
     drawn roof stands over the one `field.roof` gives, by 0.4 m at the median, but up to 3.6 m under it at the ends of a cavern, where
     it comes down to the gallery's at a slant and the field steps (a probe: 1,438 places of 37,122 more than 0.05 m under), so a
-    lamp or camera hung by the field alone could be in rock there; a
+    lamp or camera hung by the field alone could be in rock there (the views' eye, 3.1 m up on the track, is 2.4 m or more from the drawn roof and walls along every gallery and cavern: a probe); a
     sliver of rock narrower than a square of the grid (0.75 m) was looked at by a probe in one place only (no gap), and may have
     gaps elsewhere. Building the test mine takes 0.45 s in Node.
   - The light in a mine goes by the camera alone. A train in a mine, watched from a camera outside it (a free camera over the
-    hill; the chase view of a train deep in the test mine stands over the hill too, in a still), throws no beam by day.
+    hill), throws no beam by day.
   - How dark it is goes by the straight distance to the middle of the nearest mouth, not by the way there (within about 10 m of the
     mouth by no more than four times the distance in from its plane), so a gallery that comes back within 25 m of the mouth
     behind rock is lighter than it should be.
@@ -581,6 +591,8 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     so this no longer holds for points in a mine; it still does for points in a plain narrow tunnel.)
   - Only the lever nearest the camera in a mine has a real light over it (`lever-lamp`); the others show their bulb and
     the points' own lamp, two dots. The light passes through rock, as the lamps' does.
+    The lever itself is dim in the dark mine from close to: 17 of 255 at 6 m with its own light alone (at 12 m the engine's beam does most of the lighting).
+  - A click on a lever is not stopped by rock: from inside a mine any lever of that mine within the click's range, and any lever in the open, can be thrown through a wall.
   - The bulb over a lever hangs on nothing: no rod or bracket. At `j1` it is seen against the speed board behind it; at
     `j2`, with nothing behind, it is a dot in the air (stills only).
   - A lever in a mine has been thrown by a script (a made-up pointer), not by hand. P throws the points ahead wherever

@@ -418,6 +418,7 @@ const followed = trains[Number(params.get('follow') || 1) - 1] || train;
 const rig = new CameraRig(camera, followed, track, renderer.domElement);
 rig.ways = trails.userData.ways;                 // the Walking view follows a scene's footpaths
 rig.ground = ground;
+rig.mines = { at: p => mines.userData.at(p) };     // (the mines there are now: K makes them again)
 rig.setMode(params.get('cam') || 'chase');
 if (params.get('at')) {
   const [label, ...n] = params.get('at').split(','), [along = 0, off = 0, high = 3, turn = 0, pitch = 0] = n.map(Number);

@@ -1,7 +1,9 @@
 // Draws a mine: the hollow of src/mine.js as rock (floor, walls and roof, one mesh for each mine), the
 // timbering that stands along its galleries, its lamps and glowing ore, the light over each point lever,
-// and what makes its mouths dark from outside and light from inside. src/tunnel.js draws the portal at the mouth and the hillside over it all, and leaves the
-// lining to this file. There is no outer shell: every face of the rock is turned inwards, so a camera that has gone into the rock sees through it into the gallery.
+// and what makes its mouths dark from outside and light from inside. src/tunnel.js draws the portal at
+// the mouth and the hillside over it all, and leaves the lining to this file. There is no outer shell:
+// every face of the rock is turned inwards, so a camera that has gone into the rock sees through it into
+// the gallery.
 // Nothing here needs a browser while it builds: the tests build it in Node.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';

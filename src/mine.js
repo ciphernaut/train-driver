@@ -29,9 +29,21 @@ export const MINE = {
   deep: 25,         // this far from the mouth it is quite dark
   grace: 1,         // a camera this far into the rock is still in the mine
   out: 6,           // a gallery's line goes on this far out of its mouth, so that its walls run square to the opening
-  ahead: 9,         // a view in the mine stands this far ahead of the engine,
+  ahead: 9,         // a view in the mine stands this far ahead of the train, or behind it,
   eye: 3.1,         // this high
 };
+
+/**
+ * What a camera view does while the engine is in a mine: 'own' keeps its own place, 'bored' goes into the
+ * gallery ahead of the train and watches it come on, 'behind' follows it along the track.
+ */
+export const viewIn = mode => ({ cab: 'own', free: 'own', walk: 'own', tail: 'behind' })[mode] || 'bored';
+
+/** Where along its route a view in the mine stands, and which end of the train it watches: { s, to }. Ahead of the way the train is going, beyond its tail when it backs; `view` 'behind' is always beyond the tail. */
+export function boredAt(train, view = 'bored') {
+  const backing = train.backing || train.speed < -0.05;
+  return view === 'behind' || backing ? { s: train.s - train.length - MINE.ahead, to: 'tail' } : { s: train.s + MINE.ahead, to: 'front' };
+}
 
 // A value from 0 to 1 for a corner of the lattice, by whole numbers alone, so it is the same on every machine.
 function hashed(i, j, k) {

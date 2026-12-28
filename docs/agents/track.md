@@ -47,6 +47,11 @@ that follow the bore's arch from outside it, left out in caverns, bays and junct
 (`MINE.lampEvery`, all the galleries taken as one length), 0.35 m under the roof: a fitting ends 4.9 m over the datum in a narrow gallery, 1.7 cm over Brass Halcyon. What makes it dark inside by day, and its mouths dark from outside, is in `docs/agents/daylight.md`, "Underground". The line to try it on is
 `generators/mine-test-line.mjs` (`?scene=scene-mine-test`).
 
+While the engine is in a mine the camera views go into the gallery (`viewIn` and `boredAt` in `src/mine.js`, used by `src/cameras.js`):
+on the track, 3.1 m up (`MINE.eye`), 9 m ahead of the way the train is going (`MINE.ahead`), or for Rear lookout always 9 m behind
+its tail. Cab, Free and Walking keep their own places. A camera the mine `holds` is left where it is; one
+in the rock is put on top of the hill. The rig asks for the mines through `rig.mines`, set in `src/main.js`, since K makes them again.
+
 Record where a piece's numbers come from in a comment beside it, and mark invented pieces
 `invented: true`. Do not guess a commercial piece's dimensions: look them up.
 
