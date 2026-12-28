@@ -309,7 +309,7 @@ export function buildShunt(net) {
           net.roads[hit.road].cut = null; hit.road = null;
           cuts.splice(cuts.indexOf(hit), 1);
           hit.status = `coupled to ${P.name}`; hit.way = way;
-          tow.set(P, [...mine, hit]); hit.towedBy = P; hit.reroute(); P._towS = P.s;
+          tow.set(P, [...mine, hit]); P.tows = tow.get(P); hit.towedBy = P; hit.reroute(); P._towS = P.s;
         }
       }
     }
@@ -331,7 +331,7 @@ export function buildShunt(net) {
     if (into.includes(undefined) || new Set(into).size !== into.length) return 'wagons can only be set down in an empty siding, clear of its points';
     if (into.some(r => net.roads[r].segs.includes(engine.path[engine._at(engine.s)].seg) && front(engine) > beyond(r))) return 'the pilot is standing in that siding';
     mine.forEach((c, i) => { c.towedBy = null; park(c, into[i])(); });
-    tow.delete(train);
+    tow.delete(train); train.tows = [];
     return '';
   }
   /** Is any of the yard's stock (or anything in tow) standing on these points? */

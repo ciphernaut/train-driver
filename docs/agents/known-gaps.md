@@ -450,7 +450,7 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   sliding arm has something to slide in, or that no spoke or hub was left in the axle's mesh: the instructions ask the
   author to. The changer's guides go in with the wheels, over the narrow rail, so a vehicle that keeps its wheels at
   narrow gauge and runs right through one (four-rail track beyond it) is drawn through them (from the figures; no such vehicle yet). Each stretch of narrow-only track
-  (its own points and both their roads with it, and what crosses it) is one section with no signal (2026-12-28): a
+  (its own points and both their roads with it, and its own crossings; a standard line crossing it is a block of its own) is one section with no signal (2026-12-28): a
   second train is held before it while another has it, however long it is, so two trains cannot be in one mine
   together. It follows that an engine left standing on narrow-only track keeps every other out of the whole stretch
   (the mission's air engine must be found on four-rail track, or be kept out of this), that a standing train whose
@@ -460,7 +460,10 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   block backed right through is given up once the whole train is through it (before, every block backed through was
   kept until the train next went forward), and a train that is backing asks for nothing ahead and hands back what it
   had asked for (before, it went on asking for 150 m of the road it was leaving, so a train backed out of a siding
-  or a mine still held it). Checked in Node (the test line; 700 m backed over six standard blocks) and by the shed
+  or a mine still held it). Not with wagons coupled to it (`tows`, kept on the train by `src/shunt.js`): then it asks
+  ahead as it does going forward, since wagons hold no block of their own and that is all that keeps another train
+  out of wagons in front of the engine; so an engine with wagons, backed out of a road, has it still while within
+  150 m with the reverser back. Checked in Node (the test line; 700 m backed over six standard blocks) and by the shed
   scripts; not driven by hand.
   Narrow and four-rail track has been seen in stills only, of the test line. The refusal of standing wagons has never
   been exercised: no world has any.
@@ -509,6 +512,13 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     layout cannot say otherwise: driven from there to narrow-only track with no changer between, it stops at the
     points. A layout must put a changer between where such an engine is found and any narrow-only track.
   - A train placed within 0.5 m of the end of its route is moved back, by up to 0.5 m, at its next update.
+  - Wagons coupled to an engine hold no block. Those in front of it stand in what it has asked for ahead; those at
+    its tail stand in nothing, and another train runs through them (Thornfield, an engine pushing three wagons
+    back: the down passenger train on the same track as the wagons, then both standing; so before this work too).
+    Letting `_hold` take the blocks under the wagons was tried (2026-12-28) and is not enough: it takes a block
+    another train has, and then `_behind` finds the block its own and no longer holds the engine. It needs the
+    wagons counted in the train's length both ways (what `_signals` and `_behind` reach from), and a block under
+    them taken only when free. For the plan that puts wagons on plain track.
   - A found engine that is narrow-only has no shed to go to: a shed with `spares: 'all'` tries it at every start,
     and it is refused (`NoRails`, caught, a warning in the console).
   - A pack that is narrow-only (`gaugesM: [0.861]`) is refused by `generators/pack.mjs`, though the engine would

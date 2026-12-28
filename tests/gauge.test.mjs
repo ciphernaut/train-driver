@@ -909,6 +909,40 @@ test('a train backed a long way over standard track holds what it stands in and 
   assert.ok(most <= 4 && t.owned.size <= 3, `${most} blocks held at once, ${t.owned.size} at the end, of ${all.size}`);
   assert.ok(track.labels.high.at.seg.block.owner === null && !t.claims.size, 'where it began is free again, and nothing ahead is asked for');
 });
+/** The long standard line of the test above, with blocks: the last of them begins 32 m short of `high`. */
+function longLine() {
+  const track = buildTrack({ runs: [{ pieces: 'BUF@b S16*20 S16:low S16*150 S16:high S16*20 BUF' }], stops: [] });
+  buildBlocks(track, locate(track, 'low'), [], 150);
+  /** An engine under the player's hand, or (`towedBy`) a cut of wagons coupled to one as the yard couples them, its front so far from `high`. */
+  const at = (alongM, n = 1, towedBy = null) => {
+    const t = new Train(track, Array.from({ length: n }, () => stock(STD)), []);
+    t.auto = false;
+    if (towedBy) { t.unsignalled = true; t.towedBy = towedBy; towedBy.tows = [...towedBy.tows, t]; }
+    t.place(locate(track, 'high', alongM)); t.update(0);
+    return t;
+  };
+  return { track, at, last: track.labels.high.at.seg.block };
+}
+test('a train that begins to back hands back at once what it had asked for ahead', () => {
+  const { at, last } = longLine(), t = at(-40);
+  assert.notEqual(t.path[t._at(t.s)].seg.block, last);
+  t.update(0.05);
+  assert.ok(last.owner === t && t.claims.has(last), 'standing 8 m short of it with the reverser forward, it has the block ahead');
+  t.dir = -1; t.update(0.05);
+  assert.ok(t.backing && last.owner === null && !t.claims.size && !t.owned.has(last), 'the reverser back, it has not');
+});
+test('wagons coupled ahead of an engine that backs keep the block they stand in', () => {
+  const { at, last } = longLine(), t = at(-40), wagons = at(-10, 3, t);
+  assert.ok(wagons.standsOn().every(seg => seg.block === last) && t.standsOn().every(seg => seg.block !== last), 'the wagons in the block ahead of the engine');
+  t.update(0.05);
+  t.dir = -1;
+  for (let i = 0; i < 40; i++) { t.update(0.05); assert.ok(last.owner === t && t.owned.has(last), `step ${i}: the block the wagons stand in is the engine's`); }
+  // (It is by asking ahead as it does going forward that it has it: wagons hold no block of their own.)
+  assert.ok(t.backing && t.claims.has(last));
+  // Set down, they are the engine's no longer, and what it had asked for ahead is handed back.
+  t.tows = []; t.update(0.05);
+  assert.ok(last.owner === null && !t.owned.has(last) && !t.claims.size);
+});
 test('backing on to narrow-only track that another train is on is held too', () => {
   const track = blocked(STRIP, 'std'), end = track.segments.filter(narrowOnly).at(-2);
   const [a, b] = [[end, end.len, 1], [track.labels.std.at.seg, 0, -1]].map(([seg, d, dir]) => { const t = new Train(track, [stock(BOTH)], []); t.auto = false; t.place({ seg, d, dir }); t.update(0); return t; });

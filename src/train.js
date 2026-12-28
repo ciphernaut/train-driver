@@ -432,6 +432,7 @@ export class Train {
     this.home = false;         // stays at its stop until sent on an errand
     this.engine = null;        // the leading engine's figures (src/roster.js); null runs a middling default
     this.unsignalled = false;  // yard stock: it neither asks for blocks nor holds any (src/shunt.js)
+    this.tows = [];            // the cuts of wagons coupled to it (kept by the yard, src/shunt.js); they hold no block of their own
     this.held = null;          // set to a status line, the train stays at the stop it is calling at (a yard at work on it)
     this.onCall = null;        // stop => {...}: told when the train comes to a stand at a stop
     this.overdrive = false;    // the player has the engine working beyond its figures
@@ -1024,7 +1025,7 @@ export class Train {
     // Ask only as far as the train is about to run: not past a stop it will call at, and
     // nothing while it stands there, so the points beyond stay free for a train overtaking.
     let need = this.speed * this.speed / (2 * SERVICE_BRAKE * 0.8) + 150;
-    if (this.backing) need = 0;         // (backing under the player's hand, it is not about to run on to anything ahead)
+    if (this.backing && !this.tows.length) need = 0;   // (backing under the player's hand, it is not about to run on to anything ahead; but see `update` on wagons)
     if (this.auto) {
       const call = this.dwell > 0 ? null : this.nextStop();
       if (this.dwell > 0 || this.parked) need = 0;
@@ -1556,9 +1557,11 @@ export class Train {
     // Forward again after backing: the road ahead is looked at afresh, so an engine backed out of
     // a siding clear of its points does not run straight back in.
     if (this.backing && !backing) { this.backing = false; this.reroute(); }
-    // Beginning to back: what was asked for ahead is handed back, and nothing more is asked for there
-    // until it goes forward again (`_signals`). A train backed out of a road does not go on holding it.
-    if (backing && !this.backing) {
+    // Backing: what was asked for ahead is handed back, and nothing more is asked for there until it
+    // goes forward again (`_signals`). A train backed out of a road does not go on holding it.
+    // Not with wagons coupled to it (`tows`), which hold no block of their own: it asks ahead as it
+    // does going forward, and that is all that keeps another train out of wagons in front of it.
+    if (backing && !this.tows.length && this.claims.size) {
       for (const b of this.claims) { if (b.owner === this) b.owner = null; this.owned.delete(b); }
       this.claims.clear();
     }

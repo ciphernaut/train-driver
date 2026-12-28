@@ -207,7 +207,7 @@ export function compile(layout, { scale = STUD_M, centre = true } = {}) {
     for (const tok of parseRun(run.pieces)) turtle = place(tok, turtle);
     if (run.at && segments[first]) segments[first].own = true;   // where a line of its own begins: traffic runs the way it is laid (src/signals.js)
     if (run.bank) for (let i = first; i < segments.length; i++) segments[i].bank = true;   // on an earth bank where raised (src/bank.js)
-    if (run.old) for (let i = first; i < segments.length; i++) segments[i].old = true;     // long disused: rusted and overgrown, slow and rough, one section with no signals along it
+    if (run.old) for (let i = first; i < segments.length; i++) segments[i].old = true;     // long disused: rusted and overgrown, slow and rough; its sections as ever, behind relic signals that still guard them (src/signals.js)
     if (run.limit !== undefined && !(Number.isFinite(run.limit) && run.limit > 0)) throw new Error(`run ${n}: limit is a positive number of metres a second, not ${JSON.stringify(run.limit)}`);
     if (run.limit) for (let i = first; i < segments.length; i++) segments[i].limit = run.limit;   // a speed limit of its own, m/s, straight or curved (src/limits.js)
     const gauge = runGauge(run.gauge);

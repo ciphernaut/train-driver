@@ -28,7 +28,7 @@ stays printable like the rest (`memory/track-is-l-gauge.md`).
 - Three-rail track (one rail shared). Rejected: the narrow train runs off-centre.
 - Narrow track in any existing world. This design adds the means; the mission design adds the
   first narrow track, in Thornfield.
-- Narrow-gauge signalling. Narrow track is unsignalled, one section, as disused track (`old`) is.
+- Narrow-gauge signalling. Narrow track is unsignalled, one section.
 - Any narrow-only engine or wagon. Those are the mission's (the air engine, the flask wagon).
 - An export for printing.
 
