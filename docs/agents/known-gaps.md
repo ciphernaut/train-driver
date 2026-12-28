@@ -428,6 +428,11 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   machine has (URW Gothic here), so names and lines may break elsewhere on another. Over the desk at
   1280 by 720 its buttons are below the fold, and the card has to be scrolled to reach them. An engine
   changed while it shunts in the yard (the pilot) takes the change at the next start, as before.
+- The collection of cards (2026-12-28): worked by a script (`tools/card-checks/collection.js`) and seen in stills
+  at 1280 by 720, 1024 by 768 and 800 by 1280. Scrolling the grid by touch has not been tried on a tablet, and
+  nothing was tapped by hand. Where the bottom bar takes two lines it lies over the panel's lower edge, as it does
+  over the map's. The top bar keeps its buttons to one line at 1024 wide; the free camera's two more
+  buttons, or a longer name given to an engine, still make it two, and the panel then covers the second.
 - The pictures over the card's rays (2026-12-28, all twelve, in one still at card size and one small): all stand clear
   of the rays. The weakest are Brass Halcyon, whose warm cream and brass are nearest the orange (its
   thin guard at the front is nearly lost when small), Copper Kestrel's boiler for the same reason, Gadfly's propeller

@@ -40,6 +40,16 @@ try {
   check('Power moved: the front\'s bars are as built', bars() === before);
   check('Power moved: the front says so', all('.note').some(p => p.textContent === 'Its figures have been changed: see the back'));
 
+  // The voices finishing loading shows the same engine again (src/main.js).
+  one('input.name').focus();
+  one('input.name').value = 'Half a na';
+  game.card.show(game.train.engine);
+  check('shown again: the card stays turned over', all('input[type=range]').every(drawn) && !drawn(one('h2.name')));
+  check('shown again: a name half typed is kept', one('input.name').value === 'Half a na');
+  one('input.name').blur();
+  game.card.show(game.train.engine);
+  check('shown again when nobody is typing: the engine\'s name', one('input.name').value === engine.name);
+
   const typed = '<b>Ada & Co</b>';
   set(one('input.name'), typed, 'change');
   check('the name is printed as typed', one('h2.name').textContent === typed && !one('h2.name').querySelector('b'));

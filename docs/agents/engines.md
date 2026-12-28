@@ -56,7 +56,8 @@ latch stays its own. Under the auto-driver the machine follows the regulator tha
 hold the speed, not the one shown (`machineThrottle` in `src/drive.js`): the shown throttle is
 dv / (push·dt), 0 at a steady speed, so without the rule a driven machine idles while cruising. An entry may set `tipsAt` (default 1): the sideways acceleration
 that derails is times it. The player changes the figures on
-the engine card (G); changes are kept in the browser's local storage per pack. Overdrive (O)
+the back of the engine's card (G, or the collection; "Turn over"): a change reaches every train of
+that engine at once, running or on shed, and is kept in the browser's local storage per pack. Overdrive (O)
 multiplies power by 2.5, effort by 1.4 and top speed by 1.7 while the player is driving, which is
 how a train gets fast enough to derail. Add a roster entry in the same change as a new
 locomotive pack; without one it runs on middling defaults and is called "Engine". The engine
@@ -225,7 +226,8 @@ once found, it starts in the engine shed on future game starts"). `src/main.js` 
 waiting train with `hidden` set: it is in no train list, not on the map, and `nextTrain` passes
 it by. When the camera or the player's train comes within `FIND_M` (40 m) it is found: a note
 says so, it joins the list, and its pack id goes into the setting `found` (`hasFound`,
-`markFound` in `src/settings.js`). At later starts it is not made at its place; a roster
+`markFound` in `src/settings.js`), and its card joins the collection (`src/cards.js`), at once if that is
+open; until then nothing in the collection tells of it. At later starts it is not made at its place; a roster
 entry's `toFind: true` keeps it off every shed until found, and after that a shed with
 `spares: 'all'` holds it. `?found=none` or `?found=<pack>,...` overrides what is kept for a
 visit and keeps nothing (the tools' browser profiles remember, so a check that needs the engine

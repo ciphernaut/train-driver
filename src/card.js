@@ -67,7 +67,8 @@ export function buildCard(onChange, { voiceLineFor = () => '', frontFor = cardFr
   const q = s => back.querySelector(s);
   /** Show one side. The other is `hidden`, so nothing on it can be reached with Tab. */
   const turn = toBack => { back.hidden = !toBack; front.hidden = toBack; };
-  const paint = () => {
+  /** Draw both sides. `typing`: the name is being typed, and what stands in its box is left alone. */
+  const paint = ({ typing = false } = {}) => {
     const built = asBuilt(engine.id), told = frontFor(engine), now = JSON.stringify(told);
     if (now !== says) {                          // the same again keeps its face: a new one would turn in afresh
       const face = cardFace(told);
@@ -77,7 +78,7 @@ export function buildCard(onChange, { voiceLineFor = () => '', frontFor = cardFr
       front = face;
       says = now;
     }
-    q('.name').value = engine.name;
+    if (!typing) q('.name').value = engine.name;
     q('.kin').textContent = `Figures from: ${engine.kin}${engine.drive && Object.hasOwn(DRIVES, engine.drive) ? ` · Drive: ${DRIVES[engine.drive]}` : ''}`;
     q('.voice').textContent = voiceLineFor(engine);
     for (const f of FIELDS) {
@@ -95,10 +96,10 @@ export function buildCard(onChange, { voiceLineFor = () => '', frontFor = cardFr
   const api = {
     node, open: false,
     show(e, { back: toBack = false } = {}) {
-      const stay = api.open && e === engine && !toBack;
+      const again = api.open && e === engine;
       engine = e;
-      paint();
-      if (!stay) turn(toBack);
+      paint({ typing: again && document.activeElement === q('.name') });
+      if (!again || toBack) turn(toBack);
       node.hidden = false; api.open = true;
     },
     hide() { node.hidden = true; api.open = false; onHide(); },

@@ -35,6 +35,8 @@
            min-width: 48px; min-height: 44px; padding: 0 14px; backdrop-filter: blur(4px); touch-action: manipulation; }
   button:active { background: #3b5a6dd0; }
   #speed { font-size: 22px; font-variant-numeric: tabular-nums; min-width: 5.5em; text-align: right; }
+  /* On a tablet what the train is doing has a line of its own, so the buttons, the speed and the gear keep to the first. */
+  @media (max-width: 1180px) { #top { column-gap: 5px; } #top #drive { order: 1; flex-basis: 100%; text-align: right; pointer-events: none; } }
   #cam { min-width: 8.5em; text-align: center; }
   #cam::after, #train::after { content: ' ▾'; opacity: .7; }
   #gear { font-size: 22px; padding: 0 10px; }
@@ -136,12 +138,21 @@
   .tc input[type=range] { width: 100%; accent-color: #f2a03d; }
   .tc-holder .row { display: flex; gap: 8px; justify-content: flex-end; }
   .tc-holder .row button, .tc .reset { background: #10213c; border-color: #f2a03d; }
-  button.tc.small { min-height: 0; padding: 9px; border-radius: 10px; cursor: pointer; animation: none; }
+  button.tc.small { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; min-height: 0; padding: 9px; border-radius: 10px; cursor: pointer; animation: none; }
   .tc.small .top { font-size: 10.5px; letter-spacing: .14em; }
   .tc.small .badge { padding: 1px 7px; }
   .tc.small .pic { height: 88px; margin-top: 6px; border-radius: 6px 6px 34px 6px; }
   .tc.small h2.name { font-size: 14px; margin-top: 7px; }
   .tc.small .sub { font-size: 10.5px; letter-spacing: .08em; margin: 4px 0 0; }
+  /* The collection (src/cards.js): a grid of small cards, and one of them large over it. */
+  #cards { left: 12px; right: 12px; width: auto; top: 64px; bottom: 76px; max-height: none; display: flex; flex-direction: column; overflow: hidden; }
+  body[data-view=console] #cards { bottom: 208px; }
+  #cards[hidden], #cards .big[hidden] { display: none; }
+  #cards .hand { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; align-content: start;
+                grid-auto-rows: max-content; }      /* (or the rows are squashed to fit, and never scroll) */
+  #cards .big { position: absolute; inset: 0; display: grid; place-items: center; overflow-y: auto; background: #0b1218d9; }
+  #cards .hand, #cards .big { padding-bottom: 30px; scrollbar-width: thin; scrollbar-color: #f2a03d #10213c; }      /* (clear of the bottom bar when that takes two lines) */
+  @media (max-width: 900px) { #cards { top: 116px; } }      /* (the top bar takes two lines) */
   #desk .levers { display: flex; gap: 14px; height: 100%; }
   #desk .lever { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #e6d7b0; }
   #desk .slot { --v: 0; position: relative; flex: 1; width: 46px; border-radius: 8px; background: #0c1412; border: 2px solid #b08d4a;
@@ -193,6 +204,7 @@
   <button id="attach" data-act="attach" hidden>Ride / loose</button>
   <button id="sprint" data-act="sprint" hidden>Sprint</button>
   <button data-act="map">Map</button>
+  <button data-act="cards">Cards</button>
   <button id="desk-open" data-act="console">Driver's desk</button>
   <span class="gap"></span>
   <span id="drive"></span>
@@ -203,6 +215,11 @@
 <div id="map" class="panel" hidden>
   <h3>Map <span class="hint">tap anywhere to fly the free camera there · tap a train to follow it</span> <button class="x" data-act="map" aria-label="Close">✕</button></h3>
   <div class="sheet"><div class="land"><canvas></canvas></div><div class="places list"></div></div>
+</div>
+<div id="cards" class="panel" hidden>
+  <h3>Cards <button class="x" data-act="cards" aria-label="Close">✕</button></h3>
+  <div class="hand"></div>
+  <div class="big" hidden></div>
 </div>
 <div id="settings" class="panel" hidden>
   <h3>Settings <button class="x" data-act="settings" aria-label="Close">✕</button></h3>
