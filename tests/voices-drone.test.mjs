@@ -2,7 +2,7 @@
 // than pistons has tones and noise that follow its machine (src/drive.js) rather than beating
 // with the wheels. ROSTER's one such engine is the propeller trolley, the Gadfly.
 import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { readFileSync } from 'node:fs';
 import { DRONES, droneVariant, plainRms, dronePlan, droneNow, droneLines, rodClank, tyreHum, voiceFor, voiceLine, cardVoiceLine, exhaustBursts, wheelRumble } from '../src/voices.js';
 import { ROSTER } from '../src/roster.js';

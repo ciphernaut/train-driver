@@ -1,7 +1,24 @@
 # Checking your work
 Moved from AGENTS.md on 2026-12-26. Read this before working on checks, tests, screenshots, baselines and sound measurement.
 
-Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: agents-doc, atomic, closing, check-drone, daylight, drive, fleet, grow, pack, props, routes, run-world, settings, signals, sound-drone, shed, shed-look, steelworks, thornfield, through, train-parts, voices-drone, voices and worlds, among others)
+## A failing test must not take the machine with it
+
+Every test file imports `assert` from `tests/assert.mjs`, never from `node:assert` (a test in
+`tests/assert.test.mjs` fails if one does). A train, a block, a piece of track or a model reaches the
+whole world through its references; when a comparison of one fails, Node writes both sides out in
+full and passes them between its processes, and that took all the memory this machine has: on
+2026-12-28 one failing `assert.equal(block.owner, null)` had the kernel kill the service the agents
+run in, six times, with every agent in it. `tests/assert.mjs` compares anything big itself and
+throws an error that carries neither side. It does not cover an error of another kind that holds
+such a thing, so do not throw one from a test.
+
+A test you are unsure of (new, hanging, or just changed with the engine) is run in a scope of its
+own with a ceiling, where it can only kill itself:
+`systemd-run --user --scope -q -p MemoryMax=3G -p MemorySwapMax=0 timeout -s KILL 200 node --test-reporter=tap tests/<file>.test.mjs`
+(the whole suite: `-p MemoryMax=12G`, `timeout -s KILL 420 npm test`). Exit 137 is the ceiling or the
+clock. To find which statement it is, write marks with `fs.writeSync(1, ...)` between them.
+
+Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: agents-doc, atomic, closing, check-drone, daylight, drive, fleet, gauge, grow, pack, props, routes, run-world, settings, signals, sound-drone, shed, shed-look, steelworks, thornfield, through, train-parts, voices-drone, voices and worlds, among others)
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
 the facts in `src/roster.js`. `tools/voice-render.sh <engine> drone` renders a drive's continuous
@@ -27,7 +44,10 @@ show in the captured output or logs of the explicit `VOICES=off` renders.
 
 `node tools/check-layout.mjs` compiles the
 default layout (or a scene's: `node tools/check-layout.mjs <scene pack id>`, and the same for
-the signals check below) and fails if any track end is left open or nearly meets another, or
+the signals check below; or the `layout` a module exports: `node tools/check-layout.mjs
+generators/narrow-test-line.mjs`) and fails if any track end is left open or nearly meets another,
+if there is a gauge fault (a narrow-only piece in track that carries standard gauge, or a changer
+without the right gauge on a side: a `FAULT:` line each), or
 if two tracks that are not one junction come within 3.4 m of each other at one height
 (`fouling` in `tools/scene-layout.mjs`: a line can close perfectly and still lie across
 another, where no signal protects it and trains pass through each other; the steelworks'
@@ -39,12 +59,20 @@ there runs the trains, crane, shed and yard on, as `?warp=` does; `game.clashes`
 anything the state of a still cannot say. `tools/check-alone.sh` checks that a vehicle whose
 pack says it does not couple is left alone: not booked by the yard, nothing in tow, a hard hit
 on a cut still an accident, and `?consist=` leaving it out (or leaving the wagons out behind
-it); it prints one PASS or FAIL line per case.
+it); it prints one PASS or FAIL line per case (one case has failed since f537370: see `known-gaps.md`).
 `tools/shed-checks/*.js` are scripts for `tools/page-eval.sh` that work trains over Thornfield's
 turntable, one scenario each, and return `ok` and what they saw: `PAGE_EVAL_TIMEOUT=600000
 tools/page-eval.sh 'scene=scene-thornfield&trains=2' tools/shed-checks/cross.js` (`helper.mjs` is
 shared by them). Run them after changing `src/yard.js` or how trains ask for blocks: every baseline
 item runs with `yard=off`. `tests/through.test.mjs` has some of the cases with nothing drawn.
+
+The gauge test line (`generators/narrow-test-line.mjs`, made the scene pack `scene-narrow-test`, in no list of
+worlds: `?scene=scene-narrow-test`) is the only narrow track there is. After changing `src/gauge.js` run
+`node --test tests/gauge.test.mjs` (the compiler, routes, the changer, the drawing, the tunnel bores),
+`node tools/check-layout.mjs generators/narrow-test-line.mjs`, `node tools/check-signals.mjs scene-narrow-test`,
+`node generators/train-loco-gyro.mjs` (it takes `SLIDE_M` from there; its pack must come out unchanged unless the
+slide was meant to change) and the baseline, which shows that standard track is as it was. After changing the test
+line run `node generators/scene-narrow-test.mjs`: a test compares the pack with the line.
 
 `node tools/run-world.mjs <scene pack id|default> <seconds> [trains]` runs the trains with nothing
 drawn (hundreds of times as fast as life) and prints clashes, calls at each stop by service

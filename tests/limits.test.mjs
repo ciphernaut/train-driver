@@ -1,6 +1,6 @@
 // Speed limits and where their boards stand (src/limits.js), and how a world's signals are drawn (src/worlds.js).
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { sceneLayout } from '../tools/scene-layout.mjs';
 import { buildTrack } from '../src/world.js';
 import { compile, locate, pose } from '../src/layout.js';

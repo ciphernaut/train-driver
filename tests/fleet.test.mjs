@@ -1,6 +1,6 @@
 // Which trains run (src/fleet.js): the engine's own list, or the ones a layout names.
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { planFleet } from '../src/fleet.js';
 import { DEFAULT_LAYOUT } from '../src/layout.js';
 

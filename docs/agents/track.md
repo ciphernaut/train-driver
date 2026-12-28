@@ -12,13 +12,75 @@ arches, and an iron girder span where a pier would stand on another track). Grad
 train (`_slope` in `src/train.js`). A scene can stand hills on the line (`terrain.hills`): the track stays level,
 the ground is dug into a cutting through the hill (`makeGround` in `src/world.js`), and where
 the hill is more than 9 m over the rails the cutting is roofed as a tunnel (`src/tunnel.js`);
-tracks abreast share a bore (two or three: all are judged at the point half way between the outermost, so they go in side by side; three under a hillside at a slant once went in metres apart, the wall over one mouth across the others). The land's own mesh, a corner every 10 m, lies flat just under the floor in every cutting through a hill and under every tunnel's roof, and `src/tunnel.js` lays the true ground over it finely (the skin: 2.5 m squares, the cutting's sides and the hillside over a tunnel, lapping 20 m on to the hill: `LID_LAP`); a portal's wall stands as high as the hillside across its mouth. Seen in stills at all four of the third world's mouths, the first world's and one of the steelworks'; a field's colours stop at the skin, which is plain grass. A hill is pressed flat in the level ground kept round a stop (a stop's `clearM`, 70 m by default, and 60 m more of fade), and a tunnel is judged by the hill as the land has it: stand a hill clear of every stop (the steelworks' mines tunnel once stood in a meadow, its hill flattened by Corvane Town's station 150 m off). No signal stands within 30 m of a tunnel. While the followed
+tracks abreast share a bore (two or three: all are judged at the point half way between the outermost, so they go in side by side; three under a hillside at a slant once went in metres apart, the wall over one mouth across the others). The land's own mesh, a corner every 10 m, lies flat just under the floor in every cutting through a hill and under every tunnel's roof, and `src/tunnel.js` lays the true ground over it finely (the skin: 2.5 m squares, the cutting's sides and the hillside over a tunnel, lapping 20 m on to the hill: `LID_LAP`); a portal's wall stands as high as the hillside across its mouth. Seen in stills at all four of the third world's mouths, the first world's and one of the steelworks'; a field's colours stop at the skin, which is plain grass. A hill is pressed flat in the level ground kept round a stop (a stop's `clearM`, 70 m by default, and 60 m more of fade), and a tunnel is judged by the hill as the land has it: stand a hill clear of every stop (the steelworks' mines tunnel once stood in a meadow, its hill flattened by Corvane Town's station 150 m off). A bore is 6.4 m wide with its crown 6.5 m over the track datum (`boreFor` in `src/tunnel.js`);
+a narrow-only stretch is bored smaller, 4.5 m wide, the walls springing at 3.4 m and the crown at 5.4 m,
+portals and all, though the cutting the ground digs is the same (`CUT_FLOOR`). The datum is 0.35 m
+under the rail top. The crown is 0.35 m higher than first planned (5.05 m, which left Brass Halcyon,
+4.54 m over the rails, only 5 cm): 0.5 m over its roof at the middle of the arch. Its topmost fittings,
+off the middle, have some 0.35 m, radius-36 curve included; `tests/gauge.test.mjs` asks for 0.25 m,
+measured from its model (its bounding box would not fit, but the box's corners are empty air). No signal stands within 30 m of a tunnel. While the followed
 engine is in a tunnel the views keep following from above the hill (the user's choice), except the cab, and the
 front and wheels views, which stand in the bore ahead of it. The default
 scene has one hill, 26 m high, just beyond Ashby yard: about 235 m of tunnel on both running lines. Points and signals are always on the level; a stop may also stand on raised track where it is level (`railHeightM` on the stop; the viaduct leaves a gap `lengthM` long and the stop's own model, or a plain trestle stand-in, carries the rails: `src/viaduct.js`, `src/stops.js`).
 
 Record where a piece's numbers come from in a comment beside it, and mark invented pieces
 `invented: true`. Do not guess a commercial piece's dimensions: look them up.
+
+**Gauge.** A run may say `gauge: 'narrow'` or `'both'` (four rails: 3-stud narrow inside 5-stud
+standard, one centre line), and `legGauge` sets one leg of labelled points apart. The compiler
+sets `seg.gauge` on those segments only, so a layout that says nothing compiles as before;
+`src/gauge.js` answers what a segment carries. `CH16` is the gauge changer (`seg.changer`; end 0
+its standard side, end 1 its narrow side). `NR36` and `NSW36` are narrow-only. A fault (a string
+in `net.faults`, saying what and where in studs as laid) is a narrow-only piece in track that
+carries standard, or a changer without the right gauge on a side. `tools/check-layout.mjs` prints
+each as a `FAULT:` line and fails on any; it takes a scene pack id, or the path of a `.mjs` module
+that exports `layout`.
+
+How it is drawn (`buildTrackMesh` in `src/world.js`, in both looks): a pair of rails for each gauge a
+segment carries, on standard sleepers wherever standard is carried and on shorter ones (1.7 m; 6
+studs in brick) on narrow-only track. The bed is 5.5 m wide,
+and 3.6 m under narrow-only track, to go through its own tunnels. Where one gauge's rails end
+and the other's go on (`railEnds` in `src/gauge.js`) a low red chock stands on each of the two, 0.14 m
+above the rail, for the other gauge's vehicles to pass over; not where a changer joins. Buffers have
+their posts on the widest gauge there. At points, each leg has the rails it carries; only a gauge that
+goes both ways has blades and check rails, one that goes a single way runs through unbroken, and rails
+of different gauges just cross. `NSW36` is so short that the track beyond its branch is drawn with it
+until there is room for a sleeper under each way. A changer has both pairs right through, a dark guide each side running
+0.03 m inside the wheels as they slide (straight, over the narrow rail on the way), and a dark check rail outside each, standing proud.
+`buildSignals` in `src/signals.js` stands a speed board at each end of it (`changerBoards` in
+`src/limits.js`: 10 km/h, a 5 on the board) whatever the signal style; it limits no train. The map
+draws narrow-only track at 0.6 of a running line's width. Narrow-only track is unsignalled and one section: each stretch of it that hangs together (through its own points, both their roads with them, and over its own crossings) is one plain block with no signal, however long, so a second train is held before it while another has it
+(`buildBlocks`), and four-rail track and the changer are signalled as standard track is. A narrow way
+through points that standard gauge uses too has no block of its own, but a train on it, or about to
+take it, must have the points' (`blockFor` in `src/gauge.js`), or it would stand foul of the other way.
+A vehicle that changes gauge is set standard wherever it is placed on four-rail track, so a layout must put a changer between the place such an engine stands (a `find`, a `trains` entry) and any narrow-only track.
+The line to see it all on is
+`generators/narrow-test-line.mjs`, made a scene pack by `generators/scene-narrow-test.mjs`:
+`?scene=scene-narrow-test`, in no list of worlds. Its one hill puts the radius-36 curve in a tunnel some 40 m long.
+
+A vehicle can be set to the gauges its manifest's `train.gaugesM` lists (none: standard only), and
+is set to one of them (`userData.can`, `userData.gauge`). `Train.place` sets each vehicle for the
+track that vehicle stands on, and throws a `NoRails` if one has no rails under some part of it: the
+game reports that and leaves the train out.
+Track without rails for every vehicle, as each will be set on arriving there, is not there for that
+train (`_onward` in `src/train.js`): its route ends as at buffers. At points the auto-driver takes the
+other leg, whatever the lever says. A route worked out while the train is in the player's hand obeys
+the lever: thrown to a leg it has no rails for, the way ends short of the points. A route the
+auto-driver had already planned is kept when the player takes over, lever or no. A train is also
+brought to a stand, as at buffers, before any vehicle of it leaves rails of the gauge it will be set
+to there (`_railsLeft`), whatever it was stood or coupled on.
+
+A vehicle that can be both gauges takes the gauge of the side it is going to as its middle passes the
+middle of a changer, either way (`Train._change`); `userData.slide` says how far across, 0 standard to
+1 narrow. Its wheels and `gaugeParts` (pack schema 1.5.0: `generators/INSTRUCTIONS.md`, "Wheels that change
+gauge") are moved in by each one's own place along the strip (`userData.sliders`, `Train._slideOf`), so the leading
+axle goes first. Over 15 km/h with any part of such a vehicle on the strip the train comes off, the small
+kind (`CHANGER_MAX`); the auto-driver takes a train that has one over at 8 km/h (`CHANGER_AUTO`). A
+vehicle that cannot change crosses as if it were plain track. A train put back on the rails has each
+vehicle set to a gauge there are rails for under its middle. The breakdown crane is standard gauge:
+it is sent for no train with any part on narrow-only track (`Train.inCranesReach`). The player puts
+such a train back with I, whatever it is, and its note says so; left alone, its crew right it after
+ten minutes, as any train the crane never comes to.
 
 Trains follow the points. Points left on "auto" are set by the approaching train for a stop it
 serves; the player can override them (P, or the Points button), or click the lever beside any

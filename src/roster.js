@@ -108,7 +108,7 @@ export const ROSTER = {
     drive: 'prop', tipsAt: 0.6, oldTrack: 3,
   },
   'train-loco-gyro': {
-    name: 'Brass Halcyon', wheels: 'six wheels, four sprung guide wheels',
+    name: 'Brass Halcyon', wheels: 'four wheels, four sprung guide wheels',
     kin: 'no real machine: a gyroscope inspection saloon of our own; every figure invented',
     // Nothing published: there was never such a car. (A gyroscope did once keep a rail car upright, Louis
     // Brennan's monorail car shown in 1909: recalled, not looked up, and none of these figures is its.)

@@ -5,6 +5,7 @@ import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import { checkMoving, takeGlows } from '../src/drive.js';
 import { glowTarget } from '../src/glows.js';
+import { GAUGE_M, SLIDE_M } from '../src/gauge.js';
 
 export const sides=[-1,1], pi=Math.PI;
 const finishes=[
@@ -178,14 +179,15 @@ export function checkExtras(scene, meta) {
   }
 }
 
-// Every node the manifest names as a wheelset, rod, crosshead, link, crane part or tipping pot:
-// a machine part may not be one of them.
+// Every node the manifest names as a wheelset, rod, crosshead, link, crane part, tipping pot or
+// gauge part: a machine part may not be one of them.
 export function packTaken(meta) {
   return [
     ...(meta.wheelsets || []).map(w => w.node),
     ...(meta.rods || []).flatMap(r => [r.node, r.crosshead, r.link]),
     ...(meta.crane ? [meta.crane.slew, meta.crane.jib] : []),
     ...(meta.tip ? [meta.tip.node] : []),
+    ...(Array.isArray(meta.gaugeParts) ? meta.gaugeParts.map(p => p?.node) : []),
   ].filter(Boolean);
 }
 
@@ -236,7 +238,8 @@ export function checkTrucks(scene,{restsOnZM,trucks=[],wheelsets}){
 // axle at [0, radiusM, zM] and its mesh meets the rails at the tyre and rail-head lines. A
 // jackshaft (`jackshaft: true`) carries no rail wheels: it stands off the rails, clear of them
 // at any angle, and turns with the rail wheels it is coupled to (so it shares their radiusM).
-export function checkWheelsets(scene,meta){
+// `inM`: how far in from standard gauge the wheels have been moved (a pack with `gaugesM`).
+export function checkWheelsets(scene,meta,inM=0){
   const wheels=meta.wheelsets,seen=new Set();
   for(const w of wheels){
     assert(!seen.has(w.node),'Wheelset node '+w.node+' is listed twice');
@@ -246,14 +249,17 @@ export function checkWheelsets(scene,meta){
     assert(w.jackshaft===true||w.jackshaft===false,'Jackshaft flag must be true or false on '+w.node);
   for(const {node,zM,radiusM} of wheels.filter(w=>w.jackshaft!==true)){
     const wheel=scene.getObjectByName(node);
-    assert.deepEqual(wheel.position.toArray(),[0,radiusM,zM]);
+    assert.deepEqual(wheel.position.toArray(),[0,radiusM,zM],
+      'Wheelset '+node+' stands at ['+wheel.position.toArray()+'], not at [0, radiusM, zM]');
     const contacts=new Set();
-    wheel.traverse(o=>{
+    if(meta.gaugesM)eachPoint(wheel,wheel,p=>{if(Math.abs(p.y+radiusM)<1e-6)contacts.add(round(p.x))});
+    else wheel.traverse(o=>{
       if(!o.isMesh)return;
       const p=o.geometry.attributes.position;
       for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)+radiusM)<1e-6)contacts.add(round(p.getX(i)));
     });
-    for(const s of sides)for(const x of [.665,.77])assert(contacts.has(s*x));
+    for(const s of sides)for(const x of [.665,.77])assert(contacts.has(s*round(x-inM)),
+      node+' has no tyre at X = '+s*round(x-inM)+(inM?', its wheels moved in':''));
   }
   const v=new T.Vector3();
   for(const w of wheels)if(w.jackshaft===true){
@@ -285,11 +291,122 @@ export function checkWheelsets(scene,meta){
   }
 }
 
-// The schema version a manifest gets: 1.4.0 a machine part moved by the pile, the rods or the spin, or
-// glows (present even if empty); 1.3.0 adds a jackshaft or a machine part moved by steam;
+// Only a wheel's flange comes below the rail top, 0.03 m at most, inside its rail.
+function checkFlanges(scene,inM){
+  eachPoint(scene,scene,(p,o)=>{
+    if(p.y< -1e-6)assert(p.y>=-.030001&&Math.abs(Math.abs(p.x)-(.65-inM))<.025&&o.parent.name.startsWith('wheelset_'),
+      (o.name||'A mesh')+' comes below the rail top at '+p.toArray().map(round)+(inM?', its wheels moved in':''));
+  });
+}
+
+// Every vertex of the meshes under `node` (its own too), in the axes of `frame`.
+function eachPoint(node,frame,visit){
+  node.updateWorldMatrix(true,true);
+  const back=frame.matrixWorld.clone().invert(),m=new T.Matrix4(),v=V();
+  node.traverse(o=>{
+    if(!o.isMesh)return;
+    m.multiplyMatrices(back,o.matrixWorld);
+    const p=o.geometry.attributes.position;
+    for(let i=0;i<p.count;i++)visit(v.fromBufferAttribute(p,i).applyMatrix4(m),o);
+  });
+}
+
+// A vehicle that changes gauge (see "Wheels that change gauge" in the instructions). Checks how it
+// is put together and returns what the engine moves in for narrow gauge: [{ node, hand }], `hand`
+// +1 for a part on the +X side, which moves towards -X. Nothing, for a pack without `gaugesM`.
+function gaugeSliders(scene,meta){
+  if(meta.gaugesM===undefined){
+    assert(meta.gaugeParts===undefined,'gaugeParts need gaugesM');
+    return [];
+  }
+  assert(Array.isArray(meta.gaugesM)&&meta.gaugesM.length===2&&meta.gaugesM[0]===GAUGE_M.standard&&meta.gaugesM[1]===GAUGE_M.narrow,
+    'gaugesM must be ['+GAUGE_M.standard+', '+GAUGE_M.narrow+']');
+  assert(meta.gaugeM===GAUGE_M.standard,'gaugeM must be '+GAUGE_M.standard+': a vehicle that changes gauge is built at standard');
+  assert(!meta.rods?.length,'A vehicle that changes gauge has no rods: they would not follow its wheels');
+  const asBuilt=(o,what)=>{
+    assert.deepEqual(o.quaternion.toArray(),[0,0,0,1],what+' is turned');
+    assert.deepEqual(o.scale.toArray(),[1,1,1],what+' is scaled');
+  };
+  const sliders=[];
+  for(const {node,radiusM,jackshaft} of meta.wheelsets){
+    assert(!jackshaft,node+' is a jackshaft: a vehicle that changes gauge has none');
+    const axle=scene.children.find(o=>o.name===node);
+    assert(axle,'Wheelset '+node+' is not a direct child of the root');
+    asBuilt(axle,'Wheelset '+node);
+    const wheels=[1,-1].map(hand=>{
+      const name=node+(hand>0?'_l':'_r'),wheel=axle.children.find(o=>o.name===name);
+      assert(wheel,'Wheelset '+node+' has no child '+name);
+      asBuilt(wheel,name);
+      let n=0;
+      eachPoint(wheel,axle,p=>{
+        n++;
+        assert(hand*p.x>SLIDE_M,name+' must lie wholly on the '+(hand>0?'+X':'-X')+' side, more than '+SLIDE_M+' m from the middle');
+      });
+      assert(n,name+' has no mesh');
+      sliders.push({node:wheel,hand});
+      return wheel;
+    });
+    // What is left is the axle, which does not slide. (The loader may make a child mesh of each of its finishes.)
+    let n=0;
+    const clear=p=>{
+      n++;
+      assert(Math.hypot(p.y,p.z)<=radiusM-.1+1e-6,node+': its axle comes within 0.1 m of the rail top: a wheel belongs in '+node+'_l or '+node+'_r');
+    };
+    for(const o of axle.children)if(!wheels.includes(o)){
+      assert(o.isMesh&&!o.children.length,'Wheelset '+node+' has a child '+o.name+' besides its two wheels');
+      eachPoint(o,axle,clear);
+    }
+    if(axle.isMesh){
+      const p=axle.geometry.attributes.position,v=V();
+      for(let i=0;i<p.count;i++)clear(v.fromBufferAttribute(p,i));
+    }
+    assert(n,'Wheelset '+node+' has no axle of its own between its wheels');
+  }
+  const parts=meta.gaugeParts??[],taken=packTaken({...meta,gaugeParts:[]}),seen=new Set();
+  assert(Array.isArray(parts),'gaugeParts is not a list');
+  parts.forEach((part,i)=>{
+    assert(part&&typeof part.node==='string'&&part.node,'Gauge part #'+i+' names no node');
+    const {node,side,zM}=part,what='Gauge part '+node;
+    for(const key of Object.keys(part))assert(['node','side','zM'].includes(key),what+' has unknown key "'+key+'"');
+    assert(!taken.includes(node),what+' is already a wheelset, a crane part or a tipping pot');
+    assert(!seen.has(node),what+' is listed twice');
+    seen.add(node);
+    const child=scene.children.find(o=>o.name===node);
+    assert(child,what+' is not a direct child of the root');
+    asBuilt(child,what);
+    assert(side==='l'||side==='r',what+': side must be "l" (+X) or "r" (-X)');
+    assert(Number.isFinite(zM)&&Math.abs(zM)<=meta.lengthM/2,what+': zM must be a place along the vehicle');
+    const hand=side==='l'?1:-1,box=new T.Box3();
+    eachPoint(child,scene,p=>box.expandByPoint(p));
+    assert(!box.isEmpty(),what+' has no mesh');
+    assert(hand*(box.min.x+box.max.x)>0,what+' is not on the side it says ("l" is +X)');
+    sliders.push({node:child,hand});
+  });
+  return sliders;
+}
+
+// The wheels on the rails, and nothing else below them: as built, and for a vehicle that changes
+// gauge again with everything that slides moved in, as the engine moves it. Leaves the model as built.
+export function checkOnRails(scene,meta){
+  const sliders=gaugeSliders(scene,meta),rest=sliders.map(({node})=>node.position.x);
+  try{
+    for(const inM of meta.gaugesM?[0,SLIDE_M]:[0]){
+      sliders.forEach(({node,hand},i)=>{node.position.x=rest[i]-hand*inM});
+      checkWheelsets(scene,meta,inM);
+      checkFlanges(scene,inM);
+    }
+  }finally{
+    sliders.forEach(({node},i)=>{node.position.x=rest[i]});
+    scene.updateMatrixWorld(true);
+  }
+}
+
+// The schema version a manifest gets: 1.5.0 a vehicle that changes gauge; 1.4.0 a machine part
+// moved by the pile, the rods or the spin, or glows (present even if empty); 1.3.0 adds a jackshaft or a machine part moved by steam;
 // 1.2.0 the other machine parts; 1.1.0 rods, trucks and exhausts; 1.0.0 the rest.
 export function pickSchemaVersion(train,details){
   const wheelsets=details.wheelsets||[],moving=details.moving||[];
+  if(train&&details.gaugesM!==undefined)return '1.5.0';
   if(train&&(details.glows!==undefined||moving.some(p=>p.by==='pile'||p.by==='rods'||p.by==='spin')))return '1.4.0';
   if(train&&(wheelsets.some(w=>w.jackshaft===true)||moving.some(p=>p.by==='steam')))return '1.3.0';
   return train&&(details.moving!==undefined||details.couples!==undefined||details.tyres!==undefined)
@@ -348,7 +465,6 @@ export async function save(id,displayName,input,details){
     for(let i=0;i<p.count;i++){
       v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);
       assert(Number.isFinite(v.lengthSq()));
-      if(train&&v.y< -1e-6)assert(v.y>=-.030001&&Math.abs(Math.abs(v.x)-.65)<.025&&o.parent.name.startsWith('wheelset_'));
       if(kind==='stop')assert(v.y>=-.350001 && (meta.platformSide==='left'?v.x:-v.x)>=1.75);
     }
   });
@@ -356,7 +472,7 @@ export async function save(id,displayName,input,details){
   if(train){
     checkTrucks(scene,meta);
     checkExtras(scene,meta);
-    checkWheelsets(scene,meta);
+    checkOnRails(scene,meta);
     assert(b.max.x<=1.55&&b.min.x>=-1.55&&b.max.y<=4.6);
     assert.deepEqual(bounds(b),{min:[-meta.widthM/2,-.025,-meta.lengthM/2],max:[meta.widthM/2,meta.heightM,meta.lengthM/2]});
   }else if(kind==='stop'){

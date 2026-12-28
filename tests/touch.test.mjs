@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { touchMove } from '../src/touch.js';
 
 const at = (cx, cy, d = 200, a = 0, n = 2) => ({ n, cx, cy, d, a });

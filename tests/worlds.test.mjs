@@ -1,6 +1,6 @@
 // Choosing a world: src/worlds.js.
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { WORLDS, chosenWorld, plainAddress, withChoices } from '../src/worlds.js';
 
 const url = q => new URLSearchParams(q);

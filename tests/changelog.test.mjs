@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { CHANGES, LATEST, news } from '../src/changelog.js';
 
 test('the list is newest first, numbered without gaps, a summary in a few short lines', () => {

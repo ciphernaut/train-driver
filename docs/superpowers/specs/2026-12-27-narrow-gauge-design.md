@@ -28,7 +28,7 @@ stays printable like the rest (`memory/track-is-l-gauge.md`).
 - Three-rail track (one rail shared). Rejected: the narrow train runs off-centre.
 - Narrow track in any existing world. This design adds the means; the mission design adds the
   first narrow track, in Thornfield.
-- Narrow-gauge signalling. Narrow track is unsignalled, one section, as disused track (`old`) is.
+- Narrow-gauge signalling. Narrow track is unsignalled, one section.
 - Any narrow-only engine or wagon. Those are the mission's (the air engine, the flask wagon).
 - An export for printing.
 
@@ -175,3 +175,5 @@ train can be now. (My call. The auto-driver does not derail, and nothing else ru
 - Halcyon is big for narrow track. If stills show it clumsy in a 4.5 m bore, the remedy is a
   wider bore or a smaller explorer, and neither changes this design (the user raised a smaller
   explorer on 2026-12-27 and left it open).
+  As built (2026-12-28): 4.5 m wide, springing 3.4 m, crown 5.4 m over the track datum, not the plan's 5.05,
+  which was 4.54 + 0.5 taken from the datum (0.35 m under the rail top) and left Halcyon only 5 cm.

@@ -1,7 +1,7 @@
 // A world grown from a seed (src/grow.js): the longer line must close, the same seed must
 // always give the same world, and what is added must stand clear of the line.
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { compile, lapOf, DEFAULT_LAYOUT } from '../src/layout.js';
 import { grow, stream } from '../src/grow.js';
 

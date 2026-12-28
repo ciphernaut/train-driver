@@ -1,6 +1,6 @@
 // The time of day (src/daylight.js): the sun's path, a light for every hour, and the clock.
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { daylight, advance, clock, sunHeight, SUNRISE, SUNSET } from '../src/daylight.js';
 
 test('the sun is on the horizon at sunrise and sunset, high at midday, under at midnight', () => {

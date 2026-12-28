@@ -1,7 +1,7 @@
 // The look of Thornfield's engine shed (src/shed-look.js): nothing it draws stands in the way of a
 // train, on the shed's roads, the loop or the south line; and the plain look is left as it was.
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import * as THREE from 'three';
 import { buildTrack, segFrame, makeGround, TRACK_Y, RAIL_TOP } from '../src/world.js';
 import { DEFAULT_LAYOUT, STUD_M } from '../src/layout.js';

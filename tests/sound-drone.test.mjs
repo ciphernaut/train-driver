@@ -3,7 +3,7 @@
 // (setSetting, src/settings.js). The audio context is a stand-in that counts oscillators made
 // and stopped; the camera is a real THREE.PerspectiveCamera.
 import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 

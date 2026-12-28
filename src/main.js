@@ -9,6 +9,7 @@ import { buildBridges } from './bridge.js';
 import { buildTrails } from './trails.js';
 import { buildBanks } from './bank.js';
 import { locate } from './layout.js';
+import { NoRails } from './gauge.js';
 import { Train, placeholderLoco, placeholderCoach, placeholderCrane, loadPackVehicle, FAR_M } from './train.js';
 import { buildStop } from './stops.js';
 import { CameraRig, MODES } from './cameras.js';
@@ -288,8 +289,8 @@ async function makeTrain({ locos, rake, service, at, along, label = 'start', nam
     };
   }
   // `along`: with its front that far round the main line from the label, whatever route its service would take.
-  { const loc = locate(track, label, along || 0); t.place(facing < 0 ? { ...loc, dir: -loc.dir } : loc); }     // facing -1: against the way the line is laid
-  t.s = along !== undefined ? 0 : at ?? t.length / 2;   // by default, standing with its middle at the label
+  { const loc = locate(track, label, along || 0); t.place(facing < 0 ? { ...loc, dir: -loc.dir } : loc,      // facing -1: against the way the line is laid
+    along !== undefined ? 0 : at ?? t.length / 2); }     // by default, standing with its middle at the label
   if (waits) { t.waits = service; t.parked = true; }      // it stands until the player takes it out
   scene.add(t.group);
   return t;
@@ -307,17 +308,19 @@ await stage(0.75, 'Raising steam');
 // the cameras open on the first. That one goes its own route to where it starts on the engine's own line.
 const trains = [];
 for (const [i, { label, alongM, ...what }] of planFleet(track.layout, params, track.lapM).entries()) {
-  trains.push(await makeTrain({ ...what, label, ...(i === 0 && !track.layout.trains?.length ? { at: alongM } : { along: alongM }) }));
+  try { trains.push(await makeTrain({ ...what, label, ...(i === 0 && !track.layout.trains?.length ? { at: alongM } : { along: alongM }) })); }
+  catch (e) { if (!(e instanceof NoRails)) throw e; console.warn(`train left out: ${e.message}`); }
 }
+if (!trains.length) trains.push(await makeTrain({ locos: [], service: 'light' }));      // every one refused: the plain stand-in engine, so there is something to follow
 // The breakdown crane waits in steam at the works (a stop that serves 'breakdown') until a train
 // comes off the rails; see breakdown() below.
 let crane = null;
 if (params.get('crane') !== 'off' && params.get('accidents') !== 'off' && track.layout.stops.some(st => st.serves?.includes('breakdown'))) {
   const home = track.layout.stops.find(st => st.serves.includes('breakdown'));
-  crane = await makeTrain({ locos: ['train-crane-steam'], lead: placeholderCrane, rake: ['train-wagon-van'], service: 'breakdown', label: home.at, name: 'Breakdown crane' });
+  try { crane = await makeTrain({ locos: ['train-crane-steam'], lead: placeholderCrane, rake: ['train-wagon-van'], service: 'breakdown', label: home.at, name: 'Breakdown crane' }); }
+  catch (e) { if (!(e instanceof NoRails)) throw e; console.warn(`crane left out: ${e.message}`); }
   // (It keeps to the outer line, unless there are lines each way: then it goes home as any train would.)
-  Object.assign(crane, { home: true, outer: track.layout.lines !== 'each-way', accidents: false });
-  trains.push(crane);
+  if (crane) trains.push(Object.assign(crane, { home: true, outer: track.layout.lines !== 'each-way', accidents: false }));
 }
 // Engines waiting to be found (a layout's `find`): each stands where the layout says, in no list
 // and on no map, until the player's camera or train comes within FIND_M of it. Found, it is the
@@ -704,8 +707,8 @@ function breakdown(dt) {
   if (!crane) return;
   rocketFlame();
   let job = crane.errand;
-  // The queue: every train lying off the rails and not yet being lifted, the longest there first (the yard rights its own).
-  const queue = trains.filter(t => t.derailed && t.derailed.v === 0 && !t.derailed.lift && !t.derailed.selfRight).sort((a, b) => b.derailed.t - a.derailed.t);
+  // The queue: every train lying off the rails and not yet being lifted, the longest there first (the yard rights its own, and one on narrow track is the player's to put back).
+  const queue = trains.filter(t => t.derailed && t.derailed.v === 0 && !t.derailed.lift && !t.derailed.selfRight && t.inCranesReach).sort((a, b) => b.derailed.t - a.derailed.t);
   if (job && !queue.includes(job.train) && !job.train.derailed?.lift) job = null;      // put back by the player, or gone: the job is dropped below
   // Another wreck lying across its road to this one is the one it does first.
   let first = queue[0];

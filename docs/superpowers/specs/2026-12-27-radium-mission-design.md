@@ -142,7 +142,7 @@ get unlocked with another vehicle (gladfly or any other) passes it".) The same f
   the dynamo (seen: a shaft or belt takes up, the dynamo turns) and the lamps come on along
   every gallery, for good. The same current works the ore loader, which is dead until then.
   (The user: "I figured the halcyon would also be the one to help light up the mine maze in the
-  first place". The dynamo is my proposal for a reason the player can see: only Halcyon has a
+  first place"; and, 2026-12-28, of the dynamo: "yes it should be used to power the mine".) (The dynamo gives a reason the player can see: only Halcyon has a
   flywheel to drive it. So the air engine, even if charged first, can go in but can load
   nothing.)
 - Switched to Auto anywhere in the mine, a train finds its way out to the exchange siding.

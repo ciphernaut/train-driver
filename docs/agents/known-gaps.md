@@ -69,6 +69,13 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   cab, a train coming out; both track looks). Nobody has watched a train run through, or the
   camera change as it goes in and out. Smoke rises through the roof, the tunnel is no darker
   than its soot-coloured lining makes it, and there are no embankments.
+- The narrow bore (2026-12-28) has been seen in stills only, of the test line's one tunnel. It is sized
+  for Brass Halcyon, with about 0.35 m over its chimney and lantern: anything much taller needs a higher crown. Nothing
+  makes a join where a bore changes size inside a tunnel (narrow-only track running on from four rails), or
+  where a narrow and a standard track share one (their roofs would not meet): no layout has either. A
+  portal's piers run straight 4.6 m into the bore, so a mouth on a radius-36 curve would put them up to
+  1 m into it; and a portal's walls are as wide as ever (some 33 m each side under a 30 m hill), whatever
+  track lies beside, so a hill has to be sited to keep them clear (the test scene's is, and a test says so).
 - Engine steam (safety valves lifting, drain cocks at starting; `?blow=1` starts with the
   valves lifting) has been seen in stills only. The safety valves now also lift for the atomic
   pile's excess and vent dropped pile steam, each independent of the boiler's own pressure and
@@ -418,3 +425,114 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
 - Passing a signal at danger (2026-12-27): checked by script in the page only (held 335 m behind a standing train and told whose; passed at 6.7 m/s; off the rails on reaching it; and, with the train ahead moving off, free again and then held at the next red). No automated test, the desk's button and its wording not seen, no key pressed by hand. The train struck stands unharmed, points set against a train passing at danger were not tried, and backing past a train behind has no such leave.
 - Thornfield's disused line and the rebuilt Garrow Foundry (2026-12-27): driven by script only (Copper Kestrel right through at 4 m/s, into siding A to the buffers, and off the rails at 9.4 m/s; 1,200 s of the timetable with no clash), and seen in stills from the rails and the air. Nobody has driven it by hand, backed into siding B, watched the lurching ride move, or seen it at dark. The abandoned wagon and the dead engine are part of the foundry's model: they cannot be coupled to or moved (coupling exists only in Sedgeby yard). No points are seized, nothing lives there, and old track sounds as any other does (a change of sound wants variants to hear: `memory/sound-by-ear.md`). A gantry still spans the three roads at the south end, black as a new one, with relic arms on it. No footpath leads there.
 - Thornfield's new scenery (2026-12-27): the market street, Hollin Mill, Garrow Foundry and the old warehouses (prop packs `plant-market-street`, `plant-cotton-mill`, `plant-derelict-works`, `plant-derelict-warehouses`, by Astra and subagents), ten small props and the gates were each seen in one or two stills from the air or the path; nobody has walked round them, the mill's flywheel and smoke were not watched, and the small ruins other than the engine house (seen far off) were not looked at. No footpath leads to the four big sites yet, and no road. The ground's grain (a noise tile in the terrain's shader) was seen in one still; no frame rate was taken with it.
+
+- Gauge (2026-12-27): a player who takes a train over from the auto-driver keeps the route it had
+  planned, as in every world: with the lever already thrown to a leg the train has no rails for, it
+  runs through to the other leg with the lever still against it. The breakdown crane's search for a
+  way (`_seek` in `src/train.js`) takes its vehicles as they are set now, and does not carry a
+  change over a changer (the crane cannot change). One refused vehicle leaves out its whole train,
+  and a refused yard pilot all its yard's wagons. A train put down, or coupled, with vehicles on
+  tracks of different gauges is brought to a stand before any of them leaves its rails, but it may
+  be stopped sooner than it need be: its route ends with the piece its front is on. Wagons in tow in
+  a shunting yard (`src/shunt.js`) are trains of their own, so they keep to their rails but do not
+  hold back the engine drawing them, which would run on without them (from the code, not run: no
+  yard has track of another gauge). A wreck lying partly on narrow-only track is left out of the
+  crane's queue even when it blocks the crane's road to another wreck (from the code, not run). The
+  desk's own figures (`lineLimit`) do not warn of a changer's speed. One pack changes gauge, Brass Halcyon (2026-12-28):
+  seen in stills only, on each gauge, half-way over the changer, on an `NR36` curve and after dark, with the wheels
+  on the rails in each; it has been driven by script, not by hand. Its guide wheels
+  stand on the body, which is rigid: on an `NR36` curve the ones at each end hang about 0.2 m to the outside of the rails.
+  The stand-in drawn beyond
+  300 m keeps its wheels at standard gauge. A pack for a vehicle that is narrow only is not provided for
+  (`gaugesM` must name both gauges), nor one with rods that changes gauge. For a pack
+  that changes gauge `generators/pack.mjs` does not check the room for wheels and gauge parts to travel, the heights over
+  the changer's bars and check rails, that a guide wheel is clear of the rail top, that the shaft reaches both hubs, that a
+  sliding arm has something to slide in, or that no spoke or hub was left in the axle's mesh: the instructions ask the
+  author to. The changer's guides go in with the wheels, over the narrow rail, so a vehicle that keeps its wheels at
+  narrow gauge and runs right through one (four-rail track beyond it) is drawn through them (from the figures; no such vehicle yet). Each stretch of narrow-only track
+  (its own points and both their roads with it, and its own crossings; a standard line crossing it is a block of its own) is one section with no signal (2026-12-28): a
+  second train is held before it while another has it, however long it is, so two trains cannot be in one mine
+  together. It follows that an engine left standing on narrow-only track keeps every other out of the whole stretch
+  (the mission's air engine must be found on four-rail track, or be kept out of this), that a standing train whose
+  points are set towards the stretch within the 150 m it asks for ahead has it though it is not in it (as with any
+  block), and that two trains let in from the two ends of a stretch with two mouths stop facing each other until one
+  backs (as on standard single track). Two changes to backing under the player's hand, on standard track too: a
+  block backed right through is given up once the whole train is through it (before, every block backed through was
+  kept until the train next went forward), and a train that is backing asks for nothing ahead and hands back what it
+  had asked for (before, it went on asking for 150 m of the road it was leaving, so a train backed out of a siding
+  or a mine still held it). Not with wagons coupled to it (`tows`, kept on the train by `src/shunt.js`): then it asks
+  ahead as it does going forward, since wagons hold no block of their own and that is all that keeps another train
+  out of wagons in front of the engine. So with wagons neither change holds in effect: each block the engine backs
+  out of is asked for again as a block ahead, and nothing asked for is dropped while it backs (Ashby Vale, 2 km
+  backed with wagons in front: twelve blocks held, one beginning 1.7 km ahead). An engine that brings wagons out of
+  a road backwards, the mine too, has it still however far it backs, until it goes forward (or its way is laid
+  afresh: points changed, the regulator wide open) or sets the wagons down. As before this work. Checked in Node (the test line; 700 m backed over six standard blocks) and by the shed
+  scripts; not driven by hand.
+  Narrow and four-rail track has been seen in stills only, of the test line. The refusal of standing wagons has never
+  been exercised: no world has any.
+- Narrow gauge, seen in stills only: the wheels' sliding has not been watched, nor a train crossing the changer.
+- Mixed points are drawn simply: only a gauge that goes both ways has blades and check rails, one that goes a single
+  way runs through unbroken, rails of different gauges just cross, and nothing has a frog.
+- The radius-36 pieces (`NR36`, `NSW36`) are invented: the maker's dimensions were not found.
+- There is no narrow turntable: `TT96` and the shed's table (`src/table.js`, `src/yard.js`) have standard rails only.
+- No world has narrow track yet: the test line (`?scene=scene-narrow-test`, in no list) is the only place to run it.
+- The test scene's tunnel: Brass Halcyon passes 0.27 m clear of a portal's wall, which stands about 1.75 m from the
+  centre line of the narrow road outside the near mouth, some 37 m along it from the fork (`tests/gauge.test.mjs`
+  asks for 0.25 m).
+- A camera is let stand within 3 m of the track and under 6 m in a tunnel (`_aboveGround` in `src/cameras.js`),
+  figures that go with the standard bore and were not changed for the narrow one (2.25 m to the wall, 5.4 m to the crown):
+  in a narrow bore it can be 0.75 m into the wall at rail level, outside the arch anywhere above the springing
+  (about 1.8 m outside at the upper corner) and up to 0.6 m over the crown. The standard bore's upper corners are
+  outside its arch too, by about 0.6 m. The chase and side views will sit in a mine's lining. From the figures; not looked at.
+- A stretch of tunnel shorter than 2.5 m at a mouth (`src/tunnel.js`, older than the narrow bore) gets a second
+  portal just inside the first: at each end of the test scene's tunnel and once in the steelworks (1.15 m apart),
+  and six times at Thornfield (0.57 m).
+- A striped flicker shows on Brass Halcyon's rear wall behind the platform (z-fighting or a shadow), seen in
+  stills, older than the four-wheel rebuild, not looked into.
+- A gauge changer's speed board is left out without notice where no clear spot is found for it: check
+  `userData.boards` of `buildSignals` when a changer goes into a real world.
+- At the test line's `fork`, with real track, a dropped branch sleeper leaves a bare stretch of about 1.3 m.
+- The timbers of narrow points are carried past their short branch only where the next piece is entered at its end 0
+  and is not itself points.
+- `buildBlocks` (old behaviour) can leave a buffer piece without a block where the run laid with `at` that holds the start begins `BUF@b`:
+  the walk from it goes nowhere. (A second such run, or a first run laid without `at`, has every piece in a block.)
+- The auto-driver never reverses, and a lever thrown to a leg that ends in buffers does not send it there: it cannot
+  bring a train back from a narrow road that ends in a buffer.
+- `tools/check-alone.sh` fails one of its cases, "a hard hit on a cut is an accident as for any train" (found 2026-12-28, with the trolley): the train
+  comes off and the wagons it hit do not, since `Train.derail` does nothing to a train whose `accidents` is off (f537370) and a yard's
+  wagons have it off (`src/shunt.js`). Not settled whether the wagons should come off or the check should change.
+- Two old faults in how all track is drawn, found while drawing the gauges (2026-12-27) and left so that no
+  world changed its look: the open blade of standard points lies 0.1 to 0.24 m outside its stock rail
+  instead of 0.14 m inside it (`late` in `legParts`, `src/world.js`; points with narrow rails on
+  either way are drawn right), and the bright tops of the rails face down, so they are never seen (`top` in `buildTrackMesh`).
+- Left for the mine (the whole-branch review of narrow gauge, 2026-12-28; each from the code or a probe in Node, none seen):
+  - A point lever stands 2.7 m from the toe (`src/levers.js`), and a narrow bore's wall is 2.25 m from the track: in a
+    narrow tunnel the lever is inside the lining, unseen and not to be clicked.
+  - Points under a hill have no chamber: each leg is lined as plain track, and one leg's lining comes within about
+    0.65 m of the other leg's centre line (`beside` in `src/tunnel.js` knows a neighbour only from 2 m off). So on
+    standard track too; no world has points in a tunnel.
+  - A vehicle that changes gauge, placed on four-rail track, is set standard (`setFor` in `src/gauge.js`), and a
+    layout cannot say otherwise: driven from there to narrow-only track with no changer between, it stops at the
+    points. A layout must put a changer between where such an engine is found and any narrow-only track.
+  - A train placed within 0.5 m of the end of its route is moved back, by up to 0.5 m, at its next update.
+  - Wagons coupled to an engine hold no block. Those in front of it stand in what it has asked for ahead (but the
+    block its front has just backed out of is nobody's from the end of that step to its next, when it is asked for
+    again: another train waiting for exactly that block could take it; not seen to happen). Those at its tail hold
+    none either, and are covered only where they lie in what a backing engine asks for behind its own tail (40 m
+    and more): in Ashby Vale they always did, in Thornfield another train ran through them (an engine pushing
+    three wagons back: the down passenger train on the same track as the wagons, then both standing; so before
+    this work too).
+    Letting `_hold` take the blocks under the wagons was tried (2026-12-28) and is not enough: it takes a block
+    another train has, and then `_behind` finds the block its own and no longer holds the engine. It needs the
+    wagons counted in the train's length both ways (what `_signals` and `_behind` reach from), and a block under
+    them taken only when free. For the plan that puts wagons on plain track.
+  - A found engine that is narrow-only has no shed to go to: a shed with `spares: 'all'` tries it at every start,
+    and it is refused (`NoRails`, caught, a warning in the console).
+  - A pack that is narrow-only (`gaugesM: [0.861]`) is refused by `generators/pack.mjs`, though the engine would
+    run one; what such a pack's wheelsets and loading gauge must be is not settled.
+  - If every train of a layout is refused its place, the plain stand-in engine is put at the layout's start
+    (`src/main.js`), outside any catch: a layout whose start is on narrow-only track fails to load.
+- A failed comparison in a test, of a train, a block, a piece of track or a model, once took all the machine's
+  memory (see `docs/agents/checking.md`, "A failing test must not take the machine with it"). `tests/assert.mjs`
+  now keeps both sides out of the error (anything of more than a thousand values, counted as Node would write them); `assert.ok` is Node's own, so do not give it a train for a message; an error of another kind that carries such a thing (a property of a thrown
+  `Error`) is not guarded against.

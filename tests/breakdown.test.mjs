@@ -1,7 +1,7 @@
 // Derailments and accidents (src/train.js): which is which, how far each slides, who may put
 // their own train back, and that the breakdown crane never comes off.
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import * as THREE from 'three';
 import { buildPackVehicle, Train, WRECK_SPEED, ROCKET } from '../src/train.js';
 import { DEFAULT_LAYOUT, locate } from '../src/layout.js';

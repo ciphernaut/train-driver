@@ -2,6 +2,7 @@
 // where they are now, and a list of places. A click on the map (or on a place) stands the free
 // camera there; a click on a train follows it. Frame in index.html (#map), drawn on a canvas.
 import { segFrame } from './world.js';
+import { carries } from './gauge.js';
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -76,15 +77,15 @@ export function buildMap({ track, ground, stops, land, extra = [], ways = [] }, 
     c.save(); c.setLineDash([4 * u, 4 * u]); c.strokeStyle = '#8a5a2b'; c.lineWidth = 1.3 * u;
     for (const w of ways) { c.beginPath(); for (let i = 0; i < w.points.length; i += 4) c[i ? 'lineTo' : 'moveTo'](X(w.points[i].x), Y(w.points[i].z)); c.stroke(); }
     c.restore();
-    // The line: running lines dark, yard and shed roads lighter.
-    for (const pass of [true, false]) {
+    // The line: running lines dark, yard and shed roads lighter, narrow-only track of either kind thin.
+    for (const pass of [true, false]) for (const thin of [false, true]) {
       c.beginPath();
       for (const seg of track.segments) {
-        if (!!seg.yard !== pass) continue;
+        if (!!seg.yard !== pass || carries(seg, 'standard') === thin) continue;
         const n = seg.k === 0 ? 1 : Math.max(2, Math.ceil(seg.len / 6));
         for (let i = 0; i <= n; i++) { const p = segFrame(seg, (i / n) * seg.len, 1, f).pos; c[i ? 'lineTo' : 'moveTo'](X(p.x), Y(p.z)); }
       }
-      c.strokeStyle = pass ? '#7a5d4a' : '#2a2a2a'; c.lineWidth = (pass ? 1 : 1.4) * u; c.stroke();
+      c.strokeStyle = pass ? '#7a5d4a' : '#2a2a2a'; c.lineWidth = (thin ? 1.4 * 0.6 : pass ? 1 : 1.4) * u; c.stroke();
     }
     c.font = `600 ${12 * u}px system-ui, sans-serif`; c.textBaseline = 'middle';
     for (const p of places) {

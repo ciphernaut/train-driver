@@ -4,7 +4,7 @@
 // the delivered pack and engineFor('train-loco-atomic'). The law figures below stay the plan's
 // independent literals, not read from the roster.
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { readFileSync } from 'node:fs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {

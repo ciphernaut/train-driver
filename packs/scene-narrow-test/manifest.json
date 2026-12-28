@@ -1,0 +1,108 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "scene-narrow-test",
+  "kind": "scene",
+  "displayName": "Narrow gauge test line",
+  "style": "authored",
+  "units": "m",
+  "coordinates": {
+    "up": "+Y",
+    "forward": "+Z",
+    "handedness": "right"
+  },
+  "files": {
+    "model": "model.glb"
+  },
+  "scene": {
+    "layout": {
+      "runs": [
+        {
+          "at": [
+            0,
+            0,
+            27
+          ],
+          "pieces": "S16:start S16:edge"
+        },
+        {
+          "from": "start.a",
+          "pieces": "BUF"
+        },
+        {
+          "from": "edge.b",
+          "gauge": "both",
+          "pieces": "S16:scrap S16:scrapEnd"
+        },
+        {
+          "from": "scrapEnd.b",
+          "pieces": "S16*2 S16:std S16*13 S16:stdEnd"
+        },
+        {
+          "from": "stdEnd.b",
+          "gauge": "both",
+          "pieces": "CH16:ch S16*2 S16:four S16*13 SW104L:fork S16*4 S16:stub S16 BUF"
+        },
+        {
+          "from": "fork.branch",
+          "gauge": "narrow",
+          "pieces": "S16*10 NR36L:bend NR36L*4 S16*3 NSW36R:split S16*3 S16:deep S16*2 S16:deepEnd"
+        },
+        {
+          "from": "deepEnd.b",
+          "gauge": "both",
+          "pieces": "S16*2 BUF"
+        },
+        {
+          "from": "split.branch",
+          "gauge": "narrow",
+          "pieces": "S16*3 S16:spur S16*2 BUF"
+        }
+      ],
+      "legGauge": {
+        "fork.branch": "narrow"
+      },
+      "stops": [],
+      "trains": [
+        {
+          "name": "Brass Halcyon",
+          "service": "light",
+          "locos": [
+            "train-loco-gyro"
+          ],
+          "rake": [],
+          "at": "std"
+        }
+      ]
+    },
+    "terrain": {
+      "reliefM": 6,
+      "grass": "#78a45b",
+      "sizeM": [
+        1000,
+        1000
+      ],
+      "hills": [
+        {
+          "near": "bend",
+          "alongM": 4,
+          "radiusM": 25,
+          "heightM": 30
+        }
+      ]
+    },
+    "scatter": [],
+    "along": [],
+    "place": [],
+    "props": [
+      {
+        "node": "peg",
+        "heightM": 0.6
+      }
+    ]
+  },
+  "provenance": {
+    "sourceType": "generated",
+    "generator": "generators/scene-narrow-test.mjs",
+    "input": "A test line for narrow gauge: a standard road, a four-rail road, a gauge changer between them, mixed points, a narrow road round a radius-36 curve to narrow points, a tunnel on the curve, and every kind of rail end."
+  }
+}

@@ -28,9 +28,9 @@ function manifest(id) {
   catch (e) { if (e.code === 'ENOENT') return null; throw e; }
 }
 
-/** A stand-in for the first of these packs there is: its length and weight, nothing to see. */
+/** A stand-in for the first of these packs there is (or for a manifest given in place of an id): its length and weight, nothing to see. */
 function vehicle(ids) {
-  const meta = ids.map(manifest).find(Boolean), v = new THREE.Group();
+  const meta = ids.map(id => (typeof id === 'string' ? manifest(id) : id)).find(Boolean), v = new THREE.Group();
   const lengthM = meta?.train?.lengthM || 19.6;                // (the game's placeholder coach)
   Object.assign(v.userData, { length: lengthM, meta, weightT: trailingT(meta?.id, lengthM) });
   return v;
@@ -43,7 +43,7 @@ function seeded(n) {
 
 /**
  * Run trains round a layout. `trains`: [{ name, service, locos, rake, label = 'start', alongM = 0 }],
- * as planFleet in src/fleet.js gives them (packs by id; each starts with its front that far beyond the label). `points`: { [name]: 'straight'|'branch' }
+ * as planFleet in src/fleet.js gives them (packs by id, or a manifest for a vehicle there is no pack of; each starts with its front that far beyond the label). `points`: { [name]: 'straight'|'branch' }
  * sets points by hand. A train's `hand(train, seconds)` is called before every step: the player's hand
  * (set `auto`, `throttle`, `brake`, `dir`). Gives how many checks found two trains on one piece of track (one a
  * second), who first, the calls at each stop by service, the names of trains that came off, and

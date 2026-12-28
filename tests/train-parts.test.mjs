@@ -3,7 +3,7 @@
 // graph (a Group built here) stands for the loaded model, and a real compiled track stands for
 // the line.
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import * as THREE from 'three';
 import { buildPackVehicle, Train, standIn, disposeVehicle } from '../src/train.js';
 import { DEFAULT_LAYOUT, locate } from '../src/layout.js';
@@ -51,6 +51,20 @@ test('a moving list that is not a list gives no parts and warns once, and a node
     'moving parts left out: fan: node "fan" is listed twice',
     'machine part nope left out: its node is not in the model',
   ]);
+});
+
+test('gauge parts that are not a list are left out with a warning, and the wheels still slide', () => {
+  const warns = [], was = console.warn;
+  console.warn = m => warns.push(m);
+  try {
+    const m = model(), axle = new THREE.Object3D();
+    axle.name = 'wheelset_1';
+    for (const side of ['l', 'r']) { const w = new THREE.Object3D(); w.name = `wheelset_1_${side}`; axle.add(w); }
+    m.add(axle);
+    const v = buildPackVehicle({ id: 'test', kind: 'train', train: { lengthM: 6, gaugesM: [1.435, 0.861], wheelsets: [{ node: 'wheelset_1', zM: 1, radiusM: 0.4 }], gaugeParts: { node: 'fan', side: 'l', zM: 2 } } }, m);
+    assert.deepEqual(v.userData.sliders.map(p => p.node.name), ['wheelset_1_l', 'wheelset_1_r']);
+  } finally { console.warn = was; }
+  assert.deepEqual(warns, ['test: gauge parts left out: gaugeParts is not a list']);
 });
 
 test('a machine part naming the tip node is left out: the tip keeps it', () => {

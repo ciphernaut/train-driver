@@ -2,15 +2,29 @@
 // the ground (world.js, makeGround) still digs the line's cutting straight through it, and this
 // file roofs the cutting over: a lid that carries the hillside across, a brick lining inside,
 // and a portal wall at each mouth. Nothing here is in a layout: it all follows from the hills.
-// Tracks side by side (the main and outer lines) share one bore.
+// Tracks side by side (the main and outer lines) share one bore. Narrow-only track is bored
+// smaller than any other.
 import * as THREE from 'three';
 import { segFrame, sweep, bareGround, TRACK_Y, CUT_FLOOR, CUT_SLOPE, COVER, LID_LAP } from './world.js';
+import { narrowOnly } from './gauge.js';
 
-const HALF = 3.2;          // half the width of a single bore at rail level, m
-const SPRING = 4.6;        // the walls stand this high before the arch springs
-const CROWN = 6.5;         // the crown of the arch above the track datum
+// A single bore, m: half its width at rail level, how high the walls stand before the arch springs,
+// and the crown of the arch, both above the track datum.
+const BORE = { half: 3.2, spring: 4.6, crown: 6.5 };
+// 4.5 m wide, a mine passage. The crown is half a metre over Brass Halcyon, which stands 4.89 above the datum.
+const NARROW_BORE = { half: 2.25, spring: 3.4, crown: 5.4 };
 const ABREAST = 6;         // another track nearer than this shares the bore
 const LOOKS = { real: { brick: 0x7d4a3d, stone: 0xb9b2a3, soot: 0x2b2624 }, brick: { brick: 0xa3a8ad, stone: 0xe6e6e6, soot: 0x4a4e52 } };
+
+/** The bore a segment is tunnelled with: { half, spring, crown }. */
+export const boreFor = seg => (narrowOnly(seg) ? NARROW_BORE : BORE);
+
+/** The right-hand half of a bore's cross-section, [[sideways, height], ...], from the foot of the wall to the crown. */
+export function boreProfile({ half, spring, crown }) {
+  // The one corner of the arch, between springing and crown. 13/19 keeps the standard bore's at 5.9 m: do not round it.
+  const haunchY = spring + (crown - spring) * 13 / 19;
+  return [[half, 0], [half, spring], [half * 0.72, haunchY], [0, crown]];
+}
 
 export function buildTunnels(track, ground, style = 'real') {
   const group = new THREE.Group();
@@ -47,13 +61,14 @@ export function buildTunnels(track, ground, style = 'real') {
 
   // The lining: a wall and half an arch on each open side; towards a neighbour the roof runs
   // level from the crown to half way across, where the neighbour's meets it.
-  const half = (s, shared) => (shared ? [[s * shared / 2, CROWN]] : [[s * HALF * 0.72, SPRING + 1.3], [s * HALF, SPRING], [s * HALF, 0]]);
+  const half = (s, shared, bore) => (shared ? [[s * shared / 2, bore.crown]] : boreProfile(bore).slice(0, -1).reverse().map(([x, y]) => [s * x, y]));
   const linings = [];
   for (const st of stretches) {
     const mid = (st.d0 + st.d1) / 2, left = beside(st.seg, mid, -1), right = beside(st.seg, mid, 1);
-    st.left = left; st.right = right;
-    linings.push(sweep([st], [...half(-1, left).reverse(), [0, CROWN], ...half(1, right)], 2));
-    linings.push(sweep([st], [[left ? -left / 2 : -HALF, 0.1], [right ? right / 2 : HALF, 0.1]], 2));   // cinders between the walls, not grass
+    const bore = boreFor(st.seg);
+    st.left = left; st.right = right; st.bore = bore;
+    linings.push(sweep([st], [...half(-1, left, bore).reverse(), [0, bore.crown], ...half(1, right, bore)], 2));
+    linings.push(sweep([st], [[left ? -left / 2 : -bore.half, 0.1], [right ? right / 2 : bore.half, 0.1]], 2));   // cinders between the walls, not grass
   }
   for (const geo of linings) { const m = new THREE.Mesh(geo, soot); m.receiveShadow = true; group.add(m); }
 
@@ -69,8 +84,9 @@ export function buildTunnels(track, ground, style = 'real') {
     group.add(b);
   };
   // The corner between the arch and the square of the mouth, filled in.
-  const haunch = (s, z0, z1) => {
-    const q = [[s * HALF, CROWN], [0, CROWN], [s * HALF * 0.72, SPRING + 1.3], [s * HALF, SPRING]], v = [];
+  const haunch = (s, z0, z1, bore) => {
+    const [, spring, knee, top] = boreProfile(bore).map(([x, y]) => [s * x, y]);
+    const q = [[s * bore.half, bore.crown], top, knee, spring], v = [];
     const tri = (a, b, c) => { for (const [p, z] of [a, b, c]) v.push(...new THREE.Vector3(p[0], p[1], z).applyMatrix4(m4)); };
     for (const z of [z0, z1]) { tri([q[0], z], [q[1], z], [q[2], z]); tri([q[0], z], [q[2], z], [q[3], z]); }
     for (const [a, b] of [[q[1], q[2]], [q[2], q[3]]]) { tri([a, z0], [b, z0], [a, z1]); tri([a, z1], [b, z0], [b, z1]); }
@@ -101,15 +117,16 @@ export function buildTunnels(track, ground, style = 'real') {
     // x across (to the left, looking out), y up, z out of the mouth
     m4.makeBasis(fr.side.clone().multiplyScalar(-way), THREE.Object3D.DEFAULT_UP, fr.tan.clone().multiplyScalar(way)).setPosition(fr.pos);
     const l = way > 0 ? st.right : st.left, r = way > 0 ? st.left : st.right;      // the neighbours on the -x and +x sides
-    const xl = l ? -l / 2 : -HALF, xr = r ? r / 2 : HALF;
-    if (!l) slab(fr, brick, -OUT, -HALF, -0.3, TOP, -back, 0.8);
-    if (!r) slab(fr, brick, HALF, OUT, -0.3, TOP, -back, 0.8);
-    slab(fr, brick, xl, xr, CROWN, TOP, -back, 0.8);
+    const { bore } = st, { half: wide, crown } = bore;
+    const xl = l ? -l / 2 : -wide, xr = r ? r / 2 : wide;
+    if (!l) slab(fr, brick, -OUT, -wide, -0.3, TOP, -back, 0.8);
+    if (!r) slab(fr, brick, wide, OUT, -0.3, TOP, -back, 0.8);
+    slab(fr, brick, xl, xr, crown, TOP, -back, 0.8);
     slab(fr, stone, l ? xl : -OUT - 0.2, r ? xr : OUT + 0.2, TOP, TOP + 0.35, -back - 0.2, 1.0);            // coping
-    slab(fr, stone, xl - (l ? 0 : 0.5), xr + (r ? 0 : 0.5), CROWN, CROWN + 0.5, 0.8, 1.0);          // a band over the mouth
-    if (!l) haunch(-1, -back, 0.8);
-    if (!r) haunch(1, -back, 0.8);
-    for (const [x, open] of [[xl, !l], [xr, !r]]) if (open) slab(fr, stone, x - (x < 0 ? 0.5 : 0), x + (x < 0 ? 0 : 0.5), -0.3, CROWN, 0.8, 1.0);   // and down its sides
+    slab(fr, stone, xl - (l ? 0 : 0.5), xr + (r ? 0 : 0.5), crown, crown + 0.5, 0.8, 1.0);          // a band over the mouth
+    if (!l) haunch(-1, -back, 0.8, bore);
+    if (!r) haunch(1, -back, 0.8, bore);
+    for (const [x, open] of [[xl, !l], [xr, !r]]) if (open) slab(fr, stone, x - (x < 0 ? 0.5 : 0), x + (x < 0 ? 0 : 0.5), -0.3, crown, 0.8, 1.0);   // and down its sides
   }
 
   // The skin: the true ground laid finely over every cutting through a hill, and the hillside

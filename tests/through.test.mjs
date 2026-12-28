@@ -2,7 +2,7 @@
 // at Thornfield, with nothing drawn: the table as a section of the line, and cut out of it.
 // (The whole working, trains and all, is run in the browser: tools/shed-checks/.)
 import test from 'node:test';
-import assert from 'node:assert/strict';
+import assert from './assert.mjs';
 import { buildTrack } from '../src/world.js';
 import { locate, DEFAULT_LAYOUT } from '../src/layout.js';
 import { buildBlocks, updateSignals } from '../src/signals.js';

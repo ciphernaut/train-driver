@@ -10,6 +10,9 @@
 
 /** Newest first. `v` rises by one with each entry; an item is one short line. */
 export const CHANGES = [
+  { v: 8, date: '2026-12-28', items: [
+    'Brass Halcyon now runs on four wheels, and gives off no smoke',
+  ] },
   { v: 7, date: '2026-12-27', items: [
     'Thornfield: a new roundhouse, room for eleven engines, lit at night',
     'Some stand outside; trains may cross the table, which waits for them',
