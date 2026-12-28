@@ -436,11 +436,11 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   buttons, or a longer name given to an engine, still make it two, and the panel then covers the second. (At
   1010 px wide and under the panel starts below a second line; seen at 960.) At 1366 px wide in the Free view
   the top bar is one line with about 45 px to spare (still `bar-1366-free`, Ashby Vale). Above 1180 px a long
-  note in the status line still wraps status, speed and gear to a second line, under any open panel, as a long
-  note already did at 1280 px before the Cards button took its 80 px. At 1180 px wide and under, the status
-  line has its own line at 64 px, where every panel starts, so a note in it (such as "You have found Brass
-  Halcyon…", up for 14 s) is hidden behind the collection while it is open, and the settings panel
-  (right-aligned, like the status) covers it too; the new card still appears.
+  note in the status line still wraps status, speed and gear to a second line, under any open panel (the
+  Cards button took 80 px of the bar; how wide a note fitted before it was not measured). At 1180 px wide
+  and under, the status line has its own line at 64 px, so a note in it (such as "You have found Brass
+  Halcyon…", up for 14 s) is hidden behind the settings panel (right-aligned, like the status), and behind
+  the collection while it is open above 1010 px; the new card still appears. Read from the styles, not measured.
 - The seal and the earned line (2026-12-28): no engine carries the seal, and nothing marks one seen, until the first
   mission: nothing in the game calls `markSeen` or `setImprovement` yet. Only Radium Queen has an `improvement` in the
   roster. Drawn and checked through `?improve=` and `?seen=` only (`tools/card-checks/marks.js`, and stills at 1280 by

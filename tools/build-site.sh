@@ -37,6 +37,7 @@ bad=$(cd "$out" && find . -mindepth 1 \( -name '.*' -o -name node_modules -o -pa
 [ -z "$bad" ] || { echo "private files in the copy: $bad" >&2; exit 1; }
 # Every engine's picture for its card came along.
 for p in "$from"/packs/*/portrait.png; do
+  [ -e "$p" ] || continue   # (a source with no picture at all: the pattern stands for itself)
   [ -f "$out/${p#"$from"/}" ] || { echo "portrait not in the copy: ${p#"$from"/}" >&2; exit 1; }
 done
 
