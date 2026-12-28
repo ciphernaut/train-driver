@@ -78,6 +78,9 @@ import { bothUnits } from './limits.js';
 //   ?steam=off                no smoke from the scenery's chimneys or steam from its leaks (V or the Steam button)
 //   ?speed=<m/s>              start already moving
 //   ?drive=<0..1>             start under the player's hand with the regulator this far open
+//   ?stand=<label>,<alongM>   the first train stands with its front that far past the label, at rest, under
+//                             the player's hand (a label the layout has not got, or a place with no rails
+//                             for the train, leaves it where it was, with a warning)
 //   ?pan=<yaw>,<pitch>,<zoom> swing a follow camera round from its home position (degrees, degrees, distance factor)
 //   ?puck=debug               show the 3D mouse's raw axes, for checking a device
 // The player's own settings (free-camera speed and sprint, how hard a 3D mouse pushes and turns)
@@ -384,6 +387,16 @@ train.speed = Number(params.get('speed') || 0);
 if (params.get('blow')) for (const t of trains) t.pressure = 1;
 if (params.get('drive')) Object.assign(train, { auto: false, throttle: THREE.MathUtils.clamp(Number(params.get('drive')), 0, 1) });
 if (params.get('od')) train.overdrive = true;   // ?od=1: in overdrive from the start (it only tells with ?drive=)
+// ?stand=<label>,<alongM>: the first train stands with its front there, at rest, under the player's hand.
+if (params.get('stand')) {
+  const [label, along = 0] = params.get('stand').split(',');
+  try {
+    train.reroute();                // hand back what it had asked for ahead of where it was
+    train.place(locate(track, label, Number(along) || 0));
+    Object.assign(train, { auto: false, speed: 0, brake: 1 });
+    train.update(0);                // take up the blocks where it stands now
+  } catch (e) { console.warn(`?stand: cannot stand the train at "${label}": ${e.message}`); }
+}
 fact(`${trains.length} trains`);
 await stage(0.92, 'Setting the signals');
 // Semaphores or colour lights: the address, the player's setting, or the world's own (src/worlds.js).

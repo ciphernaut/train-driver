@@ -452,6 +452,7 @@ export function updatePoints(net) {
  *     land's mesh has a round hole this far across from the middle (whoever asks draws what is in it;
  *     `at` still answers with the ground's level there)
  *   terrain: { reliefM, grass, fields: [colours], fieldSizeM, lakes, forests, towns, hills } from a scene pack (all optional)
+ * `mineAt(x, z)` gives the first of `hills` that has a `mine` and whose outline holds the point, or null.
  * A point's answer also says  hill (m of a scene's hill standing here), top (the surface of that
  * hill, were no cutting dug), tunnel (the nearest track is in a tunnel) and under (this spot of
  * the cutting is roofed over: stand things on `top`, not `y`).
@@ -782,7 +783,9 @@ export function makeGround(track, clearings = [], terrain = {}, others = []) {
   // And where the line is on a bridge over a river, for the same.
   const bridges = [];
   if (rivers.length) for (let i = 0; i < samples.length; i += 2) if (riverAt(samples[i], samples[i + 1], f).stream < 1.8) bridges.push({ x: samples[i], z: samples[i + 1] });
-  return { at, fieldAt, toGrid, edges, fields, grass, cover, lakes, forests, towns, bump, tunnels, bridges, rivers, countries, hills: mounds, pits: clearings.filter(c => c.pit > 0).map(c => ({ x: c.pos.x, z: c.pos.z, r: c.pit })) };
+  // Which mine a place is under: a hill that says `mine`, by its outline.
+  const mineAt = (x, z) => mounds.find(h => h.mine && h.w(x, z) < 1) || null;
+  return { at, fieldAt, mineAt, toGrid, edges, fields, grass, cover, lakes, forests, towns, bump, tunnels, bridges, rivers, countries, hills: mounds, pits: clearings.filter(c => c.pit > 0).map(c => ({ x: c.pos.x, z: c.pos.z, r: c.pit })) };
 }
 
 const _sand = new THREE.Color();
