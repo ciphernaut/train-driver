@@ -537,6 +537,33 @@ set down and what finds a hidden thing. Its figures (`MEET`) are the yard's own,
 them from there. A meeting is a coupling at 2 m/s or less, a jolt up to 4 m/s and an accident above, and never an
 accident with `?accidents=off`.
 
+**A cut** (`src/wagons.js`, `buildWagons`) is wagons standing on plain track: a `Train` with no engine, as `Train.split`
+leaves one, `unsignalled`, so that it asks for no block and holds none and a train may stand in its section and couple to
+it. It is never in `trains`. `stand` puts one at a place and throws if it would be on points, the changer, a crossing or a
+turntable (`setDownFault`), or on a worked yard's track; `adopt` takes over a train already standing, `release` lets one go.
+A standing cut is not stepped; one off the rails is. A hidden cut is found by a train in the player's hand within 40 m
+(`comesUpon`). `Train.spanOf(other)` says what stretch of a train's own route another train or a cut stands on; it is
+right only where no piece comes twice on that route.
+
+**Its marks.** In place of a block, each piece under a cut has the cut in `seg.wagons` and that piece's block has it in
+`block.wagons` (Sets, absent or empty where no wagons stand; only `src/wagons.js` writes them). They are for telling trains
+with their own driver that the section is taken. Nothing in the game makes a cut or reads the marks yet, nor a layout's `standing`.
+
+**The coupling test line** is `generators/couple-test-line.mjs` (`?scene=scene-couple-test`, made a pack by
+`generators/scene-couple-test.mjs`: run that after changing the line, since a test compares the two; in no list of worlds):
+
+```
+├─ start ──────────────── yd ── west ────────── in ── mid ────── east ── stdEnd ─ ch ── four ── fork ── stub ─┤
+        ╞══ y1 ─ yardStem ╱          ├─ siding ╱                              (four rails)       ╲ deep ─┤ (narrow)
+```
+
+West is on the left, and the line is laid from west to east. The points `yd` and `in` have their toes to the east: an engine
+at `mid` that faces east backs into the siding, and a train from the east runs forward into the yard (two sidings, no pilot).
+Its sections: `start` to `yd` 156 m; the points `yd`; `yd` to `in` 276 m (`west`); the points `in`; `in` to `fork` 556 m (`mid`,
+`east`, `stdEnd`, `ch`, `four`); the siding 102 m; the points `fork`; the stub 33 m; the narrow road 61 m (`deep`); the 14 m
+between `yd` and the yard. The yard itself holds no blocks. With sections of 200 m at most (`buildBlocks(track, start, [], 200)`)
+`mid` and `east` are in different ones, and `east`'s has a signal of its own.
+
 ## Semaphores, colour lights and speed boards
 
 A world's signals are drawn as semaphores or as colour lights (`signalStyle` in `src/worlds.js`:

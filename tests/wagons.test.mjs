@@ -1,0 +1,136 @@
+import { test } from 'node:test';
+import assert from './assert.mjs';
+import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import * as THREE from 'three';
+import { buildTrack } from '../src/world.js';
+import { locate } from '../src/layout.js';
+import { buildBlocks, updateSignals } from '../src/signals.js';
+import { buildPackVehicle, Train } from '../src/train.js';
+import { blockFor, NoRails } from '../src/gauge.js';
+import { buildWagons } from '../src/wagons.js';
+import { WORLDS } from '../src/worlds.js';
+import { layout as LINE } from '../generators/couple-test-line.mjs';
+
+const STD = undefined, NARROW = [0.861], BOTH = [1.435, 0.861];
+/** A stand-in vehicle: its length and the gauges it can be set to, nothing to see. */
+const stock = (gaugesM, lengthM = 6, more = {}) => buildPackVehicle({ id: `test-${gaugesM ? gaugesM.join('-') : 'std'}-${lengthM}`, kind: 'train', train: { lengthM, ...(gaugesM && { gaugesM }), ...more } }, new THREE.Group());
+/** The test line and its blocks (sections `maxLen` metres long at most; 450 if not said), with nothing standing on it. */
+function world(maxLen, extra = {}) {
+  const track = buildTrack(LINE);
+  buildBlocks(track, locate(track, 'start'), [], maxLen);
+  const met = [], found = [];
+  return { track, met, found, wagons: buildWagons(track, { onMeet: m => met.push(m), onFound: c => found.push(c), ...extra }) };
+}
+/** A train with its front `alongM` past a label: in the test's hand, or (`auto`) its own driver's; `back`: facing against the way the line is laid. */
+function train(track, name, label, alongM, gauges = [STD], { back = false, auto = false } = {}) {
+  const t = new Train(track, gauges.map(g => stock(g)), []), loc = locate(track, label, alongM);
+  t.auto = auto; t.name = name;
+  t.place(back ? { ...loc, dir: -loc.dir } : loc);
+  t.update(0);
+  return t;
+}
+/** One step of the game for these trains, in the order src/main.js makes it. */
+const step = (w, trains, dt = 0.05) => { for (const t of trains) t.update(dt); w.shunt?.meet(dt, trains); w.wagons.meet(dt, trains); w.wagons.update(dt); updateSignals(w.track, dt); };
+const run = (w, trains, seconds) => { for (let i = 0; i < seconds / 0.05; i++) step(w, trains); };
+/**
+ * Work the regulator to go `way` (1 ahead, -1 back) at about `pace` m/s, until something brings the train to a stand,
+ * it comes off, `until()` says so or `seconds` pass; then brake, and ten seconds more.
+ */
+function creep(w, P, way, pace, { seconds = 200, until = () => false } = {}) {
+  P.dir = way; P.brake = 0;
+  let moved = false;
+  for (let i = 0; i < seconds / 0.05; i++) {
+    P.throttle = Math.abs(P.speed) < pace ? 0.5 : 0;
+    step(w, [P]);
+    if (Math.abs(P.speed) > 0.3) moved = true;
+    if (P.derailed || (moved && P.speed === 0) || until()) break;
+  }
+  P.throttle = 0; P.brake = 1;
+  run(w, [P], 10);
+  return P;
+}
+const points = (track, id) => track.switches.find(s => s.id === id);
+const blocksOf = t => [...new Set(t.standsOn().map(blockFor))];
+const gapBehind = (P, other) => P.s - P.length - P.spanOf(other).to, gapAhead = (P, other) => P.spanOf(other).from - P.s;
+const near = (a, b, what, by = 1e-6) => assert.ok(Math.abs(a - b) < by, `${what}: ${a}, not ${b}`);
+
+test('the coupling test line is sound, is a scene pack in no list of worlds, and the pack holds it as it is now', () => {
+  const check = spawnSync('node', ['tools/check-layout.mjs', 'generators/couple-test-line.mjs'], { encoding: 'utf8', cwd: new URL('..', import.meta.url) });
+  assert.equal(check.status, 0, check.stdout + check.stderr);
+  assert.match(check.stdout, /every end is joined/);
+  const pack = JSON.parse(fs.readFileSync(new URL('../packs/scene-couple-test/manifest.json', import.meta.url), 'utf8'));
+  assert.equal(pack.kind, 'scene');
+  assert.deepEqual(pack.scene.layout, LINE);
+  assert.equal(WORLDS.some(w => w.id === 'scene-couple-test'), false);
+});
+test('where another train lies on this one\'s route: ahead, behind, facing either way, or not on it at all', () => {
+  const { track } = world(), P = train(track, 'P', 'mid', 20);
+  const ahead = train(track, 'A', 'mid', 60, [STD, STD]), behind = train(track, 'B', 'mid', -10, [STD], { back: true }), off = train(track, 'S', 'siding', 0);
+  near(P.spanOf(ahead).from - P.s, 40 - 12.6, 'the tail of the one ahead');          // two of 6 m and a coupling's 0.6
+  near(P.spanOf(ahead).to - P.s, 40, 'its front');
+  assert.equal(P.spanOf(ahead).same, true);
+  near(P.s - P.length - P.spanOf(behind).to, 20 - 6 + 10 - 6, 'the one behind, which faces the other way: its tail is the nearer');
+  near(P.spanOf(behind).to - P.spanOf(behind).from, 6, 'its length');
+  assert.equal(P.spanOf(behind).same, false);
+  assert.equal(P.spanOf(off), null);
+  near(ahead.spanOf(P).to, ahead.s - 12.6 - (40 - 12.6), 'and the other way about');
+});
+test('wagons stand where a layout says, owning no block, marking the pieces and the block under them', () => {
+  const { track, wagons } = world();
+  const a = wagons.stand([stock(), stock()], locate(track, 'siding'), { facing: -1 }), b = wagons.stand([stock()], locate(track, 'mid', 60));
+  assert.ok(wagons.cuts.length === 2 && wagons.cuts[0] === a && wagons.cuts[1] === b);
+  assert.deepEqual([a.auto, a.accidents, a.unsignalled, a.service, a.name, a.status, a.hidden], [false, false, true, 'wagons', 'wagons', 'standing', false]);
+  near(a.length, 12.6, 'two wagons');
+  assert.equal(a.owned.size + b.owned.size, 0);
+  assert.ok(a.standsOn().length >= 3 && a.standsOn().every(seg => seg.wagons.has(a) && !seg.wagons.has(b)));
+  assert.ok(blocksOf(a).length === 1 && blocksOf(a)[0].wagons.size === 1 && blocksOf(a)[0].wagons.has(a));
+  assert.notEqual(blocksOf(a)[0], blocksOf(b)[0]);
+  assert.equal(track.segments.filter(seg => seg.wagons?.size).length, a.standsOn().length + b.standsOn().length);
+  assert.ok(a.group.parent === wagons.group && b.group.parent === wagons.group);
+  // facing -1: its front is at the label and the rest lies on towards the buffers
+  const at = locate(track, 'siding');
+  assert.ok(a.standsOn().includes(at.seg) && a.path.find(e => e.seg === at.seg).dir === -at.dir);
+  // taken away, nothing is left of it on the track
+  assert.equal(wagons.release(a), a);
+  assert.ok(wagons.cuts.length === 1 && wagons.cuts[0] === b);
+  assert.equal(track.segments.filter(seg => seg.wagons?.has(a)).length, 0);
+  assert.equal(blocksOf(a)[0].wagons.size, 0);
+});
+test('wagons cannot be stood on points, on the changer, in a yard that is worked, or where they have no rails', () => {
+  const { track, wagons } = world();
+  assert.throws(() => wagons.stand([stock(), stock()], locate(track, 'in', 8)), /wagons cannot stand there: not on points/);
+  assert.throws(() => wagons.stand([stock(BOTH)], locate(track, 'ch', 3)), /wagons cannot stand there: not on the gauge changer/);
+  assert.throws(() => wagons.stand([stock()], locate(track, 'deep')), NoRails);
+  assert.equal(wagons.cuts.length, 0);
+  assert.equal(track.segments.filter(seg => seg.wagons?.size).length, 0);
+  assert.ok(wagons.stand([stock()], locate(track, 'yardStem', 30)));               // no yard is worked here: its track is plain track
+  const worked = world(undefined, { shunt: {} });
+  assert.throws(() => worked.wagons.stand([stock()], locate(worked.track, 'yardStem', 30)), /wagons cannot stand there: .*yard/);
+});
+test('a wagon that changes gauge stands standard on four rails unless the layout says narrow; one that cannot is left as it is', () => {
+  const { track, wagons } = world();
+  const plain = wagons.stand([stock(BOTH)], locate(track, 'stub')), set = wagons.stand([stock(BOTH), stock()], locate(track, 'four'), { gauge: 'narrow' });
+  assert.deepEqual(plain.vehicles.map(v => v.userData.gauge), ['standard']);
+  assert.deepEqual(set.vehicles.map(v => [v.userData.gauge, v.userData.slide]), [['narrow', 1], ['standard', 0]]);
+  set.update(0); set.update(0);
+  assert.deepEqual(set.vehicles.map(v => v.userData.gauge), ['narrow', 'standard']);
+  // on standard track the layout's wish cannot be met, and the wagon stands standard
+  const no = wagons.stand([stock(BOTH)], locate(track, 'mid'), { gauge: 'narrow' });
+  assert.deepEqual(no.vehicles.map(v => v.userData.gauge), ['standard']);
+});
+test('a hidden cut is found by a train in the player\'s hand within 40 m, and by nothing else', () => {
+  const w = world(), { track, wagons, found } = w;
+  const cut = wagons.stand([stock()], locate(track, 'east', 30), { hidden: true });
+  assert.deepEqual([cut.hidden, wagons.shown().length, cut.group.parent === wagons.group], [true, 0, true]);
+  const T = train(track, 'T', 'east', 10, [STD], { auto: true });                  // 20 m off, its own driver's
+  step(w, [T]);
+  assert.equal(cut.hidden, true);
+  const P = train(track, 'P', 'east', -60);                                        // 90 m off
+  step(w, [T, P]);
+  assert.equal(cut.hidden, true);
+  P.place(locate(track, 'east')); P.update(0);                                     // 30 m off
+  step(w, [T, P]);
+  assert.equal(cut.hidden, false);
+  assert.ok(found.length === 1 && found[0] === cut && wagons.shown().length === 1 && wagons.shown()[0] === cut);
+});

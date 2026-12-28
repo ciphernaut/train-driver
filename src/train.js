@@ -856,6 +856,24 @@ export class Train {
     return segFrame(e.seg, e.dir > 0 ? d : e.seg.len - d, e.dir, out);
   }
 
+  /**
+   * Where another train lies on this one's route: { from, to, same }, the stretch of `path` it stands on in
+   * this train's own metres (the front of this train is at `s`, its tail at `s - length`), and whether it
+   * faces the same way along it; null if none of it is on this route. (Wagons to be coupled, src/wagons.js.)
+   */
+  spanOf(other) {
+    const lo = other.s - other.length, hi = other.s, on = new Map();
+    for (const x of other.path) if (x.s0 <= hi && x.s0 + x.seg.len >= lo) on.set(x.seg, x);
+    let from = Infinity, to = -Infinity, same = true;
+    for (const e of this.path) {
+      const x = on.get(e.seg);
+      if (!x) continue;
+      const a = Math.max(lo, x.s0) - x.s0, b = Math.min(hi, x.s0 + x.seg.len) - x.s0, fwd = x.dir === e.dir;
+      from = Math.min(from, e.s0 + (fwd ? a : e.seg.len - b)); to = Math.max(to, e.s0 + (fwd ? b : e.seg.len - a)); same = fwd;
+    }
+    return to >= from ? { from, to, same } : null;
+  }
+
   /** The segments under the train, from its tail to its front. */
   standsOn() { return this.path.slice(this._at(this.s - this.length), this._at(this.s) + 1).map(e => e.seg); }
 
