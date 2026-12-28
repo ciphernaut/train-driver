@@ -108,6 +108,23 @@ test('wagons cannot be stood on points, on the changer, in a yard that is worked
   const worked = world(undefined, { shunt: {} });
   assert.throws(() => worked.wagons.stand([stock()], locate(worked.track, 'yardStem', 30)), /wagons cannot stand there: .*yard/);
 });
+test('wagons whose front is clear but whose tail is on points are refused; clear of them, they stand', () => {
+  const { track, wagons } = world(), two = () => [stock(), stock()];
+  for (const [label, alongM] of [['in', 14], ['in', 18], ['in', 24], ['yd', 14], ['y1', 14]]) {
+    assert.throws(() => wagons.stand(two(), locate(track, label, alongM)), /wagons cannot stand there: not on points/, `${label} +${alongM}`);
+  }
+  assert.equal(wagons.cuts.length, 0);
+  assert.equal(track.segments.filter(seg => seg.wagons?.size).length, 0);
+  const cut = wagons.stand(two(), locate(track, 'in', 30));
+  assert.ok(wagons.cuts.length === 1 && cut.standsOn().every(seg => !seg.sw));
+});
+test('wagons whose front is just outside a yard that is worked and whose tail is in it are refused', () => {
+  const { track, wagons } = world(undefined, { shunt: {} }), first = locate(track, 'yardStem').seg, { seg, end } = first.ends[0][0];
+  assert.ok(first.yard && !seg.yard && !seg.sw && end === 1, 'the front goes on the last piece before the yard');
+  const loc = { seg, d: seg.len / 2, dir: 1 };
+  assert.throws(() => wagons.stand([stock(), stock()], loc, { facing: -1 }), /wagons cannot stand there: .*yard/);
+  assert.equal(wagons.cuts.length, 0);
+});
 test('a wagon that changes gauge stands standard on four rails unless the layout says narrow; one that cannot is left as it is', () => {
   const { track, wagons } = world();
   const plain = wagons.stand([stock(BOTH)], locate(track, 'stub')), set = wagons.stand([stock(BOTH), stock()], locate(track, 'four'), { gauge: 'narrow' });

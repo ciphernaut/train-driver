@@ -56,6 +56,7 @@ export function buildWagons(track, { shunt = null, onMeet = null, onFound = null
   function stand(vehicles, loc, { facing = 1, hidden = false, gauge = null, name = 'wagons' } = {}) {
     const cut = new Train(track, vehicles, []);
     cut.place(facing < 0 ? { ...loc, dir: -loc.dir } : loc);
+    cut._extend();                   // (`place` may leave the route no longer than the piece under the front: the fault is looked for under all of the cut)
     const segs = cut.standsOn(), fault = shunt && segs.some(seg => seg.yard) ? 'the yard has its own' : setDownFault(segs);
     if (fault) throw new Error(`wagons cannot stand there: ${fault}`);
     if (gauge && segs.every(seg => carries(seg, gauge))) {
