@@ -11,7 +11,7 @@ import { segFrame, TRACK_Y } from './world.js';
 import { boreFor, boreProfile } from './tunnel.js';
 import { locate } from './layout.js';
 import { leverSpots } from './levers.js';
-import { MINE, mineParts, mineField, depthAt, thinRock, rockNoise, lampSpots } from './mine.js';
+import { MINE, mineParts, mineField, depthAt, thinRock, rockNoise, lampSpots, mapHides } from './mine.js';
 
 const ROCK = { real: 0x3b352f, brick: 0x5a5e62 };
 const TIMBER = 0x5a4630;
@@ -85,6 +85,13 @@ export function buildMines(track, ground, style = 'real', { glow = null } = {}) 
   const at = p => mines.find(m => m.field.holds(p.x, p.y - TRACK_Y, p.z)) || null;
   const depth = p => { const m = at(p); return m ? depthAt(m.field, m.mouths, p.x, p.z) : 0; };
   const lit = p => !!at(p)?.lit;
+  // A piece of track is left off the map by its middle, 2 m over the rails.
+  const hides = seg => {
+    const p = segFrame(seg, seg.len / 2, 1, {}).pos;
+    p.y += 2;
+    const m = at(p);
+    return !!m && mapHides(depthAt(m.field, m.mouths, p.x, p.z), m.lit);
+  };
   // Over each lever in a mine a bulb that is always alight, and one weak real light for the nearest of them.
   const hung = mines.length ? [...leverSpots(track).values()].map(({ x, z }) => new THREE.Vector3(x, TRACK_Y + BULB_HIGH, z)).filter(at) : [];
   const leverLamp = hung.length ? new THREE.PointLight(LAMP, LEVER_BURN, 7, 1.6) : null;
@@ -124,7 +131,7 @@ export function buildMines(track, ground, style = 'real', { glow = null } = {}) 
     }
     for (const c of cards) { c.material.color.setHex(day.horizon); show(c, deep); }
   }
-  group.userData = { mines, at, depth, lit, light, update };
+  group.userData = { mines, at, depth, lit, hides, light, update };
   return group;
 }
 

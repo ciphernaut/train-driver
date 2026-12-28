@@ -584,6 +584,9 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     other leg is not known to them, so they stand at the mouth. From the code; the test line's end before its first points.
   - Smoke never goes darker than 0.3 (`smoke.uniforms.light` in `src/main.js`), so a smoking engine's puffs would show grey in a
     black mine (from the code, not looked at). For the plan that brings a smoking engine into the mine, the canary's.
+  - The map leaves an unlit mine's galleries undrawn (`hides` in `src/mine-look.js`), but a train in one is still drawn on it,
+    so its dot and name show where a gallery goes while it is there, and so does the camera's wedge. A piece of track is left
+    out or drawn whole, by its middle, so the line does not stop at just 25 m from the mouth.
   - Where a tunnel goes on from a mine's hill under another hill, `src/mine.js` ends the gallery in rock and says nothing (a test in Node, no such scene): keep a mine's track under its one hill.
   - Two mouths of one mine that face each other over an open gap of less than about 10 m: `src/mine.js` takes the road just inside each for the outside of the other, so rock stands across it (a gap of 2 m: from the mouth to 8 m in; a probe in Node), and says nothing. A mine has one mouth.
   - A point lever stands 2.7 m from the toe (`src/levers.js`), and a narrow bore's wall is 2.25 m from the track: in a

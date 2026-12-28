@@ -229,8 +229,10 @@ await stage(0.34, 'Painting the fields');
 const terrain = buildTerrain(ground, { trees: !scenePack, size: land });
 let tunnels = buildTunnels(track, ground, trackStyle);       // where a scene's hill stands over the line
 let mines = buildMines(track, ground, trackStyle, { glow: sky.fireLook.map });       // and the inside of one that is a mine
+let map = null;                                              // made further down, once the stops and the trains are
 if (params.get('lit')) mines.userData.light(true);
-const lightMines = on => mines.userData.light(on);           // (the mines there are now: K makes them again)
+// Lit while the game runs, the map draws their galleries too. (The mines there are now: K makes them again.)
+const lightMines = on => { mines.userData.light(on); map?.repaint(); return on; };
 let bridges = buildBridges(track, ground, trackStyle);       // where the line crosses a scene's river
 scene.add(trackMesh, terrain, tunnels, mines, bridges, buildBanks(track, ground));   // banks: earth under raised track a layout marks `bank`
 // An engine off shed is one more train on the line until it is back on the turntable.
@@ -644,8 +646,10 @@ const ui = buildUi({ camera: id => rig.setMode(id), train: i => actions.followTr
   { modes: MODES.filter(m => m.id !== 'walk' || trails.userData.ways.length), mode: () => rig.mode, trains: listed, train: () => train, worlds: WORLDS, world: scenePack?.id,
     engines: Object.entries(ROSTER).filter(([id]) => id.startsWith('train-loco-')).map(([id, e]) => ({ id, name: `${e.name} (${e.wheels})` })) });
 // The map (L): a click stands the free camera over that spot, or beside a named place looking at it.
-const map = buildMap({ track, ground, stops: stops.filter(st => st.name), land, ways: trails.userData.ways,
+map = buildMap({ track, ground, stops: stops.filter(st => st.name), land, ways: trails.userData.ways,
+    hides: seg => mines.userData.hides(seg),
     extra: [...(yardDef ? [{ name: 'Engine shed', kind: 'shed', x: yardPlace(track, yardDef).pos.x, z: yardPlace(track, yardDef).pos.z }] : []),
+      ...mines.userData.mines.filter(m => m.mouths.length).map(m => ({ name: m.name, kind: 'mine', x: m.mouths[0].x, z: m.mouths[0].z })),
       ...(scenePack?.places || []).map(p => ({ name: p.name, kind: p.kind || 'place', x: p.at[0], z: -p.at[1] })), ...trails.userData.spots] }, {
   go: (x, z, place) => {
     const at = new THREE.Vector3(x, 0, z), g = ground.at(x, z);

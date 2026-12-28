@@ -11,6 +11,9 @@ export const LEVER = { out: 2.7, back: 1 };
 /** May a lever be thrown from where the camera is? Each is the mine that place is in, or null: a lever in a mine is thrown from inside that mine only. */
 export const leverReach = (cameraMine, leverMine) => !leverMine || cameraMine === leverMine;
 
+/** Is a place that deep in a mine (`depthAt`) left off the map? Where it is quite dark, until the mine is lit. */
+export const mapHides = (depth, lit) => depth >= 1 && !lit;
+
 export const MINE = {
   step: 1,          // a point of a line every so often, m
   bay: 1.6,         // a lever bay's half-width at the lever,

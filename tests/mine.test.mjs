@@ -11,7 +11,8 @@ import { buildBlocks } from '../src/signals.js';
 import { buildPackVehicle, Train } from '../src/train.js';
 import { WORLDS } from '../src/worlds.js';
 import { boreFor, boreProfile, buildTunnels } from '../src/tunnel.js';
-import { LEVER, MINE, mineParts, mineField, depthAt, thinRock, rockNoise, lampSpots, leverReach, viewIn, boredAt } from '../src/mine.js';
+import { LEVER, MINE, mineParts, mineField, depthAt, thinRock, rockNoise, lampSpots, leverReach, viewIn, boredAt, mapHides } from '../src/mine.js';
+import { tunnelPlaces } from '../src/map.js';
 import { buildLevers } from '../src/levers.js';
 import { buildMines, MINE_LAMPS } from '../src/mine-look.js';
 import { layout as LINE, terrain as LAND } from '../generators/mine-test-line.mjs';
@@ -698,4 +699,23 @@ test('the free camera is let be in a gallery and a cavern, and put on the hill f
     const { y: now, top, sd } = put('lost', off, y);
     assert.ok(Math.abs(now - top) < 1e-9, `${off} aside, ${y} up: ${now.toFixed(1)}, the hill ${top.toFixed(1)}, ${sd.toFixed(2)} m from the wall`);
   }
+});
+
+// --- the map --------------------------------------------------------------
+test('the map draws the first of the way in, and no more of a mine until it is lit', () => {
+  assert.deepEqual([mapHides(0, false), mapHides(0.5, false), mapHides(1, false), mapHides(1, true), mapHides(0, true)], [false, false, true, false, false]);
+});
+test('on the test line the map leaves out both junctions, both dead ends and the ore cavern, and draws the yard and the mouth', () => {
+  const { track, mines } = built(), hidden = label => mines.userData.hides(track.labels[label].at.seg);
+  assert.deepEqual(['j1', 'j2', 'ore', 'lost', 'worked'].map(hidden), Array(5).fill(true));
+  assert.deepEqual(['start', 'exchange', 'steamRoad', 'mouth'].map(hidden), Array(4).fill(false));
+  mines.userData.light(true);
+  assert.deepEqual(['j1', 'j2', 'ore', 'lost', 'worked'].map(hidden), Array(5).fill(false));
+});
+test('no tunnel of the test line is left for the map to list: all of it is the mine', () => {
+  const { ground } = world();
+  assert.ok(ground.tunnels.length > 0);
+  assert.deepEqual(tunnelPlaces(ground), []);
+  const { mine, ...plainHill } = LAND.hills[0];
+  assert.ok(tunnelPlaces(world(LINE, { hills: [plainHill] }).ground).length > 0);          // a plain hill's tunnel is listed as ever
 });
