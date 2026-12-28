@@ -90,6 +90,7 @@ Keep this file under 32,768 bytes: Codex loads no more of it, and `tests/agents-
 | `src/bank.js` | The earth bank under raised track of a layout run marked `bank: true` (the steelworks' slag line) |
 | `src/grow.js` | A bigger world grown from a seed: cuts the layout at its `grow` places and lays in more line, with halts, goods depots, hills, rivers, woods, lakes and a patch of dry country. Pure: no three.js, no DOM |
 | `src/tunnel.js` | Tunnels through a scene's hills: lining, portals and the hillside carried over the cutting; a smaller bore for narrow-only track |
+| `src/mine.js` | The shape of a mine: the track under a hill that says `mine` made one hollow of galleries, caverns and lever bays (`mineParts`), and the field that says how far a place is from rock (`mineField`); mouths, depth, thin rock. Pure: no three.js, no DOM |
 | `src/bridge.js` | Iron truss bridges where level track crosses a scene's river: deck, trusses, abutments, piers |
 | `src/trails.js` | Footpaths (a scene's `trails`): a ribbon on the land, a stone footbridge of several arches wherever one meets water, a boarded foot crossing wherever one meets a railway; the ways the Walking view and the map use |
 | `src/fleet.js` | Which trains run: the ones a layout names (`trains`), or the engine's own list, as the URL would have them. Pure: no three.js, no DOM |

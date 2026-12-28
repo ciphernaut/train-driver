@@ -542,6 +542,8 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   instead of 0.14 m inside it (`late` in `legParts`, `src/world.js`; points with narrow rails on
   either way are drawn right), and the bright tops of the rails face down, so they are never seen (`top` in `buildTrackMesh`).
 - Left for the mine (the whole-branch review of narrow gauge, 2026-12-28; each from the code or a probe in Node, none seen):
+  - A speed board for a curve's limit stands inside the narrow bore today (a "10" board, seen in the still `mine-in` of the mine test line); what a board does in a mine is not settled.
+  - Where a tunnel goes on from a mine's hill under another hill, `src/mine.js` ends the gallery in rock and says nothing (a test in Node, no such scene): keep a mine's track under its one hill.
   - A point lever stands 2.7 m from the toe (`src/levers.js`), and a narrow bore's wall is 2.25 m from the track: in a
     narrow tunnel the lever is inside the lining, unseen and not to be clicked.
   - Points under a hill have no chamber: each leg is lined as plain track, and one leg's lining comes within about

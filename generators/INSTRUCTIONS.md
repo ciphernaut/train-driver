@@ -913,7 +913,8 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
     A hill may also say it is a mine: `"mine": { "name", "caverns": [{ "name", "near",
     "alongM", "lengthM", "halfM", "crownM", "lamp", "glow" }] }`. `name` is the mine's, and each
     cavern has its own `name`; `near` is a label of the layout and `alongM` how far past it
-    (negative is short of it) the cavern begins; `lengthM` is how long it is, `halfM` half its
+    (negative is short of it, and on the track only where the pieces before the label are
+    straight: the place is found by running straight on back from the labelled piece) the cavern begins; `lengthM` is how long it is, `halfM` half its
     width, `crownM` the height of its roof; `lamp: true` (optional) says it is lit, and `glow`
     (optional, `"#rrggbb"`) the colour it glows. (The engine so far only answers which places
     are under a mine; it draws none of this yet.) A hill with `mine` may stand over points and
