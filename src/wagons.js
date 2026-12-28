@@ -12,14 +12,15 @@
 import * as THREE from 'three';
 import { Train } from './train.js';
 import { blockFor, carries } from './gauge.js';
-import { setDownFault, comesUpon } from './couple.js';
+import { MEET, meeting, canCouple, setDownFault, comesUpon } from './couple.js';
 
 /**
  * The cuts of wagons on a track. `shunt`: the world's yard, if one is worked; `onMeet`: told of a
- * meeting with wagons (nothing calls it yet); `onFound(cut)`: told when a hidden cut is found.
+ * meeting with wagons, { kind, by, into, speed, coupled } (docs/agents/track.md); `onFound(cut)`: told when a hidden cut is found.
  */
 export function buildWagons(track, { shunt = null, onMeet = null, onFound = null } = {}) {
   const group = new THREE.Group(), cuts = [];
+  let said = '', drawUp = null;    // a line for the player, read once; the train being drawn up to wagons: { train, left }, seconds
 
   function mark(cut) {
     cut.marks = cut.standsOn();
@@ -65,19 +66,98 @@ export function buildWagons(track, { shunt = null, onMeet = null, onFound = null
     return adopt(cut, { hidden, name });
   }
 
-  /** What comes upon the cuts, a step of the game at a time: a hidden one is found by a train in the player's hand. */
+  /** The nearest cut beyond one end of a train on its own route, within `reach` metres: { cut, gapM, same }, or null. `way` 1: ahead of its front; -1: behind its tail. */
+  function beyond(P, way, reach) {
+    const end = way > 0 ? P.s : P.s - P.length;
+    let best = null;
+    for (let i = P._at(end); i >= 0 && i < P.path.length; i += way) {
+      const e = P.path[i];
+      if ((way > 0 ? e.s0 - end : end - e.s0 - e.seg.len) > reach) break;
+      for (const cut of e.seg.wagons || []) {
+        const span = P.spanOf(cut);
+        if (!span) continue;
+        const gapM = way > 0 ? span.from - end : end - span.to;
+        if (gapM > -1 && gapM <= reach && (!best || gapM < best.gapM)) best = { cut, gapM, same: span.same };
+      }
+    }
+    return best;
+  }
+
+  /**
+   * The wagons a train in the player's hand could be drawn up to: the nearest cut behind its tail,
+   * as the points lie, { cut, gapM, way: -1 }, or null. (Nearer than a coupling's length and a
+   * little it is buffered up already.)
+   */
+  function near(P) {
+    if (P.auto || P.derailed || !P.couples || Math.abs(P.speed) > MEET.bump) return null;
+    const n = beyond(P, -1, MEET.near);
+    return n && n.gapM > MEET.gap + 0.35 && !n.cut.derailed ? { cut: n.cut, gapM: n.gapM, way: -1 } : null;
+  }
+
+  /** Draw a train up to the wagons behind it and couple: it creeps there by itself (`meet`). Gives '' or why not. */
+  function couple(P) {
+    if (!near(P)) return `no wagons within ${MEET.near} m behind the train`;
+    drawUp = { train: P, left: MEET.drawUpS };
+    return '';
+  }
+
+  /** What comes upon the cuts, a step of the game at a time: a hidden one is found by a train in the player's hand, and one such a train runs into is coupled, stops it, or is thrown off the road with it. */
   function meet(dt, trains) {
     for (const cut of cuts) {
       if (!cut.hidden) continue;
       const places = cut.vehicles.map(v => v.position);
       if (trains.some(t => comesUpon(t, places))) { cut.hidden = false; onFound?.(cut); }
     }
+    for (const P of trains) {
+      if (drawUp?.train === P) {                   // being drawn up to wagons: the regulator is worked for the player
+        drawUp.left -= dt;
+        if (P.auto || P.derailed || drawUp.left <= 0) drawUp = null;
+        else { P.dir = -1; P.brake = 0; P.throttle = Math.abs(P.speed) < MEET.drawUp ? 0.3 : 0; }
+      }
+      if (P.auto || P.derailed || P.unsignalled || Math.abs(P.speed) < 0.02) continue;
+      const way = Math.sign(P.speed), hit = beyond(P, way, MEET.gap + 0.3 + Math.abs(P.speed) * dt);
+      if (!hit) continue;
+      const { cut } = hit, v = P.speed, kind = meeting(v, P.accidents);
+      let coupled = 0;
+      if (kind === 'accident') {
+        said = 'Too fast to couple: off the road';
+        const out = Math.random() < 0.5 ? 1 : -1;
+        P.speed = v * 0.4; P.derail(out);
+        if (!cut.derailed) { cut.speed = v * 0.5 * (hit.same ? 1 : -1); cut.derail(-out, false, true); }
+        if (cut.derailed) cut.derailed.selfRight = MEET.righted;      // (nobody is sent for wagons; the train waits for the crane like any other)
+        if (P.derailed) P.derailed.into = cut.name;
+      } else {
+        // Buffers meet: the train closes up to a coupling's length and stands.
+        P.s += THREE.MathUtils.clamp(hit.gapM - MEET.gap, -0.5, 0.5) * way; P.speed = 0; P.throttle = 0;
+        if (drawUp?.train === P) drawUp = null;
+        const last = P.vehicles.at(-1).userData, first = (hit.same ? cut.vehicles[0] : cut.vehicles.at(-1)).userData;
+        const why = way > 0 || cut.derailed ? null : canCouple({ name: P.name, couples: P.couples, can: last.can }, { name: cut.name, couples: cut.couples, can: first.can }, P.path[P._at(P.s - P.length)].seg);
+        if (why) said = why;
+        if (why === '') {
+          coupled = cut.vehicles.length;
+          release(cut);
+          if (!hit.same) { cut.vehicles.reverse(); for (const w of cut.vehicles) w.userData.strips = null; }
+          P.join(cut); P.picked += coupled;
+          said = `Coupled: ${coupled} wagon${coupled === 1 ? '' : 's'}`;
+        }
+        P.update(0);
+      }
+      if (coupled || Math.abs(v) >= MEET.tell) onMeet?.({ kind, by: P, into: cut, speed: Math.abs(v), coupled });
+    }
   }
 
-  /** Only a cut off the rails is stepped (it falls, lies and is put back); a standing one has nothing to do. */
+  /** Only a cut off the rails is stepped (it falls, lies and is put back, and then stands as before); a standing one has nothing to do. */
   function update(dt) {
-    for (const cut of cuts) if (cut.derailed) cut.update(dt);
+    for (const cut of cuts) {
+      if (!cut.derailed) continue;
+      cut.update(dt);
+      if (!cut.derailed) cut.status = 'standing';
+    }
   }
 
-  return { group, cuts, stand, adopt, release, shown: () => cuts.filter(c => !c.hidden), update, meet };
+  return {
+    group, cuts, stand, adopt, release, near, couple, shown: () => cuts.filter(c => !c.hidden), update, meet,
+    /** What to tell the player, once. */
+    get said() { const s = said; said = ''; return s; },
+  };
 }

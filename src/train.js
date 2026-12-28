@@ -433,6 +433,7 @@ export class Train {
     this.home = false;         // stays at its stop until sent on an errand
     this.engine = null;        // the leading engine's figures (src/roster.js); null runs a middling default
     this.unsignalled = false;  // yard stock: it neither asks for blocks nor holds any (src/shunt.js)
+    this.picked = 0;           // how many vehicles at the tail were coupled on plain track (src/wagons.js): what is set down first
     this.tows = [];            // the cuts of wagons coupled to it (kept by the yard, src/shunt.js); they hold no block of their own
     this.held = null;          // set to a status line, the train stays at the stop it is calling at (a yard at work on it)
     this.onCall = null;        // stop => {...}: told when the train comes to a stand at a stop
@@ -472,6 +473,7 @@ export class Train {
   split(n) {
     const whole = this.length, cut = new Train(this.track, this.vehicles.splice(-n), []);
     this._measure();
+    this.picked = Math.max(0, this.picked - n);
     Object.assign(cut, { auto: false, accidents: false, unsignalled: true, service: 'wagons', path: this.path.map(e => ({ ...e })), s: this.s - (whole - cut.length) });
     return cut;
   }
@@ -1236,9 +1238,9 @@ export class Train {
     }
   }
 
-  /** Throw the train off the rails where it is, to fall to the right (+1) or left (-1). */
-  derail(out, accident = false) {
-    if (this.derailed || !this.accidents) return;       // (a train that has no accidents never comes off, whatever asks: the breakdown crane, above all)
+  /** Throw the train off the rails where it is, to fall to the right (+1) or left (-1). `force`: even one that has no accidents. */
+  derail(out, accident = false, force = false) {
+    if (this.derailed || !(this.accidents || force)) return;       // (wagons struck too hard are forced off, src/wagons.js; any other train with no accidents, the breakdown crane or an engine off an engine shed, stays on)
     // A derailment (`minor`): off the rails and stopped within a few lengths of rail, still on its
     // wheels. An accident (run into another train, or off at half as fast again as would tip it):
     // over on its side after ploughing on, 45 m at most. Either waits for the breakdown crane,
@@ -1517,6 +1519,8 @@ export class Train {
       // it cannot draw up, so its gang walk forward with jacks and the job takes longer).
       let b = this.waiting ? this._blocker : null, far = false;
       for (let n = 0; n < 6 && b && b !== this.errand.train && b.waiting && Math.abs(b.speed) < 0.1; n++) { b = b._blocker; far = true; }
+      // Wagons standing in the wreck's own section are part of the wreck: the crane can draw no nearer (src/wagons.js).
+      if (b && b.service === 'wagons' && b.standsOn().some(x => this.errand.train.standsOn().some(y => y.block && y.block === x.block))) { b = this.errand.train; far = true; }
       this.errand.stuck = b && b === this.errand.train ? (this.errand.stuck || 0) + dt : 0;
       if (this.errand.stuck > 6) { this.errand.arrived = true; this.errand.far = far; }
     }

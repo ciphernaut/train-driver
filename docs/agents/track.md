@@ -555,11 +555,34 @@ right only where no piece comes twice on that route.
 - A plain section's signal is red while wagons stand in it, unless a train has the section set.
 - A train in the player's hand is let in as if the section were empty: the signal clears for it, and nothing slows it.
 
+**Picking up** is at the train's tail, by a train in the player's hand. `wagons.near(train)` is the nearest cut behind the tail on
+the train's own route, as the points lie, up to 30 m off (none for a train going faster than 4 m/s, or for a cut off the rails);
+the desk then offers `Couple (2 wagons 11 m behind)`, on the Y key too. `wagons.couple(train)` draws the train up:
+`meet` works its reverser, brake and regulator at each step, at 1.6 m/s, until it meets something or 40 s have gone. It can
+as well be backed on by hand. In a yard that is worked, the yard's own wagons couple as they always did.
+
+**What a meeting does** (`meet`, each step, for the end the train is moving towards):
+
+- Up to 4 m/s, or at any speed with the train's `accidents` off: the train closes up to 0.6 m and stands. If its tail met them,
+  `canCouple` is asked of its last vehicle and the wagon next to it, on the piece under the tail: the wagons couple, or the
+  desk says why not. Met with the front, the train stops and nothing couples.
+- Faster: both come off, to opposite sides. The train waits for the breakdown crane as after any derailment; the wagons put
+  themselves back after 90 s (`derailed.selfRight`). They have `accidents` off, so they are forced off (`derail(out, accident, force)`).
+- The breakdown crane, stopped by wagons that stand in the wreck's own section, takes them for part of the wreck: it has
+  arrived, and its gang walks the rest (`errand.far`). Wagons in a section before that one still hold it: it claims that
+  section and the points before it as if no wagons were there (alone among trains with their own driver), and stops 10 m short.
+
+Coupled wagons are part of the train (`Train.join`): they are in its length, hold its sections and change gauge with it, none of
+which the yard's towed wagons do. `Train.picked` is how many vehicles at its tail came so. A cut that faces the other way has its
+vehicles put in the other order, each where it stood. Each meeting is told to `onMeet` as `{ kind, by, into, speed, coupled }`
+(`kind`: `couple`, `jolt` or `accident`; `speed` in m/s; `coupled`: how many vehicles), but not one under 0.3 m/s that couples
+nothing; `game.meetings` keeps the last fifty, with names for trains.
+
 **A layout's own** are its `standing: [{ at, alongM, rake, facing, hidden, gauge }]`: each entry a cut with its front `alongM`
 beyond the label. `facing: -1` stands it against the way the line is laid; `hidden: true` keeps it off the map and lists until
 found (it is drawn all the same); `gauge: 'narrow'` sets those that can be narrow, on track that carries it. An entry that may
 not stand where it says is left out with a warning (`tools/run-world.mjs` throws). `game.wagons` has them in the page,
-`game.meetings` the last fifty meetings (none until something calls `onMeet`), and `tools/run-world.mjs` prints both.
+`game.meetings` the last fifty meetings (below), and `tools/run-world.mjs` prints both.
 
 **The coupling test line** is `generators/couple-test-line.mjs` (`?scene=scene-couple-test`, made a pack by
 `generators/scene-couple-test.mjs`: run that after changing the line, since a test compares the two; in no list of worlds):

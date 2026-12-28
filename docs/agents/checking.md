@@ -60,6 +60,14 @@ anything the state of a still cannot say. `tools/check-alone.sh` checks that a v
 pack says it does not couple is left alone: not booked by the yard, nothing in tow, a hard hit
 on a cut still an accident, and `?consist=` leaving it out (or leaving the wagons out behind
 it); it prints one PASS or FAIL line per case (one case has failed since f537370: see `known-gaps.md`).
+
+`tools/couple-checks/*.js` are scripts for `tools/page-eval.sh` that work wagons on plain track, on the
+coupling test line, by the player's levers and buttons (`helper.mjs` is shared by them): `tools/page-eval.sh
+'scene=scene-couple-test&stand=mid,20' tools/couple-checks/couple.js` backs an engine to the two wagons in the
+siding, presses Couple and draws them out. It returns `ok`, `failed` (what went wrong, in words), the button's
+words, how many vehicles the train has and how many it picked up, and the meetings. Run it after changing
+`src/wagons.js` or `src/couple.js`.
+
 `tools/shed-checks/*.js` are scripts for `tools/page-eval.sh` that work trains over Thornfield's
 turntable, one scenario each, and return `ok` and what they saw: `PAGE_EVAL_TIMEOUT=600000
 tools/page-eval.sh 'scene=scene-thornfield&trains=2' tools/shed-checks/cross.js` (`helper.mjs` is

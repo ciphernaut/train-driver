@@ -645,12 +645,26 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     (`src/main.js`), outside any catch: a layout whose start is on narrow-only track fails to load.
 - Wagons standing on plain track (`src/wagons.js`):
   - On a running line they stop every train with its own driver behind them for good: nothing clears them but the
-    player. The breakdown crane is stopped by them too, 10 m short, and a wreck beyond them lies until it rights
-    itself (600 s).
+    player. Wagons in the wreck's own section do not keep the breakdown crane from it (its gang walks the rest); wagons
+    in a section before that one do, 10 m short of them, and the wreck lies until it rights itself (600 s).
   - A train in the player's hand is let into a section that holds only wagons with nothing to slow it; the signal
     clears for it.
-  - Nothing couples to them on plain track or meets them yet: a train in the player's hand runs through them.
-  - No world of the three has any: seen only on the test line, in stills.
+  - Coupling on plain track is at the tail only: wagons met with the front stop the train and nothing more. The user
+    has not confirmed this (roadmap question 3).
+  - Wagons coupled from their far end are turned end for end in the train. Each stands exactly where it stood, so wagons
+    that look the same from both ends show nothing; one that does not is seen to flip as it couples. (The flask wagon of
+    Plan 7 should look the same from both ends.) No test has it that such a cut forgets the changers under it.
+  - A jolt (between 2 and 4 m/s) looks and sounds like a quiet coupling: it is only told apart in the record.
+  - A train off the rails after hitting wagons too hard waits for the crane, as any train; the wagons put themselves back
+    after 90 s. Where there is no crane it lies 600 s, as ever.
+  - Engines off an engine shed have no accidents (`accidents: false`, `addEngine` in `src/yard.js`; the breakdown crane
+    has none either): in Thornfield one that meets standing wagons at 11.5 m/s couples to them and nothing comes off. It is
+    the shed's own choice and was left. For Plan 9: its judgement of accidents would miss every meeting such an engine makes.
+  - While a train is drawn up to wagons (the Couple button, for 40 s at most) its brake is taken off at every step, so the
+    player cannot stop it by the brake; if the 40 s run out it rolls on at walking pace until braked. The yard's draw-up
+    has always been so.
+  - Wagons in tow from a yard are not looked at: an engine with some behind it runs them through wagons on plain track.
+  - Picking up has been driven by script only, on the test line; no world of the three has wagons on plain track yet.
 - A failed comparison in a test, of a train, a block, a piece of track or a model, once took all the machine's
   memory (see `docs/agents/checking.md`, "A failing test must not take the machine with it"). `tests/assert.mjs`
   now keeps both sides out of the error (anything of more than a thousand values, counted as Node would write them); `assert.ok` is Node's own, so do not give it a train for a message; an error of another kind that carries such a thing (a property of a thrown
