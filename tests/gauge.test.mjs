@@ -943,6 +943,22 @@ test('wagons coupled ahead of an engine that backs keep the block they stand in'
   t.tows = []; t.update(0.05);
   assert.ok(last.owner === null && !t.owned.has(last) && !t.claims.size);
 });
+test('an engine that backs out of a block its coupled wagons still stand in has it still', () => {
+  const { at, last } = longLine(), t = at(-25), wagons = at(-3, 3, t);
+  assert.ok([t, wagons].every(x => x.standsOn().every(seg => seg.block === last)), 'engine and wagons in one block, the wagons in front');
+  t.dir = -1;
+  // (On the step its front leaves the block it is nobody's until the engine's next turn, when it is asked for
+  // again as a block ahead: a known gap, see known-gaps on wagons. Never another train's, never free for longer.)
+  let out = 0, free = 0;
+  for (let i = 0; i < 2000 && wagons.standsOn().some(seg => seg.block === last); i++) {
+    t.throttle = Math.abs(t.speed) < 2 ? 0.3 : 0;
+    const was = t.s; t.update(0.05); wagons.s += t.s - was; wagons.update(0);       // (the yard carries what is coupled as far as the train went)
+    free = last.owner === null ? free + 1 : 0;
+    assert.ok(last.owner === t || free === 1, `step ${i}: the block the wagons stand in is the engine's`);
+    out += t.standsOn().every(seg => seg.block !== last);
+  }
+  assert.ok(out > 20 && last.owner === t && t.backing && !t.derailed, `${out} steps with the engine out of the block and its wagons in it`);
+});
 test('backing on to narrow-only track that another train is on is held too', () => {
   const track = blocked(STRIP, 'std'), end = track.segments.filter(narrowOnly).at(-2);
   const [a, b] = [[end, end.len, 1], [track.labels.std.at.seg, 0, -1]].map(([seg, d, dir]) => { const t = new Train(track, [stock(BOTH)], []); t.auto = false; t.place({ seg, d, dir }); t.update(0); return t; });

@@ -462,8 +462,11 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   had asked for (before, it went on asking for 150 m of the road it was leaving, so a train backed out of a siding
   or a mine still held it). Not with wagons coupled to it (`tows`, kept on the train by `src/shunt.js`): then it asks
   ahead as it does going forward, since wagons hold no block of their own and that is all that keeps another train
-  out of wagons in front of the engine; so an engine with wagons, backed out of a road, has it still while within
-  150 m with the reverser back. Checked in Node (the test line; 700 m backed over six standard blocks) and by the shed
+  out of wagons in front of the engine. So with wagons neither change holds in effect: each block the engine backs
+  out of is asked for again as a block ahead, and nothing asked for is dropped while it backs (Ashby Vale, 2 km
+  backed with wagons in front: twelve blocks held, one beginning 1.7 km ahead). An engine that brings wagons out of
+  a road backwards, the mine too, has it still however far it backs, until it goes forward (or its way is laid
+  afresh: points changed, the regulator wide open) or sets the wagons down. As before this work. Checked in Node (the test line; 700 m backed over six standard blocks) and by the shed
   scripts; not driven by hand.
   Narrow and four-rail track has been seen in stills only, of the test line. The refusal of standing wagons has never
   been exercised: no world has any.
@@ -512,9 +515,13 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     layout cannot say otherwise: driven from there to narrow-only track with no changer between, it stops at the
     points. A layout must put a changer between where such an engine is found and any narrow-only track.
   - A train placed within 0.5 m of the end of its route is moved back, by up to 0.5 m, at its next update.
-  - Wagons coupled to an engine hold no block. Those in front of it stand in what it has asked for ahead; those at
-    its tail stand in nothing, and another train runs through them (Thornfield, an engine pushing three wagons
-    back: the down passenger train on the same track as the wagons, then both standing; so before this work too).
+  - Wagons coupled to an engine hold no block. Those in front of it stand in what it has asked for ahead (but the
+    block its front has just backed out of is nobody's from the end of that step to its next, when it is asked for
+    again: another train waiting for exactly that block could take it; not seen to happen). Those at its tail hold
+    none either, and are covered only where they lie in what a backing engine asks for behind its own tail (40 m
+    and more): in Ashby Vale they always did, in Thornfield another train ran through them (an engine pushing
+    three wagons back: the down passenger train on the same track as the wagons, then both standing; so before
+    this work too).
     Letting `_hold` take the blocks under the wagons was tried (2026-12-28) and is not enough: it takes a block
     another train has, and then `_behind` finds the block its own and no longer holds the engine. It needs the
     wagons counted in the train's length both ways (what `_signals` and `_behind` reach from), and a block under
