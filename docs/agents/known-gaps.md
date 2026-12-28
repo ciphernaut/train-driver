@@ -551,17 +551,17 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   world changed its look: the open blade of standard points lies 0.1 to 0.24 m outside its stock rail
   instead of 0.14 m inside it (`late` in `legParts`, `src/world.js`; points with narrow rails on
   either way are drawn right), and the bright tops of the rails face down, so they are never seen (`top` in `buildTrackMesh`).
-- Left for the mine (begun by the whole-branch review of narrow gauge, 2026-12-28, and kept by the mine's plan to 2026-12-29; each says how it is known):
+- Left for the mine (begun by the whole-branch review of narrow gauge, 2026-12-28, and kept by the mine's plan to 2026-12-29; most say how it is known):
   - The mine has been seen in stills only, of the test line, and driven by script (Brass Halcyon to the ore cavern's buffers in the page, under 2.2 m/s),
     never by hand; nothing in it has been watched moving. What a tablet makes of its four lamps' lights and the one over the levers is not known.
-  - A mine has no sound of its own: no echo, no closer ring of the exhaust; a train in one sounds as in the open (`src/sound.js` knows nothing of mines).
+  - A mine has no sound of its own: no echo, no closer ring of the exhaust; a train in one sounds as in the open (from the code: `src/sound.js` knows nothing of mines).
   - `?points=mine:branch&drive=0.25` does not take the test line's train into the mine: its route was planned on Auto before `?drive=` took it,
     and the auto-driver is not sent up a road that ends at buffers by a lever thrown by hand, so the route goes straight on to the exchange siding
     and is kept ("lever or no", `docs/agents/track.md`). A script calls `game.train.reroute()` first, as `?stand=` does (found 2026-12-29).
   - Speed boards in a mine stand where they would in the open, 3.1 m from the track, and nothing moves or hides them. In the
     mine test line there are two "10" boards inside: the one at the toe of `j1` stands in the left-hand lever bay, in the open and
     plainly read from the cab, right behind the lever; the one where the radius-36 curve begins past `j1` stands wholly in the
-    rock (its middle 0.85 m in, its nearest edge 0.4 m) and is not seen from the gallery. What a board should do there is not settled.
+    rock (its middle 0.85 m in, its nearest edge 0.4 m) and is not seen from the gallery (stills and a probe). What a board should do there is not settled.
   - At points that lie across a mine's mouth, which the contract forbids and the console warns of, the portal's wall
     (`src/tunnel.js`) stands on one of the roads; the cave's own walls and timbers do not (tests).
   - The drawn mine (stills only, nothing watched moving; the test line only): the courses of the walls still show, though uneven, most of all
@@ -576,10 +576,10 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     lever light), none left over in the scene, the same 2 of 10 lamps burning and the lever light at the same bulb. The old meshes are not
     disposed, as for the tunnels and track. If any mine was lit, every mine is lit again after K (`src/main.js`; one mine only so far).
   - The light in a mine goes by the camera alone. A train in a mine, watched from a camera outside it (a free camera over the
-    hill), throws no beam by day.
+    hill), throws no beam by day (from the code).
   - How dark it is goes by the straight distance to the middle of the nearest mouth, not by the way there (within about 10 m of the
     mouth by no more than four times the distance in from its plane), so a gallery that comes back within 25 m of the mouth
-    behind rock is lighter than it should be.
+    behind rock is lighter than it should be (from the code).
   - Two mouths that face the same way can make the dark step, where one joins or leaves at the edge of its reach (`depthAt` in
     `src/mine.js`; a probe found a step of up to 0.298, with mouths 8.65 m aside and 9 m on). A mine has one mouth.
   - A lit mine has four real lights however many lamps burn (`MINE_LAMPS`), so a lamp far from the camera is a bright bulb that lights
@@ -598,20 +598,24 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     Smoke also rises through a mine's roof as through open air (`src/smoke.js` knows nothing of rock): above the hill it would rise out of the grass (from the code).
   - The map leaves an unlit mine's galleries undrawn (`hides` in `src/mine-look.js`), but a train in one is still drawn on it,
     so its dot and name show where a gallery goes while it is there, and so does the camera's wedge. A piece of track is left
-    out or drawn whole, by its middle, so the line does not stop at just 25 m from the mouth.
+    out or drawn whole, by its middle, so the line does not stop at just 25 m from the mouth (from the code).
+  - The mine's name on the map covers the start of the lit maze: its place is at the mouth (a still, the test line).
+  - No committed check covers the map's `repaint()` or the mine's entry on the map; only a page script in `scratch/` did.
   - Where a tunnel goes on from a mine's hill under another hill, `src/mine.js` ends the gallery in rock and says nothing (a test in Node, no such scene): keep a mine's track under its one hill.
   - Two mouths of one mine that face each other over an open gap of less than about 10 m: `src/mine.js` takes the road just inside each for the outside of the other, so rock stands across it (a gap of 2 m: from the mouth to 8 m in; a probe in Node), and says nothing. A mine has one mouth.
   - A point lever stands 2.7 m from the toe (`src/levers.js`), and a narrow bore's wall is 2.25 m from the track: in a
     narrow tunnel that is no mine the lever is inside the lining, unseen and not to be clicked. (A mine has a bay for it,
-    so this no longer holds for points in a mine; it still does for points in a plain narrow tunnel.)
+    so this no longer holds for points in a mine; it still does for points in a plain narrow tunnel.) From the code.
   - Only the lever nearest the camera in a mine has a real light over it (`lever-lamp`); the others show their bulb and
-    the points' own lamp, two dots. The light passes through rock, as the lamps' does.
+    the points' own lamp, two dots. The light passes through rock, as the lamps' does (from the code).
+    The mine's four lamp lights and its lever light are counted by every lit material in a scene with a mine, wherever the camera
+    is, a cost that matters when a mine goes into a big world on a tablet (from the code; measured in the test mine only).
     The lever itself is dim in the dark mine from close to: 17 of 255 at 6 m with its own light alone (at 12 m the engine's beam does most of the lighting).
     Seen with the whole junction in view, dark mine, free camera 12 m short of the toe and no train by (stills `t10-lever-j1`, `t10-lever-j2`, 2026-12-29): the lever reads
     plainly, black against its bay's rock, which its light warms; the points' lamp is the brightest thing there, a white ball in the black across the road;
     the bulb is a small dot (under the "10" board at `j1`, just over the points' lamp at `j2`); the two roads beyond the toe are not seen at all, so which
     way the points lie is read from the points' lamp alone until the engine's beam comes. In the brick look the toy lever's ball comes up to the bulb, which sits on it.
-  - A click on a lever is not stopped by rock: from inside a mine any lever of that mine within the click's range, and any lever in the open, can be thrown through a wall.
+  - A click on a lever is not stopped by rock: from inside a mine any lever of that mine within the click's range, and any lever in the open, can be thrown through a wall (from the code).
   - The bulb over a lever hangs on nothing: no rod or bracket. At `j1` it is seen against the speed board behind it; at
     `j2`, with nothing behind, it is a dot in the air (stills only).
   - A lever in a mine has been thrown by a script (a made-up pointer), not by hand. P throws the points ahead wherever

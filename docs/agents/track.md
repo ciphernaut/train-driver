@@ -415,7 +415,7 @@ layout changes: the mine is the track under that hill, as the hill has it covere
 parts: a gallery along every piece of track in the tunnel, as wide as its bore (standard or narrow:
 `boreFor` in `src/tunnel.js`) and drawn on 6 m out of a mouth (`MINE.out`) so its walls run square to the
 opening; the caverns the scene names, each easing in from the bore over 6 m (`MINE.ease`); and a bay for the
-lever each side of every toe (`MINE.bay`, 1.6 m half-width at the lever, drawn out 4 m back to 0.6 m:
+lever each side of every toe (`MINE.bay`, 1.6 m half-width at the lever, drawn out from the lever, 1 m behind the toe, to 0.6 m at 5 m behind it:
 `bayBack`, `bayEnd`), so that the lever is seen from a train coming up. Each part is a line with a width, and
 the hollow is all of them together (`mineField`: how far a place is from rock, `sd`, and how high the roof
 is, `roof`; `inside` asks whether a place is in the open, `holds` whether a camera there is still in the mine), so a junction needs no rule of its own:
@@ -452,7 +452,7 @@ patches. Under a mine it lays no lining and no cinders.
 2.7 m out from the toe and 1 m back on the side with more room (`LEVER`, `leverSpots` in `src/levers.js`), with a bulb over it, 0.07 m, 2.4 m over the datum,
 always alight and hung on nothing (`lever-bulbs`); and the points' own lamp, white or amber, 2.9 m out on the side
 the branch does not use (`src/world.js`): in the other bay at the test line's `j1`, in the lever's at `j2`. One weak real light (`lever-lamp`: 8, 7 m, the lamps' amber) goes each
-frame to the bulb nearest the camera. The bay's tail, 4 m back, is what lets the lever be seen from the cab coming up.
+frame to the bulb nearest the camera. The bay's tail, which runs from the lever, 1 m behind the toe, out to 5 m behind it, is what lets the lever be seen from the cab coming up.
 A speed board stands where it would in the open (`docs/agents/known-gaps.md`).
 
 **Rules a layout must keep** (in `generators/INSTRUCTIONS.md`, where the hills are): a mine's hill may stand over points and
@@ -477,7 +477,9 @@ its first mouth in the list of places (`src/map.js`, `hides`, `repaint`).
 (see "Gauge" above), so one train is in the mine at a time and a second is held before it until it is free. An engine
 standing outside the mouth, facing in with its reverser forward, asks for 150 m ahead and so holds the whole mine though it is not
 in it; one that backs out gives it up once it is through. On Auto no train goes in: the auto-driver is not sent up a road that
-ends at buffers by a lever thrown by hand.
+ends at buffers by a lever thrown by hand, and with the points on auto a train makes for a stop it serves, and no stop
+is in a mine (the test line, the one mine so far, has no stops: with none down either road a train goes straight on,
+past the mine's points).
 
 **The test line** is `generators/mine-test-line.mjs` (`?scene=scene-mine-test`, made a pack by
 `generators/scene-mine-test.mjs`; in no list of worlds). Brass Halcyon stands at `start` by the buffers; `steam` points lead
