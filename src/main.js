@@ -5,6 +5,7 @@ import { loadScene, loadKit, buildScenery } from './scene.js';
 import { grow } from './grow.js';
 import { DEFAULT_LAYOUT } from './layout.js';
 import { buildTunnels } from './tunnel.js';
+import { buildMines } from './mine-look.js';
 import { buildBridges } from './bridge.js';
 import { buildTrails } from './trails.js';
 import { buildBanks } from './bank.js';
@@ -225,8 +226,9 @@ scene.add(tables.group);
 await stage(0.34, 'Painting the fields');
 const terrain = buildTerrain(ground, { trees: !scenePack, size: land });
 let tunnels = buildTunnels(track, ground, trackStyle);       // where a scene's hill stands over the line
+let mines = buildMines(track, ground, trackStyle, { glow: sky.fireLook.map });       // and the inside of one that is a mine
 let bridges = buildBridges(track, ground, trackStyle);       // where the line crosses a scene's river
-scene.add(trackMesh, terrain, tunnels, bridges, buildBanks(track, ground));   // banks: earth under raised track a layout marks `bank`
+scene.add(trackMesh, terrain, tunnels, mines, bridges, buildBanks(track, ground));   // banks: earth under raised track a layout marks `bank`
 // An engine off shed is one more train on the line until it is back on the turntable.
 const yard = yardDef ? buildYard(track, yardDef, trackStyle, {
   leave: t => { if (!trains.includes(t)) trains.push(t); },
@@ -393,7 +395,7 @@ if (params.get('stand')) {
   try {
     train.reroute();                // hand back what it had asked for ahead of where it was
     train.place(locate(track, label, Number(along) || 0));
-    Object.assign(train, { auto: false, speed: 0, brake: 1 });
+    Object.assign(train, { auto: false, speed: 0, throttle: 0, brake: 1 });
     train.update(0);                // take up the blocks where it stands now
   } catch (e) { console.warn(`?stand: cannot stand the train at "${label}": ${e.message}`); }
 }
@@ -520,6 +522,8 @@ const actions = {
     scene.add(levers = buildLevers(track, trackStyle));
     scene.remove(tunnels);
     scene.add(tunnels = buildTunnels(track, ground, trackStyle));
+    scene.remove(mines);
+    scene.add(mines = buildMines(track, ground, trackStyle, { glow: sky.fireLook.map }));
     scene.remove(bridges);
     scene.add(bridges = buildBridges(track, ground, trackStyle));
     yard?.setStyle(trackStyle);
@@ -821,11 +825,11 @@ if (yard) for (const e of yard.engines) e.train.smoke = smoke;
 if (shunt?.engine) shunt.engine.smoke = smoke;
 for (const t of trains) t.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
 train = followed;
-window.game = { camera, sound, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt, card, run: runOn, listed, follow: i => actions.followTrain(i), get clashes() { return clashes; } };
+window.game = { camera, renderer, scene, sound, get mines() { return mines.userData; }, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt, card, run: runOn, listed, follow: i => actions.followTrain(i), get clashes() { return clashes; } };
 
 // Dev: ?hide=scenery,track,terrain,trains,stops,signals,yard leaves those out of the picture, to see what each costs.
 for (const name of hidden) {
-  const what = { scenery: [scenery], track: [trackMesh, levers, tunnels, bridges], terrain: [terrain], trains: [...trains.map(t => t.group), shunt?.group], stops: stops.map(st => st.object), signals: [signals], yard: [yard?.group] }[name] || [];
+  const what = { scenery: [scenery], track: [trackMesh, levers, tunnels, mines, bridges], terrain: [terrain], trains: [...trains.map(t => t.group), shunt?.group], stops: stops.map(st => st.object), signals: [signals], yard: [yard?.group] }[name] || [];
   for (const o of what) if (o) o.visible = false;
 }
 await stage(1, null);

@@ -33,7 +33,16 @@ simply in one room. A mouth is where the tunnel begins, as `src/tunnel.js` finds
 rock; close to several mouths that face the same way, what is outside every one of them. It reports, and throws nothing: a
 cavern that is left out (a label the layout has not got, a figure missing, a line that runs past the end of its track or is not all in the tunnel, a hill less than 1 m
 over its roof), points that lie across a mouth, two mouths that face away from each other within 10 m or so, and (`thinRock`) two roads with under 1.2 m of rock
-between them for 5 m or more. Nothing is drawn from it yet. The line to try it on is
+between them for 5 m or more.
+
+`src/mine-look.js` draws it: marching squares over the field at 0.75 m (`MINE.grid`), a floor at 0.1 m, a roof
+and walls cut every 1.2 m of height, 78 triangles a metre of track in the test mine. The rock is pushed outwards by up to
+0.45 m of smooth noise (`rockNoise`), never past the middle of the rock there, so none comes out in the next
+road; every face is turned inwards and there is no outer shell. The portal is still `src/tunnel.js`'s, in rock
+instead of brick and one for each mouth: over its 4.6 m (`MINE.portal`) the cave has a floor only, and its walls and roof begin just
+inside the portal's inner end, 0.1 m or more behind its face, since two surfaces in one place showed as torn
+patches. A set of timbers stands every 6 m of gallery and one 1 m outside each mouth: posts, rakers and a cap
+that follow the bore's arch from outside it, left out in caverns, bays and junctions. The line to try it on is
 `generators/mine-test-line.mjs` (`?scene=scene-mine-test`).
 
 Record where a piece's numbers come from in a comment beside it, and mark invented pieces

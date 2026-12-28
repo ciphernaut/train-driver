@@ -30,6 +30,25 @@ export const MINE = {
   eye: 3.1,         // this high
 };
 
+// A value from 0 to 1 for a corner of the lattice, by whole numbers alone, so it is the same on every machine.
+function hashed(i, j, k) {
+  let h = Math.imul(i, 0x27d4eb2d) ^ Math.imul(j, 0x165667b1) ^ Math.imul(k, 0x5bd1e995);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+  return ((h ^ (h >>> 15)) >>> 0) / 0xffffffff;
+}
+/**
+ * How far the rock is roughened at a place, 0 to 1: smooth, a value at each corner of a lattice of
+ * `MINE.lattice` and straight between. (A hash of the place itself stood bright spikes in the walls,
+ * where two corners of the rock came close together.)
+ */
+export function rockNoise(x, y, z) {
+  const u = x / MINE.lattice, v = y / MINE.lattice, w = z / MINE.lattice, i = Math.floor(u), j = Math.floor(v), k = Math.floor(w);
+  const mix = (a, b, t) => a + (b - a) * t;
+  const line = (dj, dk) => mix(hashed(i, j + dj, k + dk), hashed(i + 1, j + dj, k + dk), u - i);
+  return mix(mix(line(0, 0), line(1, 0), v - j), mix(line(0, 1), line(1, 1), v - j), w - k);
+}
+
 /** The roof between springing and crown (0 to 1), against how far in from the wall in half-widths: the bore's own arch (`boreProfile` in src/tunnel.js). */
 export const ARCH = [[0, 0], [0.28, 13 / 19], [1, 1]];
 function arch(u) {

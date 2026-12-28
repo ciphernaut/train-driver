@@ -1,0 +1,261 @@
+// Draws a mine: the hollow of src/mine.js as rock (floor, walls and roof, one mesh for each mine) and
+// the timbering that stands along its galleries. src/tunnel.js draws the portal at the mouth and the
+// hillside over it all, and leaves the lining to this file. There is no outer shell: every face of the
+// rock is turned inwards, so a camera that has gone into the rock sees through it into the gallery.
+// Nothing here needs a browser while it builds: the tests build it in Node.
+import * as THREE from 'three';
+import { segFrame, TRACK_Y } from './world.js';
+import { boreFor, boreProfile } from './tunnel.js';
+import { MINE, mineParts, mineField, depthAt, thinRock, rockNoise } from './mine.js';
+
+const ROCK = { real: 0x3b352f, brick: 0x5a5e62 };
+const TIMBER = 0x5a4630;
+const FLOOR = 0.1;         // the floor, over the track datum, m
+const BEHIND = 0.1;        // how far outside the bore the rock stands where the portal is before it, m
+const LAP = 0.3;           // and how far it reaches in behind the portal's inner end, m
+const LEAST = 0.5;         // no piece of wall is lower than this, m
+const TIMBER_M = 0.3;      // a timber is this thick each way
+const HALVINGS = 14;       // a place on the edge of the hollow is found by halving a square's side so often
+
+/**
+ * Every mine of a scene, drawn: a group of `cave` meshes and `sets` of timbers. Its `userData` says
+ * which mines there are (`mines`), which of them a place in the world is in (`at`) and how deep
+ * (`depth`). `glow` is the picture of a lamp's glow, for the lamps to come. With no mine it is empty.
+ */
+export function buildMines(track, ground, style = 'real', { glow = null } = {}) {
+  const group = new THREE.Group(), mines = [];
+  for (const hill of ground.hills || []) if (hill.mine) {
+    const name = hill.mine.name, g = {};
+    const { parts, mouths, problems } = mineParts(track, hill.mine, {
+      covered: (x, z) => ground.at(x, z, g).tunnel,
+      within: (x, z) => ground.mineAt(x, z) === hill,
+      hill: (x, z) => ground.at(x, z, g).hill,
+      boreFor,
+    });
+    const field = mineField(parts, mouths);
+    for (const p of problems) console.warn(`mine "${name}": ${p}`);
+    for (const t of thinRock(parts, field)) console.warn(`mine "${name}": under ${MINE.thin} m of rock between two roads for ${t.lengthM.toFixed(0)} m, about ${t.x.toFixed(0)}, ${t.z.toFixed(0)}`);
+    mines.push({ name, hill, parts, mouths, problems, field, lit: false });
+    if (!parts.length) continue;
+    group.add(cave(parts, mouths, field, ROCK[style] ?? ROCK.real), timbering(track, parts, mouths, field));
+  }
+  const at = p => mines.find(m => m.field.holds(p.x, p.y - TRACK_Y, p.z)) || null;
+  const depth = p => { const m = at(p); return m ? depthAt(m.field, m.mouths, p.x, p.z) : 0; };
+  group.userData = { mines, at, depth };
+  return group;
+}
+
+/** Between two places, the first with `f` true and the other with it false: where it changes. The same from either end. */
+function between(a, b, f) {
+  if (b.x < a.x || (b.x === a.x && b.z < a.z)) return between(b, a, (x, z) => !f(x, z));
+  let k0 = 0, k1 = 1;
+  for (let i = 0; i < HALVINGS; i++) { const k = (k0 + k1) / 2; if (f(a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k)) k0 = k; else k1 = k; }
+  const k = (k0 + k1) / 2;
+  return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k };
+}
+
+/**
+ * What is left of a piece of floor plan with the places where `out` is true cut off it. A piece is its
+ * corners in order; a corner with `edge` set stands on the rock's edge, and one with `wall` set has
+ * that edge running from it to the next. No wall runs along a cut.
+ */
+function cutOff(piece, out) {
+  const gone = piece.map(p => out(p.x, p.z));
+  if (!gone.includes(true)) return piece;
+  const left = [];
+  piece.forEach((p, i) => {
+    const j = (i + 1) % piece.length, q = piece[j];
+    if (!gone[i]) left.push(p);
+    if (gone[i] !== gone[j]) left.push({ ...between(p, q, (x, z) => out(x, z) === gone[i]), edge: p.wall, wall: p.wall && gone[i] });
+  });
+  return left;
+}
+
+function cave(parts, mouths, field, colour) {
+  // The hollow is cut up as if its galleries ran on out of their mouths, as their lines do, and what is
+  // outside a mouth's plane is cut off after: so the walls run square up to the plane, and the opening has no wall.
+  const hollow = mineField(parts), { sd } = hollow, G = MINE.grid;
+  const shut = (x, z) => field.sd(x, z) > sd(x, z) + 1e-6;
+  // Is this place on a mouth's road, and less than that far in from its plane?
+  const nearMouth = (x, z, deep) => mouths.find(m => {
+    const dx = x - m.x, dz = z - m.z, inM = -(dx * m.tx + dz * m.tz);
+    return inM < deep && inM > -MINE.out && Math.abs(dx * m.tz - dz * m.tx) < m.half + MINE.rough + BEHIND;
+  });
+
+  const pos = [], col = [], idx = [], c = new THREE.Color(), base = new THREE.Color(colour);
+  const corner = (x, y, z) => {
+    pos.push(x, TRACK_Y + y, z);
+    c.copy(base).multiplyScalar(0.9 + 0.2 * rockNoise(x + 31, y + 17, z - 23));       // (another part of the noise than the lumps', or every hollow would be light)
+    col.push(c.r, c.g, c.b);
+    return pos.length / 3 - 1;
+  };
+  const kept = new Map(), once = (kind, p, make) => {
+    const key = `${kind} ${p.x} ${p.z}`;
+    if (!kept.has(key)) kept.set(key, make());
+    return kept.get(key);
+  };
+
+  // The highest the roof is within a square's reach. The arch bends between two corners of the rock, and
+  // straight from one to the other the roof hung up to 0.2 m into the bore.
+  const REACH = G * Math.SQRT1_2;
+  const archOver = (x, z) => Math.max(hollow.roof(x, z), hollow.roof(x + REACH, z), hollow.roof(x - REACH, z), hollow.roof(x, z + REACH), hollow.roof(x, z - REACH));
+
+  // A wall's corners at a place on the rock's edge, from the floor up. Each is pushed out into
+  // the rock by its own lump, but never past the middle of the rock there, or it would come out in the next road.
+  // (Nor further than `MINE.rough` by the field's own count, which where a cavern widens runs up to twice as fast as the metres.)
+  const column = p => once('wall', p, () => {
+    const e = 0.02, gx = sd(p.x + e, p.z) - sd(p.x - e, p.z), gz = sd(p.x, p.z + e) - sd(p.x, p.z - e), long = Math.hypot(gx, gz);
+    const nx = long > 1e-3 ? gx / long : 0, nz = long > 1e-3 ? gz / long : 0, off = k => [p.x + nx * k, p.z + nz * k];
+    let room = 0;
+    for (let was = Math.max(0, sd(p.x, p.z)); long > 1e-3 && room < MINE.rough; room += 0.05) { const is = sd(...off(room + 0.05)); if (is <= was || is > MINE.rough) break; was = is; }
+    const portal = nearMouth(p.x, p.z, MINE.portal);
+    let top = 0;
+    for (const k of [0.15, 0.05, 0.3]) if (!top) top = hollow.roof(...off(-k));
+    top ||= Math.min(...parts.map(q => q.spring));
+    const heights = [FLOOR];
+    while (top - heights.at(-1) - MINE.course >= LEAST) heights.push(heights.at(-1) + MINE.course);
+    heights.push(top);
+    return heights.map(y => {
+      const [x, z] = off(Math.min(room, portal ? BEHIND : MINE.rough * rockNoise(p.x, y, p.z)));
+      return { x, y, z, n: -1 };
+    });
+  });
+  // (The number of one is given when it is first used: at the mouth only the floor's are.)
+  const numberOf = q => { if (q.n < 0) q.n = corner(q.x, q.y, q.z); return q.n; };
+  const floorAt = p => (p.edge ? numberOf(column(p)[0]) : once('floor', p, () => corner(p.x, FLOOR, p.z)));
+  const roofAt = p => (p.edge ? numberOf(column(p).at(-1)) : once('roof', p, () => {
+    const y = archOver(p.x, p.z), portal = nearMouth(p.x, p.z, MINE.portal);
+    // Behind the portal level, over its crown: between two corners of an arch the rock would dip below it.
+    return corner(p.x, portal ? Math.max(y, portal.crown) + BEHIND : y + MINE.rough * rockNoise(p.x, y, p.z), p.z);
+  }));
+
+  function draw(piece) {
+    const floor = piece.map(floorAt);
+    for (let i = 2; i < floor.length; i++) idx.push(floor[0], floor[i], floor[i - 1]);
+    // The first of the way in is the portal's: its inside is the very surface the rock would have, and two in one place show as torn patches.
+    const rock = mouths.length ? cutOff(piece, (x, z) => !!nearMouth(x, z, MINE.portal - LAP)) : piece;
+    if (rock.length < 3) return;
+    const roof = rock.map(roofAt);
+    for (let i = 2; i < roof.length; i++) idx.push(roof[0], roof[i - 1], roof[i]);
+    rock.forEach((p, i) => { if (p.wall) wall(column(p), column(rock[(i + 1) % rock.length])); });
+  }
+  // From one upright of corners to the next, which may have more or fewer of them.
+  function wall(a, b) {
+    for (let i = 0, j = 0; i < a.length - 1 || j < b.length - 1;) {
+      if (j === b.length - 1 || (i < a.length - 1 && a[i + 1].y <= b[j + 1].y)) idx.push(...[a[i], b[j], a[++i]].map(numberOf));
+      else idx.push(...[a[i], b[j], b[++j]].map(numberOf));
+    }
+  }
+
+  // Marching squares: each square's corners in the open, and where its sides cross into rock.
+  const { x0, x1, z0, z1 } = hollow.box, i0 = Math.floor(x0 / G) - 1, j0 = Math.floor(z0 / G) - 1, wide = Math.ceil(x1 / G) + 2 - i0, deep = Math.ceil(z1 / G) + 2 - j0;
+  const open = new Uint8Array(wide * deep), isOpen = (x, z) => sd(x, z) < 0;
+  for (let j = 0; j < deep; j++) for (let i = 0; i < wide; i++) open[j * wide + i] = isOpen((i + i0) * G, (j + j0) * G) ? 1 : 0;
+  for (let j = 0; j < deep - 1; j++) for (let i = 0; i < wide - 1; i++) {
+    const ring = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => ({ x: (a + i0) * G, z: (b + j0) * G, open: open[b * wide + a] === 1 }));
+    const count = ring.filter(p => p.open).length;
+    if (!count) continue;
+    const crossing = k => { const p = ring[k % 4], q = ring[(k + 1) % 4]; return { ...between(p, q, (x, z) => isOpen(x, z) === p.open), edge: true, wall: p.open }; };
+    let pieces;
+    if (count === 2 && ring[0].open === ring[2].open && !isOpen(ring[0].x + G / 2, ring[0].z + G / 2)) {
+      pieces = [0, 2].map(n => (ring[0].open ? n : n + 1)).map(k => [ring[k], crossing(k), crossing(k + 3)]);     // two corners across from each other, and rock between
+    } else pieces = [ring.flatMap((p, k) => [...(p.open ? [p] : []), ...(p.open !== ring[(k + 1) % 4].open ? [crossing(k)] : [])])];
+    const byMouth = mouths.some(m => Math.hypot(ring[0].x - m.x, ring[0].z - m.z) < 2 * MINE.out);
+    for (const piece of pieces) { const left = byMouth ? cutOff(piece, shut) : piece; if (left.length > 2) draw(left); }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  // Shaded by its facets. No light of the sky's reflections: it would light the rock from within the hill.
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 0, flatShading: true, side: THREE.FrontSide }));
+  mesh.name = 'cave';
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/** The galleries of a mine as unbroken runs of track, from points or a dead end to the next, each from its mouth if it has one: [{ pieces: [{ part, back }], mouth }]. */
+function galleryRuns(parts, mouths) {
+  const left = new Set(parts.filter(p => p.kind === 'gallery'));
+  const all = [...left], ends = [p => p.d0 < 0.01, p => p.d1 > p.seg.len - 0.01];
+  const beyond = ({ part, back }) => {
+    const out = back ? 0 : 1, [on] = part.seg.ends[out];
+    if (!ends[out](part) || part.seg.ends[out].length !== 1 || on.seg.ends[on.end].length !== 1) return null;
+    const next = all.find(q => q.seg === on.seg && ends[on.end](q));
+    return next && left.has(next) ? { part: next, back: on.end === 1 } : null;
+  };
+  const turned = run => run.map(({ part, back }) => ({ part, back: !back })).reverse();
+  const atMouth = ({ part, back }) => { const f = segFrame(part.seg, back ? part.d1 : part.d0, 1, {}).pos; return mouths.some(m => Math.hypot(m.x - f.x, m.z - f.z) < 0.05); };
+  const runs = [];
+  for (const part of all) {
+    if (!left.delete(part)) continue;
+    let run = [{ part, back: false }];
+    for (let way = 0; way < 2; way++) {
+      for (let next; (next = beyond(run.at(-1)));) { left.delete(next.part); run.push(next); }
+      run = turned(run);
+    }
+    if (!atMouth(run[0]) && atMouth(turned(run)[0])) run = turned(run);
+    runs.push({ pieces: run, mouth: atMouth(run[0]) });
+  }
+  return runs;
+}
+
+/**
+ * The timbers of one set, as [from, to] along the middle of each, [across, height]: a post each side, a
+ * raking timber up each haunch, and a cap of two over the crown. They follow the arch from outside, each
+ * running on a little into the next. (A level cap was sunk in the roof at both ends, clear of its rakers.)
+ */
+function setOf(bore) {
+  const line = boreProfile(bore), t = TIMBER_M / 2, clear = t + 0.02;        // (a hair more than out of the bore: the portal's own face is on it)
+  return [-1, 1].flatMap(s => line.slice(1).map(([x1, y1], i) => {
+    const [x0, y0] = i ? line[i] : [line[0][0], -0.3], long = Math.hypot(x1 - x0, y1 - y0), ax = (x1 - x0) / long, ay = (y1 - y0) / long;
+    const place = (x, y, on) => [s * (x + ay * clear + ax * on), y - ax * clear + ay * on];           // square out from the bore, and on along it
+    return [place(x0, y0, i ? -t / 2 : 0), place(x1, y1, t / 2)];
+  }));
+}
+
+function timbering(track, parts, mouths, field) {
+  const rooms = mineField(parts.filter(p => p.kind !== 'gallery'));
+  const f = {}, sets = [];               // { x, z, tx, tz, bore }
+  // The middle and the outer face of either post.
+  const posts = ({ x, z, tx, tz, bore }) => [-1, 1].flatMap(s => [0.5, 1].map(k => s * (bore.half + k * TIMBER_M))).map(a => [x - tz * a, z + tx * a]);
+  for (const { pieces, mouth } of galleryRuns(parts, mouths)) {
+    const whole = pieces.reduce((sum, { part }) => sum + part.d1 - part.d0, 0);
+    let from = 0, next = mouth ? MINE.sets - 1 : MINE.sets / 2;            // (one stands 1 m outside the mouth)
+    for (const { part, back } of pieces) {
+      const long = part.d1 - part.d0;
+      for (; next < from + long && next < whole; next += MINE.sets) {
+        const { pos, tan } = segFrame(part.seg, back ? part.d1 - (next - from) : part.d0 + next - from, 1, f);
+        const set = { x: pos.x, z: pos.z, tx: tan.x, tz: tan.z, bore: boreFor(part.seg) };
+        if (rooms.sd(set.x, set.z) >= 0 && posts(set).every(p => field.sd(...p) >= 0)) sets.push(set);
+      }
+      from += long;
+    }
+  }
+  const inBore = ([x, z]) => track.segments.some(seg => {
+    const { half } = boreFor(seg);
+    for (let i = 0, n = Math.ceil(seg.len / 0.5); i <= n; i++) { const p = segFrame(seg, i / n * seg.len, 1, f).pos; if (Math.hypot(p.x - x, p.z - z) < half - 0.02) return true; }
+    return false;
+  });
+  for (const { x, z, tx, tz, half, spring, crown } of mouths) {
+    const set = { x: x + tx, z: z + tz, tx, tz, bore: { half, spring, crown } };
+    if (!posts(set).some(inBore)) sets.push(set);
+  }
+
+  const timbers = sets.flatMap(set => setOf(set.bore).map(ends => ({ set, ends })));
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(TIMBER_M, 1, TIMBER_M), new THREE.MeshStandardMaterial({ color: TIMBER, roughness: 0.95 }), timbers.length);
+  const m = new THREE.Matrix4(), side = new THREE.Vector3(), up = new THREE.Vector3(), tan = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
+  timbers.forEach(({ set, ends }, i) => {
+    for (const [v, [across, high]] of [[a, ends[0]], [b, ends[1]]]) v.set(set.x - set.tz * across, TRACK_Y + high, set.z + set.tx * across);
+    up.subVectors(b, a);
+    tan.set(set.tx, 0, set.tz);
+    side.crossVectors(up, tan).normalize();
+    m.makeBasis(side, up, tan).setPosition(a.lerp(b, 0.5));
+    mesh.setMatrixAt(i, m);
+  });
+  mesh.name = 'sets';
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}

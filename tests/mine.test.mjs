@@ -5,13 +5,14 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { locate } from '../src/layout.js';
-import { buildTrack, makeGround, segFrame } from '../src/world.js';
+import { buildTrack, makeGround, segFrame, TRACK_Y } from '../src/world.js';
 import { narrowOnly, carries } from '../src/gauge.js';
 import { buildBlocks } from '../src/signals.js';
 import { buildPackVehicle, Train } from '../src/train.js';
 import { WORLDS } from '../src/worlds.js';
-import { boreFor, boreProfile } from '../src/tunnel.js';
-import { LEVER, MINE, mineParts, mineField, depthAt, thinRock } from '../src/mine.js';
+import { boreFor, boreProfile, buildTunnels } from '../src/tunnel.js';
+import { LEVER, MINE, mineParts, mineField, depthAt, thinRock, rockNoise } from '../src/mine.js';
+import { buildMines } from '../src/mine-look.js';
 import { layout as LINE, terrain as LAND } from '../generators/mine-test-line.mjs';
 
 /** A line and its land, as the game makes them. */
@@ -291,4 +292,129 @@ test('beside the centre line the depth rises from nothing at the plane of the mo
       if (far >= 1) assert.ok(Math.abs(depth(far) - Math.hypot(far, side) / 25) < 1e-9);
     }
   }
+});
+
+// --- the mine, drawn ----------------------------------------------------------
+const built = (layout = LINE, terrain = LAND) => { const w = world(layout, terrain); return { ...w, mines: buildMines(w.track, w.ground), tunnels: buildTunnels(w.track, w.ground) }; };
+/** Every vertex of some meshes, in the world. */
+function vertices(meshes) {
+  const out = [], p = new THREE.Vector3();
+  for (const m of meshes) { m.updateMatrixWorld(true); const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) out.push(p.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld).clone()); }
+  return out;
+}
+/** Where a level plane, `high` over the datum, cuts the triangles of some meshes (every copy of one that has many): both ends and the middle of each cut. */
+function cuts(meshes, high) {
+  const out = [], y = TRACK_Y + high, own = new THREE.Matrix4(), mat = new THREE.Matrix4();
+  for (const m of meshes) {
+    m.updateMatrixWorld(true);
+    const { index, attributes: { position: a } } = m.geometry, n = index ? index.count : a.count;
+    for (let k = 0; k < (m.isInstancedMesh ? m.count : 1); k++) {
+      mat.copy(m.matrixWorld);
+      if (m.isInstancedMesh) { m.getMatrixAt(k, own); mat.multiply(own); }
+      for (let i = 0; i < n; i += 3) {
+        const t = [0, 1, 2].map(j => new THREE.Vector3().fromBufferAttribute(a, index ? index.getX(i + j) : i + j).applyMatrix4(mat)), ends = [];
+        for (let j = 0; j < 3; j++) { const p = t[j], q = t[(j + 1) % 3]; if ((p.y < y) !== (q.y < y)) ends.push(p.clone().lerp(q, (y - p.y) / (q.y - p.y))); }
+        if (ends.length === 2) out.push(ends[0], ends[1], ends[0].clone().lerp(ends[1], 0.5));
+      }
+    }
+  }
+  return out;
+}
+/** Every 0.25 m of every piece of track: where it is, and its bore. */
+const everyTrack = track => track.segments.flatMap(seg => Array.from({ length: Math.ceil(seg.len * 4) + 1 }, (_, i) => ({ pos: segFrame(seg, Math.min(i / 4, seg.len), 1, {}).pos, bore: boreFor(seg) })));
+const nearestTrack = (line, v) => { let best = Infinity, bore = null; for (const q of line) { const d = Math.hypot(v.x - q.pos.x, v.z - q.pos.z); if (d < best) { best = d; bore = q.bore; } } return { d: best, bore }; };
+/** How high a bore is, so far from the middle of its road: 0 outside its walls. */
+function boreTop(across, bore) {
+  const p = boreProfile(bore).slice(1);
+  for (let i = 1; i < p.length; i++) { const [a, ya] = p[i - 1], [b, yb] = p[i]; if (across <= a && across >= b) return ya + (yb - ya) * (a - across) / (a - b); }
+  return 0;
+}
+/** At each level, no cut of the meshes called `name` is inside the bore of the road nearest to it (0.05 m allowed). */
+function clearOfRoads(w, name, levels) {
+  const line = everyTrack(w.track), meshes = w.mines.children.filter(o => o.name === name);
+  for (const high of levels) {
+    const found = cuts(meshes, high);
+    assert.ok(found.length > 20, `${name} at ${high} m: only ${found.length} points to look at`);
+    for (const v of found) { const { d, bore } = nearestTrack(line, v); assert.ok(boreTop(d + 0.05, bore) <= high + 0.05, `${name} at ${high} m: ${d.toFixed(2)} m from the middle of a road`); }
+  }
+}
+const WALLS = [0.5, 1.5, 3], TIMBER = [...WALLS, 3.5, 4.5, 5.2];
+
+test('a scene with no mine has nothing drawn for one, and its tunnel is lined as ever', () => {
+  const pack = JSON.parse(fs.readFileSync(new URL('../packs/scene-narrow-test/manifest.json', import.meta.url), 'utf8')).scene;
+  const w = world(pack.layout, pack.terrain), mines = buildMines(w.track, w.ground);
+  assert.equal(mines.children.length, 0);
+  assert.deepEqual(mines.userData.mines, []);
+  assert.equal(mines.userData.at({ x: 0, y: TRACK_Y + 2, z: 0 }), null);
+  assert.equal(mines.userData.depth({ x: 0, y: TRACK_Y + 2, z: 0 }), 0);
+  assert.ok(buildTunnels(w.track, w.ground).children.some(o => o.material.color.getHex() === 0x2b2624));
+});
+test('the test mine is one cave of a size a tablet can draw, and the tunnel leaves its lining to it', () => {
+  const { mines, tunnels } = built(), caves = mines.children.filter(o => o.name === 'cave');
+  assert.equal(caves.length, 1);
+  const tris = caves[0].geometry.index ? caves[0].geometry.index.count / 3 : caves[0].geometry.attributes.position.count / 3;
+  assert.ok(tris > 4000 && tris < 40000, `${tris} triangles`);
+  assert.equal(caves[0].material.side, THREE.FrontSide);
+  assert.equal(caves[0].material.envMapIntensity, 0);
+  assert.equal(tunnels.children.some(o => o.material.color.getHex() === 0x2b2624), false);
+  assert.ok(tunnels.children.some(o => o.material.color.getHex() === 0x6b6358));          // the portal, in rock
+});
+test('no wall of the cave stands on a road or across the mouth, and no timber is inside the bore at any height', () => {
+  const w = built(), [{ mouths: [mouth] }] = w.mines.userData.mines;
+  clearOfRoads(w, 'cave', WALLS);
+  clearOfRoads(w, 'sets', TIMBER);
+  // One set stands 1 m outside the mouth.
+  const out = v => (v.x - mouth.x) * mouth.tx + (v.z - mouth.z) * mouth.tz;
+  assert.ok(cuts(w.mines.children.filter(o => o.name === 'sets'), 1.5).some(v => out(v) > 0.5 && out(v) < 1.5 && Math.hypot(v.x - mouth.x, v.z - mouth.z) < 5));
+});
+test('nor on a road where the rock is thin, nor where points lie across the mouth; and the console is told of both', t => {
+  const { mock } = t.mock.method(console, 'warn', () => {});
+  clearOfRoads(built(TWO({ gauge: 'narrow' }), OVER_A), 'cave', WALLS);                    // 9 cm of rock between two roads
+  const edge = built(EDGE, { hills: [{ near: 'p', alongM: 38, radiusM: 60, heightM: 40, mine: { name: 'Edge', caverns: [] } }] });
+  clearOfRoads(edge, 'cave', WALLS);
+  clearOfRoads(edge, 'sets', TIMBER);
+  for (const say of [/^mine "Two roads": under 1.2 m of rock between two roads/, /^mine "Edge": points "p" lie across the mouth/]) assert.ok(mock.calls.some(c => say.test(c.arguments[0])));
+});
+test('the first 4.6 m are the portal\'s: the cave has no wall or roof there but behind its face', () => {
+  const { track, mines } = built(), [{ mouths: [m] }] = mines.userData.mines, bore = boreFor(track.labels.mouth.at.seg);
+  let beyond = 0;
+  for (const v of vertices(mines.children.filter(o => o.name === 'cave'))) {
+    const high = v.y - TRACK_Y, deep = -((v.x - m.x) * m.tx + (v.z - m.z) * m.tz), across = Math.abs((v.x - m.x) * m.tz - (v.z - m.z) * m.tx);
+    if (high < 0.5 || across > 6 || deep > 8) continue;
+    if (deep >= MINE.portal) { beyond++; continue; }
+    assert.ok(deep > MINE.portal - 1.1, `${deep.toFixed(2)} m in`);                        // no more than one square of the grid reaches back
+    assert.ok(across >= bore.half + 0.05 || high >= boreTop(across, bore) + 0.05, `on the portal's face, ${deep.toFixed(2)} m in`);
+  }
+  assert.ok(beyond > 20);
+});
+test('one portal stands at the mouth, though a joint of two pieces lies 1.15 m in from it', () => {
+  const { mines, tunnels } = built(), [{ mouths: [m] }] = mines.userData.mines, walls = tunnels.children.filter(o => o.material.color.getHex() === 0x6b6358);
+  const deep = vertices(walls).map(v => -((v.x - m.x) * m.tx + (v.z - m.z) * m.tz));
+  assert.ok(Math.max(...deep) < MINE.portal + 0.21 && Math.min(...deep) > -1.01, `${Math.min(...deep).toFixed(2)} to ${Math.max(...deep).toFixed(2)} m in`);
+});
+test('the rock\'s noise is smooth, the same for the same place, and uses its range', () => {
+  let least = 1, most = 0;
+  for (let i = 0; i < 2000; i++) {
+    const x = i * 0.137 - 90, y = (i % 60) * 0.1, z = 40 - i * 0.211, n = rockNoise(x, y, z);
+    assert.ok(n >= 0 && n <= 1 && n === rockNoise(x, y, z));
+    for (const near of [rockNoise(x + 0.05, y, z), rockNoise(x, y + 0.05, z), rockNoise(x, y, z + 0.05)]) assert.ok(Math.abs(near - n) < 0.05);
+    least = Math.min(least, n); most = Math.max(most, n);
+  }
+  assert.ok(least < 0.25 && most > 0.75);
+});
+test('the cave is under the hillside everywhere, and no rock is pushed further than its roughness', () => {
+  const { ground, mines } = built(), [{ field }] = mines.userData.mines;
+  for (const v of vertices(mines.children.filter(o => o.name === 'cave'))) {
+    assert.ok(ground.at(v.x, v.z, {}).top - v.y > 0.5);
+    assert.ok(field.sd(v.x, v.z) < MINE.rough + 0.1);
+  }
+});
+test('the game can ask which mine a place is in, and how deep', () => {
+  const { track, mines } = built(), ore = at(track, 'ore'), start = at(track, 'start'), [mine] = mines.userData.mines;
+  assert.equal(mines.userData.at({ x: ore.x, y: TRACK_Y + 3, z: ore.z }), mine);
+  assert.equal(mines.userData.at({ x: ore.x, y: TRACK_Y + 60, z: ore.z }), null);
+  assert.equal(mines.userData.at({ x: start.x, y: TRACK_Y + 3, z: start.z }), null);
+  assert.equal(mines.userData.depth({ x: ore.x, y: TRACK_Y + 3, z: ore.z }), 1);
+  assert.equal(mine.name, 'Test level');
+  assert.equal(mine.lit, false);
 });

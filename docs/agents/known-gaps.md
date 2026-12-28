@@ -542,12 +542,22 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   instead of 0.14 m inside it (`late` in `legParts`, `src/world.js`; points with narrow rails on
   either way are drawn right), and the bright tops of the rails face down, so they are never seen (`top` in `buildTrackMesh`).
 - Left for the mine (the whole-branch review of narrow gauge, 2026-12-28; each from the code or a probe in Node, none seen):
-  - A speed board for a curve's limit stands inside the narrow bore today (a "10" board, seen in the still `mine-in` of the mine test line); what a board does in a mine is not settled.
+  - Speed boards in a mine stand where they would in the open, 3.1 m from the track, and nothing moves or hides them. In the
+    mine test line there are two "10" boards inside: the one at the toe of `j1` stands in the left-hand lever bay, in the open and
+    plainly read from the cab, right behind the lever; the one where the radius-36 curve begins past `j1` stands wholly in the
+    rock (its middle 0.85 m in, its nearest edge 0.4 m) and is not seen from the gallery. What a board should do there is not settled.
+  - At points that lie across a mine's mouth, which the contract forbids and the console warns of, the portal's wall
+    (`src/tunnel.js`) stands on one of the roads; the cave's own walls and timbers do not (tests).
+  - The drawn mine (stills only, nothing watched moving; the test line only): the courses of the walls show as level lines round a
+    gallery, most of all in a cavern; tall narrow facets, some lighter than their neighbours, stand where roof meets wall; the
+    drawn roof stands over the one `field.roof` gives, by 0.4 m at the median (probe: 0.07 m under it at 2 places of 37,122); a
+    sliver of rock narrower than a square of the grid (0.75 m) was looked at by a probe in one place only (no gap), and may have
+    gaps elsewhere. Building the test mine takes 0.35 s in Node.
   - Where a tunnel goes on from a mine's hill under another hill, `src/mine.js` ends the gallery in rock and says nothing (a test in Node, no such scene): keep a mine's track under its one hill.
   - Two mouths of one mine that face each other over an open gap of less than about 10 m: `src/mine.js` takes the road just inside each for the outside of the other, so rock stands across it (a gap of 2 m: from the mouth to 8 m in; a probe in Node), and says nothing. A mine has one mouth.
   - A point lever stands 2.7 m from the toe (`src/levers.js`), and a narrow bore's wall is 2.25 m from the track: in a
-    narrow tunnel the lever is inside the lining, unseen and not to be clicked.
-  - Points under a hill have no chamber: each leg is lined as plain track, and one leg's lining comes within about
+    narrow tunnel that is no mine the lever is inside the lining, unseen and not to be clicked. (A mine has a bay for it.)
+  - Points in a plain tunnel have no chamber (in a mine they have): each leg is lined as plain track, and one leg's lining comes within about
     0.65 m of the other leg's centre line (`beside` in `src/tunnel.js` knows a neighbour only from 2 m off). So on
     standard track too; no world has points in a tunnel.
   - A vehicle that changes gauge, placed on four-rail track, is set standard (`setFor` in `src/gauge.js`), and a
