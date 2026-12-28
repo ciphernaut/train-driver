@@ -37,7 +37,7 @@ synthesised drone; Radium Queen's card still names the hum and its variant and r
 
 `/?scene=scene-narrow-test` (the gauge test line, in no list of worlds: standard, four-rail and narrow track, the changer, mixed and narrow points, each kind of rail end; `&at=ch,2.3,6,1.8,90,-10` stands beside the changer; other labels: `std`, `scrap`, `four`, `fork`, `stub`, `bend`, `split`, `deep`, `deepEnd`, `spur`).
 
-`/?scene=scene-mine-test` (the mine test line, in no list of worlds: a yard, a gauge changer and narrow track under a hill marked as a mine, which is not drawn as one yet; labels: `start`, `steam`, `stdEnd`, `steamRoad`, `ch`, `mine`, `exchange`, `mouth`, `canary`, `railEnd`, `j1`, `j2`, `ore`, `lost`, `worked`).
+`/?scene=scene-mine-test` (the mine test line, in no list of worlds: a yard, a gauge changer and narrow track under a hill marked as a mine; labels: `start`, `steam`, `stdEnd`, `steamRoad`, `ch`, `mine`, `exchange`, `mouth`, `canary`, `railEnd`, `j1`, `j2`, `ore`, `lost`, `worked`).
 
 `&stand=<label>[,<alongM>]` stands the first train with its front that far past the label, at rest, under the player's hand (`&stand=j2,-10`: in the mine, on narrow track). A label the layout has not got, or a place with no rails for the train, leaves it where it was, with a warning in the console. A vehicle that changes gauge, stood on four-rail track, is set standard: `j1,-10` puts Brass Halcyon's front on the last four-rail piece with its wheels set wide, good for a still but not for judging wheels or driving on.
 

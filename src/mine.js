@@ -274,13 +274,19 @@ export function mineField(parts, mouths = []) {
 /**
  * How deep in the mine a place is: 0 outside, 1 from `MINE.deep` on. It goes by the straight distance
  * to the nearest mouth's middle, and close to the mouth by no more than four times the distance in from
- * its plane: beside the centre line it then rises from nothing there too, and does not step.
+ * its plane: beside the centre line it then rises from nothing there too, and does not step. (Where
+ * mouths that face the same way stand close together, in from the plane of the one it is furthest in
+ * from: by the nearest's alone it fell to nothing where the road into another passes that plane.)
  */
 export function depthAt(field, mouths, x, z) {
   let near = null, far = Infinity;
   for (const m of mouths) { const d = Math.hypot(x - m.x, z - m.z); if (d < far) { far = d; near = m; } }
   if (!near || outsideOf(mouths, x, z) || field.sd(x, z) > MINE.grace) return 0;
-  if (far <= reachOf(near)) far = Math.min(far, 4 * Math.max(0, (near.x - x) * near.tx + (near.z - z) * near.tz));
+  if (far <= reachOf(near)) {
+    const inFrom = m => (m.x - x) * m.tx + (m.z - z) * m.tz;
+    const beside = mouths.filter(m => m === near || (m.tx * near.tx + m.tz * near.tz > 0 && Math.hypot(x - m.x, z - m.z) <= reachOf(m)));
+    far = Math.min(far, 4 * Math.max(0, ...beside.map(inFrom)));
+  }
   return Math.min(1, far / MINE.deep);
 }
 

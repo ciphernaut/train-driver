@@ -555,6 +555,15 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     lamp or camera hung by the field alone could be in rock there; a
     sliver of rock narrower than a square of the grid (0.75 m) was looked at by a probe in one place only (no gap), and may have
     gaps elsewhere. Building the test mine takes 0.45 s in Node.
+  - The light in a mine goes by the camera alone. A train in a mine, watched from a camera outside it (a free camera over the
+    hill; the chase view of a train deep in the test mine stands over the hill too, in a still), throws no beam by day.
+  - How dark it is goes by the straight distance to the middle of the nearest mouth, not by the way there (within about 10 m of the
+    mouth by no more than four times the distance in from its plane), so a gallery that comes back within 25 m of the mouth
+    behind rock is lighter than it should be.
+  - The curtains at a mouth follow one road: at points among them they stand across the first leg only, and a lit cavern on the
+    other leg is not known to them, so they stand at the mouth. From the code; the test line's end before its first points.
+  - Smoke never goes darker than 0.3 (`smoke.uniforms.light` in `src/main.js`), so a smoking engine's puffs would show grey in a
+    black mine (from the code, not looked at). For the plan that brings a smoking engine into the mine, the canary's.
   - Where a tunnel goes on from a mine's hill under another hill, `src/mine.js` ends the gallery in rock and says nothing (a test in Node, no such scene): keep a mine's track under its one hill.
   - Two mouths of one mine that face each other over an open gap of less than about 10 m: `src/mine.js` takes the road just inside each for the outside of the other, so rock stands across it (a gap of 2 m: from the mouth to 8 m in; a probe in Node), and says nothing. A mine has one mouth.
   - A point lever stands 2.7 m from the toe (`src/levers.js`), and a narrow bore's wall is 2.25 m from the track: in a

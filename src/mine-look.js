@@ -1,11 +1,12 @@
-// Draws a mine: the hollow of src/mine.js as rock (floor, walls and roof, one mesh for each mine) and
-// the timbering that stands along its galleries. src/tunnel.js draws the portal at the mouth and the
-// hillside over it all, and leaves the lining to this file. There is no outer shell: every face of the
-// rock is turned inwards, so a camera that has gone into the rock sees through it into the gallery.
+// Draws a mine: the hollow of src/mine.js as rock (floor, walls and roof, one mesh for each mine), the
+// timbering that stands along its galleries, and what makes its mouths dark from outside and light from
+// inside. src/tunnel.js draws the portal at the mouth and the hillside over it all, and leaves the
+// lining to this file. There is no outer shell: every face of the rock is turned inwards, so a camera that has gone into the rock sees through it into the gallery.
 // Nothing here needs a browser while it builds: the tests build it in Node.
 import * as THREE from 'three';
 import { segFrame, TRACK_Y } from './world.js';
 import { boreFor, boreProfile } from './tunnel.js';
+import { locate } from './layout.js';
 import { MINE, mineParts, mineField, depthAt, thinRock, rockNoise } from './mine.js';
 
 const ROCK = { real: 0x3b352f, brick: 0x5a5e62 };
@@ -18,15 +19,23 @@ const CLEAR = 0.35;        // no corner of the roof stands nearer the wall than 
 const UNEVEN = 0.8;        // the courses of a wall go up and down by this much between them, m
 const LEAST = 0.5;         // no piece of wall is lower than this, m
 const TIMBER_M = 0.3;      // a timber is this thick each way
+// The curtains: black, thin planes across the way in, seen from outside only, that make it go dark.
+const CURTAINS = 5, APART = 3, SHADE = 0.32;       // how many, how far apart, m, and how much of the light each takes
+const FIRST = 4, PAST = 2;                         // the first stands this far in from the mouth, or this far past a lit cavern, m,
+const LIT_NEAR = 25;                               // if one begins within this of the mouth, m
+const OVER = 0.6;                                  // and each reaches this far over the bore, for the rock is rough, m
+const CARD_OUT = 1, CARD_OVER = 0.5;               // the card: this far outside the mouth, and this much bigger than the bore all round, m
 const HALVINGS = 14;       // a place on the edge of the hollow is found by halving a square's side so often
 
 /**
  * Every mine of a scene, drawn: a group of `cave` meshes and `sets` of timbers. Its `userData` says
  * which mines there are (`mines`), which of them a place in the world is in (`at`) and how deep
- * (`depth`). `glow` is the picture of a lamp's glow, for the lamps to come. With no mine it is empty.
+ * (`depth`), and whether the mine a place is in is lit (`lit`). `update(dt, camera, day)` is called each
+ * frame with the hour's look as it is in the open: it fades the curtains and the card. `glow` is the
+ * picture of a lamp's glow, for the lamps to come. With no mine it is empty.
  */
 export function buildMines(track, ground, style = 'real', { glow = null } = {}) {
-  const group = new THREE.Group(), mines = [];
+  const group = new THREE.Group(), mines = [], curtains = [], cards = [];
   for (const hill of ground.hills || []) if (hill.mine) {
     const name = hill.mine.name, g = {};
     const { parts, mouths, problems } = mineParts(track, hill.mine, {
@@ -41,11 +50,71 @@ export function buildMines(track, ground, style = 'real', { glow = null } = {}) 
     mines.push({ name, hill, parts, mouths, problems, field, lit: false });
     if (!parts.length) continue;
     group.add(cave(parts, mouths, field, ROCK[style] ?? ROCK.real), timbering(track, parts, mouths, field));
+    for (const mouth of mouths) {
+      curtains.push(...curtainsAt(mouth, parts, field));
+      cards.push(cardAt(mouth));
+    }
   }
+  if (cards.length) group.add(...curtains, ...cards);
   const at = p => mines.find(m => m.field.holds(p.x, p.y - TRACK_Y, p.z)) || null;
   const depth = p => { const m = at(p); return m ? depthAt(m.field, m.mouths, p.x, p.z) : 0; };
-  group.userData = { mines, at, depth };
+  const lit = p => !!at(p)?.lit;
+  function update(dt, camera, day) {
+    if (!cards.length) return;
+    const { x, z } = camera.position, deep = depth(camera.position);
+    const show = (mesh, opacity) => { mesh.material.opacity = opacity; mesh.visible = opacity > 0; };
+    for (const c of curtains) {
+      const { tx, tz } = c.userData.out, ahead = Math.max(0, (x - c.position.x) * tx + (z - c.position.z) * tz);
+      show(c, SHADE * (1 - deep) * Math.min(1, ahead / APART));        // gone by the time it is passed, or the picture would jump
+    }
+    for (const c of cards) { c.material.color.setHex(day.horizon); show(c, deep); }
+  }
+  group.userData = { mines, at, depth, lit, update };
   return group;
+}
+
+/** An upright plane across a road at (x, z), facing the way (tx, tz) points, from `low` to `high` over the datum. */
+function across({ x, z, tx, tz }, half, low, high, look) {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2 * half, high - low), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.FrontSide, ...look }));
+  mesh.position.set(x, TRACK_Y + (low + high) / 2, z);
+  mesh.rotation.y = Math.atan2(tx, tz);
+  return mesh;
+}
+
+/** The curtains of one mouth: beyond the first lit cavern if one is near, for its glow is to be seen from outside; else just inside the mouth. */
+function curtainsAt(mouth, parts, field) {
+  // The way in: which end of which gallery the mouth is, and the track from there on.
+  const from = parts.filter(p => p.kind === 'gallery').flatMap(p => [{ seg: p.seg, d: p.d0, dir: 1 }, { seg: p.seg, d: p.d1, dir: -1 }])
+    .find(({ seg, d, dir }) => { const { pos, tan } = segFrame(seg, d, dir, {}); return Math.hypot(pos.x - mouth.x, pos.z - mouth.z) < 0.05 && tan.x * mouth.tx + tan.z * mouth.tz < 0; });
+  const inBy = m => { const { seg, d, dir } = locate({ labels: { mouth: { at: from } } }, 'mouth', m); return { seg, ...segFrame(seg, d, dir, {}) }; };
+  let first = FIRST;
+  for (const { line, lamp } of parts) if (lamp) {
+    const long = line.reduce((sum, [x, z], i) => sum + (i && Math.hypot(x - line[i - 1][0], z - line[i - 1][1])), 0);
+    const [near, far] = [line[0], line.at(-1)].map(([x, z]) => {
+      for (let m = 0; m <= LIT_NEAR + long + 1; m += 0.1) { const { pos } = inBy(m); if (Math.hypot(pos.x - x, pos.z - z) < 0.1) return m; }
+      return Infinity;                                                  // not on this way in
+    }).sort((a, b) => a - b);
+    if (near <= LIT_NEAR && far < Infinity) first = Math.max(first, far + PAST);
+  }
+  const all = [];
+  for (let i = 0; i < CURTAINS; i++) {
+    const { seg, pos, tan } = inBy(first + i * APART);
+    if (field.sd(pos.x, pos.z) >= 0) break;                             // the mine is shorter than that
+    const { half, crown } = boreFor(seg), out = { tx: -tan.x, tz: -tan.z };
+    const mesh = across({ x: pos.x, z: pos.z, ...out }, half + OVER, 0, crown + OVER, { color: 0x000000, opacity: SHADE });
+    mesh.name = 'curtains';
+    mesh.userData.out = out;
+    all.push(mesh);
+  }
+  return all;
+}
+
+/** The card of one mouth, just outside it and facing in: from deep in the mine the way out is a patch of the hour's sky. */
+function cardAt({ x, z, tx, tz, half, crown }) {
+  const mesh = across({ x: x + tx * CARD_OUT, z: z + tz * CARD_OUT, tx: -tx, tz: -tz }, half + CARD_OVER, -CARD_OVER, crown + CARD_OVER, { toneMapped: false, opacity: 0 });
+  mesh.name = 'card';
+  mesh.visible = false;
+  return mesh;
 }
 
 /** Between two places, the first with `f` true and the other with it false: where it changes. The same from either end. */
@@ -200,7 +269,8 @@ function cave(parts, mouths, field, colour) {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  // Shaded by its facets. No light of the sky's reflections: it would light the rock from within the hill.
+  // Shaded by its facets. (The sky's reflections go out for all that is in a mine at once, by `underground` in
+  // src/daylight.js: the `envMapIntensity` here says nothing to the scene's picture of the sky.)
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 0, flatShading: true, side: THREE.FrontSide }));
   mesh.name = 'cave';
   mesh.receiveShadow = true;

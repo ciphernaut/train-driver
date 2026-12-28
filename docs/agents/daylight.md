@@ -34,3 +34,22 @@ round patches added to the floor, the yard and the walls under each lamp (black 
 Its lamps are `Lamp glass`. Three heaps of live coals (a stove in each half of the shed, the ash
 pit) are `Molten`, each a mesh of its own, so the fire lamps go to them when the camera is near:
 they are what lights the engines, and the shed has no lights of its own.
+
+**Underground.** In a mine it is black at every hour, and the light goes by where the camera is.
+`underground(look, depth, lit)` (`src/daylight.js`, pure) takes what `daylight` gives and how deep the
+camera is (`depthAt` in `src/mine.js`: 0 at the mouth, 1 from 25 m on). In the open it gives back the
+very same object, so nothing changes there; on the way in the sun, the sky's light and its
+reflections go to nothing, the haze to black and close by (`UNDER`: from 6 to 70 m, against `HAZE`'s
+300 to 1,700), and `dark` to 1, which turns up the lamps, the head lamp's beam and the exposure as
+nightfall does. A mine whose lamps burn (`lit`, false until something lights it) keeps a low warm
+light and is seen further. Only a hill marked `mine` is dark: a plain tunnel is lit as before.
+The reflections go out by the scene's own strength (`environmentIntensity`), for rock, timbers and trains alike;
+a material's `envMapIntensity` says nothing to the scene's picture of the sky.
+
+All that is seen is lit by the one look, so a camera outside sees a mine's inside lit as the day is.
+Two things at each mouth put that right (`src/mine-look.js`, faded each frame by `userData.update`).
+Five thin black *curtains* 3 m apart, seen from outside only, make the way in go dark: from 4 m in,
+or from 2 m past a lit cavern that begins within 25 m, so that its glow is seen from outside. They
+fade with the camera's depth, and each over the last 3 m before the camera passes it. One *card*,
+1 m outside and facing in, is the colour of the hour's horizon and shows as the camera goes deeper:
+from inside, the mouth is a patch of sky and not a black hole. Seen in stills of the test line only.

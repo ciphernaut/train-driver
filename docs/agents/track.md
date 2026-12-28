@@ -43,7 +43,7 @@ road; every face is turned inwards and there is no outer shell. The portal is st
 instead of brick and one for each mouth: over its 4.6 m (`MINE.portal`) the cave has a floor only, and its walls and roof begin just
 inside the portal's inner end, 0.1 m or more behind its face, since two surfaces in one place showed as torn
 patches. A set of timbers stands every 6 m of gallery and one 1 m outside each mouth: posts, rakers and a cap
-that follow the bore's arch from outside it, left out in caverns, bays and junctions. The line to try it on is
+that follow the bore's arch from outside it, left out in caverns, bays and junctions. What makes it dark inside by day, and its mouths dark from outside, is in `docs/agents/daylight.md`, "Underground". The line to try it on is
 `generators/mine-test-line.mjs` (`?scene=scene-mine-test`).
 
 Record where a piece's numbers come from in a comment beside it, and mark invented pieces

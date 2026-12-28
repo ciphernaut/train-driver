@@ -293,6 +293,19 @@ test('beside the centre line the depth rises from nothing at the plane of the mo
     }
   }
 });
+test('where two mouths that face the same way are staggered, the depth on the road past the other does not fall to nothing, and does not step', () => {
+  for (const [apart, on] of [[3.5, 5], [4.6, 5], [3.5, 3]]) {
+    const bore = { half: 2.25, spring: 3.4, crown: 5.4 }, road = (x, z) => ({ kind: 'gallery', line: [[x - MINE.out, z], [80, z]], halves: [2.25, 2.25], ...bore });
+    const mouths = [{ x: 0, z: 0, tx: -1, tz: 0, ...bore }, { x: on, z: apart, tx: -1, tz: 0, ...bore }], field = mineField([road(0, 0), road(on, apart)], mouths);
+    let last = 0;
+    for (let x = 0; x < 30; x += 0.05) {
+      const depth = depthAt(field, mouths, x, 0);
+      assert.ok(Math.abs(depth - last) <= 0.02, `${apart} m aside, ${on} m on: ${last.toFixed(3)}, then ${depth.toFixed(3)} at ${x.toFixed(2)} m in`);
+      assert.ok(x < 1 || depth > 0.03, `${apart} m aside, ${on} m on: ${depth.toFixed(3)} at ${x.toFixed(2)} m in`);
+      last = depth;
+    }
+  }
+});
 
 // --- the mine, drawn ----------------------------------------------------------
 const built = (layout = LINE, terrain = LAND) => { const w = world(layout, terrain); return { ...w, mines: buildMines(w.track, w.ground), tunnels: buildTunnels(w.track, w.ground) }; };
@@ -448,4 +461,38 @@ test('the game can ask which mine a place is in, and how deep', () => {
   assert.equal(mines.userData.depth({ x: ore.x, y: TRACK_Y + 3, z: ore.z }), 1);
   assert.equal(mine.name, 'Test level');
   assert.equal(mine.lit, false);
+});
+test('a mine is dark until it is lit; at each mouth stand five curtains facing out and one card facing in', () => {
+  const { track, mines } = built(), ore = at(track, 'ore'), p = { x: ore.x, y: TRACK_Y + 3, z: ore.z };
+  assert.equal(mines.userData.lit(p), false);
+  assert.equal(mines.userData.lit({ x: 0, y: 500, z: 0 }), false);
+  const curtains = mines.children.filter(o => o.name === 'curtains'), cards = mines.children.filter(o => o.name === 'card');
+  assert.equal(curtains.length, 5);
+  assert.equal(cards.length, 1);
+  const [mine] = mines.userData.mines, mouth = mine.mouths[0], out = new THREE.Vector3(mouth.tx, 0, mouth.tz), n = new THREE.Vector3();
+  for (const c of curtains) {
+    assert.ok(c.getWorldDirection(n).dot(out) > 0.95 && c.material.side === THREE.FrontSide && c.material.fog === false);
+    // past the first cavern, which is lit and begins 10 m in: between 2 m and 16 m beyond its far end, 12 m past the canary
+    const from = at(track, 'canary', 12), far = Math.hypot(c.position.x - from.x, c.position.z - from.z);
+    assert.ok(far > 1.5 && far < 16.5, `a curtain ${far.toFixed(1)} m past the cavern`);
+  }
+  assert.ok(cards[0].getWorldDirection(n).dot(out) < -0.95);
+  const box = new THREE.Box3().setFromObject(cards[0]);                                    // half a metre bigger than the standard bore, 6.4 m wide and 6.5 m high
+  assert.ok(Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) > 7.35 && box.max.y - TRACK_Y > 6.95);
+  mines.userData.update(0.1, { position: new THREE.Vector3(ore.x, TRACK_Y + 3, ore.z) }, { horizon: 0xc3d3e0 });
+  assert.equal(cards[0].material.opacity, 1);
+  assert.equal(cards[0].material.color.getHex(), 0xc3d3e0);
+  mines.userData.update(0.1, { position: new THREE.Vector3(0, 500, 0) }, { horizon: 0xc3d3e0 });
+  assert.equal(cards[0].material.opacity, 0);
+});
+test('with no lit cavern near the mouth the curtains stand at the mouth; they fade with depth, and each before the camera reaches it', () => {
+  const { mines } = built(LINE, { hills: [{ ...LAND.hills[0], mine: { name: 'Plain', caverns: [] } }] }), [{ mouths: [m] }] = mines.userData.mines;
+  const inM = c => -((c.position.x - m.x) * m.tx + (c.position.z - m.z) * m.tz);
+  const curtains = mines.children.filter(o => o.name === 'curtains').sort((a, b) => inM(a) - inM(b));
+  assert.deepEqual(curtains.map(c => Math.round(inM(c) * 10) / 10), [4, 7, 10, 13, 16]);
+  const from = deep => { mines.userData.update(0.1, { position: new THREE.Vector3(m.x - m.tx * deep, TRACK_Y + 3, m.z - m.tz * deep) }, { horizon: 0xc3d3e0 }); return curtains.map(c => c.material.opacity); };
+  const near = (got, want) => got.forEach((o, i) => assert.ok(Math.abs(o - want[i]) < 0.005, `curtain ${i}: ${o.toFixed(3)}, not ${want[i].toFixed(3)}`));
+  near(from(-30), [0.32, 0.32, 0.32, 0.32, 0.32]);                                        // from outside: all of it
+  near(from(8.5), [0, 0, 0.32 * 0.66 / 2, 0.32 * 0.66, 0.32 * 0.66]);                     // 8.5 of 25 m in, two passed, the third 1.5 m ahead
+  near(from(25), [0, 0, 0, 0, 0]);
 });

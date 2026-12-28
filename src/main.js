@@ -17,7 +17,7 @@ import { CameraRig, MODES } from './cameras.js';
 import * as input from './input.js';
 import { Smoke } from './smoke.js';
 import { Sky } from './sky.js';
-import { daylight, advance, clock } from './daylight.js';
+import { daylight, underground, HAZE, advance, clock } from './daylight.js';
 import { buildConsole } from './console.js';
 import { Sound } from './sound.js';
 import { loadVoices, voiceFor, cardVoiceLine } from './voices.js';
@@ -113,7 +113,7 @@ document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9fc4e8);
-scene.fog = new THREE.Fog(0x9fc4e8, 300, 1700);
+scene.fog = new THREE.Fog(0x9fc4e8, HAZE.near, HAZE.far);
 
 // Sky: a CC0 Poly Haven HDRI gives both the backdrop and the reflections that
 // metallic (generated or imported) models need to not render black.
@@ -880,7 +880,10 @@ renderer.setAnimationLoop(() => {
   if (settings.hour !== hourSet) hour = hourSet = settings.hour;   // the player moved the clock on the panel
   hour = advance(hour, dt, dayMin());
   if ((glowT -= dt) <= 0) { glowT = 5; sky.collect(scene); }       // lamps and fires in models that have come since
-  const look = daylight(hour);
+  // In a mine the light goes by how deep the camera is; anywhere else `look` is the day's own.
+  const day = daylight(hour), look = underground(day, mines.userData.depth(camera.position), mines.userData.lit(camera.position));
+  scene.fog.near = look.fogNear ?? HAZE.near; scene.fog.far = look.fogFar ?? HAZE.far;
+  mines.userData.update(dt, camera, day);
   sky.update(look, train.lead.position, camera, dt);
   sky.trainLamps(trains, train);   // the shadow box stays centred on the train
   renderer.toneMappingExposure = 1 + 0.5 * look.dark;   // eyes used to the dark
