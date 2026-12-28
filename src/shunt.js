@@ -327,7 +327,7 @@ export function buildShunt(net) {
       return S.find(r => !net.roads[r].cut && net.roads[r].segs.includes(a) && net.roads[r].segs.includes(b) && rear(c) >= beyond(r) && front(c) <= net.roads[r].end + 0.5);
     });
     if (into.includes(undefined) || new Set(into).size !== into.length) return 'wagons can only be set down in an empty siding, clear of its points';
-    if (into.some(r => net.roads[r].segs.includes(engine.path[engine._at(engine.s)].seg) && front(engine) > beyond(r))) return 'the pilot is standing in that siding';
+    if (engine && into.some(r => net.roads[r].segs.includes(engine.path[engine._at(engine.s)].seg) && front(engine) > beyond(r))) return 'the pilot is standing in that siding';
     mine.forEach((c, i) => { c.towedBy = null; park(c, into[i])(); });
     tow.delete(train); train.tows = [];
     return '';

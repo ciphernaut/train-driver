@@ -874,6 +874,21 @@ export class Train {
     return to >= from ? { from, to, same } : null;
   }
 
+  /** Standing wagons ahead on this train's route, within the distance it asks for signals in: { d, cut }, how far it may still go (`MEET.standOff` short of them), or null. */
+  _wagonsAhead() {
+    const need = this.speed * this.speed / (2 * SERVICE_BRAKE * 0.8) + 150;
+    let best = null;
+    for (let i = this._at(this.s); i < this.path.length && this.path[i].s0 - this.s < need; i++) {
+      for (const cut of this.path[i].seg.wagons || []) {
+        const span = this.spanOf(cut);
+        if (!span || span.to <= this.s) continue;          // (behind the front: none of its business)
+        const d = span.from - this.s - MEET.standOff;
+        if (!best || d < best.d) best = { d, cut };
+      }
+    }
+    return best;
+  }
+
   /** The segments under the train, from its tail to its front. */
   standsOn() { return this.path.slice(this._at(this.s - this.length), this._at(this.s) + 1).map(e => e.seg); }
 
@@ -1076,6 +1091,8 @@ export class Train {
           }
         }
         this._blocker = want.find(x => x.owner)?.owner || null;   // whose train shows us the red
+        // Standing wagons close a section to a train with its own driver, as a train in it would (src/wagons.js marks it).
+        if (!this._blocker && this.auto) this._blocker = want.map(x => (x.wagons?.size ? [...x.wagons][0] : null)).find(Boolean) || null;
         // The breakdown crane is out (`giveWay`: the sections on its road ahead, and the crane): a train with its own
         // driver takes none of them, and waits at its signal. One already on that road runs on, to clear it.
         if (this.giveWay && this.auto && !this._blocker && this.giveWay.crane.follows !== this && !this.giveWay.road.has(blockFor(path[this._at(this.s)].seg)) && want.some(x => this.giveWay.road.has(x))) this._blocker = this.giveWay.crane;
@@ -1586,6 +1603,8 @@ export class Train {
     }
     this.backing = backing;
     this._red = this.unsignalled ? Infinity : this._signals();
+    // A train with its own driver stops short of wagons standing in its own section (set down there, or met by the crane).
+    if (this.auto && !this.unsignalled && !this.derailed) { const w = this._wagonsAhead(); if (w && w.d < this._red) { this._red = w.d; this._blocker = w.cut; } }
     this._back = this._behind();
     const was = this.waiting;
     this.waiting = this._red < 14 && Math.abs(this.speed) < 0.3 && !this.derailed;

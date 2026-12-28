@@ -271,8 +271,9 @@ than 4 m/s. Ashby yard, outside the outer line opposite Ashby Vale, is a shuntin
 `yardIn`, out at `yardOut`), and off that a 69 m lead and a straight diagonal ladder of
 right-hand points fan five sidings 15.78 studs apart. Yard track is `yard` in the network: it
 holds no blocks, has no signals and no levers, the pilot sets its points, and yard stock is
-`unsignalled` (it never claims a block). (`standing` in a layout still leaves wagons on a
-siding as scenery; the default line no longer uses it.)
+`unsignalled` (it never claims a block). With `pilot: false` in the layout's `shunt` nobody works the yard: no
+pilot is put in it, and its wagons stand until a train takes them (the coupling test line's). Wagons a layout
+leaves on any other track are its `standing`: see "Wagons on plain track".
 
 A layout may name its trains (`trains`, planned by `planFleet` in `src/fleet.js`): then those run,
 all of them unless `?trains=` says fewer, the cameras open on the first, and `?loco`, `?consist`
@@ -539,15 +540,26 @@ accident with `?accidents=off`.
 
 **A cut** (`src/wagons.js`, `buildWagons`) is wagons standing on plain track: a `Train` with no engine, as `Train.split`
 leaves one, `unsignalled`, so that it asks for no block and holds none and a train may stand in its section and couple to
-it. It is never in `trains`. `stand` puts one at a place and throws if it would be on points, the changer, a crossing or a
-turntable (`setDownFault`), or on a worked yard's track; `adopt` takes over a train already standing, `release` lets one go.
+it. It is never in `trains`. `stand` puts one at a place and throws if any part of it would be on points, the changer, a crossing or a
+turntable (`setDownFault`), or on the track of a yard the world has; `adopt` takes over a train already standing, `release` lets one go.
 A standing cut is not stepped; one off the rails is. A hidden cut is found by a train in the player's hand within 40 m
 (`comesUpon`). `Train.spanOf(other)` says what stretch of a train's own route another train or a cut stands on; it is
 right only where no piece comes twice on that route.
 
 **Its marks.** In place of a block, each piece under a cut has the cut in `seg.wagons` and that piece's block has it in
-`block.wagons` (Sets, absent or empty where no wagons stand; only `src/wagons.js` writes them). They are for telling trains
-with their own driver that the section is taken. Nothing in the game makes a cut or reads the marks yet, nor a layout's `standing`.
+`block.wagons` (Sets, absent or empty where no wagons stand; only `src/wagons.js` writes them). What they do:
+
+- A train with its own driver waits at the signal of a section with wagons in it, as if another train held it; the cut is its
+  `_blocker` (named `wagons`). In a section that is its own already, it stops `MEET.standOff` (10 m) short of wagons ahead
+  on its route (`Train._wagonsAhead`: wagons set down before it was handed back, or met by the breakdown crane).
+- A plain section's signal is red while wagons stand in it, unless a train has the section set.
+- A train in the player's hand is let in as if the section were empty: the signal clears for it, and nothing slows it.
+
+**A layout's own** are its `standing: [{ at, alongM, rake, facing, hidden, gauge }]`: each entry a cut with its front `alongM`
+beyond the label. `facing: -1` stands it against the way the line is laid; `hidden: true` keeps it off the map and lists until
+found (it is drawn all the same); `gauge: 'narrow'` sets those that can be narrow, on track that carries it. An entry that may
+not stand where it says is left out with a warning (`tools/run-world.mjs` throws). `game.wagons` has them in the page,
+`game.meetings` the last fifty meetings (none until something calls `onMeet`), and `tools/run-world.mjs` prints both.
 
 **The coupling test line** is `generators/couple-test-line.mjs` (`?scene=scene-couple-test`, made a pack by
 `generators/scene-couple-test.mjs`: run that after changing the line, since a test compares the two; in no list of worlds):

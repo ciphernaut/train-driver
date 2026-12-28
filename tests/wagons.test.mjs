@@ -8,8 +8,10 @@ import { locate } from '../src/layout.js';
 import { buildBlocks, updateSignals } from '../src/signals.js';
 import { buildPackVehicle, Train } from '../src/train.js';
 import { blockFor, NoRails } from '../src/gauge.js';
+import { MEET } from '../src/couple.js';
 import { buildWagons } from '../src/wagons.js';
 import { WORLDS } from '../src/worlds.js';
+import { runWorld } from '../tools/run-world.mjs';
 import { layout as LINE } from '../generators/couple-test-line.mjs';
 
 const STD = undefined, NARROW = [0.861], BOTH = [1.435, 0.861];
@@ -150,4 +152,61 @@ test('a hidden cut is found by a train in the player\'s hand within 40 m, and by
   step(w, [T, P]);
   assert.equal(cut.hidden, false);
   assert.ok(found.length === 1 && found[0] === cut && wagons.shown().length === 1 && wagons.shown()[0] === cut);
+});
+test('a train with its own driver waits at the signal of a section wagons stand in, and runs on when they are taken away', () => {
+  const w = world(), { track, wagons } = w;
+  const cut = wagons.stand([stock()], locate(track, 'mid', 60)), T = train(track, 'T', 'start', 20, [STD, STD], { auto: true });
+  run(w, [T], 300);
+  assert.deepEqual([T.status, T.waiting, T.speed], ['waiting at a red signal', true, 0]);
+  assert.equal(T._blocker, cut);
+  assert.ok(gapAhead(T, cut) > 150, 'it stands short of the points before that section');
+  assert.equal(blocksOf(cut)[0].owner, null);
+  assert.notEqual(blockFor(T.path[T._at(T.s)].seg), blocksOf(cut)[0]);
+  wagons.release(cut).group.removeFromParent();
+  run(w, [T], 300);
+  assert.equal(T.status, 'end of the line');
+  assert.equal(T.derailed, null);
+});
+test('a plain section\'s signal is red while wagons stand in it, for a train with its own driver; a train in the player\'s hand is let in', () => {
+  const w = world(200), { track, wagons } = w;
+  const cut = wagons.stand([stock()], locate(track, 'east')), b = blocksOf(cut)[0], signals = track.signals.filter(s => s.protects === b);
+  assert.equal(b.kind, 'plain');
+  assert.equal(signals.length, 1);
+  updateSignals(track, 0);
+  assert.equal(signals[0].clear, false);
+  assert.ok(track.signals.some(s => s.protects.kind === 'plain' && s.protects !== b && s.clear), 'an empty plain section shows clear');
+  const T = train(track, 'T', 'mid', 20, [STD, STD], { auto: true });
+  run(w, [T], 300);
+  assert.deepEqual([T.status, signals[0].clear], ['waiting at a red signal', false]);
+  assert.equal(T._blocker, cut);
+  assert.ok(gapAhead(T, cut) > 30 && blockFor(T.path[T._at(T.s)].seg) !== b);
+  // the same place, in the player's hand: never held, the signal clears as the section is set for it
+  const v = world(200), cut2 = v.wagons.stand([stock()], locate(v.track, 'east')), b2 = blocksOf(cut2)[0], sig = v.track.signals.find(s => s.protects === b2);
+  const P = train(v.track, 'P', 'mid', 20);
+  let cleared = false, held = false;
+  creep(v, P, 1, 3, { until: () => { cleared ||= sig.clear; held ||= P.waiting; return blockFor(P.path[P._at(P.s)].seg) === b2; } });
+  assert.deepEqual([cleared, held], [true, false]);
+  assert.equal(b2.owner, P);
+});
+test('in a section of its own a train with its own driver stops ten metres short of wagons standing ahead', () => {
+  const w = world(), { track, wagons } = w;
+  const cut = wagons.stand([stock()], locate(track, 'east')), T = train(track, 'T', 'mid', 20, [STD, STD], { auto: true });
+  assert.equal(blockFor(T.path[T._at(T.s)].seg), blocksOf(cut)[0]);
+  run(w, [T], 300);
+  near(gapAhead(T, cut), MEET.standOff, 'how far short', 0.5);
+  assert.deepEqual([T.status, T.speed, T.derailed], ['waiting at a red signal', 0, null]);
+  assert.equal(T._blocker, cut);
+  // wagons behind it hold nothing
+  const v = world(), back = v.wagons.stand([stock()], locate(v.track, 'mid')), U = train(v.track, 'U', 'mid', 40, [STD], { auto: true });
+  run(v, [U], 120);
+  assert.ok(U.s > 250 && back.derailed === null);
+});
+test('run-world stands a layout\'s wagons, and the engine that waits there does not move', async () => {
+  const r = await runWorld({ layout: LINE, trains: [{ name: 'Pilot', service: 'light', locos: ['train-loco-saddle'], rake: [], label: 'mid', alongM: 20, waits: true }], seconds: 60 });
+  assert.deepEqual([r.clashes, r.derailed, r.met], [0, [], []]);
+  assert.deepEqual(r.wagons.map(c => [c.vehicles, c.hidden, c.blocks.length]), [[2, false, 1], [1, true, 1]]);
+  assert.equal(r.ends[0].kmh, 0);
+  // an engine with its own driver, started west of the wagon that stands hidden on the main line, waits at the signal of its section
+  const go = await runWorld({ layout: LINE, trains: [{ name: 'Pilot', service: 'light', locos: ['train-loco-saddle'], rake: [], label: 'start', alongM: 20 }], seconds: 300 });
+  assert.deepEqual([go.clashes, go.derailed, go.ends[0].kmh, go.ends[0].blocker], [0, [], 0, 'wagons']);
 });

@@ -504,8 +504,7 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   a road backwards, the mine too, has it still however far it backs, until it goes forward (or its way is laid
   afresh: points changed, the regulator wide open) or sets the wagons down. As before this work. Checked in Node (the test line; 700 m backed over six standard blocks) and by the shed
   scripts; not driven by hand.
-  Narrow and four-rail track has been seen in stills only, of the test line. The refusal of standing wagons has never
-  been exercised: no world has any.
+  Narrow and four-rail track has been seen in stills only, of the test line.
 - Narrow gauge, seen in stills only: the wheels' sliding has not been watched, nor a train crossing the changer.
 - Mixed points are drawn simply: only a gauge that goes both ways has blades and check rails, one that goes a single
   way runs through unbroken, rails of different gauges just cross, and nothing has a frog.
@@ -623,8 +622,8 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   - Points in a plain tunnel have no chamber (in a mine they have): each leg is lined as plain track, and one leg's lining comes within about
     0.65 m of the other leg's centre line (`beside` in `src/tunnel.js` knows a neighbour only from 2 m off). So on
     standard track too; no world has points in a tunnel.
-  - A vehicle that changes gauge, placed on four-rail track, is set standard (`setFor` in `src/gauge.js`), and a
-    layout cannot say otherwise: driven from there to narrow-only track with no changer between, it stops at the
+  - A vehicle that changes gauge, placed on four-rail track, is set standard (`setFor` in `src/gauge.js`). A
+    layout's `standing` wagons can say `gauge: 'narrow'`, but a train cannot: driven from there to narrow-only track with no changer between, it stops at the
     points. A layout must put a changer between where such an engine is found and any narrow-only track.
   - A train placed within 0.5 m of the end of its route is moved back, by up to 0.5 m, at its next update.
   - Wagons coupled to an engine hold no block. Those in front of it stand in what it has asked for ahead (but the
@@ -644,6 +643,14 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     run one; what such a pack's wheelsets and loading gauge must be is not settled.
   - If every train of a layout is refused its place, the plain stand-in engine is put at the layout's start
     (`src/main.js`), outside any catch: a layout whose start is on narrow-only track fails to load.
+- Wagons standing on plain track (`src/wagons.js`):
+  - On a running line they stop every train with its own driver behind them for good: nothing clears them but the
+    player. The breakdown crane is stopped by them too, 10 m short, and a wreck beyond them lies until it rights
+    itself (600 s).
+  - A train in the player's hand is let into a section that holds only wagons with nothing to slow it; the signal
+    clears for it.
+  - Nothing couples to them on plain track or meets them yet: a train in the player's hand runs through them.
+  - No world of the three has any: seen only on the test line, in stills.
 - A failed comparison in a test, of a train, a block, a piece of track or a model, once took all the machine's
   memory (see `docs/agents/checking.md`, "A failing test must not take the machine with it"). `tests/assert.mjs`
   now keeps both sides out of the error (anything of more than a thousand values, counted as Node would write them); `assert.ok` is Node's own, so do not give it a train for a message; an error of another kind that carries such a thing (a property of a thrown
