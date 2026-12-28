@@ -4,6 +4,9 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on engines, drives,
 Every locomotive pack has an entry in `src/roster.js`: an invented name, the real class its
 figures come from, and power, tractive effort, top speed and weight. Say in a comment which
 figures are published and which are estimates, and look published ones up rather than guess.
+The entry needs `card` too: what the engine's collectable card says (type, line, what it burns, how
+it is driven, what it gives off, its gauge; see the comment at the top of `src/roster.js`), read
+through `engineFacts`. `tests/collection.test.mjs` compares its gauge with the pack's.
 The laws of driving live in `src/drive.js`: `pistonPull` is the law as it always was (effort at
 low speed, then power over speed, fading at top speed, shared by the weight of the whole train)
 and what the auto-driver always drives by, whatever a roster entry says. A `drive` in a roster
