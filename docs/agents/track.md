@@ -36,7 +36,8 @@ over its roof), points that lie across a mouth, two mouths that face away from e
 between them for 5 m or more.
 
 `src/mine-look.js` draws it: marching squares over the field at 0.75 m (`MINE.grid`), a floor at 0.1 m, a roof
-and walls cut every 1.2 m of height, 78 triangles a metre of track in the test mine. The rock is pushed outwards by up to
+and walls cut every 1.2 m of height or so (uneven by up to 0.4 m), no corner of the roof nearer a wall than 0.35 m and
+no slope of it over 1.5 in 1 but where a bore's own arch is steeper, 78 triangles a metre of track in the test mine. The rock is pushed outwards by up to
 0.45 m of smooth noise (`rockNoise`), never past the middle of the rock there, so none comes out in the next
 road; every face is turned inwards and there is no outer shell. The portal is still `src/tunnel.js`'s, in rock
 instead of brick and one for each mouth: over its 4.6 m (`MINE.portal`) the cave has a floor only, and its walls and roof begin just

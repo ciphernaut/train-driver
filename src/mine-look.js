@@ -13,6 +13,9 @@ const TIMBER = 0x5a4630;
 const FLOOR = 0.1;         // the floor, over the track datum, m
 const BEHIND = 0.1;        // how far outside the bore the rock stands where the portal is before it, m
 const LAP = 0.3;           // and how far it reaches in behind the portal's inner end, m
+const STEEP = 1.5;         // the roof climbs no more than this many metres in one, but where a bore's own arch does
+const CLEAR = 0.35;        // no corner of the roof stands nearer the wall than this, m: from one that did, a tall splinter ran down to the wall
+const UNEVEN = 0.8;        // the courses of a wall go up and down by this much between them, m
 const LEAST = 0.5;         // no piece of wall is lower than this, m
 const TIMBER_M = 0.3;      // a timber is this thick each way
 const HALVINGS = 14;       // a place on the edge of the hollow is found by halving a square's side so often
@@ -95,49 +98,71 @@ function cave(parts, mouths, field, colour) {
     return kept.get(key);
   };
 
-  // The highest the roof is within a square's reach. The arch bends between two corners of the rock, and
-  // straight from one to the other the roof hung up to 0.2 m into the bore.
-  const REACH = G * Math.SQRT1_2;
-  const archOver = (x, z) => Math.max(hollow.roof(x, z), hollow.roof(x + REACH, z), hollow.roof(x - REACH, z), hollow.roof(x, z + REACH), hollow.roof(x, z - REACH));
+  const slope = (x, z) => {                       // which way the rock lies from here, and nothing where that is not to be said
+    const e = 0.02, gx = sd(x + e, z) - sd(x - e, z), gz = sd(x, z + e) - sd(x, z - e), long = Math.hypot(gx, gz);
+    return long > 1e-3 ? [gx / long, gz / long] : [0, 0];
+  };
+  // Where a corner in the open is drawn: a little further from the wall, if it is close to it.
+  const settled = p => once('settled', p, () => {
+    const near = CLEAR + sd(p.x, p.z);
+    if (near <= 0 || nearMouth(p.x, p.z, MINE.portal)) return p;
+    const [nx, nz] = slope(p.x, p.z);
+    return { x: p.x - nx * near, z: p.z - nz * near };
+  });
+
+  // How high the roof is to be at a corner, before it is roughened. First what the hollow gives it, and what the bores
+  // need at the least: in the open the highest within a square's reach (the arch bends between two corners, and straight
+  // from one to the other the roof hung up to 0.2 m into the bore), at the wall that of the arch a little way in.
+  const REACH = G * Math.SQRT1_2, bores = mineField(parts.filter(q => q.kind !== 'cavern')), lowest = Math.min(...parts.map(q => q.spring));
+  const height = p => once('height', p, () => {
+    const { x, z } = p.edge ? p : settled(p), [nx, nz] = p.edge ? slope(x, z) : [];
+    const spots = p.edge ? [0.25, 0.05].map(k => [-nx * k, -nz * k]) : [[0, 0], [REACH, 0], [-REACH, 0], [0, REACH], [0, -REACH]];
+    const over = (f, share) => { const all = spots.map(([dx, dz]) => f.roof(x + dx * share, z + dz * share)); return p.edge ? all.find(y => y > 0) || lowest : Math.max(...all); };
+    return { x, z, y: over(hollow, 1), least: over(bores, p.edge ? 1 : 0.7) };         // (0.7: enough to keep the bores clear, and less steep beside a wall)
+  });
+  // Then no steeper than STEEP from any corner to the next: a cavern's end, 6 m over the gallery's roof, comes down to it at a slant.
+  function easeRoof(pieces) {
+    const pairs = pieces.flatMap(piece => piece.flatMap((p, i) => [[p, piece[(i + 1) % piece.length]], ...(i > 1 && i < piece.length - 1 ? [[piece[0], p]] : [])]))
+      .map(([p, q]) => { const a = height(p), b = height(q); return { a, b, most: STEEP * Math.hypot(a.x - b.x, a.z - b.z) }; });
+    const lower = (a, b, most) => { const y = Math.max(a.least, b.y + most); if (a.y <= y + 1e-6) return false; a.y = y; return true; };
+    for (let more = true; more;) { more = false; for (const { a, b, most } of pairs) if (lower(a, b, most) || lower(b, a, most)) more = true; }
+  }
 
   // A wall's corners at a place on the rock's edge, from the floor up. Each is pushed out into
   // the rock by its own lump, but never past the middle of the rock there, or it would come out in the next road.
   // (Nor further than `MINE.rough` by the field's own count, which where a cavern widens runs up to twice as fast as the metres.)
   const column = p => once('wall', p, () => {
-    const e = 0.02, gx = sd(p.x + e, p.z) - sd(p.x - e, p.z), gz = sd(p.x, p.z + e) - sd(p.x, p.z - e), long = Math.hypot(gx, gz);
-    const nx = long > 1e-3 ? gx / long : 0, nz = long > 1e-3 ? gz / long : 0, off = k => [p.x + nx * k, p.z + nz * k];
+    const [nx, nz] = slope(p.x, p.z), off = k => [p.x + nx * k, p.z + nz * k];
     let room = 0;
-    for (let was = Math.max(0, sd(p.x, p.z)); long > 1e-3 && room < MINE.rough; room += 0.05) { const is = sd(...off(room + 0.05)); if (is <= was || is > MINE.rough) break; was = is; }
+    for (let was = Math.max(0, sd(p.x, p.z)); (nx || nz) && room < MINE.rough; room += 0.05) { const is = sd(...off(room + 0.05)); if (is <= was || is > MINE.rough) break; was = is; }
     const portal = nearMouth(p.x, p.z, MINE.portal);
-    let top = 0;
-    for (const k of [0.15, 0.05, 0.3]) if (!top) top = hollow.roof(...off(-k));
-    top ||= Math.min(...parts.map(q => q.spring));
-    const heights = [FLOOR];
+    const top = height(p).y, heights = [FLOOR];
     while (top - heights.at(-1) - MINE.course >= LEAST) heights.push(heights.at(-1) + MINE.course);
     heights.push(top);
-    return heights.map(y => {
+    return heights.map((level, i) => {
+      // (Between floor and top the courses are uneven, or they stand round a cavern like masonry.)
+      const y = i && i < heights.length - 1 ? level + UNEVEN * (rockNoise(p.x - 47, level + 9, p.z + 53) - 0.5) : level;
       const [x, z] = off(Math.min(room, portal ? BEHIND : MINE.rough * rockNoise(p.x, y, p.z)));
       return { x, y, z, n: -1 };
     });
   });
   // (The number of one is given when it is first used: at the mouth only the floor's are.)
   const numberOf = q => { if (q.n < 0) q.n = corner(q.x, q.y, q.z); return q.n; };
-  const floorAt = p => (p.edge ? numberOf(column(p)[0]) : once('floor', p, () => corner(p.x, FLOOR, p.z)));
+  const floorAt = p => (p.edge ? numberOf(column(p)[0]) : once('floor', p, () => { const { x, z } = settled(p); return corner(x, FLOOR, z); }));
   const roofAt = p => (p.edge ? numberOf(column(p).at(-1)) : once('roof', p, () => {
-    const y = archOver(p.x, p.z), portal = nearMouth(p.x, p.z, MINE.portal);
-    // Behind the portal level, over its crown: between two corners of an arch the rock would dip below it.
-    return corner(p.x, portal ? Math.max(y, portal.crown) + BEHIND : y + MINE.rough * rockNoise(p.x, y, p.z), p.z);
+    const { x, y, z } = height(p), portal = nearMouth(p.x, p.z, MINE.portal);
+    // Roughened less in the last metre to the wall, where the arch is steep already. Behind the portal level, over its crown: between two corners of an arch the rock would dip below it.
+    return corner(x, portal ? Math.max(y, portal.crown) + BEHIND : y + MINE.rough * rockNoise(x, y, z) * Math.min(1, -sd(x, z)), z);
   }));
 
-  function draw(piece) {
+  function drawFloor(piece) {
     const floor = piece.map(floorAt);
     for (let i = 2; i < floor.length; i++) idx.push(floor[0], floor[i], floor[i - 1]);
-    // The first of the way in is the portal's: its inside is the very surface the rock would have, and two in one place show as torn patches.
-    const rock = mouths.length ? cutOff(piece, (x, z) => !!nearMouth(x, z, MINE.portal - LAP)) : piece;
-    if (rock.length < 3) return;
-    const roof = rock.map(roofAt);
+  }
+  function drawRock(piece) {
+    const roof = piece.map(roofAt);
     for (let i = 2; i < roof.length; i++) idx.push(roof[0], roof[i - 1], roof[i]);
-    rock.forEach((p, i) => { if (p.wall) wall(column(p), column(rock[(i + 1) % rock.length])); });
+    piece.forEach((p, i) => { if (p.wall) wall(column(p), column(piece[(i + 1) % piece.length])); });
   }
   // From one upright of corners to the next, which may have more or fewer of them.
   function wall(a, b) {
@@ -151,6 +176,7 @@ function cave(parts, mouths, field, colour) {
   const { x0, x1, z0, z1 } = hollow.box, i0 = Math.floor(x0 / G) - 1, j0 = Math.floor(z0 / G) - 1, wide = Math.ceil(x1 / G) + 2 - i0, deep = Math.ceil(z1 / G) + 2 - j0;
   const open = new Uint8Array(wide * deep), isOpen = (x, z) => sd(x, z) < 0;
   for (let j = 0; j < deep; j++) for (let i = 0; i < wide; i++) open[j * wide + i] = isOpen((i + i0) * G, (j + j0) * G) ? 1 : 0;
+  const plan = [];
   for (let j = 0; j < deep - 1; j++) for (let i = 0; i < wide - 1; i++) {
     const ring = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => ({ x: (a + i0) * G, z: (b + j0) * G, open: open[b * wide + a] === 1 }));
     const count = ring.filter(p => p.open).length;
@@ -161,8 +187,13 @@ function cave(parts, mouths, field, colour) {
       pieces = [0, 2].map(n => (ring[0].open ? n : n + 1)).map(k => [ring[k], crossing(k), crossing(k + 3)]);     // two corners across from each other, and rock between
     } else pieces = [ring.flatMap((p, k) => [...(p.open ? [p] : []), ...(p.open !== ring[(k + 1) % 4].open ? [crossing(k)] : [])])];
     const byMouth = mouths.some(m => Math.hypot(ring[0].x - m.x, ring[0].z - m.z) < 2 * MINE.out);
-    for (const piece of pieces) { const left = byMouth ? cutOff(piece, shut) : piece; if (left.length > 2) draw(left); }
+    for (const piece of pieces) { const left = byMouth ? cutOff(piece, shut) : piece; if (left.length > 2) plan.push(left); }
   }
+  // The first of the way in is the portal's: its inside is the very surface the rock would have, and two in one place show as torn patches.
+  const rock = plan.map(piece => (mouths.length ? cutOff(piece, (x, z) => !!nearMouth(x, z, MINE.portal - LAP)) : piece)).filter(piece => piece.length > 2);
+  easeRoof(rock);
+  plan.forEach(drawFloor);
+  rock.forEach(drawRock);
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

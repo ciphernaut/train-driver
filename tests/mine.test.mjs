@@ -338,7 +338,7 @@ function clearOfRoads(w, name, levels) {
     for (const v of found) { const { d, bore } = nearestTrack(line, v); assert.ok(boreTop(d + 0.05, bore) <= high + 0.05, `${name} at ${high} m: ${d.toFixed(2)} m from the middle of a road`); }
   }
 }
-const WALLS = [0.5, 1.5, 3], TIMBER = [...WALLS, 3.5, 4.5, 5.2];
+const LEVELS = [0.5, 1.5, 3, 3.5, 4.5, 5.2];              // the walls; over 3 m the roof, and a cap through an engine's
 
 test('a scene with no mine has nothing drawn for one, and its tunnel is lined as ever', () => {
   const pack = JSON.parse(fs.readFileSync(new URL('../packs/scene-narrow-test/manifest.json', import.meta.url), 'utf8')).scene;
@@ -361,18 +361,18 @@ test('the test mine is one cave of a size a tablet can draw, and the tunnel leav
 });
 test('no wall of the cave stands on a road or across the mouth, and no timber is inside the bore at any height', () => {
   const w = built(), [{ mouths: [mouth] }] = w.mines.userData.mines;
-  clearOfRoads(w, 'cave', WALLS);
-  clearOfRoads(w, 'sets', TIMBER);
+  clearOfRoads(w, 'cave', LEVELS);
+  clearOfRoads(w, 'sets', LEVELS);
   // One set stands 1 m outside the mouth.
   const out = v => (v.x - mouth.x) * mouth.tx + (v.z - mouth.z) * mouth.tz;
   assert.ok(cuts(w.mines.children.filter(o => o.name === 'sets'), 1.5).some(v => out(v) > 0.5 && out(v) < 1.5 && Math.hypot(v.x - mouth.x, v.z - mouth.z) < 5));
 });
 test('nor on a road where the rock is thin, nor where points lie across the mouth; and the console is told of both', t => {
   const { mock } = t.mock.method(console, 'warn', () => {});
-  clearOfRoads(built(TWO({ gauge: 'narrow' }), OVER_A), 'cave', WALLS);                    // 9 cm of rock between two roads
+  clearOfRoads(built(TWO({ gauge: 'narrow' }), OVER_A), 'cave', LEVELS);                    // 9 cm of rock between two roads
   const edge = built(EDGE, { hills: [{ near: 'p', alongM: 38, radiusM: 60, heightM: 40, mine: { name: 'Edge', caverns: [] } }] });
-  clearOfRoads(edge, 'cave', WALLS);
-  clearOfRoads(edge, 'sets', TIMBER);
+  clearOfRoads(edge, 'cave', LEVELS);
+  clearOfRoads(edge, 'sets', LEVELS);
   for (const say of [/^mine "Two roads": under 1.2 m of rock between two roads/, /^mine "Edge": points "p" lie across the mouth/]) assert.ok(mock.calls.some(c => say.test(c.arguments[0])));
 });
 test('the first 4.6 m are the portal\'s: the cave has no wall or roof there but behind its face', () => {
@@ -386,6 +386,37 @@ test('the first 4.6 m are the portal\'s: the cave has no wall or roof there but 
     assert.ok(across >= bore.half + 0.05 || high >= boreTop(across, bore) + 0.05, `on the portal's face, ${deep.toFixed(2)} m in`);
   }
   assert.ok(beyond > 20);
+});
+/** The corners of every triangle of a mine's cave, by number, and how far in from its mouth's plane a corner is. */
+function caveOf({ mines }) {
+  const { geometry } = mines.children.find(o => o.name === 'cave'), { index, attributes: { position: a } } = geometry, [{ mouths: [m] }] = mines.userData.mines;
+  const tris = Array.from({ length: index.count / 3 }, (_, i) => [0, 1, 2].map(j => index.getX(3 * i + j)));
+  return { tris, at: i => new THREE.Vector3().fromBufferAttribute(a, i), deep: i => -((a.getX(i) - m.x) * m.tx + (a.getZ(i) - m.z) * m.tz) };
+}
+test('the cave is closed: past the portal every edge is shared by two triangles, once each way', () => {
+  const { tris, at, deep } = caveOf(built()), edges = new Map(), place = i => at(i).toArray().map(v => v.toFixed(4)).join();
+  for (const t of tris) for (let j = 0; j < 3; j++) {
+    const a = t[j], b = t[(j + 1) % 3];
+    if (deep(a) < 5.1 || deep(b) < 5.1) continue;
+    const key = `${place(a)}|${place(b)}`;
+    edges.set(key, (edges.get(key) || 0) + 1);
+  }
+  let loose = 0;
+  for (const [key, n] of edges) if (n !== 1 || edges.get(key.split('|').reverse().join('|')) !== 1) loose++;
+  assert.ok(edges.size > 20000);
+  assert.equal(loose, 0);
+});
+test('no tall splinter stands in the roof: none rises more than 2 m within 20 degrees of upright', () => {
+  const { tris, at } = caveOf(built());
+  let roof = 0, tall = 0;
+  for (const t of tris) {
+    const [a, b, c] = t.map(at), n = b.clone().sub(a).cross(c.clone().sub(a)).normalize(), high = [a, b, c].map(v => v.y - TRACK_Y);
+    if (Math.min(...high) < 3.4 || n.y > -1e-6) continue;           // the walls end at a springing, 3.4 m at the lowest
+    roof++;
+    if (-n.y < Math.sin(20 * Math.PI / 180) && Math.max(...high) - Math.min(...high) > 2) tall++;
+  }
+  assert.ok(roof > 5000, `${roof}`);
+  assert.equal(tall, 0);
 });
 test('one portal stands at the mouth, though a joint of two pieces lies 1.15 m in from it', () => {
   const { mines, tunnels } = built(), [{ mouths: [m] }] = mines.userData.mines, walls = tunnels.children.filter(o => o.material.color.getHex() === 0x6b6358);

@@ -548,11 +548,13 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     rock (its middle 0.85 m in, its nearest edge 0.4 m) and is not seen from the gallery. What a board should do there is not settled.
   - At points that lie across a mine's mouth, which the contract forbids and the console warns of, the portal's wall
     (`src/tunnel.js`) stands on one of the roads; the cave's own walls and timbers do not (tests).
-  - The drawn mine (stills only, nothing watched moving; the test line only): the courses of the walls show as level lines round a
-    gallery, most of all in a cavern; tall narrow facets, some lighter than their neighbours, stand where roof meets wall; the
-    drawn roof stands over the one `field.roof` gives, by 0.4 m at the median (probe: 0.07 m under it at 2 places of 37,122); a
+  - The drawn mine (stills only, nothing watched moving; the test line only): the courses of the walls still show, though uneven, most of all
+    in a cavern; pointed facets up to 2 m high still stand where a narrow gallery's roof meets its wall; the
+    drawn roof stands over the one `field.roof` gives, by 0.4 m at the median, but up to 3.6 m under it at the ends of a cavern, where
+    it comes down to the gallery's at a slant and the field steps (a probe: 1,438 places of 37,122 more than 0.05 m under), so a
+    lamp or camera hung by the field alone could be in rock there; a
     sliver of rock narrower than a square of the grid (0.75 m) was looked at by a probe in one place only (no gap), and may have
-    gaps elsewhere. Building the test mine takes 0.35 s in Node.
+    gaps elsewhere. Building the test mine takes 0.45 s in Node.
   - Where a tunnel goes on from a mine's hill under another hill, `src/mine.js` ends the gallery in rock and says nothing (a test in Node, no such scene): keep a mine's track under its one hill.
   - Two mouths of one mine that face each other over an open gap of less than about 10 m: `src/mine.js` takes the road just inside each for the outside of the other, so rock stands across it (a gap of 2 m: from the mouth to 8 m in; a probe in Node), and says nothing. A mine has one mouth.
   - A point lever stands 2.7 m from the toe (`src/levers.js`), and a narrow bore's wall is 2.25 m from the track: in a
