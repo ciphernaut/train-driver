@@ -20,11 +20,12 @@ import { daylight, advance, clock } from './daylight.js';
 import { buildConsole } from './console.js';
 import { Sound } from './sound.js';
 import { loadVoices, voiceFor, cardVoiceLine } from './voices.js';
-import { engineFor, trailingT, ROSTER } from './roster.js';
+import { engineFor, giveTo, trailingT, ROSTER } from './roster.js';
 import { voiceChoice } from './settings.js';
 import { buildCard } from './card.js';
+import { cardFront, cardNumber } from './collection.js';
 import { buildUi } from './ui.js';
-import { settings, setSetting, firstVisit, hasFound, markFound, forgetAll } from './settings.js';
+import { settings, setSetting, firstVisit, hasFound, markFound, gotCards, improvementOf, forgetAll } from './settings.js';
 import { LATEST, news } from './changelog.js';
 import { WORLDS, FIRST_OPENED, chosenWorld, plainAddress, withChoices, signalStyle } from './worlds.js';
 import { buildMap } from './map.js';
@@ -83,7 +84,7 @@ import { bothUnits } from './limits.js';
 // Dev: ?at=<label>,<alongM>,<offsetM>,<heightM>,<turnDeg>,<pitchDeg> stands the free camera at a spot set out
 //      from the line as a scene's `place` rule is (offset positive to the right), that high above the
 //      ground, turned from facing along the track (positive to the left) and tilted (negative is down).
-//      ?card=1 opens the engine card (G). ?menu=cam|train|settings|map opens that list or panel.
+//      ?card=1 opens the engine card (G), ?card=back turned over. ?menu=cam|train|settings|map opens that list or panel.
 //      ?hold=loading leaves the loading screen up when everything has loaded, to look at it.
 //      ?news=all shows the whole list of changes on the loading screen (src/changelog.js), whoever asks, and stamps nothing.
 //      ?go=<start of a place's name> stands the free camera at that place, as a click in the map's list does.
@@ -574,10 +575,19 @@ watchLevers(renderer.domElement, camera, () => levers, sw => {
   for (const t of trains) t.reroute();
   shunt?.reroute();
 });
-const card = buildCard(engine => { for (const t of trains) if (t.engine === engine) t.name = engine.name; },
-  // The card's choice (driven voices, ?voices=off and the plain-off line are in cardVoiceLine,
-  // src/voices.js) is made with nothing but these arguments.
-  engine => cardVoiceLine(voiceFor(engine, voices, { variant: voiceChoice(engine.drive) }), engine, voicesOn));
+// The engine cards. Every train there is, hidden ones and those on shed too, each once: the same
+// engine may be on several, and a change to its card is a change to all of them.
+const runners = () => [...new Set([...trains, ...(yard ? yard.engines.map(e => e.train) : [])])];
+const onChange = engine => {
+  giveTo(runners().map(t => t.engine), engine);
+  for (const t of runners()) if (t.engine?.id === engine.id) t.name = engine.name;
+};
+const frontFor = engine => cardFront(engine, { number: cardNumber(engine.id, gotCards()), state: improvementOf(engine.id) });
+// The card's choice (driven voices, ?voices=off and the plain-off line are in cardVoiceLine,
+// src/voices.js) is made with nothing but these arguments.
+const voiceLineFor = engine => cardVoiceLine(voiceFor(engine, voices, { variant: voiceChoice(engine.drive) }), engine, voicesOn);
+const card = buildCard(onChange, { voiceLineFor, frontFor });      // the followed engine's
+card.node.id = 'card';
 document.body.append(card.node);
 const ui = buildUi({ camera: id => rig.setMode(id), train: i => actions.followTrain(i),
     world: id => { setSetting('world', id); history.replaceState(null, '', plainAddress(location.href)); location.reload(); },
@@ -614,7 +624,7 @@ const map = buildMap({ track, ground, stops: stops.filter(st => st.name), land, 
 }, { trains: () => trains.filter(t => !t.hidden), train: () => train, camera: () => ({ x: camera.position.x, z: camera.position.z, heading: Math.atan2(-camera.matrixWorld.elements[8], -camera.matrixWorld.elements[10]) }) });
 // A 3D mouse's buttons: the first sprints, the second steps to the next camera.
 input.onSpaceMouseButton(n => { if (n === 0) actions.sprint(); else if (n === 1) actions.camNext(); });
-if (params.get('card')) card.show(train.engine);
+if (params.get('card')) card.show(train.engine, { back: params.get('card') === 'back' });
 // Measured voices of real engines (voices/): each of ours takes the nearest. Until they have
 // loaded, and if they never do or are switched off, every engine has the plain voice.
 if (voicesOn) loadVoices().then(list => { voices.push(...list); sound.setCatalogue(voices); if (card.open) card.show(train.engine); });

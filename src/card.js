@@ -1,31 +1,84 @@
-// The engine card: a panel naming the engine being followed, the real class its figures come
-// from, whose voice it has, and sliders to change the figures. Plain DOM, styled in index.html.
-import { oldTip, MPH } from './limits.js';
+// An engine's collectable card, in the World's Fair look: the front is a picture and what
+// src/collection.js says of the engine; the back has its name to edit, sliders to change its
+// figures, where they come from and whose voice it has. Plain DOM, styled in index.html (`.tc`).
 import { FIELDS, RANGE, asBuilt, keep } from './roster.js';
 import { DRIVES } from './drive.js';
+import { PORTRAIT, cardFront, portraitUrl } from './collection.js';
 
 const LABEL = { powerKW: ['Power', 'kW'], effortKN: ['Pulling force', 'kN'], topKmh: ['Top speed', 'km/h'], weightT: ['Weight', 't'] };
 const el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+/** An element of a class with these in it; a string goes in as text, never as HTML (the player types names). */
+const make = (tag, className, ...inside) => { const node = document.createElement(tag); node.className = className; node.append(...inside); return node; };
+
+/** The engine's picture over the rays; the rays alone if there is none, or it will not load. */
+function picture(id) {
+  const url = portraitUrl(id), box = make('div', 'pic');
+  if (!url) return box;
+  const img = Object.assign(new Image(PORTRAIT.widthPx, PORTRAIT.heightPx), { alt: '' });      // (the name is printed under it)
+  img.addEventListener('error', () => { img.hidden = true; });
+  img.src = url;
+  box.append(img);
+  return box;
+}
 
 /**
- * Build the card. `onChange(engine)` fires as the player alters anything; `voiceLineFor(engine)`
- * gives the line saying whose voice the engine has. Returns { node, show(engine), hide(), open }.
+ * The front of a card, from what cardFront (src/collection.js) says of the engine: a `div.tc`, or,
+ * `small`, a `button.tc.small` with only the badge, number, picture, name and the line under it.
  */
-export function buildCard(onChange, voiceLineFor = () => '') {
-  const node = el(`<div id="card" hidden>
-    <input class="name" maxlength="28" aria-label="Engine name">
-    <div class="kin"></div>
-    <div class="voice"></div>
-    ${FIELDS.map(f => `<label data-f="${f}"><span>${LABEL[f][0]}</span><input type="range" min="${RANGE[f][0]}" max="${RANGE[f][1]}" step="${RANGE[f][2]}"><b></b><i></i></label>`).join('')}
-    <div class="row"><button class="reset">As built</button><button class="close">Close</button></div>
+export function cardFace(front, { small = false } = {}) {
+  const face = make(small ? 'button' : 'div', small ? 'tc small' : 'tc');
+  const top = make('div', 'top');
+  if (front.type) top.append(make('span', 'badge', front.type));
+  if (front.number) top.append(make('span', 'number', `No. ${front.number}`));
+  face.append(top, picture(front.id), make('h2', 'name', front.name));
+  if (front.sub) face.append(make('div', 'sub', front.sub));
+  if (small) return face;
+  face.append(make('dl', 'bars', ...front.bars.map(({ label, figure, share }) => {
+    const bar = make('b', '');
+    bar.style.width = `${share * 100}%`;
+    return make('div', '', make('dt', '', label), make('i', '', bar), make('dd', '', figure));
+  })));
+  if (front.facts.length) face.append(make('dl', 'facts', ...front.facts.map(({ label, words }) => make('div', '', make('dt', '', label), make('dd', '', words)))));
+  if (front.explorer) face.append(make('p', 'note', front.explorer));
+  if (front.altered) face.append(make('p', 'note', 'Its figures have been changed: see the back'));
+  return face;
+}
+
+/**
+ * Build a card that turns over. `onChange(engine)` fires as the player alters anything on its back;
+ * `voiceLineFor(engine)` gives the line saying whose voice the engine has, `frontFor(engine)` what
+ * the front says (as cardFront does), and `onHide()` fires when the card is put away. Returns
+ * { node, open, show(engine, { back }), hide() }: another engine's card opens on its front, and the
+ * one already open is painted again on the side it is on, unless `back` asks for the back.
+ */
+export function buildCard(onChange, { voiceLineFor = () => '', frontFor = cardFront, onHide = () => {} } = {}) {
+  const node = el(`<div class="tc-holder" hidden>
+    <div class="row"><button class="turn">Turn over</button><button class="close">Close</button></div>
   </div>`);
-  let engine = null;
-  const q = s => node.querySelector(s);
+  const back = el(`<div class="tc" hidden>
+    <input class="name" maxlength="28" aria-label="Engine name">
+    ${FIELDS.map(f => `<label data-f="${f}"><span>${LABEL[f][0]}</span><input type="range" min="${RANGE[f][0]}" max="${RANGE[f][1]}" step="${RANGE[f][2]}"><b></b><i></i></label>`).join('')}
+    <div class="row"><button class="reset">As built</button></div>
+    <p class="note kin"></p>
+    <p class="note voice"></p>
+  </div>`);
+  let engine = null, front = null, says = '';
+  node.prepend(back);
+  const q = s => back.querySelector(s);
+  /** Show one side. The other is `hidden`, so nothing on it can be reached with Tab. */
+  const turn = toBack => { back.hidden = !toBack; front.hidden = toBack; };
   const paint = () => {
-    const built = asBuilt(engine.id);
+    const built = asBuilt(engine.id), told = frontFor(engine), now = JSON.stringify(told);
+    if (now !== says) {                          // the same again keeps its face: a new one would turn in afresh
+      const face = cardFace(told);
+      face.hidden = !back.hidden;
+      front?.remove();
+      node.prepend(face);
+      front = face;
+      says = now;
+    }
     q('.name').value = engine.name;
-    q('.kin').textContent = `${engine.oldTrack ? `Rail explorer: stands ${Math.floor(oldTip(engine) * MPH / 5) * 5} mph on disused track · ` : ''}${engine.wheels ? engine.wheels + ' · ' : ''}Figures from: ${engine.kin}`
-      + (engine.drive && Object.hasOwn(DRIVES, engine.drive) ? ` · Drive: ${DRIVES[engine.drive]}` : '');
+    q('.kin').textContent = `Figures from: ${engine.kin}${engine.drive && Object.hasOwn(DRIVES, engine.drive) ? ` · Drive: ${DRIVES[engine.drive]}` : ''}`;
     q('.voice').textContent = voiceLineFor(engine);
     for (const f of FIELDS) {
       const row = q(`[data-f=${f}]`);
@@ -41,9 +94,16 @@ export function buildCard(onChange, voiceLineFor = () => '') {
   q('.reset').addEventListener('click', () => { Object.assign(engine, asBuilt(engine.id)); keep(engine.id, null); paint(); onChange(engine); });
   const api = {
     node, open: false,
-    show(e) { engine = e; paint(); node.hidden = false; api.open = true; },
-    hide() { node.hidden = true; api.open = false; },
+    show(e, { back: toBack = false } = {}) {
+      const stay = api.open && e === engine && !toBack;
+      engine = e;
+      paint();
+      if (!stay) turn(toBack);
+      node.hidden = false; api.open = true;
+    },
+    hide() { node.hidden = true; api.open = false; onHide(); },
   };
-  q('.close').addEventListener('click', api.hide);
+  node.querySelector('.turn').addEventListener('click', () => turn(back.hidden));
+  node.querySelector('.close').addEventListener('click', () => api.hide());
   return api;
 }

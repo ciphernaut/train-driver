@@ -11,9 +11,10 @@ Useful URLs: `/?world=1` (a bigger world grown from the seed, any text; `&long=7
 `/?loco=train-loco-atomic&drive=1` (Radium Queen under the player's hand),
 `/?loco=train-loco-atomic&try=atomic:pulse` (tries another pile hum variant for the visit: `pulse` or `hum`; the default is `mid`),
 `/?loco=train-loco-atomic&voices=off&card=1` (the card with the synthesised pile hum and `Plain muffled beats (?voices=off)`, no measured credit),
+`/?card=1` (the followed engine's card, G) and `/?card=back` (the same turned over: its name and sliders),
 `/?found=none` (nothing has been found yet, whatever the browser keeps: an engine a layout hides stands where it was left; `?found=train-loco-gyro` has it on shed; nothing found on such a visit is kept),
 `/?seen=<pack>,...` and `/?improve=<pack>:can|done,...` (or `=none`: engines seen but not yet to be driven, and engines
-that can be improved or have been; nothing shows them yet. Any one of `?found=`, `?seen=` and `?improve=` speaks for
+that can be improved or have been; so far they show only in a card's number and facts: no seal is drawn. Any one of `?found=`, `?seen=` and `?improve=` speaks for
 all three: one not given counts as none, whatever the browser keeps, and nothing marked on such a visit is kept),
 `/?points=ashbyIn:straight` (set points by hand), `/?track=brick`, `/?scene=none`,
 `/?trains=1..4` (one to four trains; default two), `/?time=20.6` (the hour of the day, clock stopped: dusk; `&day=48` starts it again, minutes to a day), `/?steam=off` (no chimney smoke or leaking

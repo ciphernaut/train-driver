@@ -102,17 +102,46 @@
   #desk button:active { background: #3a5a4e; }
   #desk .auto.on { background: #23583f; }
   #od.on, #desk .od.on { background: #b3261a; border-color: #ffb81f; box-shadow: 0 0 14px #ff6a2a; }
-  #card { position: fixed; top: 64px; left: 12px; width: 300px; padding: 12px 14px; border-radius: 8px; display: flex; flex-direction: column; gap: 8px;
-          background: #e9dfc3; color: #26302c; text-shadow: none; border: 3px solid #b08d4a; box-shadow: 0 6px 18px #0008; }
-  #card[hidden] { display: none; }
-  #card .name { font: 600 18px system-ui, sans-serif; color: inherit; background: #fff8; border: 1px solid #b08d4a; border-radius: 4px; padding: 4px 6px; }
-  #card .kin, #card .voice { font-size: 12px; opacity: .8; }
-  #card label { display: grid; grid-template-columns: 6.5em 1fr 5.5em; align-items: center; gap: 6px; font-size: 13px; }
-  #card label b { text-align: right; font-variant-numeric: tabular-nums; } #card label i { grid-column: 3; text-align: right; font-size: 11px; opacity: .7; margin-top: -6px; }
-  #card input[type=range] { width: 100%; accent-color: #8a5a1c; }
-  #card .row { display: flex; gap: 8px; justify-content: flex-end; }
-  #card button { min-height: 34px; background: #26302c; border-color: #b08d4a; }
+  /* An engine's card (src/card.js): .tc is a face, .tc-holder the card with its buttons, #card the followed engine's. */
+  .tc-holder { width: 340px; display: flex; flex-direction: column; gap: 8px; text-shadow: none; }
+  .tc-holder[hidden], .tc [hidden], .tc .pic img[hidden], .tc[hidden] { display: none; }
+  #card { position: fixed; top: 64px; left: 12px; max-height: calc(100vh - 76px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+          scrollbar-width: thin; scrollbar-color: #f2a03d #10213c; }
+  body[data-view=console] #card { max-height: calc(100vh - 280px); }
   body[data-view=scenery] #card { display: none; }
+  .tc { box-sizing: border-box; width: 100%; padding: 12px; border: 0; border-radius: 12px; background: #10213c; color: #f3ead6; text-align: left; box-shadow: 0 6px 18px #0007; backdrop-filter: none;
+        font: 12.5px/1.3 Futura, "Century Gothic", "URW Gothic", "Trebuchet MS", "Gill Sans", system-ui, sans-serif; animation: tc-turn .16s ease-out; }
+  @keyframes tc-turn { from { transform: scaleX(.05); } }
+  @media (prefers-reduced-motion: reduce) { .tc { animation: none; } }
+  .tc .top { display: flex; justify-content: space-between; align-items: center; min-height: 22px; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: #f2a03d; }
+  .tc .badge { border: 1.5px solid #3bb7a8; color: #3bb7a8; border-radius: 20px; padding: 2px 9px; }
+  .tc .pic { position: relative; height: 150px; margin-top: 8px; overflow: hidden; border-radius: 8px 8px 60px 8px; background: repeating-conic-gradient(from 0deg at 50% 100%, #f2a03d 0 6deg, #e2752b 6deg 12deg); }
+  .tc .pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .tc h2.name { margin: 9px 0 0; font-weight: 800; font-size: 23px; line-height: 1.05; letter-spacing: .12em; text-transform: uppercase; overflow-wrap: anywhere; }
+  .tc .sub { margin: 5px 0 8px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #3bb7a8; }
+  .tc dl, .tc dt, .tc dd { margin: 0; }
+  .tc .bars div { display: grid; grid-template-columns: 60px 1fr 124px; align-items: center; gap: 8px; margin: 4px 0; }
+  .tc .bars dt { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+  .tc .bars i { display: block; height: 7px; border-radius: 4px; overflow: hidden; background: #1d3760; }
+  .tc .bars i b { display: block; height: 100%; min-width: 3px; background: linear-gradient(90deg, #3bb7a8, #f2a03d); }
+  .tc .bars dd { text-align: right; color: #f2a03d; font-variant-numeric: tabular-nums; }
+  .tc .facts { margin-top: 8px; padding-top: 7px; border-top: 1.5px solid #f2a03d; }
+  .tc .facts div { display: flex; gap: 8px; margin: 3px 0; }
+  .tc .facts dt { width: 78px; flex: none; padding-top: 1px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #3bb7a8; }
+  .tc .note { margin: 7px 0 0; font-size: 12px; color: #8fa3c4; }
+  .tc input.name { width: 100%; box-sizing: border-box; margin: 0; padding: 6px 8px; font-family: inherit; font-size: 18px; color: inherit; background: #1d3760; border: 1px solid #3bb7a8; border-radius: 6px; }
+  .tc label { position: relative; display: grid; grid-template-columns: 92px 1fr 74px; align-items: center; gap: 8px; min-height: 40px; }
+  .tc label b { text-align: right; font-weight: 400; color: #f2a03d; font-variant-numeric: tabular-nums; }
+  .tc label i { position: absolute; right: 0; bottom: 0; font-style: normal; font-size: 11px; color: #8fa3c4; }
+  .tc input[type=range] { width: 100%; accent-color: #f2a03d; }
+  .tc-holder .row { display: flex; gap: 8px; justify-content: flex-end; }
+  .tc-holder .row button, .tc .reset { background: #10213c; border-color: #f2a03d; }
+  button.tc.small { min-height: 0; padding: 9px; border-radius: 10px; cursor: pointer; animation: none; }
+  .tc.small .top { font-size: 10.5px; letter-spacing: .14em; }
+  .tc.small .badge { padding: 1px 7px; }
+  .tc.small .pic { height: 88px; margin-top: 6px; border-radius: 6px 6px 34px 6px; }
+  .tc.small h2.name { font-size: 14px; margin-top: 7px; }
+  .tc.small .sub { font-size: 10.5px; letter-spacing: .08em; margin: 4px 0 0; }
   #desk .levers { display: flex; gap: 14px; height: 100%; }
   #desk .lever { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #e6d7b0; }
   #desk .slot { --v: 0; position: relative; flex: 1; width: 46px; border-radius: 8px; background: #0c1412; border: 2px solid #b08d4a;

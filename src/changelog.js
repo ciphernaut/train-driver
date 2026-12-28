@@ -12,6 +12,7 @@
 export const CHANGES = [
   { v: 9, date: '2026-12-28', items: [
     'Settings: Back to defaults no longer forgets the engines you found',
+    'Every engine has a collector\'s card: turn it over to tune the engine',
   ] },
   { v: 8, date: '2026-12-28', items: [
     'Brass Halcyon now runs on four wheels, and gives off no smoke',

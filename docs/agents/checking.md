@@ -65,6 +65,8 @@ turntable, one scenario each, and return `ok` and what they saw: `PAGE_EVAL_TIME
 tools/page-eval.sh 'scene=scene-thornfield&trains=2' tools/shed-checks/cross.js` (`helper.mjs` is
 shared by them). Run them after changing `src/yard.js` or how trains ask for blocks: every baseline
 item runs with `yard=off`. `tests/through.test.mjs` has some of the cases with nothing drawn.
+`tools/page-eval.sh 'scene=scene-thornfield&found=none&card=1' tools/card-checks/card.js` works the engine
+card: turning it over, the sliders, the name, and every train of the same engine taking the change.
 
 The gauge test line (`generators/narrow-test-line.mjs`, made the scene pack `scene-narrow-test`, in no list of
 worlds: `?scene=scene-narrow-test`) is the only narrow track there is. After changing `src/gauge.js` run
