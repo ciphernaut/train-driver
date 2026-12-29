@@ -200,7 +200,7 @@ longer find Brass Halcyon by flying a camera to it.
 1. *The rules, pure.* `src/couple.js`: who may couple to whom (a pack's `couples`, rails of a gauge each can run on under the place they meet), what a meeting at each speed is (couple, jolt, accident), where wagons may be set down, and what finds a hidden thing.
 2. *Wagons that stand on plain track.* `src/wagons.js`: the cuts and the marks they leave on pieces and blocks; the coupling test line. This comes before picking up: there is otherwise nothing to pick up.
 3. *What the signals make of them, and a layout's own.* A section with wagons in it is red to a train with its own driver; a driven train is let in, and nothing holds its speed: how it arrives is for the meeting to judge. A layout's `standing` wagons become real ones; an entry may be hidden until come upon, as `find` hides an engine.
-4. *Picking up.* `Train.join` from the desk and the Y key outside a yard, at the tail (not confirmed by the user: question 3); what a meeting with standing wagons does.
+4. *Picking up.* `Train.join` from the desk and the Y key outside a yard, at the tail (settled by the user on 2026-12-29: question 3); what a meeting with standing wagons does.
 5. *Setting down.* `Train.split` anywhere but on points, a changer, a crossing or a turntable; the cut stays where it is and can be picked up again.
 6. *The edge of the yard: the hand-over.* A yard's wagons set down on the line are the line's; taken back into an empty siding they are the yard's again.
 7. *The edge of the yard: what is in tow, the engine shed and the desk.* With this the player has it in the three worlds.
@@ -213,8 +213,8 @@ plain track; that the two gauges couple on four-rail track; the meetings that St
 
 **Risky or unknown:** a cut that changes gauge behind an engine that does not (`Train.join` already
 lays the route again when the tail has no rails for it, `src/train.js:484`). What a set-down wagon
-does to the timetable on a running line (it stops it: decision 10). Whether the tail-only rule is too awkward to play
-(question 3).
+does to the timetable on a running line (it stops it: decision 10). (The tail-only rule is
+settled: question 3.)
 
 **Must be learnt first:** nothing.
 
@@ -471,9 +471,10 @@ Work goes on by the recommendation unless the user says otherwise.
    the boiler, and nothing standing above the roof but the flywheel's lantern. Renaming the part in
    words alone leaves a chimney on the one engine the player must work out is clean.
 2. **The air engine's name.** Recommended: "Cold Comfort".
-3. **Coupling at the tail only**, so a wagon is always backed on to and backed in. Recommended:
-   accept it; the sidings are laid for it. Coupling at the front would mean rebuilding how a train
-   knows its engine.
+3. **Coupling at the tail only**, so a wagon is always backed on to and backed in. **Settled
+   by the user on 2026-12-29:** it stays, and the mine gets a turning loop instead of coupling at either
+   end (`docs/superpowers/specs/2026-12-29-mine-loops-design.md`). Coupling at the front would have meant
+   rebuilding how a train knows its engine.
 4. **Is the Queen to be locked for players who have her today?** The design says so and that the
    changelog must say it. Recommended: yes, and only in the same change that makes her fuellable
    (Plan 10).

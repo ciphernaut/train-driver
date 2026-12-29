@@ -666,17 +666,23 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   - If every train of a layout is refused its place, the plain stand-in engine is put at the layout's start
     (`src/main.js`), outside any catch: a layout whose start is on narrow-only track fails to load.
 - Wagons standing on plain track (`src/wagons.js`):
-  - What was checked (2026-12-29): tested in Node (`tests/couple.test.mjs`, `tests/wagons.test.mjs`) and worked by scripts in the page
-    on the test line, in the first world and at Thornfield's foundry. Never driven by hand: the Y key not pressed, the buttons
-    clicked only by script, nothing watched moving, nothing heard. No world of the three has wagons standing on plain track; the
-    only way one comes to stand there is out of a yard.
+  - What was checked (2026-12-29): tested in Node (`tests/couple.test.mjs`, `tests/wagons.test.mjs`) and worked by scripts on
+    the test line, picking up and setting down (trains meeting trains also in the first world, finding also on Thornfield at
+    the foundry; neither with wagons on plain track). Never driven by hand: the Y key not pressed, the buttons clicked only by
+    script, nothing watched moving, nothing heard. No world of the three has wagons standing on plain track; the only way one
+    comes to stand there is out of a yard.
   - On a running line they stop every train with its own driver behind them for good: nothing clears them but the
-    player. Wagons in the wreck's own section do not keep the breakdown crane from it (its gang walks the rest); wagons
-    in a section before that one do, 10 m short of them, and the wreck lies until it rights itself (600 s).
+    player. The breakdown crane goes into no section with wagons in it either: it waits at the signal. Where they stand in the
+    wreck's own section, or the one the crane would work from, its gang walks from there; wagons in a section before that hold
+    it, and the wreck lies until it rights itself (600 s). Its work done, it waits at that signal until the player has
+    fetched the wagons, and a later wreck whose road lies past them gets no crane till then.
+  - On a single line, a train righted between the wagons and a crane come up facing it: the two stand at red, each waiting
+    for the other, until the player takes the train in hand (Node, 2026-12-29; before that the crane ran through the train).
   - A train in the player's hand is let into a section that holds only wagons with nothing to slow it; the signal
     clears for it.
   - Coupling on plain track is at the tail only: wagons met with the front stop the train and nothing more. The user
-    has not confirmed this (roadmap question 3).
+    settled this on 2026-12-29: a turning loop in the mine was chosen over coupling at either end
+    (`docs/superpowers/specs/2026-12-29-mine-loops-design.md`).
   - Wagons coupled from their far end are turned end for end in the train. Each stands exactly where it stood, so wagons
     that look the same from both ends show nothing; one that does not is seen to flip as it couples. (The flask wagon of
     Plan 7 should look the same from both ends.) No test has it that such a cut forgets the changers under it.
@@ -714,13 +720,11 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     offered and nothing couples beyond them.
   - The edge of the yard has been driven by script only, on the test line, whose yard has no pilot; in Ashby and Sedgeby
     yards, with a pilot at work, it has not been driven.
-  - Picking up has been driven by script only, on the test line; no world of the three has wagons on plain track yet.
   - Met at speed with accidents off (`?accidents=off`, or an engine off a shed), wagons jump as they couple: by 0.3 to 0.6 m at
     11.5 m/s and up to 1.15 m at 25 m/s, since `meet` in `src/wagons.js` closes a train up by half a metre at most.
   - Only wagons picked up on plain track can be set down there; the wagons a train came with cannot be uncoupled.
   - Wagons can be set down anywhere on a running line, and nothing warns the player that the trains behind will stand
     until they are fetched.
-  - Setting down has been driven by script only, on the test line.
   - `stand` does not refuse a place where another cut stands already: a layout's mistake of that kind goes unseen. `adopt`
     called twice for one cut lists it twice, and `release` then leaves one behind; nothing calls it so.
   - A train handed back to its own driver with wagons already nearer than 10 m ahead: by reading it is given a red signal and
