@@ -226,12 +226,17 @@ export class Sky {
         sprite.visible = opacity > 0;
       }
       if (t !== mine || !light) continue;
+      let previousVehicle;
       fit.beams.forEach(({ vehicle, at, reachM, colour, power, flicker: kind }, i) => {
         const spot = this.beams[i], v = t.vehicles[vehicle];
+        if (v !== previousVehicle) {
+          v.updateWorldMatrix(true, false);
+          previousVehicle = v;
+        }
         const from = lampPlace(spot.position, at);
         spot.target.position.set(from.x + reachM * 0.45, 0, from.z);
-        v.localToWorld(from);
-        v.localToWorld(spot.target.position);
+        from.applyMatrix4(v.matrixWorld);
+        spot.target.position.applyMatrix4(v.matrixWorld);
         spot.target.updateMatrixWorld();
         spot.distance = reachM;
         spot.color.set(colour);

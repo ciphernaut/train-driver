@@ -1127,6 +1127,23 @@ const pair = [
 const litSprites = v => v.children.filter(s => s.isSprite && s.visible && s.material.opacity > 0);
 const powers = sky => sky.beams.map(b => b.intensity);
 
+test('a moved engine supplies one fresh world matrix for both beams and their targets', () => {
+  const sky = nightSky(), v = lampCar(pair), t = { vehicles: [v] };
+  sky.trainLamps([t], t);
+  v.position.set(20, 1, 5);
+  let updates = 0;
+  const update = v.updateWorldMatrix.bind(v);
+  v.updateWorldMatrix = (...args) => { updates++; update(...args); };
+  sky.trainLamps([t], t);
+  for (const [i, reach] of [150, 110].entries()) {
+    const spot = sky.beams[i], z = 5 - pair[i].at[0];
+    assert.deepEqual(spot.position.toArray(), [23, 3, z]);
+    assert.deepEqual(spot.target.position.toArray(), [23 + reach * 0.45, 1, z]);
+  }
+  assert.equal(updates, 1);
+});
+
+
 test('driving lamps sit on each glass and aim along the vehicle, with a small red tail', () => {
   const sky = nightSky(), v = lampCar(pair), t = { vehicles: [v] };
   v.position.set(10, 4, 20);
