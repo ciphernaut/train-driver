@@ -1275,3 +1275,33 @@ for (const flag of ['lampsOut', 'derailed']) test(flag + ' puts out the whole tr
   assert.deepEqual(powers(sky), [120, 80, 0]);
   assert.equal(litSprites(v).length + litSprites(rear).length, 3);
 });
+
+test('a truck turns its glass, beam and aim together, leaving a body lamp fixed', () => {
+  const model = new THREE.Group(), node = new THREE.Group(), sky = nightSky();
+  model.rotation.y = Math.PI / 2;
+  node.name = 'tank';
+  model.add(node);
+  const v = buildPackVehicle({ kind: 'train', train: {
+    lengthM: 8, trucks: [{ name: 'front', nodes: ['tank'], restsOnZM: [2, 0] }],
+    lamps: [{ ...pair[0], truck: 'front' }, pair[1]],
+  } }, model, []);
+  const t = { vehicles: [v] };
+  sky.trainLamps([t], t);
+  const truck = v.userData.trucks[0];
+  // The two support points now run across the vehicle, centred at pack (2, 1).
+  const frameAt = s => ({ pos: new THREE.Vector3(1, 0, -1 - s) });
+  Train.prototype._swing.call({ frameAt, _p: new THREE.Vector3(), _q: new THREE.Vector3() }, model, truck, 0);
+  sky.trainLamps([t], t);
+  const [moving, fixed] = sky.fitted.get(t).sprites.map(s => s.sprite);
+  const world = s => s.getWorldPosition(new THREE.Vector3());
+  const glass = node.localToWorld(new THREE.Vector3(...pair[0].at));
+  near(world(moving).distanceTo(glass), 0);
+  near(sky.beams[0].position.distanceTo(glass), 0);
+  near(sky.beams[0].target.position.distanceTo(node.localToWorld(new THREE.Vector3(1, 0, 3 + 150 * 0.45))), 0);
+  near(world(fixed).distanceTo(new THREE.Vector3(3, 2, 1)), 0);
+  near(sky.beams[1].position.distanceTo(world(fixed)), 0);
+  v.userData.far.visible = true;
+  model.visible = false;
+  sky.trainLamps([t], t);
+  near(world(moving).distanceTo(new THREE.Vector3(3, 2, -1)), 0);
+});

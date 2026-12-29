@@ -35,19 +35,25 @@ function flicker(kind, t) {
   return 1 - (arc ? dip : dip / 3);
 }
 
+function lampMount(v, truck) {
+  if (!truck || v.userData.far?.visible) return v;
+  return v.userData.trucks.find(tr => tr.name === truck).lampFrame;
+}
+
 function fitLamps(vehicles, mode, look) {
   const cars = vehicles.map(v => ({ lamps: v.userData.lampSpec, lengthM: v.userData.length }));
   const { glows, beams, tail } = lampPlan(cars, { mode });
   const sprites = [];
-  function add({ vehicle, at, sizeM, colour, level }, rear) {
+  function add({ vehicle, truck, at, sizeM, colour, level }, rear) {
     const material = look.clone();
     material.color.set(colour);
     const sprite = new THREE.Sprite(material);
     lampPlace(sprite.position, at);
     sprite.scale.set(3 * sizeM, 3 * sizeM, 1);
     sprite.raycast = () => {};
-    vehicles[vehicle].add(sprite);
-    sprites.push({ sprite, level, rear });
+    const v = vehicles[vehicle];
+    lampMount(v, truck).add(sprite);
+    sprites.push({ sprite, level, rear, v, truck });
   }
   for (const glow of glows) add(glow, false);
   if (tail) add({ ...tail, colour: '#ff2a1a', level: 1 }, true);
@@ -218,7 +224,11 @@ export class Sky {
         fit = fitLamps(t.vehicles, this.beamMode, this.fireLook);
         this.fitted.set(t, fit);
       }
-      for (const { sprite, level, rear } of fit.sprites) {
+      for (const { sprite, level, rear, v, truck } of fit.sprites) {
+        if (truck) {
+          const mount = lampMount(v, truck);
+          if (sprite.parent !== mount) mount.add(sprite);
+        }
         let opacity = light * level;
         if (opacity && camera && !rear) {
           sprite.parent.worldToLocal(eye.copy(camera.position));
@@ -229,8 +239,8 @@ export class Sky {
       }
       if (t !== mine || !light) continue;
       let previousVehicle;
-      fit.beams.forEach(({ vehicle, at, reachM, colour, power, flicker: kind }, i) => {
-        const spot = this.beams[i], v = t.vehicles[vehicle];
+      fit.beams.forEach(({ vehicle, truck, at, reachM, colour, power, flicker: kind }, i) => {
+        const spot = this.beams[i], v = lampMount(t.vehicles[vehicle], truck);
         if (v !== previousVehicle) {
           v.updateWorldMatrix(true, false);
           previousVehicle = v;

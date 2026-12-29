@@ -153,3 +153,24 @@ test('pack vehicles without lamps and all three built-in vehicles have empty lam
 test('a pack with no train block has no lamps and no problem', () => {
   assert.deepEqual(takeLamps(undefined), { lamps: [], problems: [] });
 });
+
+test('only a named truck on this vehicle can carry a lamp', () => {
+  const truck = 'front engine', trucks = [{ name: truck }];
+  const arc = { ...basic, kind: 'arc', truck };
+  const lamps = checkLamps({ trucks, lamps: [arc] });
+  assert.equal(lamps[0].truck, truck);
+  const bad = { trucks, lamps: [arc, { ...basic, truck: 'missing' }] };
+  assert.throws(() => checkLamps(bad), /lamps\[1\].*truck/);
+  assert.deepEqual(takeLamps(bad).lamps, lamps);
+  assert.equal(takeLamps(bad).problems.length, 1);
+  assert.throws(() => checkLamps({ lamps: [arc] }), /truck/);
+  const car = { lengthM: 8, lamps: [...lamps, ...oils(3).lamps] };
+  for (const mode of ['one', 'each']) {
+    const plan = lampPlan([car], { mode });
+    assert.equal(plan.glows[0].truck, truck);
+    assert.equal(plan.beams[0].truck, truck);
+  }
+  const pushed = lampPlan([oils(0), car]);
+  assert.equal(pushed.glows[0].truck, undefined);
+  assert.equal(pushed.beams[0].truck, undefined);
+});

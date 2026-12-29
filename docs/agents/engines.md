@@ -229,7 +229,7 @@ the source open, the choice follows the design and the period of its roster coun
 | Engine | Forward lamps | Kind | Reason |
 |---|---|---|---|
 | Radium Queen (`train-loco-atomic`) | 1 above the prow | arc | The large brass projector suits the Victorian scientific romance behind the atomic design. |
-| Millbrook Mammoth (`train-loco-garratt`) | 1 above the water tank, 2 above the buffers | electric | The hooded headlight and matching pair suit a 1927 heavy freight engine. See the curve limit in `known-gaps.md`. |
+| Millbrook Mammoth (`train-loco-garratt`) | 1 above the water tank, 2 above the buffers | electric | The hooded headlight and matching pair suit a 1927 heavy freight engine. All three ride the `front engine` truck. |
 | Ashby Belle (`train-loco-pacific`) | 1 above the smokebox door, 2 above the buffers | electric above, oil below | The high lamp suits a 1926 express engine. The generator identifies the lower pair as oil lanterns. |
 | Gadfly (`train-loco-prop`) | 1 on the fixed spindle ahead of the propeller | electric | A compact bulb fits the hub of this 1931 petrol trolley. |
 | Cinder (`train-loco-saddle`) | 2 on the front footplate | oil | The small works shunter carries a pair of capped oil lanterns. |

@@ -133,3 +133,12 @@ adds, which gives no `lamps` or sets `lampsOut` when that branch merges.
 The figures in the kinds table; the fade angle of a glow; how lamps are grouped when there are
 more than three; the exact wording on the panel; whether the far stand-in (beyond 300 m) shows one
 glow or each.
+
+## Amended 2026-12-29
+
+> looking good. a) lets fix that issue with the garret
+> b) it seems only the active train now throws a light, trains passing appear to run dark
+
+A lamp can name its carrying truck in schema 1.6.0. Its glass coordinates are still
+measured straight. The glow, beam and aim follow that truck on curves, including all
+three lamps on Millbrook Mammoth's front engine.

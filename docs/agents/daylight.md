@@ -24,7 +24,10 @@ The model's own emissive glass, windows and machine glows are independent.
 
 Each glass carries a depth-tested sprite three times its width, at vehicle-local (z, y, −x)
 for pack [x, y, z]. It fades as the camera comes round behind it (`glowFade`), unlike the
-0.54 m tail sprite. Both ride with the vehicle even on the far stand-in. Sky keeps the
+0.54 m tail sprite. A lamp naming a truck rides a separate mount given the same turn and
+shift by `Train._swing` before Sky places its glow, beam and aim. A merged beam takes the
+stronger lamp's mount on that vehicle. The temporary wagon lamp stays on the wagon.
+Beyond 300 m the stand-in has trucks at rest and the lamps sit at their rest positions. Sky keeps the
 sprites until the train leaves the list, changes consist or the beam setting changes.
 
 Only the followed train throws light. `Sky.beams` keeps three shadowless spots in the scene.
