@@ -220,7 +220,7 @@ train does: back over a changer it is driven, or turned.
 A vehicle that changes gauge is built as `generators/INSTRUCTIONS.md`, "Wheels that change gauge", says
 (schema 1.5.0); how it runs is in `docs/agents/track.md`, "Gauge".
 
-## Driving lamps on generated engines
+## Driving lamps on engines
 
 Surveyed from the front and three-quarters, then checked on straight track at 22:00 from
 three-quarters and the desk. The kinds describe the game lighting. Where the model leaves
@@ -237,8 +237,9 @@ the source open, the choice follows the design and the period of its roster coun
 | Spindle (`train-loco-turbine`) | 2 above the buffers | oil | The generator specifies oil lanterns even on this 1935 turbine design. The grille houses a fan. |
 | Old Samson (`train-crane-steam`) | 0 | — | No lamp on the deck or jib. |
 | Brass Halcyon (`train-loco-gyro`) | 1 on the glazed nose | arc | The inspection saloon was designed with a carbon arc in a brass drum. |
+| Red Marten (`train-loco-soviet`) | 1 high on the smokebox door | electric | The hooded lamp suits the 1932 Soviet IS used for this fictional engine’s figures. The lower fittings connect to pipes. |
 
-**Dark among the generated engines:** Old Samson (`train-crane-steam`). The front deck carries
+**Dark engines:** Old Samson (`train-crane-steam`). The front deck carries
 packing timbers under a hook and a white-painted jib tip. There is no forward lamp.
 
 ## Engines to be found

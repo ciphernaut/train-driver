@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.6.0",
   "id": "train-loco-soviet",
   "kind": "train",
   "displayName": "Soviet steam locomotive",
@@ -200,6 +200,17 @@
         "axleYM": 0.666,
         "axleZM": 0.5296693444252014
       }
+    ],
+    "lamps": [
+      {
+        "at": [
+          -0.0015,
+          2.8891,
+          5.6268
+        ],
+        "kind": "electric",
+        "sizeM": 0.13
+      }
     ]
   },
   "provenance": {
@@ -207,6 +218,6 @@
     "licence": "CC-BY-4.0",
     "author": "AJAY.K",
     "source": "https://sketchfab.com/3d-models/soviet-train-3d-model-by-ajay-high-poly-train-6a4518dd6bd4472083834bac4d905c70",
-    "changes": "From the repository root with the download at scratch/research/sf-soviet/soviet.glb: TMPDIR=\"$PWD/scratch\" uv run --python 3.11 --with bpy==4.2.0 python -I tools/slim-glb.py -- scratch/research/sf-soviet/soviet.glb \"$PWD/scratch/slim.glb\" --base 2500 --per-m 1500 --tex-other 512 --quality 75 --ratio 'bolts=0.02' --narrow '^(wheel|p[123]|sIde guns|Cylinder\\.(128|001|005|006|007))=0.72' && node tools/rig-soviet.mjs scratch/slim.glb. Rigging includes the 13.75 m noflip import, tread and flange adjustment, quartering, repeating the rear coupling span and fitting the twin piston rods and valve gear. The model is a 2-8-8 with four trailing axles and no tender. The roster uses performance figures from the 2-8-4 Soviet class IS. The trailing frame was separated from the buffer housing and narrowed. The beam and rear brake hanger were adjusted and the centre bearing shortened to a cap height of 0.62 m. Sampled triangle-to-triangle clearance against all body nodes in both directions on R144 and R104, including curve entry and exit. Minimum for the frame including the bearing was 184.8 mm and for the entire trailing truck including wheels 157.4 mm. Return cranks were set 90 degrees behind the main pins and eccentric rods refitted. Blender decimation can vary slightly. Slim GLB SHA-256 for this build: bf05dd55e5fb6c7e2d023093d8b8c4d128c484ebe1ff289ff42c0cc63de3f3f9."
+    "changes": "From the repository root with the download at scratch/research/sf-soviet/soviet.glb: TMPDIR=\"$PWD/scratch\" uv run --python 3.11 --with bpy==4.2.0 python -I tools/slim-glb.py -- scratch/research/sf-soviet/soviet.glb \"$PWD/scratch/slim.glb\" --base 2500 --per-m 1500 --tex-other 512 --quality 75 --ratio 'bolts=0.02' --narrow '^(wheel|p[123]|sIde guns|Cylinder\\.(128|001|005|006|007))=0.72' && node tools/rig-soviet.mjs scratch/slim.glb. Rigging includes the 13.75 m noflip import, tread and flange adjustment, quartering, repeating the rear coupling span and fitting the twin piston rods and valve gear. The model is a 2-8-8 with four trailing axles and no tender. The roster uses performance figures from the 2-8-4 Soviet class IS. The trailing frame was separated from the buffer housing and narrowed. The beam and rear brake hanger were adjusted and the centre bearing shortened to a cap height of 0.62 m. Sampled triangle-to-triangle clearance against all body nodes in both directions on R144 and R104, including curve entry and exit. Minimum for the frame including the bearing was 184.8 mm and for the entire trailing truck including wheels 157.4 mm. Return cranks were set 90 degrees behind the main pins and eccentric rods refitted. Blender decimation can vary slightly. Slim GLB SHA-256 for this build: bf05dd55e5fb6c7e2d023093d8b8c4d128c484ebe1ff289ff42c0cc63de3f3f9.\nlamps: places measured from the model, 2026-12-29"
   }
 }
