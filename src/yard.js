@@ -214,9 +214,11 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
   // `inPit`: a wreck lying in it, or so near that the table could not turn.
   let section = null, lined = false, held = null, inPit = null;
   const trains = () => hooks.trains?.() || [], tow = t => hooks.tow?.(t) || [];
+  /** Has it wagons: the shunting yard's in tow, or some coupled behind it on the line (src/wagons.js)? */
+  const laden = t => tow(t).length > 0 || t.picked > 0;
   // An engine off shed that its own driver brings home is the shed's to take. In the player's hand,
   // or with wagons, it is a train like any other.
-  const own = t => t.auto && out.some(e => e.train === t) && !tow(t).length;
+  const own = t => t.auto && out.some(e => e.train === t) && !laden(t);
   /** The train that is on the road on shed, or has been given it, with the pit still ahead of it. */
   const onRoad = () => {
     const t = at.arrive.seg.block?.owner;
@@ -322,8 +324,6 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
   /** What a through shed does each frame before its own work. Says whether it may go on with its job, or begin one. */
   function workThrough(dt) {
     const all = trains();
-    // An engine off shed that has picked up wagons is not driven home by itself: it would only run through.
-    for (const { train: t } of out) if (t.toShed !== !tow(t).length) { t.toShed = !t.toShed; t.reroute(); }
     hold();
     spaceOut(all);
     if (!lined) fallIn(all);
@@ -341,11 +341,14 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
   function update(dt) {
     for (const eng of engines) if (eng !== job?.eng) rest(eng, dt);
     if (wanted && wanted !== job?.eng && engines.includes(wanted)) say(wanted, turn());
+    // An engine off shed that has wagons is not driven home by itself: it would only run through, or stand across a table that is no way through.
+    for (const { train: t } of out) if (t.toShed !== !laden(t)) { t.toShed = !t.toShed; t.reroute(); }
     if (at.through) { if (!workThrough(dt)) return; }
     else {
       // The engine out on the line. Once the road on shed is the end of its route, the table is
       // set for it and made part of that route, so it runs straight on.
-      if (!joined) away = out.find(e => routedIn(e.train)) || out[0] || null;
+      // (One with wagons is not the shed's to take, whoever drives it.)
+      if (!joined) { const alone = out.filter(e => !laden(e.train)); away = alone.find(e => routedIn(e.train)) || alone[0] || null; }
       if (away) {
         const t = away.train, last = t.path.at(-1);
         if (!joined && !job && t.path.some(e => e.seg === at.arrive.seg) && swing(nearer(at.arrive.th), dt) && last.seg === at.arrive.seg) {

@@ -755,8 +755,15 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   on raised track where it is level: see "A stop on raised track" below), and
   keep `place`d props 3.4 m clear of raised track (12 m of track on the level, as below).
   A siding ends with the piece `BUF` (buffer stops), the one end that need not join.
-  `find: [{ "loco": <pack id>, "name", "at": <label>, "alongM", "facing" }]` leaves an engine to be found: in no list and on no map until the player comes within 40 m of it, and on shed at every start after that (its roster entry says `toFind: true`). Stand it where it can be driven away forwards.
-  `standing: [{ "at": <label>, "alongM", "rake": [pack ids] }]` leaves wagons standing there, and
+  `find: [{ "loco": <pack id>, "name", "at": <label>, "alongM", "facing" }]` leaves an engine to be found: in no list and on no map until a train the player is driving comes within 40 m of it (looking at it with a camera does not find it), and on shed at every start after that (its roster entry says `toFind: true`). Stand it where it can be driven away forwards.
+  `standing: [{ "at": <label>, "alongM", "rake": [pack ids], "facing", "hidden", "gauge" }]` leaves wagons
+  standing with their front `alongM` (default 0) beyond the label: real ones, that a train can couple.
+  `"facing": -1` stands them against the way the line is laid; `"hidden": true` leaves them to be found:
+  they are drawn, but the desk does not offer them until a train the player is driving comes within 40 m of them (looking at them with a camera does not find them; standing wagons are on no map and in no list, hidden or not); `"gauge": "narrow"` sets those that can
+  change gauge narrow, on track that carries it. No part of them may be on points, a gauge changer, a crossing
+  or a turntable, nor in a shunting yard (an entry that breaks this is left out with a warning). Where a train
+  with its own driver runs, standing wagons stop it for good, so stand them in sidings; and coupling is at an
+  engine's tail, so stand them where an engine can back on to them.
   `shunt: { "root": <label> }` makes a shunting yard of track you lay yourself: `root` labels
   its first piece, and everything beyond through facing points is the yard. A road ends in
   `BUF` (a siding) or, at most one, runs on into points that trail back into the line (the
@@ -766,7 +773,8 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   back there with a 37 m cut, and must stay clear of the line). A stop with no `id`, `type`
   `"yard"` and `serves: ["trip"]` on the reception road, 30 m or more beyond those points and
   with 120 m of road beyond it, is where goods trains stand to exchange wagons. Yard track
-  carries no blocks or signals; the engine supplies the pilot and wagons. The sidings may be
+  carries no blocks or signals; the engine supplies the pilot and wagons. `"pilot": false` makes a yard
+  nobody works: no pilot is put in it, and its wagons stand until a train takes them. The sidings may be
   open at both ends: gather them through a second ladder of points, met heel first, into a
   headshunt, and name those points (`shunt: { "root", "far": [<labels>] }`; other points met
   heel first inside the yard, where a way in from another line joins a road, go in

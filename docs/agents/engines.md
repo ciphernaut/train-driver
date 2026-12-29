@@ -254,7 +254,11 @@ A layout's `find: [{ loco, name, at, alongM, facing }]` leaves an engine standin
 (the user, 2026-12-27: "hidden from the list of trains to operate until it has been discovered;
 once found, it starts in the engine shed on future game starts"). `src/main.js` makes it a
 waiting train with `hidden` set: it is in no train list, not on the map, and `nextTrain` passes
-it by. When the camera or the player's train comes within `FIND_M` (40 m) it is found: a note
+it by. When a train in the player's hand comes within `FIND_M` (40 m; `comesUpon` in `src/couple.js`),
+from any of its vehicles to any of the engine's, it is found. The camera does not find it, nor a
+train on Auto, nor another hidden engine; `game.run` looks as the frame loop does. Hidden wagons
+are found by the same test (`src/wagons.js`), and `markSeen` is to be called by it (Plans 6 and
+10). A note
 says so, it joins the list, and its pack id goes into the setting `found` (`hasFound`,
 `markFound` in `src/settings.js`), and its card joins the collection (`src/cards.js`), at once if that is
 open; until then nothing in the collection tells of it. At later starts it is not made at its place; a roster

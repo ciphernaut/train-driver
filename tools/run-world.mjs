@@ -1,7 +1,8 @@
 // Runs a layout's trains with nothing drawn, to prove the railway: do any two stand on the same
 // track, and does every service call where it should?
 // Usage: node tools/run-world.mjs <scene pack id|default> <seconds> [trains]
-// Prints { clashes, clashed, calls, derailed } as JSON; exits 1 if there was a clash. `trains` is how
+// Prints { clashes, clashed, calls, derailed, wagons, met } as JSON (`wagons`: the cuts standing on plain track at
+// the end; `met`: the meetings with them, and of trains); exits 1 if there was a clash. `trains` is how
 // many, as the game's ?trains= (all the layout names, or two).
 //
 // Vehicles are empty groups with the length and weight of their packs, and stops have their
@@ -16,6 +17,7 @@ import { buildBlocks } from '../src/signals.js';
 import { buildStop } from '../src/stops.js';
 import { Train, placeholderLoco } from '../src/train.js';
 import { shuntNet, buildShunt } from '../src/shunt.js';
+import { buildWagons, under } from '../src/wagons.js';
 import { engineFor, trailingT } from '../src/roster.js';
 import { planFleet, WAGONS } from '../src/fleet.js';
 import { sceneLayout } from './scene-layout.mjs';
@@ -48,7 +50,8 @@ function seeded(n) {
  * (set `auto`, `throttle`, `brake`, `dir`). Gives how many checks found two trains on one piece of track (one a
  * second), who first, the calls at each stop by service, the names of trains that came off, and
  * `visited`: for each train, the labelled pieces it stood on and the way it went through each set
- * of points ("highIn.branch").
+ * of points ("highIn.branch"); `wagons`: [{ vehicles, hidden, blocks: [ids] }], one for each cut of wagons standing on
+ * plain track at the end (a layout's `standing`, and what was set down); and `met`: [{ kind, by, into, kmh }], the meetings with them, and of trains.
  */
 export async function runWorld({ layout, trains: fleet, seconds, points = {} }) {
   const track = buildTrack(layout);
@@ -58,7 +61,7 @@ export async function runWorld({ layout, trains: fleet, seconds, points = {} }) 
     return stop;
   }));
   const random = Math.random;
-  Math.random = seeded(7);
+  const chances = Math.random = seeded(7);
   try {
     for (const [name, mode] of Object.entries(points)) {
       const sw = track.switches.find(x => x.id === name);
@@ -68,9 +71,13 @@ export async function runWorld({ layout, trains: fleet, seconds, points = {} }) 
     buildBlocks(track, locate(track, 'start'), stops.map(st => ({ pos: st.pos, radius: st.lengthM / 2 + 20 })));
     const shunt = layout.shunt ? buildShunt(shuntNet(track, layout.shunt)) : null;
     if (shunt) {
-      shunt.addEngine(placeholderLoco());
+      if (layout.shunt.pilot !== false) shunt.addEngine(placeholderLoco());
       for (const cut of CUTS) shunt.addCut(cut.map(i => vehicle([WAGONS[i]])));
     }
+    Math.random = random;                 // (three.js names every object it makes by chance: these must not use up the yard's)
+    const met = [], wagons = buildWagons(track, { shunt, onMeet: m => met.push({ kind: m.kind, by: m.by.name, into: m.into.name, kmh: Math.round(m.speed * 3.6) }) });
+    for (const def of layout.standing || []) wagons.stand(def.rake.map(id => vehicle([id])), locate(track, def.at, def.alongM || 0), def);
+    Math.random = chances;
     const calls = {};
     const trains = fleet.map(({ name, service, locos, rake, label = 'start', alongM = 0, facing = 1, hand, waits }) => {
       const t = new Train(track, [locos, ...rake.map(id => [id, 'train-coach-teak'])].map(vehicle), stops);
@@ -92,7 +99,6 @@ export async function runWorld({ layout, trains: fleet, seconds, points = {} }) 
       return t;
     });
     for (const t of trains) t.update(0);          // take up their blocks before anything moves
-    const under = t => { const on = new Set(); for (let i = t._at(t.s - t.length); i < t.path.length && t.path[i].s0 <= t.s; i++) { on.add(t.path[i].seg); if (t.path[i].seg.crossing) on.add(t.path[i].seg.crossing); } return on; };
     const say = t => `${t.name} (${t.service}: ${t.status})`;
     const derailed = new Set();
     // Where each train has been: the labelled pieces it stood on, and which way through each set of points.
@@ -115,9 +121,12 @@ export async function runWorld({ layout, trains: fleet, seconds, points = {} }) 
       for (const t of trains) { t.hand?.(t, n * STEP); t.update(STEP); }
       shunt?.meet(STEP, trains);
       shunt?.update(STEP);
+      wagons.meet(STEP, trains);
+      wagons.update(STEP);
       if (n % 20 === 0 || n === steps) check(n * STEP);
     }
-    return { clashes, clashed, calls, ends: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6) || 0, status: t.status, red: t._red === Infinity ? null : Math.round(t._red), blocker: t._blocker?.name || null })), derailed: [...derailed], visited: Object.fromEntries(Object.entries(visited).map(([k, v]) => [k, [...v]])) };
+    return { clashes, clashed, calls, ends: trains.map(t => ({ name: t.name, s: Math.round(t.s), kmh: Math.round(t.speed * 3.6) || 0, status: t.status, red: t._red === Infinity ? null : Math.round(t._red), blocker: t._blocker?.name || null })), derailed: [...derailed], visited: Object.fromEntries(Object.entries(visited).map(([k, v]) => [k, [...v]])),
+      wagons: wagons.cuts.map(c => ({ vehicles: c.vehicles.length, hidden: c.hidden, blocks: [...new Set(c.standsOn().map(s => s.block?.id).filter(x => x !== undefined))] })), met };
   } finally { Math.random = random; }
 }
 

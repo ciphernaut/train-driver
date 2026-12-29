@@ -33,21 +33,26 @@
 //                                  `look`: 'plain' or 'works' (where an engine stands, see shed.js, and what is drawn, see shed-look.js).
 //                                  (spares: 'all': every kind of engine no train has stands on shed)
 //                                  Engines come on shed by one road and go off by the other (yard.js)
-//     find: [ { loco: pack id, name, at: 'label', alongM, facing } ]   an engine left to be found: hidden from lists and map till the player comes on it (src/main.js)
-//     standing: [ { at: 'label', alongM, rake: [pack ids] } ]   wagons left standing with their
-//                                  front that far beyond a label (in a siding: they block nothing)
+//     find: [ { loco: pack id, name, at: 'label', alongM, facing } ]   an engine left to be found: hidden from lists and map till a train the player is driving comes within 40 m of it (src/main.js)
+//     standing: [ { at: 'label', alongM, rake: [pack ids], facing, hidden, gauge } ]   wagons left standing with their
+//                                  front that far beyond a label: real ones, to be coupled (src/wagons.js).
+//                                  facing -1: against the way the line is laid. hidden: to be found, and not
+//                                  offered to couple till a driven train comes within 40 m. gauge 'narrow': those that can
+//                                  are set narrow, on track that carries it
 //     trains: [ { name, service, locos: [pack ids], rake: [pack ids], at: 'label', alongM } ]
 //                                  the trains that run, the one the cameras open on first (see
 //                                  fleet.js): `locos` are tried in order until one loads, `rake` is
 //                                  what it hauls, and it starts with its front alongM (default 0)
 //                                  beyond the label. Without it the engine runs its own list
-//     shunt: { root: 'label', service }   a shunting yard (see shunt.js): everything beyond the labelled
+//     shunt: { root: 'label', service, pilot }   a shunting yard (see shunt.js): everything beyond the labelled
 //                                  piece, through facing points, is its track: sidings that end at
 //                                  buffers, and a reception road if one runs through to points that
 //                                  trail back into the line (where the yard ends). A stop on the
 //                                  reception road that serves 'trip' is where goods trains exchange
 //                                  wagons: those of `service` (default 'freight') make a trip there
-//                                  after every third call. Yard track holds no blocks and has no signals
+//                                  after every third call. Yard track holds no blocks and has no signals.
+//                                  `pilot: false`: a yard nobody works: no pilot is put in it, and its
+//                                  wagons stand until a train takes them
 //     grow: [ [main, outer], [main, outer] ]   two places on opposite sides of the loop, where the
 //                                  line runs opposite ways: the labelled pieces after which a longer
 //                                  world lays more line (grow.js), on the main line and on the outer

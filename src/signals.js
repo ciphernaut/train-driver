@@ -414,8 +414,9 @@ export function buildSignals(net, ground, others = [], style = 'lights') {
 export function updateSignals(net, dt) {
   for (const sig of net.signals) {
     const b = sig.protects, taken = b.owner && b.owner.claims.has(b);       // set for a train that has yet to pass
-    // Points show clear only for the train they are set for; plain track shows clear whenever it is empty.
-    sig.clear = b.kind === 'points' ? !!taken && b.via === sig.last : !b.owner || !!taken;
+    // Points show clear only for the train they are set for; plain track shows clear whenever it is
+    // empty of trains and of standing wagons (src/wagons.js), or set for a train let in to them.
+    sig.clear = b.kind === 'points' ? !!taken && b.via === sig.last : (!b.owner && !b.wagons?.size) || !!taken;
   }
   for (const sig of net.signals) {
     const next = sig.rev ? sig.protects.exitBack : sig.protects.exit;

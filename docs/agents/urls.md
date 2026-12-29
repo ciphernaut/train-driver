@@ -39,6 +39,8 @@ synthesised drone; Radium Queen's card still names the hum and its variant and r
 
 `/?scene=scene-mine-test` (the mine test line, in no list of worlds: a yard, a gauge changer and narrow track under a hill marked as a mine; labels: `start`, `steam`, `stdEnd`, `steamRoad`, `ch`, `mine`, `exchange`, `mouth`, `canary`, `railEnd`, `j1`, `j2`, `ore`, `lost`, `worked`).
 
+`/?scene=scene-couple-test` (the coupling test line, in no list of worlds: a yard with no pilot, wagons standing in a siding and one hidden on the main line; `&cam=free&at=siding,-14,-9,5,-35,-12` sees the two in the siding, the hidden one behind; labels: `start`, `yd`, `yardStem`, `y1`, `west`, `in`, `siding`, `mid`, `east`, `stdEnd`, `ch`, `four`, `fork`, `stub`, `deep`).
+
 `&stand=<label>[,<alongM>]` stands the first train with its front that far past the label, at rest, under the player's hand (`&stand=j2,-10`: in the mine, on narrow track). A label the layout has not got, or a place with no rails for the train, leaves it where it was, with a warning in the console. A vehicle that changes gauge, stood on four-rail track, is set standard: `j1,-10` puts Brass Halcyon's front on the last four-rail piece with its wheels set wide, good for a still but not for judging wheels or driving on.
 
 `?lit=1` lights every lamp of a scene's mines from the start (`game.mines.light(true)` in a script does the same, and `light(false)` puts them out); without it only the caverns the scene lights and the ore are alight.

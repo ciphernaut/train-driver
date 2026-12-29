@@ -271,8 +271,9 @@ than 4 m/s. Ashby yard, outside the outer line opposite Ashby Vale, is a shuntin
 `yardIn`, out at `yardOut`), and off that a 69 m lead and a straight diagonal ladder of
 right-hand points fan five sidings 15.78 studs apart. Yard track is `yard` in the network: it
 holds no blocks, has no signals and no levers, the pilot sets its points, and yard stock is
-`unsignalled` (it never claims a block). (`standing` in a layout still leaves wagons on a
-siding as scenery; the default line no longer uses it.)
+`unsignalled` (it never claims a block). With `pilot: false` in the layout's `shunt` nobody works the yard: no
+pilot is put in it, and its wagons stand until a train takes them (the coupling test line's). Wagons a layout
+leaves on any other track are its `standing`: see "Wagons on plain track".
 
 A layout may name its trains (`trains`, planned by `planFleet` in `src/fleet.js`): then those run,
 all of them unless `?trains=` says fewer, the cameras open on the first, and `?loco`, `?consist`
@@ -288,7 +289,8 @@ on (`Train.split`, `Train.join`). Then it is a goods train again and goes on to 
 A train under the player's hand can go in too (set `yardIn` with its lever, the yard's own
 points with P). Meeting anything in the yard at more than 4 m/s is an accident: both come off,
 and are back on after 90 s without the crane. Slower, it buffers up; a cut of wagons couples and
-goes with the train until set down in an empty siding (Y, or the button that appears). The pilot
+goes with the train until set down (Y, or the button that appears): in the yard only in an empty siding, outside it on any
+plain track ("The edge of the yard", below). The pilot
 stops work while such a train is in the yard and, if it had nothing in hand, stands clear on the
 wagons in one of the sidings.
 
@@ -364,16 +366,17 @@ A derailment and an accident are two things (the user, 2026-12-27; `Train.derail
 A **derailment** (`derailed.minor`) is the usual one: the engine and a vehicle or two drop beside
 the rail, upright, within 8 m, "off the rails", and are set back in 3 s once lifted. An
 **accident** is coming off far too fast (a push 2.25 times the tipping one, 1.5 times the
-tipping speed on old track, or faster than `WRECK_SPEED`, 28 m/s, on any curve) or running into
-a train after passing a signal at danger: it ploughs on up to 45 m, lies on its side, "wrecked",
-and takes 7 s to set back. A train with `accidents: false` (the crane) never comes off at all.
+tipping speed on old track, or faster than `WRECK_SPEED`, 28 m/s, on any curve): it ploughs on up
+to 45 m, lies on its side, "wrecked", and takes 7 s to set back. Running into a train is judged by
+its speed (`meeting` in `src/couple.js`, from `meet` in `src/wagons.js`): buffers meet at 4 m/s or
+less, and above it both trains come off, the small kind. A train with `accidents: false` (the crane) never comes off at all.
 
 The breakdown crane (a train with `home`, `outer` and an `errand`; worked by `breakdown()` in
 `src/main.js`) comes for both. Wrecks queue, the longest there first, and each says in its
 status how long the crane will be or its place in the queue (`rescue`). On its way the crane
 hurries (`hurrying`: `HURRY` 40 m/s, curves at `HURRY_CURVE` 2.8 times their limit, the shortest
 way at every points: `_seek`, a shortest-path search of the line as far as once round, never the
-branch of a way in only), passes into sections held only by the wreck, and every other train with its own
+branch of a way in only), passes into sections held only by the wreck (not one with wagons standing in it), and every other train with its own
 driver gives it the road (`giveWay`: it takes no section on the crane's way ahead unless
 already on it, "waiting for Old Samson to pass"). Once on each errand it lights a rocket (the user,
 2026-12-27: "a single use rocket boost (per journey) along a straightish stretch would be
@@ -525,10 +528,127 @@ player may pass it (`Train.passDanger`: Z, or "Pass at danger" on the desk, show
 user, 2026-12-27: "a mode to ignore semaphores and risk having an accident"). The train then
 takes no section it cannot have: the other train keeps it and its points lie as that train has
 them. It goes at `DANGER_SPEED` (6.7 m/s, 15 mph) at most, and `danger` ends when it is out of
-every section it went into that way with nothing held against it ahead. While it lasts,
-`struck` in `src/main.js` puts it off the rails if it comes within 7 m of a vehicle of a train on
-the same piece of track or one crossing it (`derailed.into`, named on the desk); the train struck
-is not moved. A train with its own driver never passes a signal, and handing the train back ends it.
+every section it went into that way with nothing held against it ahead. While it lasts, `meet` in
+`src/wagons.js` judges its meeting with a train on its own route, ahead or behind, by the closing
+speed: buffers meet and both stand, or above 4 m/s both come off to opposite sides and each names
+the other (`derailed.into`, on the desk), but for one whose `accidents` are off, which stays on.
+Across a crossing on the level, or side by side at converging points (where the other comes on to its
+road already overlapping it), it comes off, at over 0.5 m/s, if it comes within 7 m of a vehicle of
+the other train, and the train struck is not moved. Each meeting is told in `game.meetings`. A train with its own driver never passes a signal, and handing the train back ends it.
+
+## Wagons on plain track
+
+The rules are in `src/couple.js`, which is pure: what a meeting at each speed is, who couples, where wagons may be
+set down and what finds a hidden thing. Most of its figures (`MEET`) are the yard's own, and the yard and the
+buffers read them from there; `easy`, `standOff` and `tell` are new. A meeting is a coupling at 2 m/s or less, a jolt up to 4 m/s and an accident above, and never an
+accident with `?accidents=off`.
+
+**A cut** (`src/wagons.js`, `buildWagons`) is wagons standing on plain track: a `Train` with no engine, as `Train.split`
+leaves one, `unsignalled`, so that it asks for no block and holds none and a train may stand in its section and couple to
+it. It is never in `trains`. `stand` puts one at a place and throws if any part of it would be on points, the changer, a crossing or a
+turntable (`setDownFault`), or on the track of a yard the world has; `adopt` takes over a train already standing, `release` lets one go.
+A standing cut is not stepped; one off the rails is. A hidden cut is found by a train in the player's hand within 40 m
+(`comesUpon`). `Train.spanOf(other)` says what stretch of a train's own route another train or a cut stands on; it is
+right only where no piece comes twice on that route.
+
+**Its marks.** In place of a block, each piece under a cut has the cut in `seg.wagons` and that piece's block has it in
+`block.wagons` (Sets, absent or empty where no wagons stand; only `src/wagons.js` writes them). What they do:
+
+- A train with its own driver waits at the signal of a section with wagons in it, as if another train held it; the cut is its
+  `_blocker` (named `wagons`). In a section that is its own already, it stops `MEET.standOff` (10 m) short of wagons ahead
+  on its route (`Train._wagonsAhead`: wagons set down before it was handed back). The breakdown crane is held at that signal too.
+- A plain section's signal is red while wagons stand in it, unless a train has the section set.
+- A train in the player's hand is let in as if the section were empty: the signal clears for it, and nothing slows it.
+
+**Picking up** is at the train's tail, by a train in the player's hand. `wagons.near(train)` is the nearest cut behind the tail on
+the train's own route, as the points lie, up to 30 m off (none for a train going faster than 4 m/s, or for a cut off the rails or still hidden);
+the desk then offers `Couple (2 wagons 11 m behind)`, on the Y key too. `wagons.couple(train)` draws the train up:
+`meet` works its reverser, brake and regulator at each step, at 1.6 m/s, until it meets something or 40 s have gone. It can
+as well be backed on by hand. In a yard that is worked, the yard's own wagons couple as they always did.
+
+Trains meeting trains are judged in the same place, and only for one that has passed a signal at danger (above).
+
+**What a meeting does** (`meet`, each step, for the end the train is moving towards):
+
+- Up to 4 m/s, or at any speed with the train's `accidents` off: the train closes up to 0.6 m and stands. If its tail met them,
+  `canCouple` is asked of its last vehicle and the wagon next to it, on the piece under the tail: the wagons couple, or the
+  desk says why not. Met with the front, the train stops and nothing couples.
+- Faster: both come off, to opposite sides. The train waits for the breakdown crane as after any derailment; the wagons put
+  themselves back after 90 s (`derailed.selfRight`). They have `accidents` off, so they are forced off (`derail(out, accident, force)`).
+- The breakdown crane waits at the signal of a section with wagons in it, even one the wreck holds. If the wreck lies in that
+  section, or the crane would have stood in it to work (`_placeAbeam`), the wagons are part of the wreck: after six seconds it
+  has arrived, and its gang walks the rest (`errand.far`). Wagons in a section before that one hold it there. (Let in, it was
+  shut in by the wagons when its work was done, and held their section against the player coming to fetch them.)
+
+Coupled wagons are part of the train (`Train.join`): they are in its length, hold its sections and change gauge with it, none of
+which the yard's towed wagons do. `Train.picked` is how many vehicles at its tail came so. A cut that faces the other way has its
+vehicles put in the other order, each where it stood. Each meeting is told to `onMeet` as `{ kind, by, into, speed, coupled }`
+(`kind`: `couple`, `jolt` or `accident`; `speed` in m/s; `coupled`: how many vehicles), but not one under 0.3 m/s that couples
+nothing; `game.meetings` keeps the last fifty, with names for trains.
+
+**Setting down** is where the train stands, by `wagons.setDown(train)`: the desk's `Set down 2 wagons`, or Y with no wagons
+near enough to couple. All that was picked up on plain track is left at once, as one cut in the order it stands (the last
+`picked` vehicles); the wagons a train came with are its own and are never set down. It gives `''`, or why not: `nothing is
+coupled`, `stop first` (over 0.3 m/s), or what `setDownFault` says of the pieces under the wagons to be left (not on points, the
+gauge changer, a crossing or a turntable; what the engine stands on does not count). A wagon keeps the gauge it is set to.
+The cut marks its sections at once, so a running line is closed behind the player's train, to every train with its own
+driver, until the wagons are fetched. Buffered up to them still, the train is not offered them again until it has drawn
+clear. A train off the rails sets nothing down (`the train is off the rails`).
+Setting down brings the train to a stand and calls off a draw-up, the yard's too (`shunt.callOff`).
+
+**The edge of the yard.** A worked yard (`src/shunt.js`) couples at either end and tows its wagons as trains of their own
+(`shunt.towed(train)`); the line couples at the tail and makes them part of the train (`train.picked`). Each way holds on its own
+ground, and wagons change hands only by being set down. `wagons.setDown(train)` is the one way in, and takes the yard's wagons in
+tow first, then, asked again, what was picked up:
+
+- In tow, any part of them on the yard's track: the yard's rule and words (`shunt.setDown`: an empty siding, clear of its points).
+- In tow, all of them out of the yard: the line's rule. The yard lets them go (`shunt.letGo`: out of its `stock`, in tow no more)
+  and `adopt` takes each cut where it stands: it marks its sections, and is picked up at the tail like any other.
+- Picked up, any part of them on the yard's track: `shunt.setDown` again, which takes them for the yard's own if they stand in an
+  empty siding clear of its points. Refused, the train is whole again. All the yard's stock faces away from the root (`front` and `rear` measure it so),
+  so a cut pushed in ahead of its engine is made again facing that way, its vehicles in the other order, each where it stood.
+- Picked up, all of them on plain track: as above.
+
+What a train has in tow out on the line meets standing wagons as the train's own ends do (`meet` asks for each cut in tow
+too): pushed on to them it closes up to 0.6 m and stands, or above 4 m/s the engine and the standing wagons come off (the cut in tow
+stays on). Nothing couples unless it was the train's own tail that met them, and with a cut in tow behind the tail
+`wagons.near` offers nothing. The desk has one Set down button: it counts what the next press leaves, the yard's wagons first.
+
+An engine off an engine shed with wagons picked up on the line is, like one with a yard's in tow, a train with wagons
+(`laden` in `src/yard.js`): its own driver does not make for the shed, and it is not taken on shed. This holds at both kinds of shed: at the
+first world's the wagons once stood across the table for good.
+
+A siding the pilot has chosen for wagons it is about to bring (`job.to`) looks empty until they are in it. Wagons set down there
+call its job off if it is a sort whose cut has not moved yet (the pilot goes back to the lead); otherwise they are refused: `the
+pilot is bringing wagons into that siding`. The pilot standing clear of a driven train stands behind the first cut that leaves it
+room off the points.
+
+The yard books no train for an exchange that has wagons picked up on the line. A cut brought back may be longer than the pilot can
+handle (`CUT_MAX`, 37 m: with it and the engine in the neck there is no room for more): the yard takes it, and the pilot neither sorts it nor
+gives it to a goods train.
+
+**A layout's own** are its `standing: [{ at, alongM, rake, facing, hidden, gauge }]`: each entry a cut with its front `alongM`
+beyond the label. `facing: -1` stands it against the way the line is laid; `hidden: true` leaves it to be found:
+until then the desk does not offer it and `wagons.shown()` leaves it out, though it is drawn all the same (no standing wagons, hidden
+or not, are on the map or in a list yet); `gauge: 'narrow'` sets those that can be narrow, on track that carries it. An entry that may
+not stand where it says is left out with a warning (`tools/run-world.mjs` throws). `game.wagons` has them in the page,
+`game.meetings` the last fifty meetings (above), and `tools/run-world.mjs` prints both. A yard's own wagons are not in `standing`: its
+`shunt` makes them, and with `shunt: { root, pilot: false }` nobody works that yard and they stand there until a train takes them.
+
+**The coupling test line** is `generators/couple-test-line.mjs` (`?scene=scene-couple-test`, made a pack by
+`generators/scene-couple-test.mjs`: run that after changing the line, since a test compares the two; in no list of worlds):
+
+```
+├─ start ──────────────── yd ── west ────────── in ── mid ────── east ── stdEnd ─ ch ── four ── fork ── stub ─┤
+        ╞══ y1 ─ yardStem ╱          ├─ siding ╱                              (four rails)       ╲ deep ─┤ (narrow)
+```
+
+West is on the left, and the line is laid from west to east. The points `yd` and `in` have their toes to the east: an engine
+at `mid` that faces east backs into the siding, and a train from the east runs forward into the yard (two sidings, no pilot).
+Its sections: `start` to `yd` 156 m; the points `yd`; `yd` to `in` 276 m (`west`); the points `in`; `in` to `fork` 556 m (`mid`,
+`east`, `stdEnd`, `ch`, `four`); the siding 102 m; the points `fork`; the stub 33 m; the narrow road 61 m (`deep`); the 14 m
+between `yd` and the yard. The yard itself holds no blocks. With sections of 200 m at most (`buildBlocks(track, start, [], 200)`)
+`mid` and `east` are in different ones, and `east`'s has a signal of its own.
 
 ## Semaphores, colour lights and speed boards
 

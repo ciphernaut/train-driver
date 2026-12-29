@@ -18,7 +18,7 @@ own with a ceiling, where it can only kill itself:
 (the whole suite: `-p MemoryMax=12G`, `timeout -s KILL 420 npm test`). Exit 137 is the ceiling or the
 clock. To find which statement it is, write marks with `fs.writeSync(1, ...)` between them.
 
-Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: agents-doc, atomic, closing, check-drone, collection, daylight, drive, fleet, gauge, grow, mine, pack, portraits, props, routes, run-world, settings, signals, sound-drone, shed, shed-look, steelworks, thornfield, through, train-parts, voices-drone, voices and worlds, among others)
+Automated tests cover the voices, the world grower and the driving laws: `npm run test:all` runs `npm test` (Node, every `tests/*.test.mjs`: agents-doc, atomic, closing, check-drone, collection, couple, daylight, drive, fleet, gauge, grow, mine, pack, portraits, props, routes, run-world, settings, signals, sound-drone, shed, shed-look, steelworks, thornfield, through, train-parts, voices-drone, voices, wagons and worlds, among others)
 and `npm run test:py` (Python through `uv`, `tools/measure_voice.py`). `node tools/check-voices.mjs`
 checks the catalogue and prints whose voice each engine has; run it after changing `voices/` or
 the facts in `src/roster.js`. `tools/voice-render.sh <engine> drone` renders a drive's continuous
@@ -59,16 +59,42 @@ there runs the trains, crane, shed and yard on, as `?warp=` does; `game.clashes`
 anything the state of a still cannot say. `tools/check-alone.sh` checks that a vehicle whose
 pack says it does not couple is left alone: not booked by the yard, nothing in tow, a hard hit
 on a cut still an accident, and `?consist=` leaving it out (or leaving the wagons out behind
-it); it prints one PASS or FAIL line per case (one case has failed since f537370: see `known-gaps.md`).
+it); it prints one PASS or FAIL line per case.
+
+`tools/couple-checks/*.js` are scripts for `tools/page-eval.sh` that work wagons on plain track, on the
+coupling test line, by the player's levers and buttons (`helper.mjs` is shared by them): `tools/page-eval.sh
+'scene=scene-couple-test&stand=mid,20' tools/couple-checks/couple.js` backs an engine to the two wagons in the
+siding, presses Couple and draws them out. It returns `ok`, `failed` (what went wrong, in words), the button's
+words, how many vehicles the train has and how many it picked up, and the meetings. `haul.js` (same address, with
+`PAGE_EVAL_TIMEOUT=300000`) picks up those two and a third that changes gauge, hauls them over the changer and sets
+them down on four rails with the desk's button: it returns `ok`, `failed`, the four vehicles' `gauges` before they were set down, how many
+vehicles are left in the train and how many are in the `cut`, and the meetings. `yard.js` (`PAGE_EVAL_TIMEOUT=600000
+tools/page-eval.sh 'scene=scene-couple-test&stand=west,-60' tools/couple-checks/yard.js`) fetches the yard's three wagons, sets
+them down on the main line, picks them up again and pushes them back into their siding, all by the desk's buttons, looking from 500 m off as the yard takes them and then from close to (they must be drawn in full): it returns
+`ok`, `failed`, how many `wagons` and from which `road`, how many cuts the yard and the line have at the end (1, and the scene's
+own 2), and the meetings. `danger.js` (`PAGE_EVAL_TIMEOUT=600000 tools/page-eval.sh 'trains=2&crane=off&yard=off'
+tools/couple-checks/danger.js`, the first world) takes a train past a signal at danger on to the one ahead, gently and then too
+hard: it returns `ok`, `failed`, whose train it was `heldBy`, `gentle` (`kind`, `gapM`), `hard` (`kind`, the names of those
+`off` the rails, `speed`) and `clashes`, which is not 0 (buffer to buffer, two trains stand on one piece of track). `found.js` (address `'scene=scene-couple-test&stand=mid,20'`) takes the camera to the
+hidden wagon, which finds nothing, then backs a driven train towards it: it returns `ok`, `failed`, `byCamera` (must be false),
+`foundAtM` and how many cuts are `shown`. `halcyon.js` (`PAGE_EVAL_TIMEOUT=300000 tools/page-eval.sh
+'scene=scene-thornfield&found=none' tools/couple-checks/halcyon.js`) does the same for Brass Halcyon, the train driving past on
+the road beside its siding: it returns `ok`, `failed`, the `engine`'s name, `byCamera`, `cameraM`, `startM`, `foundAtM` and
+the `note`. Run all six after changing
+`src/wagons.js` or `src/couple.js`, and `yard.js` after `src/shunt.js` too.
+
 `tools/shed-checks/*.js` are scripts for `tools/page-eval.sh` that work trains over Thornfield's
 turntable, one scenario each, and return `ok` and what they saw: `PAGE_EVAL_TIMEOUT=600000
 tools/page-eval.sh 'scene=scene-thornfield&trains=2' tools/shed-checks/cross.js` (`helper.mjs` is
 shared by them). Run them after changing `src/yard.js` or how trains ask for blocks: every baseline
-item runs with `yard=off`. `tests/through.test.mjs` has some of the cases with nothing drawn.
+item runs with `yard=off`. `tests/through.test.mjs` has some of the cases with nothing drawn. `picked.js` puts two wagons
+behind an engine off shed as the line couples them, and returns `home`, at how many steps of 30 s it made for the shed (must be
+0), and `again`, whether it does once they are gone.
 `tools/page-eval.sh 'scene=scene-thornfield&found=none&card=1' tools/card-checks/card.js` works the engine
 card: turning it over, the sliders, the name, every train of the same engine taking the change, and Esc.
 `tools/page-eval.sh 'scene=scene-thornfield&found=none' tools/card-checks/collection.js` works the collection
-(the Cards button): the grid, a card opened large, Esc, an engine found while it is open, and that nothing in the
+(the Cards button): the grid, a card opened large, Esc, an engine found while it is open (by a train
+stood near it), and that nothing in the
 page tells of an engine still hidden or how many there are. Run it with `&yard=off` as well: most engines are then
 on no train. `tools/card-checks/marks.js` checks the seal of an engine that can be improved, the line for what one has
 earned, and an engine only seen. It is run four times, as `tools/page-eval.sh

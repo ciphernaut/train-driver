@@ -38,6 +38,8 @@ import { buildYard, yardPlace } from './yard.js';
 import { landHole, wreckInPit } from './shed-look.js';
 import { shedClear } from './shed.js';
 import { shuntNet, buildShunt } from './shunt.js';
+import { buildWagons, under } from './wagons.js';
+import { comesUpon } from './couple.js';
 import { planFleet, WAGONS } from './fleet.js';
 import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 import { bothUnits } from './limits.js';
@@ -249,6 +251,10 @@ if (yard) scene.add(yard.group);
 // The shunting yard (src/shunt.js): its track is part of the layout; this is its pilot and wagons.
 const shunt = params.get('yard') !== 'off' && track.layout.shunt ? buildShunt(shuntNet(track, track.layout.shunt)) : null;
 if (shunt) scene.add(shunt.group);
+// Wagons standing on plain track (src/wagons.js): a layout's `standing`, and whatever a train sets down.
+const meetings = [];        // the last meetings, newest last: { kind, by, into, speed, coupled } (names, m/s, how many vehicles coupled)
+const wagons = buildWagons(track, { shunt, onMeet: m => { meetings.push({ kind: m.kind, by: m.by.name, into: m.into.name, speed: m.speed, coupled: m.coupled || 0 }); if (meetings.length > 50) meetings.shift(); } });
+scene.add(wagons.group);
 let scenery = null;
 await stage(0.55, 'Planting trees and building houses');
 if (scenePack) scene.add(scenery = buildScenery(scenePack, track, ground, land));
@@ -344,9 +350,9 @@ if (params.get('crane') !== 'off' && params.get('accidents') !== 'off' && track.
   if (crane) trains.push(Object.assign(crane, { home: true, outer: track.layout.lines !== 'each-way', accidents: false }));
 }
 // Engines waiting to be found (a layout's `find`): each stands where the layout says, in no list
-// and on no map, until the player's camera or train comes within FIND_M of it. Found, it is the
-// player's from then on, and at the next start it is on shed with the others.
-const FIND_M = 40;
+// and on no map, until a train in the player's hand comes within 40 m of it (comesUpon,
+// src/couple.js): the camera finds nothing. Found, it is the player's from then on, and at the next
+// start it is on shed with the others.
 for (const f of track.layout.find || []) {
   if (hasFound(f.loco)) continue;
   try {
@@ -375,20 +381,15 @@ if (yard) {
 // The shunting yard's pilot and four cuts of wagons for it to sort.
 if (shunt) {
   try {
-    shunt.addEngine(await vehicle(['train-loco-saddle'], placeholderLoco));
+    if (track.layout.shunt.pilot !== false) shunt.addEngine(await vehicle(['train-loco-saddle'], placeholderLoco));
     for (const cut of [[0, 1, 2], [3, 4], [5, 6, 7], [4, 0]]) shunt.addCut(await Promise.all(cut.map(i => vehicle([WAGONS[i]], () => placeholderCoach(0x7a2230)))));
   } catch (e) { console.warn(`shunting yard: ${e.message}`); }
 }
-// Wagons left standing in sidings (layout `standing`). They are scenery on rails: they hold no
-// block, so a driven train can be taken into the siding beside or (nothing collides) through them.
+// Wagons left standing (a layout's `standing`): real ones, that a train can back on to and couple (src/wagons.js).
 for (const def of track.layout.standing || []) {
   try {
-    const t = new Train(track, await Promise.all(def.rake.map(id => vehicle([id], () => placeholderCoach(0x7a2230)))), []);
-    t.accidents = false;
-    t.place(locate(track, def.at, def.alongM || 0));
-    t.update(0);
-    for (const b of t.owned) if (b.owner === t) b.owner = null;
-    scene.add(t.group);
+    const cut = wagons.stand(await Promise.all(def.rake.map(id => vehicle([id], () => placeholderCoach(0x7a2230)))), locate(track, def.at, def.alongM || 0), def);
+    cut.groundY = (x, z) => ground.at(x, z).y; cut.settle = settle;
   } catch (e) { console.warn(`standing wagons: ${e.message}`); }
 }
 for (const t of trains) t.update(0);          // take up their blocks before anything moves
@@ -476,9 +477,9 @@ const shedHas = () => { if (!yard?.holds(train)) return false; note = yard.call(
 const actions = {
   sound: () => sound.toggle(),
   steam: () => { if (scenery) scenery.userData.steam = !scenery.userData.steam; },
-  // Set down the wagons the train has coupled to in the yard (only in an empty siding).
-  uncouple: () => { const why = shunt?.setDown(train); if (why) { note = why; noteFor = 4; } },
-  couple: () => { const why = shunt ? shunt.couple(train) : 'no yard here'; if (why) { note = why; noteFor = 4; } },
+  // Set down the wagons the train has coupled, the yard's in tow first, then those picked up on plain track: by the yard's rule or the line's, as they stand (src/wagons.js).
+  uncouple: () => { const why = wagons.setDown(train); if (why) { note = why; noteFor = 4; } },
+  couple: () => { const why = wagons.near(train) || !shunt ? wagons.couple(train) : shunt.couple(train); if (why) { note = why; noteFor = 4; } },
   turn: () => { const why = train.turnTable(); if (why) { note = why; noteFor = 4; } },
   // Overdrive: the engine gives far more than it was built for, as long as the player is driving.
   danger: () => { if (!shedHas()) train.passDanger(); },
@@ -582,7 +583,7 @@ addEventListener('keydown', e => {
   else if (e.code === 'KeyG') actions.card();
   else if (e.code === 'KeyU') actions.sound();
   else if (e.code === 'KeyV') actions.steam();
-  else if (e.code === 'KeyY') (shunt?.near(train) ? actions.couple : actions.uncouple)();
+  else if (e.code === 'KeyY') (wagons.near(train) || shunt?.near(train) ? actions.couple : actions.uncouple)();
   else if (e.code === 'KeyJ') actions.turn();
   else if (e.code === 'KeyH') actions.scenery();
   else if (e.code === 'KeyX') actions.sprint();
@@ -710,11 +711,11 @@ function hud() {
   $('steam').hidden = !scenery?.userData.tick;
   $('steam').textContent = scenery?.userData.steam ? 'Steam on' : 'Steam off';
   $('drive').textContent = noteFor > 0 ? note : train.status;
-  const inTow = shunt?.towed(train).reduce((n, c) => n + c.vehicles.length, 0) || 0;
+  const inTow = shunt?.towed(train).reduce((n, c) => n + c.vehicles.length, 0) || train.picked;
   $('uncouple').hidden = !inTow;
-  const wagons = shunt?.near(train);
-  $('couple').hidden = !wagons;
-  if (wagons) $('couple').textContent = `Couple (${wagons.cut.vehicles.length} wagon${wagons.cut.vehicles.length === 1 ? '' : 's'} ${Math.round(wagons.gapM)} m ${wagons.way > 0 ? 'ahead' : 'behind'})`;
+  const offer = wagons.near(train) || shunt?.near(train);
+  $('couple').hidden = !offer;
+  if (offer) $('couple').textContent = `Couple (${offer.cut.vehicles.length} wagon${offer.cut.vehicles.length === 1 ? '' : 's'} ${Math.round(offer.gapM)} m ${offer.way > 0 ? 'ahead' : 'behind'})`;
   $('turn').hidden = !train.onTable() || !!train.turning;
   $('uncouple').textContent = `Set down ${inTow} wagon${inTow === 1 ? '' : 's'}`;
   const pts = train.nextPoints();
@@ -814,7 +815,6 @@ function breakdown(dt) {
 }
 
 let closest = Infinity, clashes = 0, clashed = null;       // clashed: who first, and where
-const under = t => { const set = new Set(); for (let i = t._at(t.s - t.length); i < t.path.length && t.path[i].s0 <= t.s; i++) { set.add(t.path[i].seg); if (t.path[i].seg.crossing) set.add(t.path[i].seg.crossing); } return set; };
 function gap() {
   const on = trains.map(under);
   for (let i = 0; i < trains.length; i++) for (let j = i + 1; j < trains.length; j++) for (const seg of on[i]) if (on[j].has(seg)) { if (!clashes++) clashed = `${trains[i].name} (${trains[i].duty}: ${trains[i].status}) and ${trains[j].name} (${trains[j].duty}: ${trains[j].status}) on ${seg.piece}${seg.sw ? ' ' + seg.sw.id : ''}, block ${seg.block?.id} owned by ${seg.block?.owner?.name}; they hold ${[trains[i], trains[j]].map(t => [...t.owned].map(b => b.id).join(' ') + (t.unsignalled ? ' (unsignalled)' : '') + (t.auto ? '' : ' (driven)') + ' v=' + t.speed.toFixed(1) + ' s=' + t.s.toFixed(0) + ' len=' + t.length.toFixed(0) + ' path ' + t.path[0].s0.toFixed(0) + '..' + ' at ' + t.lead.position.x.toFixed(0) + ',' + t.lead.position.z.toFixed(0) + ' on ' + [...under(t)].map(g => g.block?.id).filter((v, k, l) => l.indexOf(v) === k).join('>')).join(' | ')} seg at ${seg.x.toFixed(0)},${(-seg.y).toFixed(0)}`; break; }
@@ -824,23 +824,22 @@ function gap() {
 }
 if (Number(params.get('warp'))) await stage(0.96, `Running the clocks on ${params.get('warp')} s`);
 // (Also `game.run(seconds)`, for a script in the page: tools/page-eval.sh.)
-// A train taken past a signal at danger has nothing to stop it: if it comes up against another, it is off the rails.
-function struck() {
-  for (const t of trains) if (t.danger && !t.derailed && Math.abs(t.speed) > 0.5) {
-    // (On the same piece of track, or one that crosses it: a train on the next line is only passing.)
-    const mine = under(t);
-    const hit = trains.find(o => o !== t && [...under(o)].some(seg => mine.has(seg)) && o.vehicles.some(b => t.vehicles.some(a => a.position.distanceTo(b.position) < 7)));
-    if (hit) { t.derail(Math.sin(t.s) > 0 ? 1 : -1); if (t.derailed) t.derailed.into = hit.name; t.danger = false; t.dangerIn.clear(); }
+// A hidden engine is found by a train in the player's hand that comes within 40 m of it, and by nothing else.
+function find() {
+  for (const t of trains) if (t.hidden && trains.some(o => comesUpon(o, t.vehicles.map(v => v.position)))) {
+    markFound(t.hidden); t.hidden = false;
+    cards.refresh();
+    note = `You have found ${t.name}. It is yours to drive: pick it from the train list. From now on it lives at the engine shed.`; noteFor = 14;
   }
 }
-const runOn = seconds => { for (let t = seconds; t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); struck(); breakdown(0.05); yard?.update(0.05); shunt?.meet(0.05, trains); shunt?.update(0.05); gap(); } };
+const runOn = seconds => { for (let t = seconds; t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); find(); breakdown(0.05); yard?.update(0.05); shunt?.meet(0.05, trains); shunt?.update(0.05); wagons.meet(0.05, trains); wagons.update(0.05); gap(); } };
 runOn(Number(params.get('warp') || 0));
 if (yard) for (const e of yard.engines) e.train.smoke = smoke;
 if (shunt?.engine) shunt.engine.smoke = smoke;
 for (const t of trains) t.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
 train = followed;
 if (params.get('lampsout') === '1') train.lampsOut = true;
-window.game = { camera, renderer, scene, sound, get mines() { return { ...mines.userData, light: lightMines }; }, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt, card, run: runOn, listed, follow: i => actions.followTrain(i), get clashes() { return clashes; } };
+window.game = { camera, renderer, scene, sound, get mines() { return { ...mines.userData, light: lightMines }; }, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt, wagons, meetings, card, run: runOn, listed, follow: i => actions.followTrain(i), get clashes() { return clashes; } };
 
 // Dev: ?hide=scenery,track,terrain,trains,stops,signals,yard leaves those out of the picture, to see what each costs.
 for (const name of hidden) {
@@ -864,19 +863,16 @@ renderer.setAnimationLoop(() => {
   timer.update();
   const dt = params.has('step') ? Number(params.get('step')) : Math.min(timer.getDelta(), 0.1);   // ?step= holds the world still
   for (const t of trains) t.update(dt);
-  struck();
-  for (const t of trains) if (t.hidden && Math.min(t.lead.position.distanceTo(camera.position), t.lead.position.distanceTo(train.lead.position)) < FIND_M) {
-    markFound(t.hidden); t.hidden = false;
-    cards.refresh();
-    note = `You have found ${t.name}. It is yours to drive: pick it from the train list. From now on it lives at the engine shed.`; noteFor = 14;
-  }
+  find();
   breakdown(dt);
   yard?.update(dt);
   tables.update();
   shunt?.meet(dt, trains);
   shunt?.update(dt);
+  wagons.meet(dt, trains);
+  wagons.update(dt);
   noteFor -= dt;
-  { const s = shunt?.said; if (s) { note = s; noteFor = 5; } }
+  { const s = shunt?.said || wagons.said; if (s) { note = s; noteFor = 5; } }
   updateLevers(track, dt);
   sound.update(dt, trains, camera);
   if (signalsAs() !== signalsStyle) {             // the player chose the other kind on the panel
@@ -905,8 +901,8 @@ renderer.setAnimationLoop(() => {
   smoke.uniforms.light.value = 0.3 + 0.7 * Math.min(1, look.hemiPower / 0.9 * (0.35 + 0.65 * look.sky));
   trackMesh.userData.cull?.(camera);      // and the line itself, patch by patch
   scenery?.userData.cull?.(camera);       // scenery out of sight or too far off to make out is not drawn
-  // A vehicle far off is drawn from its lighter stand-in (?lod=off: never).
-  if (farTrains) for (const t of trains) for (const v of t.vehicles) {
+  // A vehicle far off is drawn from its lighter stand-in (?lod=off: never). (The yard's wagons too: it may take some back while they are far off.)
+  if (farTrains) for (const t of [...trains, ...wagons.cuts, ...(shunt?.stock || [])]) for (const v of t.vehicles) {
     const lod = v.userData.far;
     if (!lod) continue;
     const d = v.position.distanceTo(camera.position), far = d > (lod.visible ? FAR_M * 0.9 : FAR_M);

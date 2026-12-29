@@ -10,8 +10,8 @@ import { glowTarget } from './glows.js';
 import { lighter } from './scene.js';
 import { curveLimit, limited, oldTip } from './limits.js';
 import { GAUGE_M, SLIDE_M, NoRails, canSet, setFor, across, carries, slideAt, craneReaches, CHANGER_MAX, CHANGER_AUTO, blockFor } from './gauge.js';
+import { MEET } from './couple.js';
 
-const COUPLING_GAP = 0.6;
 const BY_HAND = 'no crane can reach it · press I to put it back';     // the note of a train off the rails on narrow track
 
 function wheelset(x, r, mat) {
@@ -446,6 +446,7 @@ export class Train {
     this.home = false;         // stays at its stop until sent on an errand
     this.engine = null;        // the leading engine's figures (src/roster.js); null runs a middling default
     this.unsignalled = false;  // yard stock: it neither asks for blocks nor holds any (src/shunt.js)
+    this.picked = 0;           // how many vehicles at the tail were coupled on plain track (src/wagons.js): what is set down first
     this.tows = [];            // the cuts of wagons coupled to it (kept by the yard, src/shunt.js); they hold no block of their own
     this.held = null;          // set to a status line, the train stays at the stop it is calling at (a yard at work on it)
     this.onCall = null;        // stop => {...}: told when the train comes to a stand at a stop
@@ -472,10 +473,10 @@ export class Train {
     let off = 0;
     for (const v of this.vehicles) {
       v.userData.offset = off + v.userData.length / 2; // centre, measured back from the front
-      off += v.userData.length + COUPLING_GAP;
+      off += v.userData.length + MEET.gap;
       if (v.parent !== this.group) this.group.add(v);
     }
-    this.length = off - COUPLING_GAP;
+    this.length = off - MEET.gap;
     const hauled = this.vehicles.slice(1);
     if (hauled.length && hauled.every(v => v.userData.weightT)) this.trailT = hauled.reduce((sum, v) => sum + v.userData.weightT, 0);
     else if (!hauled.length) this.trailT = 0;
@@ -485,6 +486,7 @@ export class Train {
   split(n) {
     const whole = this.length, cut = new Train(this.track, this.vehicles.splice(-n), []);
     this._measure();
+    this.picked = Math.max(0, this.picked - n);
     Object.assign(cut, { auto: false, accidents: false, unsignalled: true, service: 'wagons', path: this.path.map(e => ({ ...e })), s: this.s - (whole - cut.length) });
     return cut;
   }
@@ -798,6 +800,12 @@ export class Train {
     return best;
   }
 
+  /** On an errand: the pieces of its route it will stand on where `_abeam` has it stop (none if its route never comes there). */
+  _placeAbeam() {
+    const d = this._abeam();
+    return d === null ? [] : this.path.slice(this._at(this.s + d - this.length), this._at(this.s + d) + 1).map(e => e.seg);
+  }
+
   /** Distance to the first stop this train serves going on through a connection, by whichever way at further points is nearer. */
   _stopBeyond(conn, sets, reach = 1200, gone = 0, depth = 0) {
     let { seg, end } = conn;
@@ -867,6 +875,39 @@ export class Train {
     const e = this.path[this._at(s)];
     const d = THREE.MathUtils.clamp(s - e.s0, 0, e.seg.len);
     return segFrame(e.seg, e.dir > 0 ? d : e.seg.len - d, e.dir, out);
+  }
+
+  /**
+   * Where another train lies on this one's route: { from, to, same }, the stretch of `path` it stands on in
+   * this train's own metres (the front of this train is at `s`, its tail at `s - length`), and whether it
+   * faces the same way along it; null if none of it is on this route. (Wagons to be coupled, src/wagons.js.)
+   */
+  spanOf(other) {
+    const lo = other.s - other.length, hi = other.s, on = new Map();
+    for (const x of other.path) if (x.s0 <= hi && x.s0 + x.seg.len >= lo) on.set(x.seg, x);
+    let from = Infinity, to = -Infinity, same = true;
+    for (const e of this.path) {
+      const x = on.get(e.seg);
+      if (!x) continue;
+      const a = Math.max(lo, x.s0) - x.s0, b = Math.min(hi, x.s0 + x.seg.len) - x.s0, fwd = x.dir === e.dir;
+      from = Math.min(from, e.s0 + (fwd ? a : e.seg.len - b)); to = Math.max(to, e.s0 + (fwd ? b : e.seg.len - a)); same = fwd;
+    }
+    return to >= from ? { from, to, same } : null;
+  }
+
+  /** Standing wagons ahead on this train's route, within the distance it asks for signals in: { d, cut }, how far it may still go (`MEET.standOff` short of them), or null. */
+  _wagonsAhead() {
+    const need = this.speed * this.speed / (2 * SERVICE_BRAKE * 0.8) + 150;
+    let best = null;
+    for (let i = this._at(this.s); i < this.path.length && this.path[i].s0 - this.s < need; i++) {
+      for (const cut of this.path[i].seg.wagons || []) {
+        const span = this.spanOf(cut);
+        if (!span || span.to <= this.s) continue;          // (behind the front: none of its business)
+        const d = span.from - this.s - MEET.standOff;
+        if (!best || d < best.d) best = { d, cut };
+      }
+    }
+    return best;
   }
 
   /** The segments under the train, from its tail to its front. */
@@ -1071,6 +1112,11 @@ export class Train {
           }
         }
         this._blocker = want.find(x => x.owner)?.owner || null;   // whose train shows us the red
+        // Standing wagons close a section to a train with its own driver, as a train in it would (src/wagons.js marks it).
+        // (To the breakdown crane too, even where the train in trouble holds it: let in, it would stand there when its work is
+        // done, shut in by the wagons, and hold the section against the player coming back for them. Its gang walks: `_drive`.)
+        const cut = this.auto && want.map(x => (x.wagons?.size ? [...x.wagons][0] : null)).find(Boolean) || null;
+        if (cut && (!this._blocker || (this.hurrying && this._blocker === this.errand.train))) this._blocker = cut;
         // The breakdown crane is out (`giveWay`: the sections on its road ahead, and the crane): a train with its own
         // driver takes none of them, and waits at its signal. One already on that road runs on, to clear it.
         if (this.giveWay && this.auto && !this._blocker && this.giveWay.crane.follows !== this && !this.giveWay.road.has(blockFor(path[this._at(this.s)].seg)) && want.some(x => this.giveWay.road.has(x))) this._blocker = this.giveWay.crane;
@@ -1082,7 +1128,7 @@ export class Train {
           continue;
         }
         // The breakdown crane goes into the sections the train in trouble holds (and no other train's), to work close up.
-        if (this._blocker && this.hurrying && want.every(x => !x.owner || x.owner === this.errand.train)) { cur = b; continue; }
+        if (this._blocker && !cut && this.hurrying && want.every(x => !x.owner || x.owner === this.errand.train)) { cur = b; continue; }
         if (this._blocker) { const p = path[i - 1]; return d - 10 - ((p.dir === p.seg.fwd ? p.seg.sig : p.seg.sigBack)?.back || 0); }
         for (const x of want) {
           x.owner = this; this.claims.add(x); this.owned.add(x);
@@ -1213,11 +1259,11 @@ export class Train {
     }
   }
 
-  /** Throw the train off the rails where it is, to fall to the right (+1) or left (-1). */
-  derail(out, accident = false) {
-    if (this.derailed || !this.accidents) return;       // (a train that has no accidents never comes off, whatever asks: the breakdown crane, above all)
+  /** Throw the train off the rails where it is, to fall to the right (+1) or left (-1). `force`: even one that has no accidents. */
+  derail(out, accident = false, force = false) {
+    if (this.derailed || !(this.accidents || force)) return;       // (wagons struck too hard are forced off, src/wagons.js; any other train with no accidents, the breakdown crane or an engine off an engine shed, stays on)
     // A derailment (`minor`): off the rails and stopped within a few lengths of rail, still on its
-    // wheels. An accident (run into another train, or off at half as fast again as would tip it):
+    // wheels. An accident (off at half as fast again as would tip it, or into a turntable's pit):
     // over on its side after ploughing on, 45 m at most. Either waits for the breakdown crane,
     // or for the player to put it back (`recover`).
     this.derailed = accident
@@ -1494,6 +1540,12 @@ export class Train {
       // it cannot draw up, so its gang walk forward with jacks and the job takes longer).
       let b = this.waiting ? this._blocker : null, far = false;
       for (let n = 0; n < 6 && b && b !== this.errand.train && b.waiting && Math.abs(b.speed) < 0.1; n++) { b = b._blocker; far = true; }
+      // Wagons standing in the wreck's own section, or in one the crane would stand in to work, are part of the wreck: the crane
+      // can draw no nearer (src/wagons.js).
+      if (b && b.service === 'wagons') {
+        const on = new Set([...this.errand.train.standsOn(), ...this._placeAbeam()].map(x => x.block).filter(Boolean));
+        if (b.standsOn().some(x => on.has(x.block))) { b = this.errand.train; far = true; }
+      }
       this.errand.stuck = b && b === this.errand.train ? (this.errand.stuck || 0) + dt : 0;
       if (this.errand.stuck > 6) { this.errand.arrived = true; this.errand.far = far; }
     }
@@ -1581,6 +1633,8 @@ export class Train {
     }
     this.backing = backing;
     this._red = this.unsignalled ? Infinity : this._signals();
+    // A train with its own driver stops short of wagons standing in its own section (set down there, or met by the crane).
+    if (this.auto && !this.unsignalled && !this.derailed) { const w = this._wagonsAhead(); if (w && w.d < this._red) { this._red = w.d; this._blocker = w.cut; } }
     this._back = this._behind();
     const was = this.waiting;
     this.waiting = this._red < 14 && Math.abs(this.speed) < 0.3 && !this.derailed;
@@ -1622,7 +1676,7 @@ export class Train {
     const ds = to - this.s;
     if (Math.abs(ds - this.speed * dt) > 1e-9) {
       // The end of a siding, or of some vehicle's rails. Into the buffers at more than a walking pace and it comes off.
-      const hard = Math.abs(this.speed) > 4 && this.accidents && !this.derailed;
+      const hard = Math.abs(this.speed) > MEET.bump && this.accidents && !this.derailed;
       if (hard) { this.speed *= 0.3; this.derail(1); } else this.speed = 0;
     }
     const from = this.s;
