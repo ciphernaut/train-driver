@@ -174,3 +174,19 @@ test('an engine off shed with wagons coupled behind it on the line is not driven
   run(w, 1);
   assert.equal(spare.toShed, true);
 });
+test('nor at a shed whose roads cross: with wagons it runs on past and the shed goes on with its work; without them it goes on shed', () => {
+  for (const how of ['picked up', 'in tow']) {
+    let towed = [];
+    const w = world(DEFAULT_LAYOUT, { tow: () => towed }), { yard } = w, [spare] = [yard.addEngine(placeholderLoco()), yard.addEngine(placeholderLoco())];
+    yard.call(spare);
+    assert.ok(run(w, 400, () => yard.out.includes(spare) && !yard.job && spare.s > 200), 'off shed');
+    if (how === 'picked up') { spare.join(new Train(w.track, [placeholderCoach(0x7a2230), placeholderCoach(0x7a2230)], [])); spare.picked = 2; }
+    else towed = [new Train(w.track, [placeholderCoach(0x7a2230)], [])];
+    const from = spare.s;
+    assert.equal(run(w, 3000, () => !yard.out.includes(spare)), false, `${how}: not taken on shed`);
+    assert.ok(spare.s - from > w.track.lapM && w.trains.includes(spare), `${how}: past the shed and still running`);
+    assert.ok(run(w, 300, () => !yard.job), `${how}: the shed finishes what it does`);
+    if (how === 'picked up') { spare.split(2); spare.picked = 0; } else towed = [];
+    assert.ok(run(w, 4000, () => yard.engines.some(e => e.train === spare && e.road) && !yard.job), `${how}: without them it is on shed (${spare.status})`);
+  }
+});

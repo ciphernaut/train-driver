@@ -683,6 +683,8 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     If it is the first of the yard's cuts, the pilot standing clear of a driven train stands behind it (probed in Node,
     2026-12-29) and shuts it in from the root's side, as it always has the first cut. If every cut in the yard stands too near
     its points to leave the pilot room, it stands on the points all the same, and the player cannot throw them.
+  - Refused with `the pilot is bringing wagons into that siding`, the player has to take the train out of the yard before the
+    pilot goes on: it stands still while a driven train is there, so waiting in the yard changes nothing.
   - A cut pushed into a siding ahead of its engine is turned end for end as the yard takes it (each wagon where it stood):
     seen only on wagons that look different from their two ends.
   - A goods train the yard has booked, taken in hand by the player and given back to its driver with wagons it did not come

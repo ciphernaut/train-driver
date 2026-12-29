@@ -324,8 +324,6 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
   /** What a through shed does each frame before its own work. Says whether it may go on with its job, or begin one. */
   function workThrough(dt) {
     const all = trains();
-    // An engine off shed that has picked up wagons is not driven home by itself: it would only run through.
-    for (const { train: t } of out) if (t.toShed !== !laden(t)) { t.toShed = !t.toShed; t.reroute(); }
     hold();
     spaceOut(all);
     if (!lined) fallIn(all);
@@ -343,11 +341,14 @@ export function buildYard(track, def, style = 'real', hooks = {}) {
   function update(dt) {
     for (const eng of engines) if (eng !== job?.eng) rest(eng, dt);
     if (wanted && wanted !== job?.eng && engines.includes(wanted)) say(wanted, turn());
+    // An engine off shed that has wagons is not driven home by itself: it would only run through, or stand across a table that is no way through.
+    for (const { train: t } of out) if (t.toShed !== !laden(t)) { t.toShed = !t.toShed; t.reroute(); }
     if (at.through) { if (!workThrough(dt)) return; }
     else {
       // The engine out on the line. Once the road on shed is the end of its route, the table is
       // set for it and made part of that route, so it runs straight on.
-      if (!joined) away = out.find(e => routedIn(e.train)) || out[0] || null;
+      // (One with wagons is not the shed's to take, whoever drives it.)
+      if (!joined) { const alone = out.filter(e => !laden(e.train)); away = alone.find(e => routedIn(e.train)) || alone[0] || null; }
       if (away) {
         const t = away.train, last = t.path.at(-1);
         if (!joined && !job && t.path.some(e => e.seg === at.arrive.seg) && swing(nearer(at.arrive.th), dt) && last.seg === at.arrive.seg) {

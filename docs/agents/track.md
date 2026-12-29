@@ -608,7 +608,8 @@ stays on). Nothing couples unless it was the train's own tail that met them, and
 `wagons.near` offers nothing. The desk has one Set down button: it counts what the next press leaves, the yard's wagons first.
 
 An engine off an engine shed with wagons picked up on the line is, like one with a yard's in tow, a train with wagons
-(`laden` in `src/yard.js`): its own driver does not make for the shed, and it is not taken on shed.
+(`laden` in `src/yard.js`): its own driver does not make for the shed, and it is not taken on shed. This holds at both kinds of shed: at the
+first world's the wagons once stood across the table for good.
 
 A siding the pilot has chosen for wagons it is about to bring (`job.to`) looks empty until they are in it. Wagons set down there
 call its job off if it is a sort whose cut has not moved yet (the pilot goes back to the lead); otherwise they are refused: `the
