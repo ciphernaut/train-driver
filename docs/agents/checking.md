@@ -70,7 +70,7 @@ words, how many vehicles the train has and how many it picked up, and the meetin
 them down on four rails with the desk's button: it returns `ok`, `failed`, the four vehicles' `gauges` before they were set down, how many
 vehicles are left in the train and how many are in the `cut`, and the meetings. `yard.js` (`PAGE_EVAL_TIMEOUT=600000
 tools/page-eval.sh 'scene=scene-couple-test&stand=west,-60' tools/couple-checks/yard.js`) fetches the yard's three wagons, sets
-them down on the main line, picks them up again and pushes them back into their siding, all by the desk's buttons: it returns
+them down on the main line, picks them up again and pushes them back into their siding, all by the desk's buttons, looking from 500 m off as the yard takes them and then from close to (they must be drawn in full): it returns
 `ok`, `failed`, how many `wagons` and from which `road`, how many cuts the yard and the line have at the end (1, and the scene's
 own 2), and the meetings. `danger.js` (`PAGE_EVAL_TIMEOUT=600000 tools/page-eval.sh 'trains=2&crane=off&yard=off'
 tools/couple-checks/danger.js`, the first world) takes a train past a signal at danger on to the one ahead, gently and then too

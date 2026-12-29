@@ -67,10 +67,16 @@ h.halt(t);
 await h.frames();
 want($('uncouple').textContent === 'Set down 3 wagons', `the button offers to set them down (it says "${$('uncouple').textContent}")`);
 const mine = t.vehicles.slice(1);
+// (Seen from 500 m off as the yard takes them, so drawn from their far-off stand-ins; close to again, below, they must be themselves.)
+const lookFrom = async m => { const p = mine[0].position, from = p.clone(); from.y += m; from.x += 1; game.rig.teleport(from, p); await h.frames(); };
+await lookFrom(500);
+want(mine.every(v => v.userData.far?.visible), 'far off, the wagons are drawn from their stand-ins');
 $('uncouple').click();
 await h.frames();
 want(S.cuts.length === 1 && S.cuts[0].road === road && S.cuts[0].vehicles.length === n, 'they are the yard\'s again, in the same siding');
 want(t.vehicles.length === 1 && t.picked === 0, 'the engine is alone');
+await lookFrom(20);
+want(mine.every(v => !v.userData.far?.visible && v.userData.model.visible), 'close to, the wagons the yard took are drawn in full');
 want(!game.wagons.cuts.some(c => c.vehicles.some(v => mine.includes(v))), 'the line has none of them');
 want($('uncouple').hidden, 'nothing more is offered to set down');
 

@@ -902,8 +902,8 @@ renderer.setAnimationLoop(() => {
   smoke.uniforms.light.value = 0.3 + 0.7 * Math.min(1, look.hemiPower / 0.9 * (0.35 + 0.65 * look.sky));
   trackMesh.userData.cull?.(camera);      // and the line itself, patch by patch
   scenery?.userData.cull?.(camera);       // scenery out of sight or too far off to make out is not drawn
-  // A vehicle far off is drawn from its lighter stand-in (?lod=off: never).
-  if (farTrains) for (const t of [...trains, ...wagons.cuts]) for (const v of t.vehicles) {
+  // A vehicle far off is drawn from its lighter stand-in (?lod=off: never). (The yard's wagons too: it may take some back while they are far off.)
+  if (farTrains) for (const t of [...trains, ...wagons.cuts, ...(shunt?.stock || [])]) for (const v of t.vehicles) {
     const lod = v.userData.far;
     if (!lod) continue;
     const d = v.position.distanceTo(camera.position), far = d > (lod.visible ? FAR_M * 0.9 : FAR_M);
