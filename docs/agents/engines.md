@@ -240,6 +240,7 @@ the source open, the choice follows the design and the period of its roster coun
 | Red Marten (`train-loco-soviet`) | 1 high on the smokebox door | electric | The hooded lamp suits the 1932 Soviet IS used for this fictional engine’s figures. The lower fittings connect to pipes. |
 | Brindle (`train-loco-works-tank`) | 0 | — | The brass centre on the smokebox door is the fastening. The front footplate is bare. |
 | Harrow Vale (`train-br01`) | 1 high on the smokebox door, 2 above the buffer beam | electric | The three matching bulbs suit a 1926 Class 01 express Pacific. Their centres and widths come from the emission mesh, with depth at the front of each round bulb. |
+| Transit train 01 (`train-cc0-transit-01`) | 1 above the windscreen | sealed | The forward LED on this stylised cab suits a modern unit. The lights on the desk and the rear LED face elsewhere. |
 
 **Dark engines:** Old Samson (`train-crane-steam`). The front deck carries
 packing timbers under a hook and a white-painted jib tip. There is no forward lamp.
