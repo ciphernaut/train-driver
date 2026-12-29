@@ -101,16 +101,30 @@ export function buildWagons(track, { shunt = null, onMeet = null, onFound = null
     return '';
   }
 
-  /** Set down the wagons a train picked up, where it stands: '' when done, or why not. */
+  /** Set down what a train has coupled, where it stands: '' when done, or why not. The yard's wagons in tow first, then what it picked up. */
   function setDown(P) {
-    if (!P.picked) return 'nothing is coupled';
+    const tows = shunt?.towed(P) || [];
+    if (!tows.length && !P.picked) return 'nothing is coupled';
+    if (P.derailed) return 'the train is off the rails';
     if (Math.abs(P.speed) > 0.3) return 'stop first';
+    // (Set down, it stands: still drifting towards them, or being drawn up to others, it would couple them again at once.)
+    const done = () => { P.speed = 0; if (drawUp?.train === P) { drawUp = null; P.throttle = 0; } return ''; };
+    if (tows.length) {
+      const segs = tows.flatMap(c => c.standsOn());
+      if (segs.some(seg => seg.yard)) return shunt.setDown(P) || done();   // any of them still in the yard: the yard's rule, and its words
+      const fault = setDownFault(segs);
+      if (fault) return fault;
+      for (const c of shunt.letGo(P)) adopt(c);
+      return done();
+    }
     const n = P.picked, first = P.vehicles.at(-n).userData, from = P.s - P.length, to = P.s - first.offset + first.length / 2;
-    const fault = setDownFault(P.path.filter(e => e.s0 < to && e.s0 + e.seg.len > from).map(e => e.seg));
+    const segs = P.path.filter(e => e.s0 < to && e.s0 + e.seg.len > from).map(e => e.seg);
+    if (shunt && segs.some(seg => seg.yard)) return shunt.setDown(P) || done();     // brought into a yard: the yard takes them, or says why not
+    const fault = setDownFault(segs);
     if (fault) return fault;
     adopt(P.split(n));
     P.update(0);
-    return '';
+    return done();
   }
 
   /** What comes upon the cuts, a step of the game at a time: a hidden one is found by a train in the player's hand, and one such a train runs into is coupled, stops it, or is thrown off the road with it. */

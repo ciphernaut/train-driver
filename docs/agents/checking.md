@@ -67,7 +67,7 @@ coupling test line, by the player's levers and buttons (`helper.mjs` is shared b
 siding, presses Couple and draws them out. It returns `ok`, `failed` (what went wrong, in words), the button's
 words, how many vehicles the train has and how many it picked up, and the meetings. `haul.js` (same address, with
 `PAGE_EVAL_TIMEOUT=300000`) picks up those two and a third that changes gauge, hauls them over the changer and sets
-them down on four rails: it returns `ok`, `failed`, the four vehicles' `gauges` before they were set down, how many
+them down on four rails with the desk's button: it returns `ok`, `failed`, the four vehicles' `gauges` before they were set down, how many
 vehicles are left in the train and how many are in the `cut`, and the meetings. Run both after changing
 `src/wagons.js` or `src/couple.js`.
 

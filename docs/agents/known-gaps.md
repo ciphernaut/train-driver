@@ -670,8 +670,19 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   - Only wagons picked up on plain track can be set down there; the wagons a train came with cannot be uncoupled.
   - Wagons can be set down anywhere on a running line, and nothing warns the player that the trains behind will stand
     until they are fetched.
-  - A train off the rails can set its wagons down: they stand on the rails at once, while the engine lies where it fell.
   - Setting down has been driven by script only, on the test line.
+  - A yard can be emptied: wagons taken out and left on the line are the line's, and the pilot has nothing to sort until
+    they are brought back.
+  - A cut longer than 37 m brought back into a yard is left where it is by the pilot until a train fetches it; it cannot be
+    parted (wagons are set down all together), so it fills its siding till then.
+    If it is the first of the yard's cuts, the pilot standing clear of a driven train stands behind it (probed in Node,
+    2026-12-29) and shuts it in from the root's side, as it always has the first cut.
+  - A cut pushed into a siding ahead of its engine is turned end for end as the yard takes it (each wagon where it stood):
+    seen only on wagons that look different from their two ends.
+  - A goods train the yard has booked, taken in hand by the player and given back to its driver with wagons it did not come
+    with: those it picked up on the line are treated as its own, so the yard keeps up to three of them and a longer lot is
+    parted; with wagons in tow from the yard it stands there, `exchanging wagons at…`, until the player sets them down.
+    (Seen in a probe in Node, 2026-12-28.)
 - A failed comparison in a test, of a train, a block, a piece of track or a model, once took all the machine's
   memory (see `docs/agents/checking.md`, "A failing test must not take the machine with it"). `tests/assert.mjs`
   now keeps both sides out of the error (anything of more than a thousand values, counted as Node would write them); `assert.ok` is Node's own, so do not give it a train for a message; an error of another kind that carries such a thing (a property of a thrown

@@ -46,9 +46,8 @@ want(gauges.join() === 'standard,standard,standard,narrow', `only the last wagon
 want(t.vehicles.every(v => v.parent === t.group), 'every vehicle is in the train\'s group');
 want(!button.hidden && button.textContent === 'Set down 3 wagons', `the button offers to set down three (it says "${button.textContent}")`);
 
-// Set down there.
-const why = game.wagons.setDown(t);
-want(why === '', `the wagons are set down (it says "${why}")`);
+// Set down there, by the button.
+button.click();
 await h.frames();
 const cut = game.wagons.cuts.at(-1);
 want(t.vehicles.length === 1 && t.picked === 0, 'the engine is alone');

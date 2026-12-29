@@ -585,7 +585,25 @@ coupled`, `stop first` (over 0.3 m/s), or what `setDownFault` says of the pieces
 gauge changer, a crossing or a turntable; what the engine stands on does not count). A wagon keeps the gauge it is set to.
 The cut marks its sections at once, so a running line is closed behind the player's train, to every train with its own
 driver, until the wagons are fetched. Buffered up to them still, the train is not offered them again until it has drawn
-clear. Wagons in tow in a yard are set down by the yard's own rule (an empty siding), and before any others.
+clear. A train off the rails sets nothing down (`the train is off the rails`).
+Setting down brings the train to a stand and calls off a draw-up.
+
+**The edge of the yard.** A worked yard (`src/shunt.js`) couples at either end and tows its wagons as trains of their own
+(`shunt.towed(train)`); the line couples at the tail and makes them part of the train (`train.picked`). Each way holds on its own
+ground, and wagons change hands only by being set down. `wagons.setDown(train)` is the one way in, and takes the yard's wagons in
+tow first, then, asked again, what was picked up:
+
+- In tow, any part of them on the yard's track: the yard's rule and words (`shunt.setDown`: an empty siding, clear of its points).
+- In tow, all of them out of the yard: the line's rule. The yard lets them go (`shunt.letGo`: out of its `stock`, in tow no more)
+  and `adopt` takes each cut where it stands: it marks its sections, and is picked up at the tail like any other.
+- Picked up, any part of them on the yard's track: `shunt.setDown` again, which takes them for the yard's own if they stand in an
+  empty siding clear of its points. Refused, the train is whole again. All the yard's stock faces away from the root (`front` and `rear` measure it so),
+  so a cut pushed in ahead of its engine is made again facing that way, its vehicles in the other order, each where it stood.
+- Picked up, all of them on plain track: as above.
+
+The yard books no train for an exchange that has wagons picked up on the line. A cut brought back may be longer than the pilot can
+handle (`CUT_MAX`, 37 m: with it and the engine in the neck there is no room for more): the yard takes it, and the pilot neither sorts it nor
+gives it to a goods train.
 
 **A layout's own** are its `standing: [{ at, alongM, rake, facing, hidden, gauge }]`: each entry a cut with its front `alongM`
 beyond the label. `facing: -1` stands it against the way the line is laid; `hidden: true` keeps it off the map and lists until

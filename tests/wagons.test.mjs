@@ -4,12 +4,13 @@ import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import * as THREE from 'three';
 import { buildTrack } from '../src/world.js';
-import { locate } from '../src/layout.js';
+import { locate, DEFAULT_LAYOUT } from '../src/layout.js';
 import { buildBlocks, updateSignals } from '../src/signals.js';
 import { buildPackVehicle, Train } from '../src/train.js';
 import { blockFor, NoRails } from '../src/gauge.js';
 import { MEET } from '../src/couple.js';
 import { buildWagons } from '../src/wagons.js';
+import { shuntNet, buildShunt } from '../src/shunt.js';
 import { WORLDS } from '../src/worlds.js';
 import { runWorld } from '../tools/run-world.mjs';
 import { layout as LINE } from '../generators/couple-test-line.mjs';
@@ -524,4 +525,236 @@ test('wagons still hidden are not offered, though a long vehicle\'s tail is with
   P.place(locate(track, 'mid', 44));                                     // 5 m nearer
   run(w, [P], 1);
   assert.ok(!cut.hidden && wagons.near(P).cut === cut);
+});
+
+/** The test line with its yard (no pilot in it, and no wagons until a test puts a cut there): `w.shunt`, and the wagons told of it. */
+function yardWorld() {
+  const track = buildTrack(LINE);
+  buildBlocks(track, locate(track, 'start'));
+  const shunt = buildShunt(shuntNet(track, LINE.shunt)), met = [];
+  return { track, shunt, met, wagons: buildWagons(track, { shunt, onMeet: m => met.push(m) }) };
+}
+/** An engine in the test's hand in a yard siding, 12 m short of the cut that stands there: facing it, or (`back`) with its tail to it. */
+function inSiding(w, cut, name, back = false) {
+  const P = new Train(w.track, [stock()], []), { shunt } = w;
+  P.auto = false; P.name = name;
+  shunt.net.setRoad(cut.road);
+  const loc = shunt.net.spot(cut.road, shunt.rear(cut) - 12 - (back ? P.length : 0));
+  P.place(back ? { ...loc, dir: -loc.dir } : loc);
+  P.update(0);
+  return P;
+}
+/** Is any of it on the yard's track; is all of it on plain track of the line (no points, none of the yard's)? */
+const onYard = t => t.standsOn().some(seg => seg.yard), onLine = t => !t.standsOn().some(seg => seg.yard || seg.sw);
+
+test('the yard\'s wagons towed out and set down on the line are the line\'s; picked up there and taken back into an empty siding, the yard\'s again', () => {
+  const w = yardWorld(), { track, wagons, shunt } = w;
+  assert.ok(shunt.addCut([stock(STD, 5), stock(STD, 8)]));
+  const cut = shunt.cuts[0], road = cut.road, P = inSiding(w, cut, 'P');
+  creep(w, P, 1, 1.2);                                                   // the yard couples them at the engine's front
+  assert.deepEqual([shunt.towed(P).length, P.vehicles.length, P.picked, shunt.cuts.length], [1, 1, 0, 0]);
+  assert.equal(shunt.towed(P)[0], cut);
+  // astride the points of the main line, out of the yard: the line's rule refuses, and they stay coupled
+  creep(w, P, -1, 2, { seconds: 300, until: () => !onYard(cut) && cut.standsOn().some(seg => seg.sw) });
+  assert.equal(wagons.setDown(P), 'not on points');
+  assert.equal(shunt.towed(P)[0], cut);
+  creep(w, P, -1, 3, { seconds: 300, until: () => onLine(P) && onLine(cut) });
+  assert.ok(onLine(P) && onLine(cut) && !P.derailed);
+  assert.equal(wagons.setDown(P), '');
+  assert.deepEqual([shunt.towed(P).length, P.tows.length, shunt.cuts.length, shunt.stock.has(cut), wagons.cuts.length, cut.status], [0, 0, 0, false, 1, 'standing']);
+  assert.equal(cut.towedBy, null);
+  assert.equal(wagons.cuts[0], cut);
+  assert.ok(cut.standsOn().every(seg => seg.wagons.has(cut)) && blocksOf(cut).every(b => b.wagons.has(cut)) && cut.group.parent === wagons.group);
+  near(gapAhead(P, cut), MEET.gap, 'the gap');
+  // the engine that brought them goes away east, out of their section
+  const section = blocksOf(cut)[0];
+  creep(w, P, -1, 4, { seconds: 300, until: () => !P.owned.has(section) });
+  assert.ok(!P.owned.has(section));
+  // another engine, from the west and facing west, backs on to them
+  const Q = train(track, 'Q', 'start', 60, [STD], { back: true });
+  creep(w, Q, -1, 1.2, { seconds: 400 });
+  assert.deepEqual([Q.vehicles.map(v => v.userData.length).join(), Q.picked, wagons.cuts.length], ['6,5,8', 2, 0]);
+  // it pushes them clear of the points, the points are set for the yard and the siding they came from, and it runs in
+  const yd = points(track, 'yd'), clearOf = () => { const e = Q.path.find(x => x.seg.sw === yd); return !Q.occupies(yd) && e && Q.s < e.s0 - 8; };
+  creep(w, Q, -1, 2, { seconds: 60, until: clearOf });
+  yd.mode = 'branch'; shunt.net.setRoad(road); Q.reroute();
+  creep(w, Q, 1, 3, { seconds: 400, until: () => Q.standsOn().every(seg => seg.yard) && shunt.front(Q) > shunt.net.roads[road].end - 8 });
+  assert.ok(Q.standsOn().every(seg => seg.yard) && !Q.derailed);
+  assert.equal(wagons.setDown(Q), '');
+  assert.deepEqual([Q.vehicles.length, Q.picked, shunt.cuts.length, shunt.cuts[0].road, shunt.stock.has(shunt.cuts[0]), shunt.cuts[0].vehicles.length, wagons.cuts.length], [1, 0, 1, road, true, 2, 0]);
+  assert.equal(track.segments.filter(seg => seg.wagons?.size).length, 0);
+});
+test('in the yard the yard\'s rule holds: refused on its lead in its own words, the train whole again; and wagons stood by a layout are not for a yard', () => {
+  const w = yardWorld(), { track, wagons, shunt } = w;
+  const Z = train(track, 'Z', 'yardStem', 20, [STD, STD, STD]);
+  Z.picked = 2;
+  assert.equal(wagons.setDown(Z), 'wagons can only be set down in an empty siding, clear of its points');
+  assert.deepEqual([Z.vehicles.length, Z.picked, Z.vehicles.every(v => v.parent === Z.group), shunt.cuts.length, wagons.cuts.length], [3, 2, true, 0, 0]);
+  near(Z.length, 19.2, 'its length');
+  assert.throws(() => wagons.stand([stock()], locate(track, 'yardStem', 20)), /wagons cannot stand there/);
+  // the yard's wagons in tow, still on the yard's lead: its words too, and they stay coupled; back in their siding, it takes them
+  assert.ok(shunt.addCut([stock()]));
+  const cut = shunt.cuts[0], road = cut.road, P = inSiding(w, cut, 'P');
+  creep(w, P, 1, 1.2);
+  const far = shunt.front(P);
+  creep(w, P, -1, 2, { seconds: 200, until: () => cut.standsOn().some(seg => seg.sw) });
+  assert.ok(onYard(cut) && cut.standsOn().some(seg => seg.sw));
+  assert.equal(wagons.setDown(P), 'wagons can only be set down in an empty siding, clear of its points');
+  assert.deepEqual([shunt.towed(P).length, wagons.cuts.length], [1, 0]);
+  creep(w, P, 1, 2, { seconds: 200, until: () => shunt.front(P) > far - 3 });
+  assert.equal(wagons.setDown(P), '');
+  assert.deepEqual([shunt.towed(P).length, shunt.cuts.length, shunt.cuts[0].road, wagons.cuts.length], [0, 1, road, 0]);
+});
+test('wagons pushed into a siding ahead of the engine are taken where they stand, as a cut that faces the way the yard\'s own do', () => {
+  const w = yardWorld(), { track, wagons, shunt } = w, road = 0;
+  const R = train(track, 'R', 'west', -120, [STD, STD, STD]);
+  R.picked = 2;
+  points(track, 'yd').mode = 'branch'; shunt.net.setRoad(road); R.reroute();
+  // (its front, the end nearer the way in, has to be past the siding's own points)
+  const clearAt = Math.max(...Object.values(points(track, 'y1').legs).flat().map(seg => Math.max(...seg.u))) + 1;
+  const inside = () => R.standsOn().every(seg => seg.yard && !seg.sw) && shunt.front(R) > clearAt;
+  creep(w, R, -1, 2, { seconds: 400, until: inside });
+  assert.ok(inside() && !R.derailed);
+  const stood = R.vehicles.slice(1).map(v => v.position.clone()), [first, last] = R.vehicles.slice(1);
+  assert.equal(wagons.setDown(R), '');
+  const cut = shunt.cuts[0];
+  assert.deepEqual([R.vehicles.length, R.picked, shunt.cuts.length, cut.road, shunt.stock.has(cut), wagons.cuts.length], [1, 0, 1, road, true, 0]);
+  assert.ok(cut.vehicles[0] === last && cut.vehicles[1] === first);       // its front is the end farther in
+  [first, last].forEach((v, i) => near(v.position.distanceTo(stood[i]), 0, 'a wagon moved', 1e-3));
+  near(shunt.rear(cut) - shunt.front(R) - R.length, MEET.gap, 'the engine to the wagons', 1e-3);
+  // and the yard couples them again as it does its own: drawn off and backed on, they are in tow
+  creep(w, R, 1, 2, { seconds: 60, until: () => shunt.rear(cut) - shunt.front(R) - R.length > 8 });
+  creep(w, R, -1, 1.2);
+  assert.deepEqual([shunt.towed(R).length, shunt.cuts.length, R.picked, R.vehicles.length], [1, 0, 0, 1]);
+});
+test('with the yard\'s wagons at its front an engine still picks up at its own tail; set down, the yard\'s go first and then its own', () => {
+  const w = yardWorld(), { track, wagons, shunt } = w;
+  assert.ok(shunt.addCut([stock(STD, 5)]));
+  const cut = shunt.cuts[0], P = inSiding(w, cut, 'P');
+  creep(w, P, 1, 1.2);
+  creep(w, P, -1, 3, { seconds: 300, until: () => onLine(P) && onLine(cut) });
+  assert.equal(shunt.towed(P)[0], cut);
+  const plain = wagons.stand([stock(STD, 8)], locate(track, 'west', -100));
+  creep(w, P, -1, 1.5, { seconds: 200 });
+  assert.deepEqual([P.vehicles.map(v => v.userData.length).join(), P.picked, shunt.towed(P).length, wagons.cuts.length], ['6,8', 1, 1, 0]);
+  assert.equal(wagons.setDown(P), '');                                   // the yard's wagons, at its front
+  assert.deepEqual([shunt.towed(P).length, P.picked, P.vehicles.length, wagons.cuts.length], [0, 1, 2, 1]);
+  assert.equal(wagons.cuts[0], cut);
+  assert.equal(wagons.setDown(P), '');                                   // then what it picked up
+  assert.deepEqual([P.picked, P.vehicles.length, wagons.cuts.length, wagons.cuts[1].vehicles[0].userData.length], [0, 1, 2, 8]);
+  assert.equal(wagons.setDown(P), 'nothing is coupled');
+});
+test('the yard books no train for an exchange that has wagons picked up on the line', () => {
+  for (const picked of [0, 2]) {
+    const track = buildTrack(DEFAULT_LAYOUT);
+    buildBlocks(track, locate(track, 'start'));
+    const shunt = buildShunt(shuntNet(track, DEFAULT_LAYOUT.shunt));
+    shunt.addEngine(stock(STD, 9));
+    assert.ok(shunt.engine && shunt.addCut([stock()]));
+    const T = new Train(track, [stock(), stock(), stock()], []);
+    T.picked = picked;
+    assert.equal(shunt.book(T), !picked);
+  }
+});
+test('a siding that wagons stand in already takes no more: refused in the yard\'s words, and the train is whole again', () => {
+  const w = yardWorld(), { track, wagons, shunt } = w;
+  assert.ok(shunt.addCut([stock()]));
+  const cut = shunt.cuts[0], { road } = cut, P = new Train(track, [stock(), stock(), stock()], []);
+  P.auto = false; P.name = 'P'; P.picked = 2;
+  shunt.net.setRoad(road);
+  P.place(shunt.net.spot(road, shunt.rear(cut) - 12)); P.update(0);
+  assert.ok(P.standsOn().every(seg => seg.yard && !seg.sw), 'clear of the points');
+  assert.equal(wagons.setDown(P), 'wagons can only be set down in an empty siding, clear of its points');
+  assert.deepEqual([P.vehicles.length, P.picked, shunt.cuts.length, wagons.cuts.length], [3, 2, 1, 0]);
+  assert.equal(shunt.net.roads[road].cut, cut);
+});
+test('a cut too long for the pilot is taken by the yard and left alone by the pilot: a booked exchange goes by with a shorter one', () => {
+  const track = buildTrack(DEFAULT_LAYOUT);
+  buildBlocks(track, locate(track, 'start'));
+  const shunt = buildShunt(shuntNet(track, DEFAULT_LAYOUT.shunt)), { net } = shunt, random = Math.random;
+  assert.ok(shunt.addEngine(stock(STD, 9)));
+  // an engine nose out in a siding, with eight wagons it picked up on the line at its tail
+  const P = new Train(track, [stock(STD, 9), ...Array.from({ length: 8 }, () => stock(STD, 9.7))], []), road = net.sidings[1];
+  P.auto = false; P.picked = 8;
+  net.setRoad(road);
+  const loc = net.spot(road, net.roads[road].end - 4 - P.length);
+  P.place({ ...loc, dir: -loc.dir }); P.update(0);
+  assert.equal(shunt.setDown(P), '');
+  const long = shunt.cuts[0];
+  assert.ok(shunt.cuts.length === 1 && long.length > 80);
+  // a goods train standing on the reception road
+  const T = new Train(track, Array.from({ length: 5 }, () => stock(STD, 8)), []);
+  T.auto = false; T.unsignalled = true; T.name = 'Goods';
+  net.setRoad(net.reception);
+  T.place(net.spot(net.reception, net.roads[net.reception].end - 10)); T.update(0);
+  assert.equal(shunt.book(T), false);                                    // nothing here the pilot could give it
+  assert.ok(shunt.addCut([stock(STD, 7), stock(STD, 7)]));
+  assert.equal(shunt.book(T), true);
+  shunt.receive(T);
+  let strayed = 0, moved = 0;
+  const go = seconds => { for (let i = 0; i < seconds / 0.05; i++) { shunt.update(0.05); if (!shunt.engine.standsOn().every(seg => seg.yard)) strayed++; if (long.road !== road) moved++; } };
+  try {
+    Math.random = () => 0;                                               // (it would choose the first cut, which is the long one)
+    go(500);
+    assert.deepEqual([T.held, T.vehicles.map(v => v.userData.length).join()], [null, '8,8,7,7']);
+    T.place(locate(track, 'start')); T.update(0);                        // it goes on its way, and the pilot sorts again
+    let sorted = 0;
+    for (let i = 0; i < 60; i++) { go(10); if (shunt.job) sorted++; }
+    assert.ok(sorted > 10);
+  } finally { Math.random = random; }
+  assert.deepEqual([strayed, moved], [0, 0]);
+  assert.ok(shunt.cuts.includes(long) && !long.derailed);
+});
+test('a train off the rails sets nothing down, neither what it picked up nor the yard\'s wagons in tow; back on, it does', () => {
+  const w = yardWorld(), { track, wagons, shunt } = w;
+  const P = train(track, 'P', 'mid', 60, [STD, STD, STD]);
+  P.picked = 2;
+  P.derail(1);
+  assert.ok(P.derailed && P.speed === 0);
+  assert.equal(wagons.setDown(P), 'the train is off the rails');
+  assert.deepEqual([P.vehicles.length, P.picked, wagons.cuts.length], [3, 2, 0]);
+  P.derailed.selfRight = 1;
+  run(w, [P], 60);
+  assert.ok(!P.derailed);
+  assert.equal(wagons.setDown(P), '');
+  assert.deepEqual([P.vehicles.length, P.picked, wagons.cuts.length], [1, 0, 1]);
+  // and with wagons of the yard's in tow, out on the line
+  assert.ok(shunt.addCut([stock()]));
+  const cut = shunt.cuts[0], Q = inSiding(w, cut, 'Q');
+  creep(w, Q, 1, 1.2);
+  creep(w, Q, -1, 3, { seconds: 300, until: () => onLine(Q) && onLine(cut) });
+  Q.derail(1);
+  assert.equal(wagons.setDown(Q), 'the train is off the rails');
+  assert.deepEqual([shunt.towed(Q).length, wagons.cuts.length], [1, 1]);
+});
+test('set down while still drifting towards them, wagons are not coupled again: on the line, and in the yard', () => {
+  for (const speed of [-0.29, -0.1]) {
+    const w = world(), { track, wagons } = w, P = train(track, 'P', 'mid', 60, [STD, STD, STD]);
+    P.picked = 2; P.dir = -1; P.brake = 1; P.speed = speed;
+    assert.equal(wagons.setDown(P), '');
+    run(w, [P], 3);
+    assert.deepEqual([P.vehicles.length, P.picked, wagons.cuts.length, P.speed], [1, 0, 1, 0]);
+  }
+  const w = yardWorld(), { wagons, shunt } = w;
+  assert.ok(shunt.addCut([stock()]));
+  const Q = inSiding(w, shunt.cuts[0], 'Q');
+  creep(w, Q, 1, 1.2);
+  assert.equal(shunt.towed(Q).length, 1);
+  Q.dir = 1; Q.brake = 0; Q.speed = 0.29;
+  assert.equal(wagons.setDown(Q), '');
+  run(w, [Q], 3);
+  assert.deepEqual([shunt.towed(Q).length, shunt.cuts.length], [0, 1]);
+});
+test('setting down calls off a draw-up that has just begun: the train stays where it is, and its regulator is shut', () => {
+  const w = world(), { track, wagons } = w, P = train(track, 'P', 'mid', 60, [STD, STD, STD]);
+  P.picked = 2;
+  wagons.stand([stock()], locate(track, 'mid', 20));                     // 21 m or so behind the tail
+  assert.equal(wagons.couple(P), '');
+  for (let i = 0; i < 40 && Math.abs(P.speed) < 0.1; i++) step(w, [P]);
+  assert.ok(P.speed < 0 && P.speed > -0.3);
+  assert.equal(wagons.setDown(P), '');
+  const { s } = P;
+  run(w, [P], 10);
+  assert.deepEqual([P.vehicles.length, P.picked, wagons.cuts.length, P.throttle], [1, 0, 2, 0]);
+  near(P.s, s, 'where it stands', 0.05);
 });
