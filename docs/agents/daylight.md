@@ -30,20 +30,20 @@ stronger lamp's mount on that vehicle. The temporary wagon lamp stays on the wag
 Beyond 300 m the stand-in has trucks at rest and the lamps sit at their rest positions. Sky keeps the
 sprites until the train leaves the list, changes consist or the beam setting changes.
 
-The followed train has first use of the three shadowless spots `Sky.beams` keeps in the scene. Those it
-does not use (it has fewer than three lamps, is dark, derailed or has its lamps out) go to the
-nearest other lit trains within 400 m of the camera, one beam a train as *one beam* would make it;
+Sky keeps five shadowless spots in the scene. The followed train takes up to three.
+All remaining spots go to the nearest other lit trains within 400 m of the camera, one beam a train as *one beam* would make it;
 a train keeps its spot until it leaves that range or another has been nearer for a second
-(`spareBeams`). With the setting at *one beam* only one spot is in the scene, so no other train gets one.
-Seen from more than 40 m a glow is drawn larger, never under 0.45 degrees of view across and never
-over 6 m (`glareSize` in `src/lamps.js`), and by 150 m as much brighter as its kind is stronger
+(`spareBeams`). With the setting at *one beam* two spots stay visible, one reserved for the followed train
+and one for the nearest other train. The shunting pilot joins the line trains for lighting.
+Seen from more than 40 m a glow is drawn larger, easing up to a floor of 0.9 degrees of view
+by 60 m, capped at 14 m (`glareSize` in `src/lamps.js`), and by 150 m as much brighter as its kind is stronger
 than an oil lamp; the red tail has the same floor at a third of the strength. Within 40 m a glow
 is its size on the glass.
 Daylight turns their intensities to zero. Below 0.08 darkness the driving lamps and tail are
 off, above it their strength rises with darkness × 1.6 up to full. Oil wavers slowly and the
 carbon arc flickers. Each beam aims at rail height 45% of its reach ahead of its own glass.
 The Daylight panel's Driving lamps choice (`Sky.setBeams`) defaults to `each`: one beam
-per lamp, merging nearest pairs on the same vehicle down to three. With `one` two spots are
+per lamp, merging nearest pairs on the same vehicle down to three. With `one` three spots are
 hidden and one shines from the middle of the foremost lit vehicle's lamps, at combined
 power capped at 170. Only a mode change alters the count seen by the shaders.
 

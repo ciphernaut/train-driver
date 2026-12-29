@@ -6,7 +6,8 @@ export const KINDS = {
   arc:       { colour: '#dfe9ff', reachM: 180, power: 170, flicker: 'arc' },
   sealed:    { colour: '#ffffff', reachM: 220, power: 170, flicker: 'none' },
 };
-export const MAX_BEAMS = 3, ONE_BEAM_MAX = 170, DEFAULT_SIZE_M = 0.25;
+export const MAX_BEAMS = 3, SCENE_BEAMS = MAX_BEAMS + 2, SINGLE_MODE_BEAMS = 2;
+export const ONE_BEAM_MAX = 170, DEFAULT_SIZE_M = 0.25;
 
 const keys = ['at', 'kind', 'sizeM', 'colour', 'reachM', 'truck'];
 const oldKeys = ['at', 'colour', 'reachM', 'arc'];
@@ -112,10 +113,10 @@ export function glowFade(cos) {
   return cos <= -0.1 ? 0 : cos >= 0.2 ? 1 : (10 * cos + 1) / 3;
 }
 
-// Full diameter subtending 0.45 degrees. Ease in for exceptionally small lenses.
-const GLARE_PER_M = 2 * Math.tan(0.45 * Math.PI / 360);
+// Full diameter subtending 0.9 degrees. Ease in for exceptionally small lenses.
+const GLARE_PER_M = 2 * Math.tan(0.9 * Math.PI / 360);
 export function glareSize(sizeM, distanceM) {
   const glass = 3 * sizeM;
-  const far = Math.min(6, Math.max(glass, distanceM * GLARE_PER_M));
+  const far = Math.min(14, Math.max(glass, distanceM * GLARE_PER_M));
   return glass + (far - glass) * Math.min(1, Math.max(0, (distanceM - 40) / 20));
 }

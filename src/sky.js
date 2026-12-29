@@ -2,7 +2,7 @@
 // by day, fading into a painted dusk and a starry night), the sun or moon and the light from
 // the sky, the haze, and lamps and fires turned up as it gets dark.
 import * as THREE from 'three';
-import { lampPlan, glowFade, glareSize, KINDS, MAX_BEAMS } from './lamps.js';
+import { lampPlan, glowFade, glareSize, KINDS, SCENE_BEAMS, SINGLE_MODE_BEAMS } from './lamps.js';
 
 const DOME_M = 3600;          // inside the camera's far plane (4000)
 // How much brighter a glowing material is in full dark than by day, by the name the pack
@@ -112,7 +112,7 @@ export class Sky {
     this.fireLook = new THREE.SpriteMaterial({ map: glowTexture(), color: FIRE, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, opacity: 0 });
     // Only a change of setting changes the light count. Dusk changes intensity alone.
     this.beamMode = 'each';
-    this.beams = Array.from({ length: MAX_BEAMS }, () => {
+    this.beams = Array.from({ length: SCENE_BEAMS }, () => {
       const spot = new THREE.SpotLight(0xffffff, 0, 140, 0.38, 0.7, 0.75);
       scene.add(spot, spot.target);
       return spot;
@@ -249,7 +249,7 @@ export class Sky {
   setBeams(mode) {
     if (this.beamMode === mode) return;
     this.beamMode = mode;
-    this.beams.forEach((spot, i) => { spot.visible = mode !== 'one' || i === 0; });
+    this.beams.forEach((spot, i) => { spot.visible = mode !== 'one' || i < SINGLE_MODE_BEAMS; spot.intensity = 0; });
   }
 
   /** All active trains show their lamps. The followed train gets first use of the spots. */
@@ -302,12 +302,15 @@ export class Sky {
       if (t === mine) {
         this._shine(fit, fit.beams, 0, shine);
         used = fit.beams.length;
-      } else if (camera && this.beamMode !== 'one') {
+      } else if (camera) {
         fit.distance = t.vehicles[0].getWorldPosition(eye).distanceTo(camera.position);
         if (fit.distance <= 400) candidates.push(fit);
       }
     }
-    this.spares = spareBeams(this.spares, candidates, MAX_BEAMS - used, this.t);
+    // In single mode the first spot stays reserved even when the player is dark.
+    const single = this.beamMode === 'one';
+    if (single) used = 1;
+    this.spares = spareBeams(this.spares, candidates, (single ? SINGLE_MODE_BEAMS : SCENE_BEAMS) - used, this.t);
     for (const { fit } of this.spares) this._shine(fit, [fit.single], used++, shine);
 
     let seenHalos = null;

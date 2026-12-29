@@ -908,7 +908,7 @@ renderer.setAnimationLoop(() => {
     const d = v.position.distanceTo(camera.position), far = d > (lod.visible ? FAR_M * 0.9 : FAR_M);
     if (far !== lod.visible) { lod.visible = far; v.userData.model.visible = !far; }
   }
-  sky.trainLamps(trains, train, camera);
+  sky.trainLamps(shunt?.engine ? [...trains, shunt.engine] : trains, train, camera);
   const t0 = performance.now();
   renderer.render(scene, camera);
   cost += (performance.now() - t0 - cost) * 0.05;       // what drawing a frame costs the processor, smoothed

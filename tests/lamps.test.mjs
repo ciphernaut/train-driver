@@ -175,11 +175,11 @@ test('only a named truck on this vehicle can carry a lamp', () => {
   assert.equal(pushed.beams[0].truck, undefined);
 });
 
-test('glare keeps glass scale up close, an angular floor at distance and a six metre cap', () => {
+test('glare keeps glass scale up close, an angular floor at distance and a fourteen metre cap', () => {
   assert.equal(glareSize(0.05, 40), 3 * 0.05);
   assert.equal(glareSize(0.3, 50), 3 * 0.3);
   const angle = d => 2 * Math.atan(glareSize(0.2, d) / (2 * d)) * 180 / Math.PI;
-  assert.ok(angle(150) >= 0.349 && angle(150) < 0.6);
+  assert.ok(Math.abs(angle(150) - 0.9) < 1e-9);
   assert.ok(Math.abs(angle(150) - angle(300)) < 1e-9);
-  assert.equal(glareSize(0.2, 2000), 6);
+  assert.equal(glareSize(0.2, 2000), 14);
 });

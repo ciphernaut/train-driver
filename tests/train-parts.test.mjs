@@ -1160,8 +1160,8 @@ test('driving lamps sit on each glass and aim along the vehicle, with a small re
   assert.equal(tail.material.color.getHex(), 0xff2a1a);
   near(tail.position.x, -4); near(tail.scale.x, 0.54);
   assert.equal('lamps' in v.userData, false);
-  assert.equal(sky.scene.children.filter(o => o.isSpotLight).length, 3);
-  assert.deepEqual(powers(sky), [120, 80, 0]);
+  assert.equal(sky.scene.children.filter(o => o.isSpotLight).length, 5);
+  assert.deepEqual(powers(sky), [120, 80, 0, 0, 0]);
   const beam = sky.beams[0];
   near(beam.position.distanceTo(new THREE.Vector3(9, 6, 17)), 0);
   near(beam.target.position.distanceTo(new THREE.Vector3(9, 4, 17 - 150 * 0.45)), 0);
@@ -1173,7 +1173,7 @@ test('driving lamps sit on each glass and aim along the vehicle, with a small re
   near(a.material.opacity, 0.4); near(beam.intensity, 48);
   sky.dark = 0.07;
   sky.trainLamps([t], t);
-  assert.deepEqual(powers(sky), [0, 0, 0]);
+  assert.deepEqual(powers(sky), [0, 0, 0, 0, 0]);
   assert.ok(sky.beams.every(b => b.visible));
   assert.equal(litSprites(v).length, 0);
 });
@@ -1191,14 +1191,14 @@ test('driving glows fade from the glass towards the cab, leaving the tail and be
   camera.position.set(0, 2, 0);
   sky.trainLamps([t], t, camera);
   assert.deepEqual(litSprites(v), [tail]);
-  assert.deepEqual(powers(sky), [120, 80, 0]);
+  assert.deepEqual(powers(sky), [120, 80, 0, 0, 0]);
 });
 
 test('a lamp-less train at full darkness (night or mine) has only a tail', () => {
   const sky = nightSky(), v = lampCar(), t = { vehicles: [v] };
   sky.trainLamps([t], t);
   assert.deepEqual(litSprites(v).map(s => s.material.color.getHex()), [0xff2a1a]);
-  assert.deepEqual(powers(sky), [0, 0, 0]);
+  assert.deepEqual(powers(sky), [0, 0, 0, 0, 0]);
 });
 
 test('propelling halves the engine lamps and adds a half lamp to the leading wagon only', () => {
@@ -1213,7 +1213,7 @@ test('propelling halves the engine lamps and adds a half lamp to the leading wag
   near(litSprites(front)[0].position.x, 4);
   near(litSprites(front)[0].position.y, 1.3);
   near(litSprites(front)[0].material.opacity, 0.5);
-  assert.deepEqual(powers(sky), [60, 60, 40]);
+  assert.deepEqual(powers(sky), [60, 60, 40, 0, 0]);
 });
 
 test('going on shed leaves no light behind, returning relights the lamps', () => {
@@ -1223,7 +1223,7 @@ test('going on shed leaves no light behind, returning relights the lamps', () =>
   sky.trainLamps([], null);      // on shed and not the train the player is with
   assert.equal(litSprites(v).length, 0);
   assert.ok(old.every(s => !s.parent || !s.visible));
-  assert.deepEqual(powers(sky), [0, 0, 0]);
+  assert.deepEqual(powers(sky), [0, 0, 0, 0, 0]);
   sky.trainLamps([t], t);
   assert.equal(litSprites(v).length, 3);
 });
@@ -1233,7 +1233,7 @@ test('changing trains moves the beams, leaving other trains with their own glows
   b.vehicles[0].position.x = 50;
   sky.trainLamps([a, b], a);
   sky.trainLamps([a, b], b);
-  assert.deepEqual(powers(sky), [80, 0, 0]);
+  assert.deepEqual(powers(sky), [80, 0, 0, 0, 0]);
   near(sky.beams[0].position.x, 53);
   assert.equal(litSprites(a.vehicles[0]).length, 3);
 });
@@ -1241,25 +1241,25 @@ test('changing trains moves the beams, leaving other trains with their own glows
 test('the followed train is lit though it is not in the list yet (an engine on shed), and goes out when left', () => {
   const sky = nightSky(), v = lampCar(pair), shed = { vehicles: [v] }, other = { vehicles: [lampCar(pair)] };
   sky.trainLamps([other], shed);
-  assert.deepEqual(powers(sky), [120, 80, 0]);
+  assert.deepEqual(powers(sky), [120, 80, 0, 0, 0]);
   assert.equal(litSprites(v).length, 3);
   sky.trainLamps([other], other);
   assert.equal(litSprites(v).length, 0);
 });
 
-test('switching to one beam and back reuses the three lights and clears spare beams', () => {
+test('switching to one beam and back reuses the five lights and clears spare beams', () => {
   const sky = nightSky(), v = lampCar(pair), t = { vehicles: [v] };
   sky.trainLamps([t], t);
   const lights = [...sky.beams];
   sky.setBeams('one');
   sky.trainLamps([t], t);
-  assert.deepEqual(powers(sky), [170, 0, 0]);
-  assert.deepEqual(sky.beams.map(b => b.visible), [true, false, false]);
+  assert.deepEqual(powers(sky), [170, 0, 0, 0, 0]);
+  assert.deepEqual(sky.beams.map(b => b.visible), [true, true, false, false, false]);
   near(sky.beams[0].position.z, 0);
   assert.equal(litSprites(v).length, 3);
   sky.setBeams('each');
   sky.trainLamps([t], t);
-  assert.deepEqual(powers(sky), [120, 80, 0]);
+  assert.deepEqual(powers(sky), [120, 80, 0, 0, 0]);
   assert.ok(lights.every((b, i) => b.visible && b === sky.beams[i]));
 });
 
@@ -1268,11 +1268,11 @@ for (const flag of ['lampsOut', 'derailed']) test(flag + ' puts out the whole tr
   sky.trainLamps([t], t);
   t[flag] = true;
   sky.trainLamps([t], t);
-  assert.deepEqual(powers(sky), [0, 0, 0]);
+  assert.deepEqual(powers(sky), [0, 0, 0, 0, 0]);
   assert.equal(litSprites(v).length + litSprites(rear).length, 0);
   t[flag] = false;
   sky.trainLamps([t], t);
-  assert.deepEqual(powers(sky), [120, 80, 0]);
+  assert.deepEqual(powers(sky), [120, 80, 0, 0, 0]);
   assert.equal(litSprites(v).length + litSprites(rear).length, 3);
 });
 
@@ -1324,9 +1324,9 @@ test('far glare grows and caps, favours stronger lamps and leaves only a dim tai
   assert.ok(oil.scale.x > 0.75 && arc.material.opacity > oil.material.opacity);
   near(tail.material.opacity, oil.material.opacity / 3);
   assert.deepEqual(draw(-2000), [tail]);
-  near(tail.scale.x, 6);
+  near(tail.scale.x, 14);
   draw(2000);
-  near(arc.scale.x, 6);
+  near(arc.scale.x, 14);
   draw(43);
   near(arc.scale.x, 0.75);
   near(arc.material.opacity, 1);
@@ -1334,15 +1334,15 @@ test('far glare grows and caps, favours stronger lamps and leaves only a dim tai
 
 test('the spare spot stays with its train until beaten for a full second or ineligible', () => {
   const sky = nightSky(), camera = new THREE.Camera();
-  const mine = passing(0), a = passing(100), b = passing(200);
-  function draw(time, trains = [mine, b, a], player = mine) {
+  const close = [passing(15), passing(25)], mine = passing(0), a = passing(100), b = passing(200);
+  function draw(time, trains = [mine, b, a, ...close], player = mine) {
     sky.t = time;
     sky.trainLamps(trains, player, camera);
-    return sky.beams[2].position.x;
+    return sky.beams[4].position.x;
   }
   near(draw(0), 103);
-  assert.deepEqual(powers(sky), [120, 80, 170]);
-  near(sky.beams[2].position.z, 0);
+  assert.deepEqual(powers(sky), [120, 80, 170, 170, 170]);
+  near(sky.beams[4].position.z, 0);
   b.vehicles[0].position.x = 50;
   near(draw(1), 103);
   near(draw(1.99), 103);
@@ -1354,30 +1354,38 @@ test('the spare spot stays with its train until beaten for a full second or inel
     a[flag] = true;
     near(draw(3), 53);
     a[flag] = false;
-    near(draw(3, [a, mine]), 103);
+    near(draw(3, [a, mine, ...close]), 103);
   }
   draw(4, [mine, b, a], a);
   near(sky.beams[0].position.x, 103);
   near(sky.beams[2].position.x, 3);
   sky.setBeams('one');
   draw(5);
-  assert.deepEqual(powers(sky), [170, 0, 0]);
+  assert.deepEqual(powers(sky), [170, 170, 0, 0, 0]);
   sky.setBeams('each');
   near(draw(6), 53);
 });
 
-test('a three-lamp player uses every spot and a dark player releases all three', () => {
+test('a three-lamp player leaves two spots for passing trains and a dark player leaves five', () => {
   const sky = nightSky(), camera = new THREE.Camera(), mine = passing(0, [...pair, pair[0]]);
-  const others = [passing(200), passing(50), passing(100), passing(500)];
+  const others = [200, 50, 100, 500, 400, 350].map(x => passing(x));
   const draw = player => sky.trainLamps([player, ...others], player, camera);
   draw(mine);
-  assert.deepEqual(powers(sky), [120, 80, 120]);
+  assert.deepEqual(powers(sky), [120, 80, 120, 170, 170]);
+  assert.deepEqual(sky.beams.slice(3).map(s => s.position.x), [53, 103]);
   for (const player of [passing(0, []), { ...mine, lampsOut: true }, { ...mine, derailed: true }]) {
     draw(player);
-    assert.deepEqual(powers(sky), [170, 170, 170]);
-    assert.deepEqual(sky.beams.map(s => s.position.x).sort((a, b) => a - b), [53, 103, 203]);
+    assert.deepEqual(powers(sky), [170, 170, 170, 170, 170]);
+    assert.deepEqual(sky.beams.map(s => s.position.x).sort((a, b) => a - b), [53, 103, 203, 353, 403]);
   }
   sky.setBeams('one');
+  draw(mine);
+  assert.deepEqual(sky.beams.map(s => s.visible), [true, true, false, false, false]);
+  assert.deepEqual(powers(sky), [170, 170, 0, 0, 0]);
+  near(sky.beams[1].position.x, 53);
   draw(passing(0, []));
-  assert.deepEqual(powers(sky), [0, 0, 0]);
+  assert.deepEqual(powers(sky), [0, 170, 0, 0, 0]);
+  sky.setBeams('each');
+  sky.trainLamps([mine], mine, camera);
+  assert.deepEqual(powers(sky), [120, 80, 120, 0, 0]);
 });

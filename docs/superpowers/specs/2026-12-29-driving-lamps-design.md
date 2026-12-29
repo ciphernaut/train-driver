@@ -148,3 +148,10 @@ degrees of view, a cap of 6 m), brighter for a stronger kind of lamp; from behin
 shows. The spots the followed train does not use go to the nearest other lit trains within 400 m,
 one beam each, held until a nearer train has been nearer for a second. In *one beam* there is no
 spare. (Astra wrote this and its tests; Claude finished the checks when Astra's allowance ran out.)
+
+> it seems the other running trains lamps dont light up yet
+
+With three lamps Ashby Belle used every spot. Now the scene keeps five, with up to three
+for the followed train and all remaining spots for other trains, including the shunting pilot.
+In *one beam* one spot serves the followed train and a second serves the nearest other train.
+The 400 m and one-second rules still apply. The glare floor is now 0.9 degrees, capped at 14 m.
