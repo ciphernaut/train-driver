@@ -28,6 +28,7 @@
           3.744,
           12.01
         ],
+        "truck": "front engine",
         "kind": "electric",
         "sizeM": 0.374
       },
@@ -37,6 +38,7 @@
           1.842,
           12.355
         ],
+        "truck": "front engine",
         "kind": "electric",
         "sizeM": 0.22
       },
@@ -46,6 +48,7 @@
           1.842,
           12.355
         ],
+        "truck": "front engine",
         "kind": "electric",
         "sizeM": 0.22
       }

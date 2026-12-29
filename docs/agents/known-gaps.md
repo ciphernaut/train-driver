@@ -464,9 +464,13 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   Only the followed train casts beams. They light surfaces without shadows or a cone in
   the air. `train.lampsOut` leaves windows and emissive lamp-glass faces lit. The tail and the
   temporary lamp on a propelled wagon use fixed heights at the ends over buffers.
-  Millbrook Mammoth carries all three glasses on its swivelling front engine unit. The
-  lamp coordinates follow the rigid vehicle, so the glows and beams can leave the glass
-  on curves. Alignment checked on straight track only.
+  In 22:00 stills on an R144 curve, all three glows sat on Mammoth’s front glasses
+  and the overlapping beams lit the rails and the verge from the desk. The distant
+  stand-in shows the truck and its lamps straight.
+  A passing train (2026-12-29, stills rendered on the CPU, nothing watched moving): Cinder, with Radium
+  Queen followed, seen from 300 m, 150 m and 40 m ahead and 150 m behind: a light and her own pool on
+  the line at each distance ahead, two glows on the glass at 40 m, a small red tail and no white from
+  behind. Only an oil-lamp engine was looked at; a spot changing from one train to another was not seen.
   At 23:00 in Thornfield, the median frame interval over 300 frames from Ashby Belle's
   cab was 16.7 ms with `beams=each`, 16.7 ms with `beams=one` and 16.7 ms with
   `lampsout=1` (headless Chrome on this machine's shared GPU, 2026-12-29).
