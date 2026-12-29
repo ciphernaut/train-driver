@@ -440,6 +440,7 @@ for(const d of [1,-1]){
 }
 await save(id,'Articulated Garratt freight locomotive',input,{
   role:'locomotive',service:'freight',gaugeM:1.435,lengthM:26,widthM:3.006,heightM:4.49,railheadYM:0,
+  lamps:[{at:[0,3.744,12.01],kind:'electric',sizeM:.374}, ...[-.879,.879].map(x=>({at:[x,1.842,12.355],kind:'electric',sizeM:.22}))],
   bogieCentresZM:[-pivot,pivot],restsOnZM:[pivot,-pivot],trucks,exhausts,wheelsets,rods,animation:'rods',scaleSource:'authored'
 });
 

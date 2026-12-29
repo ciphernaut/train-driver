@@ -388,6 +388,7 @@ for(const s of sides){
 
 await save(id,'Copper Kestrel • 4-4-2 express',input,{
   role:'locomotive',service:'passenger',gaugeM:1.435,lengthM:22,widthM:3.087,heightM:4.56,
+  lamps:sides.map(s=>({at:[s*.97,2.08,10.44],kind:'arc',sizeM:.398})),
   railheadYM:0,bogieCentresZM:[-7.29,8.45],restsOnZM:drivers,trucks,exhausts,wheelsets,rods,
   animation:'rods',scaleSource:'authored'
 });

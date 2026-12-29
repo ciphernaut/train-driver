@@ -4,6 +4,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import { checkMoving, takeGlows } from '../src/drive.js';
+import { checkLamps } from '../src/lamps.js';
 import { glowTarget } from '../src/glows.js';
 import { GAUGE_M, SLIDE_M } from '../src/gauge.js';
 
@@ -155,15 +156,8 @@ export function checkExtras(scene, meta) {
     const { problem } = glowTarget(scene, g);
     assert(!problem, problem);
   }
-  // A head lamp (where its beam leaves, its colour, how far it reaches, a carbon arc or not) and seats (for people, later).
-  if (meta.headlamp !== undefined) {
-    const h = meta.headlamp;
-    assert(h && typeof h === 'object' && Array.isArray(h.at) && h.at.length === 3 && h.at.every(Number.isFinite), 'headlamp.at must be [x, y, z]');
-    assert(h.colour === undefined || /^#[0-9a-fA-F]{6}$/.test(h.colour), 'headlamp.colour must be #rrggbb');
-    assert(h.reachM === undefined || (Number.isFinite(h.reachM) && h.reachM > 0 && h.reachM <= 300), 'headlamp.reachM must be between 0 and 300');
-    assert(h.arc === undefined || h.arc === true || h.arc === false, 'headlamp.arc must be true or false');
-    for (const key of Object.keys(h)) assert(['at', 'colour', 'reachM', 'arc'].includes(key), 'headlamp has unknown key "' + key + '"');
-  }
+  assert(meta.headlamp === undefined, 'headlamp is now lamps');
+  checkLamps(meta);
   if (meta.seats !== undefined) {
     assert(Array.isArray(meta.seats), 'seats must be a list');
     meta.seats.forEach((s, i) => {
@@ -401,11 +395,13 @@ export function checkOnRails(scene,meta){
   }
 }
 
-// The schema version a manifest gets: 1.5.0 a vehicle that changes gauge; 1.4.0 a machine part
+// The schema version a manifest gets: 1.6.0 driving lamps (even an empty list);
+// 1.5.0 a vehicle that changes gauge; 1.4.0 a machine part
 // moved by the pile, the rods or the spin, or glows (present even if empty); 1.3.0 adds a jackshaft or a machine part moved by steam;
 // 1.2.0 the other machine parts; 1.1.0 rods, trucks and exhausts; 1.0.0 the rest.
 export function pickSchemaVersion(train,details){
   const wheelsets=details.wheelsets||[],moving=details.moving||[];
+  if(train&&details.lamps!==undefined)return '1.6.0';
   if(train&&details.gaugesM!==undefined)return '1.5.0';
   if(train&&(details.glows!==undefined||moving.some(p=>p.by==='pile'||p.by==='rods'||p.by==='spin')))return '1.4.0';
   if(train&&(wheelsets.some(w=>w.jackshaft===true)||moving.some(p=>p.by==='steam')))return '1.3.0';

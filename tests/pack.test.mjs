@@ -472,3 +472,21 @@ test('packs that say nothing of gauges are checked, and numbered, as they were',
     assert.equal(pickSchemaVersion(true, train), schemaVersion, id);
   }
 });
+
+test('a lamps list takes schema 1.6.0 even when empty or on a vehicle that changes gauge', () => {
+  assert.equal(pickSchemaVersion(true, { lamps: [] }), '1.6.0');
+  assert.equal(pickSchemaVersion(true, { lamps: [], gaugesM: [1.435, .861] }), '1.6.0');
+  assert.equal(pickSchemaVersion(false, { lamps: [] }), '1.0.0');
+});
+
+test('the pack check accepts driving lamps but refuses unknown keys', () => {
+  const lamp = { at: [0, 2, 4], kind: 'arc' };
+  checkExtras(model(), meta({ lamps: [lamp] }));
+  assert.throws(() => checkExtras(model(), meta({ lamps: [{ ...lamp, arc: true }] })), /unknown key.*arc/);
+});
+
+test('the pack check refuses headlamp with or without a lamps list', () => {
+  const headlamp = { at: [0, 2, 4] };
+  for (const train of [{ headlamp, lamps: [] }, { headlamp }])
+    assert.throws(() => checkExtras(model(), meta(train)), /headlamp is now lamps/);
+});

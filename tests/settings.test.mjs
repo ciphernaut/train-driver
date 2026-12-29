@@ -220,3 +220,19 @@ test('amnesia forgets the collection', async () => {
   assert.deepEqual(Object.keys(stored), []);
   assert.deepEqual((await visit('', stored).settings).gotCards(), []);
 });
+
+test('driving lamps default to each, keep one beam and reject unknown modes', async () => {
+  assert.equal((await visit().settings).DEFAULTS.beams, 'each');
+  assert.equal((await visit('', kept({ beams: 'one' })).settings).settings.beams, 'one');
+  assert.equal((await visit('', kept({ beams: 'two' })).settings).settings.beams, 'each');
+});
+
+test('a valid beams address overrides the panel for this visit without changing storage', async () => {
+  for (const beams of ['one', 'each', 'two']) {
+    const { settings, writes } = visit('?beams=' + beams, kept({ beams: 'one' }));
+    const s = await settings;
+    assert.equal(s.beamOverride, beams === 'two' ? null : beams);
+    assert.equal(s.settings.beams, 'one');
+    assert.equal(writes.length, 0);
+  }
+});

@@ -3,8 +3,7 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
 
 - Daylight (2026-12-25): seen in stills only at 13:00, 16:30, 19:30, 20:18, 20:36, 21:12,
   21:24 and 01:00 (the furnace bank, the cast house, Corvane Town, Ashby Vale). Nobody has
-  watched the light change, the fires flicker or the lamps move from fire to fire. A train's
-  head and tail lamps (seen in two stills) sit at one fixed height whatever the vehicle and light nothing, the scene's own small buildings (town, farms) and imported models keep dark
+  watched the light change, the fires flicker or the lamps move from fire to fire. The scene's own small buildings (town, farms) and imported models keep dark
   windows, every lit window is lit alike and all night, smoke is not lit by fire, the sky
   photograph's clouds do not move and its own sun stays where it was photographed, the moon is a plain disc that is always full and the clouds only turn round the sky as one picture (both seen in stills, the drift not watched), and the cost of the three fire lamps has not been measured on a tablet.
 
@@ -462,7 +461,27 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   - A train left standing in the player's hand finds what comes within 40 m of it with nobody at the regulator: only handing it back to its driver stops that.
   - Standing wagons are on no map and in no list, hidden or not: `hidden` on a cut changes only `wagons.shown()` (Plan 7 puts the flask wagon on the map).
 - The engine collection's record (2026-12-28): what is kept as found, met and improved is checked by `tests/settings.test.mjs`. Amnesia and "Start new game" were worked by a script with the game in a frame of another page: twelve cards and a seal before, eleven and none after. The "Back to defaults" button has not been clicked.
-- The gyroscope drive, the head lamp beam and seats (2026-12-27): the law is tested in Node; its three voices have been neither heard nor measured; the beam was seen in one still (an oil lamp's, at 23:00), not from the desk, not in motion, and it lights the ground and models but there is no cone in the air. Only the player's train has one. A pack's `seats` are recorded and checked but nothing sits in them.
+- Driving lamps (2026-12-29): see the 14 packs in `engines.md`. Old Samson, Brindle and
+  the placeholder tank engine have no driving lamps. The built-in box vehicles have
+  none either. Harrow Vale's model is git-ignored, so its lamps require the local model.
+  Checked at 22:00 in stills from front three-quarters and the desk. No motion or
+  flicker watched, no tablet timing.
+  Only the followed train casts beams. They light surfaces without shadows or a cone in
+  the air. `train.lampsOut` leaves windows and emissive lamp-glass faces lit. The tail and the
+  temporary lamp on a propelled wagon use fixed heights at the ends over buffers.
+  Millbrook Mammoth carries all three glasses on its swivelling front engine unit. The
+  lamp coordinates follow the rigid vehicle, so the glows and beams can leave the glass
+  on curves. Alignment checked on straight track only.
+  At 23:00 in Thornfield, the median frame interval over 300 frames from Ashby Belle's
+  cab was 16.7 ms with `beams=each`, 16.7 ms with `beams=one` and 16.7 ms with
+  `lampsout=1` (headless Chrome on this machine's shared GPU, 2026-12-29).
+  `tools/lamp-frames.js` holds the view still and checks for three, one and zero active
+  beams respectively. Browser refresh timing can hide differences in GPU work: all three figures are
+  the refresh cap, so the cost of three spot lights (counted by every lit material by day too, in
+  the default `each` mode) is not measured. The tail lamp's glow sits on the end plane of the
+  last vehicle and was not looked at from behind. A followed engine still on shed is lit (a test; not seen).
+
+- The gyroscope drive and seats (2026-12-27): the law is tested in Node. Its three voices have been neither heard nor measured. A pack's `seats` are recorded and checked but nothing sits in them.
 - Passing a signal at danger (2026-12-27): checked by script in the page only (held 335 m behind a standing train and told whose; passed at 6.7 m/s; off the rails on reaching it; and, with the train ahead moving off, free again and then held at the next red). Tests: `tests/wagons.test.mjs`. The desk's button and its wording not seen, no key pressed by hand. Met at 4 m/s or less nobody is harmed, above it both come off. Points set against a train passing at danger were not tried, and backing past a train behind has no such leave.
 - Thornfield's disused line and the rebuilt Garrow Foundry (2026-12-27): driven by script only (Copper Kestrel right through at 4 m/s, into siding A to the buffers, and off the rails at 9.4 m/s; 1,200 s of the timetable with no clash), and seen in stills from the rails and the air. Nobody has driven it by hand, backed into siding B, watched the lurching ride move, or seen it at dark. The abandoned wagon and the dead engine are part of the foundry's model: they cannot be coupled to or moved (real wagons can be coupled: `src/wagons.js`). No points are seized, nothing lives there, and old track sounds as any other does (a change of sound wants variants to hear: `memory/sound-by-ear.md`). A gantry still spans the three roads at the south end, black as a new one, with relic arms on it. No footpath leads there.
 - Thornfield's new scenery (2026-12-27): the market street, Hollin Mill, Garrow Foundry and the old warehouses (prop packs `plant-market-street`, `plant-cotton-mill`, `plant-derelict-works`, `plant-derelict-warehouses`, by Astra and subagents), ten small props and the gates were each seen in one or two stills from the air or the path; nobody has walked round them, the mill's flywheel and smoke were not watched, and the small ruins other than the engine house (seen far off) were not looked at. No footpath leads to the four big sites yet, and no road. The ground's grain (a noise tile in the terrain's shader) was seen in one still; no frame rate was taken with it.

@@ -27,7 +27,7 @@ import { buildCard } from './card.js';
 import { buildCards } from './cards.js';
 import { cardFront, cardIds, cardNumber } from './collection.js';
 import { buildUi } from './ui.js';
-import { settings, setSetting, firstVisit, hasFound, markFound, gotCards, improvementOf, forgetAll } from './settings.js';
+import { settings, beamOverride, setSetting, firstVisit, hasFound, markFound, gotCards, improvementOf, forgetAll } from './settings.js';
 import { LATEST, news } from './changelog.js';
 import { WORLDS, FIRST_OPENED, chosenWorld, plainAddress, withChoices, signalStyle } from './worlds.js';
 import { buildMap } from './map.js';
@@ -68,6 +68,8 @@ import { bothUnits } from './limits.js';
 //   ?view=console|scenery     start at the driver's desk (C), or with nothing on screen but the view (H)
 //   ?accidents=off            a train taken far too fast round a curve stays on the rails
 //   ?crane=off                no breakdown crane: a derailed train rights itself after ten minutes
+//   ?beams=one|each           one combined beam or a beam per driving lamp for this visit
+//   ?lampsout=1               put out the initially followed train's driving lamps and tail
 //   ?follow=<n>               start with the cameras on the n-th train (the breakdown crane is the last)
 //   ?found=<pack>,...         (or none) which engines have been found, for this visit (src/settings.js)
 //   ?seen=<pack>,...          (or none) which engines have only been seen, for this visit
@@ -836,6 +838,7 @@ if (yard) for (const e of yard.engines) e.train.smoke = smoke;
 if (shunt?.engine) shunt.engine.smoke = smoke;
 for (const t of trains) t.smoke = smoke;   // only now, so a warp does not leave a trail of old puffs
 train = followed;
+if (params.get('lampsout') === '1') train.lampsOut = true;
 window.game = { camera, renderer, scene, sound, get mines() { return { ...mines.userData, light: lightMines }; }, get train() { return train; }, trains, rig, stops, track, smoke, scenery, yard, shunt, wagons, meetings, card, run: runOn, listed, follow: i => actions.followTrain(i), get clashes() { return clashes; } };
 
 // Dev: ?hide=scenery,track,terrain,trains,stops,signals,yard leaves those out of the picture, to see what each costs.
@@ -893,7 +896,8 @@ renderer.setAnimationLoop(() => {
   scene.fog.near = look.fogNear ?? HAZE.near; scene.fog.far = look.fogFar ?? HAZE.far;
   mines.userData.update(dt, camera, day);
   sky.update(look, train.lead.position, camera, dt);
-  sky.trainLamps(trains, train);   // the shadow box stays centred on the train
+  sky.setBeams(beamOverride ?? settings.beams);
+  sky.trainLamps(trains, train, camera);
   renderer.toneMappingExposure = 1 + 0.5 * look.dark;   // eyes used to the dark
   smoke.uniforms.light.value = 0.3 + 0.7 * Math.min(1, look.hemiPower / 0.9 * (0.35 + 0.65 * look.sky));
   trackMesh.userData.cull?.(camera);      // and the line itself, patch by patch

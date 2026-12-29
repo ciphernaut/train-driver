@@ -434,6 +434,7 @@ for(const s of sides){
 }
 await save(id,'Radium Queen',input,{
   role:'locomotive',service:'passenger',gaugeM:1.435,lengthM:23,widthM:3.042,heightM:4.533,railheadYM:0,
+  lamps:[{at:[0,3.46,9.912],kind:'arc',sizeM:.464}],
   bogieCentresZM:[8,-8],restsOnZM:[3,-3],trucks,exhausts,wheelsets,rods,moving,glows,
   animation:'rods',scaleSource:'authored'
 });
@@ -531,7 +532,7 @@ for(const tr of meta.trucks){
   }
 }
 assert.equal(folded,0);
-assert.equal(manifest.schemaVersion,'1.4.0');
+assert.equal(manifest.schemaVersion,'1.6.0');
 assert.equal(wheels.length,10);
 assert.deepEqual(meta.wheelsets,wheelsets);
 assert.deepEqual(meta.moving,moving);

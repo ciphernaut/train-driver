@@ -481,6 +481,7 @@ for(const s of sides){
 }
 await save(id,'Steam turbine locomotive',input,{
   role:'locomotive',service:'passenger',gaugeM:1.435,lengthM:24,widthM:3.06,heightM:4.53,railheadYM:0,
+  lamps:sides.map(s=>({at:[s*1.041,1.693,11.432],kind:'oil',sizeM:.248})),
   bogieCentresZM:[-7.275,9.35],restsOnZM:[4.45,.05],trucks,exhausts,wheelsets,rods,moving,
   animation:'rods',scaleSource:'authored'
 });

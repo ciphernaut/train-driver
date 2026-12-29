@@ -339,6 +339,7 @@ for(const s of sides){
 
 await save(id,'Saddle tank 0-6-0',input,{
   role:'locomotive',service:'freight',gaugeM:1.435,lengthM:9.2,widthM:2.971,heightM:3.94,
+  lamps:sides.map(s=>({at:[s*.884,1.575,4.084],kind:'oil',sizeM:.148})),
   railheadYM:0,restsOnZM:[1.75,-1.75],wheelsets,animation:'rods',rods,exhausts,scaleSource:'authored'
 });
 

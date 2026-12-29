@@ -417,6 +417,7 @@ const moving = ['propeller','pulley','flywheel'].map(name=>({
 await save(id,'Propeller trolley',input,{
   role:'locomotive', service:'light', couples:false, tyres:true, gaugeM:1.435,
   lengthM:4.8, widthM:2.1, heightM:2.795, railheadYM:0,
+  lamps:[{at:[0,hubY,2.4],kind:'electric',sizeM:.198}],
   restsOnZM, wheelsets, animation:'wheels', moving, scaleSource:'authored'
 });
 

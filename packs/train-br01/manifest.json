@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.6.0",
   "id": "train-br01",
   "kind": "train",
   "displayName": "BR 01 steam locomotive",
@@ -20,12 +20,42 @@
     "heightM": 4.725,
     "railheadYM": 0,
     "animation": "rigid",
-    "scaleSource": "estimated"
+    "scaleSource": "estimated",
+    "lamps": [
+      {
+        "at": [
+          0.0091,
+          3.8388,
+          10.8586
+        ],
+        "kind": "electric",
+        "sizeM": 0.0953
+      },
+      {
+        "at": [
+          -0.9045,
+          1.5561,
+          11.2004
+        ],
+        "kind": "electric",
+        "sizeM": 0.0953
+      },
+      {
+        "at": [
+          0.9366,
+          1.5561,
+          11.2004
+        ],
+        "kind": "electric",
+        "sizeM": 0.0953
+      }
+    ]
   },
   "provenance": {
     "sourceType": "third-party",
     "licence": "CC-BY-4.0",
     "author": "Tom Zimmermann (tomm8)",
-    "source": "https://sketchfab.com/3d-models/br-01-german-steam-locomotive-cdf7e415aa75441897c0b5dfb384302f"
+    "source": "https://sketchfab.com/3d-models/br-01-german-steam-locomotive-cdf7e415aa75441897c0b5dfb384302f",
+    "changes": "lamps: places measured from the model, 2026-12-29"
   }
 }

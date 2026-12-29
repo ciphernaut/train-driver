@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.6.0",
   "id": "train-loco-prop",
   "kind": "train",
   "displayName": "Propeller trolley",
@@ -23,6 +23,17 @@
     "widthM": 2.1,
     "heightM": 2.795,
     "railheadYM": 0,
+    "lamps": [
+      {
+        "at": [
+          0,
+          1.81,
+          2.4
+        ],
+        "kind": "electric",
+        "sizeM": 0.198
+      }
+    ],
     "restsOnZM": [
       1.5,
       -1.84

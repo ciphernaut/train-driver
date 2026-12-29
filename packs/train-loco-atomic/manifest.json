@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.4.0",
+  "schemaVersion": "1.6.0",
   "id": "train-loco-atomic",
   "kind": "train",
   "displayName": "Radium Queen",
@@ -21,6 +21,17 @@
     "widthM": 3.042,
     "heightM": 4.533,
     "railheadYM": 0,
+    "lamps": [
+      {
+        "at": [
+          0,
+          3.46,
+          9.912
+        ],
+        "kind": "arc",
+        "sizeM": 0.464
+      }
+    ],
     "bogieCentresZM": [
       8,
       -8
