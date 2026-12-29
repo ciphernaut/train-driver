@@ -46,7 +46,7 @@ synthesised drone; Radium Queen's card still names the hum and its variant and r
 `?lit=1` lights every lamp of a scene's mines from the start (`game.mines.light(true)` in a script does the same, and `light(false)` puts them out); without it only the caverns the scene lights and the ore are alight.
 
 `?beams=each` or `?beams=one` fixes the driving lamps to separate beams (up to three) or a single combined beam for this visit.
-`?lampsout=1` switches off the initially followed train’s driving lamps and red tail. Try
+`?lampsout=1` darkens the whole initially followed train, including its windows, fire and tail. Try
 `?scene=scene-ashby-vale&loco=train-loco-gyro&time=22&view=console` with and without it.
 
 `?signals=semaphore` or `?signals=lights` draws the signals that way whatever the world and the setting. `?news=all` shows the whole list of changes (`src/changelog.js`) first on the loading screen and stamps nothing; with `hold=loading` the screen stays up to be looked at. A returning player (stored settings, `seen` below the newest entry) sees what is newer, once, and the loading screen then waits for Start (not under a script: `navigator.webdriver`).

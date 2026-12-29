@@ -2,7 +2,7 @@
 // by day, fading into a painted dusk and a starry night), the sun or moon and the light from
 // the sky, the haze, and lamps and fires turned up as it gets dark.
 import * as THREE from 'three';
-import { lampPlan, glowFade, glareSize, KINDS, SCENE_BEAMS, SINGLE_MODE_BEAMS } from './lamps.js';
+import { lampState, lampPlan, glowFade, glareSize, KINDS, SCENE_BEAMS, SINGLE_MODE_BEAMS } from './lamps.js';
 
 const DOME_M = 3600;          // inside the camera's far plane (4000)
 // How much brighter a glowing material is in full dark than by day, by the name the pack
@@ -117,6 +117,8 @@ export class Sky {
       scene.add(spot, spot.target);
       return spot;
     });
+    this.finishes = new WeakMap();
+    this.dimmed = new Map();
     this.fitted = new Map();
     this.spares = [];
     this.lamps = [];
@@ -252,11 +254,73 @@ export class Sky {
     this.beams.forEach((spot, i) => { spot.visible = mode !== 'one' || i < SINGLE_MODE_BEAMS; spot.intensity = 0; });
   }
 
-  /** All active trains show their lamps. The followed train gets first use of the spots. */
-  trainLamps(trains, mine, camera) {
+  // Keep the pack's shared originals on the clock. Private, unnamed copies stay
+  // out of collect(), including on the simplified model. Cache them across visits.
+  _lighting(v, state) {
+    const previous = this.dimmed.get(v) ?? 'lit';
+    // Train.update writes these private faces each step. Mask the result without
+    // changing the machine, and restore it even if no step has elapsed.
+    if (v.userData.glows && (state === 'dark' || previous === 'dark')) {
+      for (const g of v.userData.glows) for (const mesh of g.meshes) {
+        for (const m of [].concat(mesh.material)) m.emissiveIntensity = state === 'dark' ? 0 : g.level;
+      }
+    }
+    if (previous === state) return;
+    let parts = this.finishes.get(v);
+    if (!parts) {
+      parts = [];
+      const copies = new Map();
+      const unlit = m => {
+        if (!m.name || !m.emissive || (m.name !== 'Glass' && !m.emissive.getHex())) return m;
+        if (!copies.has(m)) {
+          const copy = m.clone();
+          copy.name = '';
+          copy.emissiveIntensity = 0;
+          copies.set(m, copy);
+        }
+        return copies.get(m);
+      };
+      v.traverse(mesh => {
+        if (!mesh.isMesh) return;
+        const lit = mesh.material, list = [].concat(lit);
+        const dark = list.map(unlit);
+        if (dark.every((m, i) => m === list[i])) return;
+        const cab = list.map((m, i) => m.name === 'Lamp glass' ? dark[i] : m);
+        parts.push({ mesh, lit, dark: Array.isArray(lit) ? dark : dark[0], cab: Array.isArray(lit) ? cab : cab[0] });
+      });
+      this.finishes.set(v, parts);
+    }
+    for (const part of parts) {
+      part.mesh.material = part[state];
+      if (part.mesh.userData.fire) for (const s of part.mesh.children) {
+        if (s.material === this.fireLook) s.visible = state !== 'dark';
+      }
+    }
+    if (state === 'lit') this.dimmed.delete(v);
+    else this.dimmed.set(v, state);
+    this.pickT = 0;
+    this.lit?.forEach(({ fire }, i) => { if (!fire.visible) this.lamps[i].intensity = 0; });
+  }
+
+  /** Apply the lighting state to each consist, then share out the spots. */
+  trainLamps(trains, mine, camera, shed = []) {
     for (const spot of this.beams) spot.intensity = 0;
     // The train the player is with may not be in the list yet (an engine still on shed): it is lit all the same.
     const lit = mine && !trains.includes(mine) ? [...trains, mine] : trains;
+    // A shed engine leaves this list when the yard hands it to the line.
+    const pending = new Set(this.dimmed.keys());
+    const apply = (t, onShed) => {
+      const state = lampState({
+        waiting: t.waits && !t.hasDriven, followed: t === mine, onShed,
+        derailed: t.derailed, lampsOut: t.lampsOut,
+      });
+      for (const v of t.vehicles) {
+        pending.delete(v);
+        this._lighting(v, state);
+      }
+      return state;
+    };
+    for (const { train } of shed) if (train !== mine) apply(train, true);
     // Consists can change in place. Release the old materials even when a train
     // goes on shed and we never visit its vehicles again.
     for (const [t, fit] of this.fitted) {
@@ -274,7 +338,7 @@ export class Sky {
     let used = 0;
     const eye = this._eye ??= new THREE.Vector3();
     for (const t of lit) {
-      const light = t.derailed || t.lampsOut ? 0 : shine;
+      const light = apply(t, false) === 'lit' ? shine : 0;
       let fit = this.fitted.get(t);
       if (!fit) {
         if (!light) continue;
@@ -307,6 +371,8 @@ export class Sky {
         if (fit.distance <= 400) candidates.push(fit);
       }
     }
+    // A coach set down by a dark train rejoins the ordinary lighting clock.
+    for (const v of pending) this._lighting(v, 'lit');
     // In single mode the first spot stays reserved even when the player is dark.
     const single = this.beamMode === 'one';
     if (single) used = 1;
@@ -315,10 +381,11 @@ export class Sky {
 
     let seenHalos = null;
     const touch = s => { (seenHalos ??= new Set()).add(s); };
-    for (const t of trains) t.vehicles.forEach(v => {
+    for (const t of lit) t.vehicles.forEach(v => {
       // A pack's machine-lit glow may carry a halo: one private soft sprite on each of the
       // glow's meshes, turned down by the clock and hidden with the full model. Visited even by day so noon still quiets them.
       if (v.userData.glows) for (const g of v.userData.glows) {
+        const dark = this.dimmed.get(v) === 'dark';
         if (!(g.halo > 0)) continue;
         if (!g.sprites) {
           const look = this.fireLook.clone();
@@ -341,7 +408,7 @@ export class Sky {
             return sprite;
           });
         }
-        const opacity = g.level * this.dark;
+        const opacity = dark ? 0 : g.level * this.dark;
         for (const s of g.sprites) {
           s.material.opacity = opacity;
           let shown = opacity > 0;

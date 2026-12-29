@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { buildPackVehicle, Train, standIn, disposeVehicle } from '../src/train.js';
 import { DEFAULT_LAYOUT, locate } from '../src/layout.js';
 import { buildTrack } from '../src/world.js';
+import { daylight } from '../src/daylight.js';
 import { Sky } from '../src/sky.js';
 
 const near = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) <= tol, `${a} is not within ${tol} of ${b}`);
@@ -1388,4 +1389,99 @@ test('a three-lamp player leaves two spots for passing trains and a dark player 
   sky.setBeams('each');
   sky.trainLamps([mine], mine, camera);
   assert.deepEqual(powers(sky), [120, 80, 120, 0, 0]);
+});
+
+function sharedCars() {
+  const sky = nightSky(), camera = new THREE.Camera();
+  const shared = [new THREE.MeshStandardMaterial({ name: 'Glass' }),
+    new THREE.MeshStandardMaterial({ name: 'Lamp glass', emissive: 0xffbb66 }), moltenStd()];
+  const meta = { id: 'shared', kind: 'train', train: { lengthM: 8, lamps: pair } };
+  const car = () => {
+    const model = new THREE.Group();
+    for (const m of shared) model.add(new THREE.Mesh(standGeometry(), m));
+    const v = buildPackVehicle(meta, model, standIn(model, meta));
+    sky.scene.add(v);
+    return v;
+  };
+  const a = car(), b = car(), coach = car();
+  const night = () => {
+    sky.collect(sky.scene);
+    sky.update(daylight(22), a.position, camera);
+  };
+  night();
+  return { sky, a, b, coach, night };
+}
+
+test('lampsOut masks both models and fires of the whole consist without dimming a shared pack', () => {
+  const { sky, a, b, coach, night } = sharedCars();
+  const t = { vehicles: [a, coach] }, other = { vehicles: [b] };
+  const draw = () => sky.trainLamps([t, other], t);
+  const materials = v => [v.userData.model, v.userData.far].flatMap(root => root.children.map(o => o.material));
+  const original = materials(a);
+  assert.equal(original.length, 6);
+  draw();
+  t.lampsOut = true;
+  draw();
+  const copies = materials(a);
+  night(); draw();
+  for (const v of [a, coach]) {
+    assert.ok(materials(v).every(m => m.emissiveIntensity === 0));
+    assert.ok(spritesIn(v).every(s => !s.visible));
+  }
+  assert.ok(copies.every((m, i) => m === materials(a)[i]));
+  assert.ok(materials(b).every(m => m.emissiveIntensity > 0));
+  assert.ok(spritesIn(b).some(s => s.visible && s.material === sky.fireLook));
+  t.vehicles.pop();
+  draw();
+  assert.ok(materials(coach).every(m => m.emissiveIntensity > 0));
+  assert.ok(materials(a).every(m => m.emissiveIntensity === 0));
+  t.lampsOut = false;
+  draw();
+  assert.ok(original.every((m, i) => m === materials(a)[i] && m.emissiveIntensity > 0));
+  assert.ok(spritesIn(coach).some(s => s.visible && s.material === sky.fireLook));
+});
+
+test('selecting a shed engine lights its lamps until left, leaving windows and fire on', () => {
+  const { sky, a } = sharedCars(), t = { vehicles: [a] };
+  const draw = followed => sky.trainLamps([], followed, null, [{ train: t }]);
+  for (const selected of [false, true, false]) {
+    draw(selected ? t : null);
+    const [glass, lamp, fire] = a.userData.model.children.map(o => o.material);
+    assert.ok(glass.emissiveIntensity > 0 && fire.emissiveIntensity > 0);
+    assert.equal(lamp.emissiveIntensity > 0, selected);
+    assert.equal(litSprites(a).length, selected ? 3 : 0);
+    assert.equal(sky.beams.some(b => b.intensity > 0), selected);
+  }
+  sky.trainLamps([t], null);
+  assert.equal(litSprites(a).length, 3);
+});
+
+for (const start of ['speed', 'throttle']) test('a waiting train stays dark until first ' + start + ' and stays lit on return', () => {
+  const sky = nightSky(), track = buildTrack(DEFAULT_LAYOUT), v = lampCar(pair);
+  const t = new Train(track, [v], []);
+  t.place(locate(track, 'start', 100));
+  t.waits = 'park'; t.parked = true;
+  const draw = () => { t.update(0); sky.trainLamps([t], t); return litSprites(v).length; };
+  assert.equal(draw(), 0);
+  t.auto = false;
+  assert.equal(draw(), 0);
+  t[start] = 0.2;
+  assert.equal(draw(), 3);
+  Object.assign(t, { speed: 0, throttle: 0, auto: true, parked: true });
+  assert.equal(draw(), 3);
+});
+
+test('lampsOut hides a hot machine and its halo without changing the machine level', () => {
+  const sky = nightSky(), v = haloVehicle(), t = glowTrain(v);
+  t.machine.pile = 1;
+  t.update(0);
+  for (const off of [false, true, false]) {
+    t.lampsOut = off;
+    if (off) t.update(0);    // clear the blackout without stepping the machine again
+    sky.trainLamps([t], t);
+    const g = v.userData.glows[0];
+    near(g.level, 1);
+    for (const m of matsOfGlow(g)) near(m.emissiveIntensity, off ? 0 : 1);
+    assert.equal(g.sprites[0].visible, !off);
+  }
 });

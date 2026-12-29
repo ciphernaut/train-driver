@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from './assert.mjs';
 import { Group } from 'three';
 import { buildPackVehicle, placeholderLoco, placeholderCoach, placeholderCrane } from '../src/train.js';
-import { KINDS, takeLamps, checkLamps, lampPlan, glowFade, glareSize } from '../src/lamps.js';
+import { KINDS, takeLamps, checkLamps, lampPlan, glowFade, lampState, glareSize } from '../src/lamps.js';
 
 const basic = { at: [0, 2, 4] };
 const pair = [basic, { at: [1, 1, 3], kind: 'electric', sizeM: 0.2, colour: '#abcdef', reachM: 90 }];
@@ -182,4 +182,14 @@ test('glare keeps glass scale up close, an angular floor at distance and a fourt
   assert.ok(Math.abs(angle(150) - 0.9) < 1e-9);
   assert.ok(Math.abs(angle(150) - angle(300)) < 1e-9);
   assert.equal(glareSize(0.2, 2000), 14);
+});
+
+test('waiting and mission darkness override selection, shed duty and derailment', () => {
+  assert.equal(lampState({}), 'lit');
+  assert.equal(lampState({ waiting: true, followed: true }), 'dark');
+  assert.equal(lampState({ lampsOut: true, onShed: true }), 'dark');
+  assert.equal(lampState({ lampsOut: true, derailed: true }), 'dark');
+  assert.equal(lampState({ derailed: true, followed: true }), 'cab');
+  assert.equal(lampState({ onShed: true }), 'cab');
+  assert.equal(lampState({ onShed: true, followed: true }), 'lit');
 });

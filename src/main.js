@@ -69,7 +69,7 @@ import { bothUnits } from './limits.js';
 //   ?accidents=off            a train taken far too fast round a curve stays on the rails
 //   ?crane=off                no breakdown crane: a derailed train rights itself after ten minutes
 //   ?beams=one|each           one combined beam or a beam per driving lamp for this visit
-//   ?lampsout=1               put out the initially followed train's driving lamps and tail
+//   ?lampsout=1               darken the entire initially followed train
 //   ?follow=<n>               start with the cameras on the n-th train (the breakdown crane is the last)
 //   ?found=<pack>,...         (or none) which engines have been found, for this visit (src/settings.js)
 //   ?seen=<pack>,...          (or none) which engines have only been seen, for this visit
@@ -908,7 +908,7 @@ renderer.setAnimationLoop(() => {
     const d = v.position.distanceTo(camera.position), far = d > (lod.visible ? FAR_M * 0.9 : FAR_M);
     if (far !== lod.visible) { lod.visible = far; v.userData.model.visible = !far; }
   }
-  sky.trainLamps(shunt?.engine ? [...trains, shunt.engine] : trains, train, camera);
+  sky.trainLamps(shunt?.engine ? [...trains, shunt.engine] : trains, train, camera, yard?.engines);
   const t0 = performance.now();
   renderer.render(scene, camera);
   cost += (performance.now() - t0 - cost) * 0.05;       // what drawing a frame costs the processor, smoothed

@@ -15,12 +15,21 @@ and three point lamps stand at the fires that count for most from the camera. A 
 no name is left alone (signal and point lamps set their own, and a train pack's `glows` clone
 their materials and clear the clones' names so Sky leaves their face emission to the machine).
 
-**Driving lamps.** At dark, `Sky.trainLamps(trains, mine, camera)` draws the plan from
+**Driving lamps.** At dark, `Sky.trainLamps(trains, mine, camera, shed)` draws the plan from
 `src/lamps.js`. The first vehicle with driving lamps supplies them all. If it is pushing,
 they burn at half strength and a copy of the first lamp burns at half strength on the
 leading vehicle, 1.3 m up. A train with no driving lamps has only the red tail on its
-last vehicle, 1.25 m up. Derailment or `train.lampsOut` puts out both ends until cleared.
-The model's own emissive glass, windows and machine glows are independent.
+last vehicle, 1.25 m up. Derailment puts out both ends until cleared.
+
+`lampState` decides which lights burn. A waiting engine (`waits` and no `hasDriven`)
+and every train with `lampsOut` are dark. The first movement or opening the regulator
+by hand ends the wait for lighting, even if the engine returns to park. Discovery and
+selection alone do nothing. Sky gives a dark consist private unlit copies of its
+clock-lit materials, including the stand-in's, hides fires and halos and masks machine
+emission without changing machine state. The shared originals follow the clock and
+return when the train lights or a vehicle leaves it. A derailed train or an unfollowed
+engine in `yard.engines` keeps its windows and fire, with lamp glass, driving lights
+and tail off. Following a shed engine or leaving for the line lights it normally.
 
 Each glass carries a depth-tested sprite three times its width, at vehicle-local (z, y, −x)
 for pack [x, y, z]. It fades as the camera comes round behind it (`glowFade`), unlike the

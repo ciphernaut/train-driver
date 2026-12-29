@@ -9,6 +9,13 @@ export const KINDS = {
 export const MAX_BEAMS = 3, SCENE_BEAMS = MAX_BEAMS + 2, SINGLE_MODE_BEAMS = 2;
 export const ONE_BEAM_MAX = 170, DEFAULT_SIZE_M = 0.25;
 
+/** Derailment extinguishes the running lights. A mission blackout also kills the fire. */
+export function lampState({ waiting, onShed, followed, lampsOut, derailed }) {
+  if (waiting || lampsOut) return 'dark';
+  if (derailed || (onShed && !followed)) return 'cab';
+  return 'lit';
+}
+
 const keys = ['at', 'kind', 'sizeM', 'colour', 'reachM', 'truck'];
 const oldKeys = ['at', 'colour', 'reachM', 'arc'];
 
