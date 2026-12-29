@@ -626,7 +626,8 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     layout's `standing` wagons can say `gauge: 'narrow'`, but a train cannot: driven from there to narrow-only track with no changer between, it stops at the
     points. A layout must put a changer between where such an engine is found and any narrow-only track.
   - A train placed within 0.5 m of the end of its route is moved back, by up to 0.5 m, at its next update.
-  - Wagons coupled to an engine hold no block. Those in front of it stand in what it has asked for ahead (but the
+  - A yard's wagons in tow behind or before an engine hold no block (set down on the line and picked up again there they are
+    part of the train, and hold its sections). Those in front of it stand in what it has asked for ahead (but the
     block its front has just backed out of is nobody's from the end of that step to its next, when it is asked for
     again: another train waiting for exactly that block could take it; not seen to happen). Those at its tail hold
     none either, and are covered only where they lie in what a backing engine asks for behind its own tail (40 m
@@ -663,7 +664,11 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   - While a train is drawn up to wagons (the Couple button, for 40 s at most) its brake is taken off at every step, so the
     player cannot stop it by the brake; if the 40 s run out it rolls on at walking pace until braked. The yard's draw-up
     has always been so.
-  - Wagons in tow from a yard are not looked at: an engine with some behind it runs them through wagons on plain track.
+  - Wagons in tow from a yard stay on the rails when their engine comes off after pushing them into standing wagons too hard.
+  - The yard's wagons in tow at the front of an engine do not stop it picking up at its tail; in tow behind it, nothing is
+    offered and nothing couples beyond them.
+  - The edge of the yard has been driven by script only, on the test line, whose yard has no pilot; in Ashby and Sedgeby
+    yards, with a pilot at work, it has not been driven.
   - Picking up has been driven by script only, on the test line; no world of the three has wagons on plain track yet.
   - Met at speed with accidents off (`?accidents=off`, or an engine off a shed), wagons jump as they couple: by 0.3 to 0.6 m at
     11.5 m/s and up to 1.15 m at 25 m/s, since `meet` in `src/wagons.js` closes a train up by half a metre at most.

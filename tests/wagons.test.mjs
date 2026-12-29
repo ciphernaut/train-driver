@@ -758,3 +758,49 @@ test('setting down calls off a draw-up that has just begun: the train stays wher
   assert.deepEqual([P.vehicles.length, P.picked, wagons.cuts.length, P.throttle], [1, 0, 2, 0]);
   near(P.s, s, 'where it stands', 0.05);
 });
+test('a cut in tow behind the engine is pushed back on to standing wagons: it stops a coupling\'s length off and nothing couples, nor is it offered', () => {
+  const w = yardWorld(), { track, wagons, shunt } = w;
+  assert.ok(shunt.addCut([stock()]));
+  const cut = shunt.cuts[0], A = inSiding(w, cut, 'A', true);
+  creep(w, A, -1, 1.2);                                                  // the yard couples them at the engine's tail
+  assert.deepEqual([shunt.towed(A).length, A.vehicles.length], [1, 1]);
+  creep(w, A, 1, 3, { seconds: 400, until: () => onLine(A) && onLine(cut) && A.s - A.length > A.path.find(e => e.seg.sw?.id === 'yd').s0 + 60 });
+  assert.ok(onLine(A) && onLine(cut) && !A.derailed);
+  const plain = wagons.stand([stock()], locate(track, 'west', -150));
+  const sp = A.spanOf(plain), ct = A.spanOf(cut);
+  assert.ok(sp && ct && sp.to < ct.from && gapBehind(A, plain) < MEET.near);  // beyond the tow, and near enough to be offered were the tow not there
+  assert.equal(wagons.near(A), null);
+  assert.equal(wagons.couple(A), 'no wagons within 30 m behind the train');
+  creep(w, A, -1, 1.5, { seconds: 200 });
+  near(A.spanOf(cut).from - A.spanOf(plain).to, MEET.gap, 'the tow to the wagons', 1e-3);
+  assert.deepEqual([A.speed, A.vehicles.length, A.picked, shunt.towed(A).length, wagons.cuts.length], [0, 1, 0, 1, 1]);
+  assert.ok(w.met.length >= 1 && w.met.every(m => m.coupled === 0 && m.into === plain && m.by === A));
+  // pushed on to them too hard: the engine and the standing wagons are off the road, as if it had met them itself
+  const from = A.s;
+  creep(w, A, 1, 3, { until: () => A.s > from + 40 });
+  creep(w, A, -1, 5.5, { seconds: 60 });
+  assert.equal(w.met.at(-1).kind, 'accident');
+  assert.ok(A.derailed && plain.derailed && A.derailed.into === 'wagons' && plain.derailed.selfRight === MEET.righted);
+});
+test('a cut pushed ahead of the engine stops at standing wagons and couples nothing; pushed on to them too hard, the engine and they come off', () => {
+  for (const [pace, kind] of [[1.5, 'couple'], [5.5, 'accident']]) {
+    const w = yardWorld(), { track, wagons, shunt } = w;
+    assert.ok(shunt.addCut([stock()]));
+    const cut = shunt.cuts[0], P = inSiding(w, cut, 'P');
+    creep(w, P, 1, 1.2);                                                 // the yard couples them at the engine's front
+    creep(w, P, -1, 3, { seconds: 300, until: () => onLine(P) && onLine(cut) });
+    const from = P.s;
+    creep(w, P, -1, 3, { until: () => P.s < from - 110 });                // well back, with the points behind it ahead again
+    assert.ok(shunt.towed(P)[0] === cut && P.spanOf(cut).from > P.s);
+    // (its front 76 m beyond the cut's, on the engine's own route: 70 m of clear road between them)
+    const s = P.spanOf(cut).to + 76, e = P.path[P._at(s)];
+    const plain = wagons.stand([stock()], { seg: e.seg, d: e.dir > 0 ? s - e.s0 : e.seg.len - (s - e.s0), dir: e.dir });
+    const apart = () => P.spanOf(plain).from - P.spanOf(cut).to;
+    assert.ok(Math.abs(apart() - 70) < 0.1, `${apart()} m apart`);
+    creep(w, P, 1, pace, { seconds: 100 });
+    assert.deepEqual([w.met[0].kind, w.met[0].coupled, P.vehicles.length, P.picked, shunt.towed(P).length, wagons.cuts.length], [kind, 0, 1, 0, 1, 1]);
+    assert.ok(w.met[0].by === P && w.met[0].into === plain);
+    if (kind === 'couple') near(apart(), MEET.gap, 'the cut ahead to the wagons', 1e-3);
+    assert.deepEqual([!!P.derailed, !!plain.derailed, !!cut.derailed], [kind === 'accident', kind === 'accident', false]);
+  }
+});

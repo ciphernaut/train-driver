@@ -289,7 +289,8 @@ on (`Train.split`, `Train.join`). Then it is a goods train again and goes on to 
 A train under the player's hand can go in too (set `yardIn` with its lever, the yard's own
 points with P). Meeting anything in the yard at more than 4 m/s is an accident: both come off,
 and are back on after 90 s without the crane. Slower, it buffers up; a cut of wagons couples and
-goes with the train until set down in an empty siding (Y, or the button that appears). The pilot
+goes with the train until set down (Y, or the button that appears): in the yard only in an empty siding, outside it on any
+plain track ("The edge of the yard", below). The pilot
 stops work while such a train is in the yard and, if it had nothing in hand, stands clear on the
 wagons in one of the sidings.
 
@@ -600,6 +601,14 @@ tow first, then, asked again, what was picked up:
   empty siding clear of its points. Refused, the train is whole again. All the yard's stock faces away from the root (`front` and `rear` measure it so),
   so a cut pushed in ahead of its engine is made again facing that way, its vehicles in the other order, each where it stood.
 - Picked up, all of them on plain track: as above.
+
+What a train has in tow out on the line meets standing wagons as the train's own ends do (`meet` asks for each cut in tow
+too): pushed on to them it closes up to 0.6 m and stands, or above 4 m/s the engine and the standing wagons come off (the cut in tow
+stays on). Nothing couples unless it was the train's own tail that met them, and with a cut in tow behind the tail
+`wagons.near` offers nothing. The desk has one Set down button: it counts what the next press leaves, the yard's wagons first.
+
+An engine off an engine shed with wagons picked up on the line is, like one with a yard's in tow, a train with wagons
+(`laden` in `src/yard.js`): its own driver does not make for the shed, and it is not taken on shed.
 
 The yard books no train for an exchange that has wagons picked up on the line. A cut brought back may be longer than the pilot can
 handle (`CUT_MAX`, 37 m: with it and the engine in the neck there is no room for more): the yard takes it, and the pilot neither sorts it nor

@@ -10,6 +10,9 @@
 
 /** Newest first. `v` rises by one with each entry; an item is one short line. */
 export const CHANGES = [
+  { v: 10, date: '2026-12-29', items: [
+    'Wagons: set a yard\'s wagons down out on the line, and back on to them',
+  ] },
   { v: 9, date: '2026-12-28', items: [
     'Settings: Back to defaults no longer forgets the engines you found',
     'Cards: a new button shows each engine\'s card; turn it over to tune it',

@@ -90,6 +90,8 @@ export function buildWagons(track, { shunt = null, onMeet = null, onFound = null
    */
   function near(P) {
     if (P.auto || P.derailed || !P.couples || Math.abs(P.speed) > MEET.bump) return null;
+    // (The yard's wagons in tow behind the tail: what stands beyond them is not at this train's own coupling.)
+    if ((shunt?.towed(P) || []).some(c => { const span = P.spanOf(c); return span && span.to <= P.s - P.length + 1; })) return null;
     const n = beyond(P, -1, MEET.near);
     return n && n.gapM > MEET.gap + 0.35 && !n.cut.derailed && !n.cut.hidden ? { cut: n.cut, gapM: n.gapM, way: -1 } : null;
   }
@@ -141,7 +143,13 @@ export function buildWagons(track, { shunt = null, onMeet = null, onFound = null
         else { P.dir = -1; P.brake = 0; P.throttle = Math.abs(P.speed) < MEET.drawUp ? 0.3 : 0; }
       }
       if (P.auto || P.derailed || P.unsignalled || Math.abs(P.speed) < 0.02) continue;
-      const way = Math.sign(P.speed), hit = beyond(P, way, MEET.gap + 0.3 + Math.abs(P.speed) * dt);
+      // What a train has in tow from a yard goes where it goes: the ends of those cuts meet standing wagons as its own do.
+      const way = Math.sign(P.speed), reach = MEET.gap + 0.3 + Math.abs(P.speed) * dt;
+      let hit = null, own = false;
+      for (const m of [P, ...(shunt?.towed(P) || [])]) {
+        const facing = m === P ? 1 : m.way, h = beyond(m, way * facing, reach);
+        if (h && (!hit || h.gapM < hit.gapM)) { hit = { ...h, same: h.same === (facing > 0) }; own = m === P; }      // (`same`: as the train itself faces)
+      }
       if (!hit) continue;
       const { cut } = hit, v = P.speed, kind = meeting(v, P.accidents);
       let coupled = 0;
@@ -157,7 +165,7 @@ export function buildWagons(track, { shunt = null, onMeet = null, onFound = null
         P.s += THREE.MathUtils.clamp(hit.gapM - MEET.gap, -0.5, 0.5) * way; P.speed = 0; P.throttle = 0;
         if (drawUp?.train === P) drawUp = null;
         const last = P.vehicles.at(-1).userData, first = (hit.same ? cut.vehicles[0] : cut.vehicles.at(-1)).userData;
-        const why = way > 0 || cut.derailed ? null : canCouple({ name: P.name, couples: P.couples, can: last.can }, { name: cut.name, couples: cut.couples, can: first.can }, P.path[P._at(P.s - P.length)].seg);
+        const why = way > 0 || !own || cut.derailed ? null : canCouple({ name: P.name, couples: P.couples, can: last.can }, { name: cut.name, couples: cut.couples, can: first.can }, P.path[P._at(P.s - P.length)].seg);
         if (why) said = why;
         if (why === '') {
           coupled = cut.vehicles.length;

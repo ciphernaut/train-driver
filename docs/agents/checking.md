@@ -68,14 +68,19 @@ siding, presses Couple and draws them out. It returns `ok`, `failed` (what went 
 words, how many vehicles the train has and how many it picked up, and the meetings. `haul.js` (same address, with
 `PAGE_EVAL_TIMEOUT=300000`) picks up those two and a third that changes gauge, hauls them over the changer and sets
 them down on four rails with the desk's button: it returns `ok`, `failed`, the four vehicles' `gauges` before they were set down, how many
-vehicles are left in the train and how many are in the `cut`, and the meetings. Run both after changing
-`src/wagons.js` or `src/couple.js`.
+vehicles are left in the train and how many are in the `cut`, and the meetings. `yard.js` (`PAGE_EVAL_TIMEOUT=600000
+tools/page-eval.sh 'scene=scene-couple-test&stand=west,-60' tools/couple-checks/yard.js`) fetches the yard's three wagons, sets
+them down on the main line, picks them up again and pushes them back into their siding, all by the desk's buttons: it returns
+`ok`, `failed`, how many `wagons` and from which `road`, how many cuts the yard and the line have at the end (1, and the scene's
+own 2), and the meetings. Run all three after changing `src/wagons.js` or `src/couple.js`, and `yard.js` after `src/shunt.js` too.
 
 `tools/shed-checks/*.js` are scripts for `tools/page-eval.sh` that work trains over Thornfield's
 turntable, one scenario each, and return `ok` and what they saw: `PAGE_EVAL_TIMEOUT=600000
 tools/page-eval.sh 'scene=scene-thornfield&trains=2' tools/shed-checks/cross.js` (`helper.mjs` is
 shared by them). Run them after changing `src/yard.js` or how trains ask for blocks: every baseline
-item runs with `yard=off`. `tests/through.test.mjs` has some of the cases with nothing drawn.
+item runs with `yard=off`. `tests/through.test.mjs` has some of the cases with nothing drawn. `picked.js` puts two wagons
+behind an engine off shed as the line couples them, and returns `home`, at how many steps of 30 s it made for the shed (must be
+0), and `again`, whether it does once they are gone.
 `tools/page-eval.sh 'scene=scene-thornfield&found=none&card=1' tools/card-checks/card.js` works the engine
 card: turning it over, the sliders, the name, every train of the same engine taking the change, and Esc.
 `tools/page-eval.sh 'scene=scene-thornfield&found=none' tools/card-checks/collection.js` works the collection

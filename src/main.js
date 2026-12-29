@@ -474,8 +474,8 @@ const shedHas = () => { if (!yard?.holds(train)) return false; note = yard.call(
 const actions = {
   sound: () => sound.toggle(),
   steam: () => { if (scenery) scenery.userData.steam = !scenery.userData.steam; },
-  // Set down the wagons the train has coupled to: those in tow in the yard (only in an empty siding), or else those picked up on plain track.
-  uncouple: () => { const why = shunt?.towed(train).length ? shunt.setDown(train) : wagons.setDown(train); if (why) { note = why; noteFor = 4; } },
+  // Set down the wagons the train has coupled, the yard's in tow first, then those picked up on plain track: by the yard's rule or the line's, as they stand (src/wagons.js).
+  uncouple: () => { const why = wagons.setDown(train); if (why) { note = why; noteFor = 4; } },
   couple: () => { const why = wagons.near(train) || !shunt ? wagons.couple(train) : shunt.couple(train); if (why) { note = why; noteFor = 4; } },
   turn: () => { const why = train.turnTable(); if (why) { note = why; noteFor = 4; } },
   // Overdrive: the engine gives far more than it was built for, as long as the player is driving.
@@ -708,7 +708,7 @@ function hud() {
   $('steam').hidden = !scenery?.userData.tick;
   $('steam').textContent = scenery?.userData.steam ? 'Steam on' : 'Steam off';
   $('drive').textContent = noteFor > 0 ? note : train.status;
-  const inTow = (shunt?.towed(train).reduce((n, c) => n + c.vehicles.length, 0) || 0) + train.picked;
+  const inTow = shunt?.towed(train).reduce((n, c) => n + c.vehicles.length, 0) || train.picked;
   $('uncouple').hidden = !inTow;
   const offer = wagons.near(train) || shunt?.near(train);
   $('couple').hidden = !offer;

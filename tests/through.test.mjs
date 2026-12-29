@@ -161,3 +161,16 @@ test('the crane, let into the section of a train that is back on the rails at th
   assert.ok(nearest > 3, `came to ${nearest} m of its tail`);
   assert.ok(run(w, 600, () => over(crane)), 'and then the crane');
 });
+test('an engine off shed with wagons coupled behind it on the line is not driven home; without them it is again', () => {
+  const w = world(layout), { yard } = w, [spare] = [yard.addEngine(placeholderLoco()), yard.addEngine(placeholderLoco())];
+  yard.call(spare);
+  assert.ok(run(w, 300, () => yard.out.includes(spare) && !yard.job), 'off shed');
+  run(w, 1);
+  assert.equal(spare.toShed, true);
+  spare.picked = 2;
+  run(w, 1);
+  assert.equal(spare.toShed, false);
+  spare.picked = 0;
+  run(w, 1);
+  assert.equal(spare.toShed, true);
+});
