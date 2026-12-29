@@ -253,6 +253,11 @@ export function buildPackVehicle(meta, model, far) {
     const { lamps, problems } = takeLamps(t);
     if (problems.length) console.warn(`${meta.id}: lamps left out: ${problems.join('; ')}`);
     v.userData.lampSpec = lamps;
+    // A rigid mount independent of the wheels, rods and other moving truck parts.
+    for (const tr of v.userData.trucks) if (tr.name && lamps.some(l => l.truck === tr.name)) {
+      tr.lampFrame = new THREE.Group();
+      v.add(tr.lampFrame);
+    }
   }
   // Machine-lit materials (see "Materials that glow with the machine" in the instructions): a
   // glow names a direct child of the model root; the engine clones its meshes' materials once per
@@ -1810,6 +1815,11 @@ export class Train {
     const B = model.worldToLocal(this._q.copy(this.frameAt(sc + zr, this._b).pos));
     const yaw = Math.atan2(A.x - B.x, A.z - B.z), c = Math.cos(yaw), s = Math.sin(yaw);
     const mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2, z0 = (zf + zr) / 2;
+    if (tr.lampFrame) {
+      // The same swing at the pack origin, expressed in vehicle axes (Z, Y, -X).
+      tr.lampFrame.position.set(mz - z0 * c, 0, z0 * s - mx);
+      tr.lampFrame.rotation.y = yaw;
+    }
     for (const { node } of tr.nodes) {
       node.userData.truckYaw = yaw;                          // a machine part turns on top of it, through a derailment too
       const x = node.position.x, z = node.position.z - z0;

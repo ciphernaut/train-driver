@@ -433,7 +433,11 @@ Model each drum or lantern with a face of `Lamp glass` (finish 4). Keep the beam
 the model and check it after dark (`time=22`). Give `at` as the centre of the glass face in
 pack axes (three finite numbers in metres). Give its width as `sizeM` (0.05 to 1 m, default
 0.25). Choose a `kind` (default `oil`) to suit the engine. A themed lamp may override
-`colour` (`#rrggbb`) and `reachM` (greater than 0, at most 300 m). No other keys are allowed.
+`colour` (`#rrggbb`) and `reachM` (greater than 0, at most 300 m). For a lamp carried by a swinging
+truck, add `"truck": "front engine"` using the exact name from this vehicle's `trucks`.
+Give `at` with the truck straight. The glow and beam turn with it. Omit `truck` for a
+body lamp. An unknown name fails the pack check and the loader skips that lamp with a warning.
+No other keys are allowed.
 
 | Kind | Colour | Reach | Suits |
 |---|---|---|---|

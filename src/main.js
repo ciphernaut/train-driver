@@ -897,7 +897,6 @@ renderer.setAnimationLoop(() => {
   mines.userData.update(dt, camera, day);
   sky.update(look, train.lead.position, camera, dt);
   sky.setBeams(beamOverride ?? settings.beams);
-  sky.trainLamps(trains, train, camera);
   renderer.toneMappingExposure = 1 + 0.5 * look.dark;   // eyes used to the dark
   smoke.uniforms.light.value = 0.3 + 0.7 * Math.min(1, look.hemiPower / 0.9 * (0.35 + 0.65 * look.sky));
   trackMesh.userData.cull?.(camera);      // and the line itself, patch by patch
@@ -909,6 +908,7 @@ renderer.setAnimationLoop(() => {
     const d = v.position.distanceTo(camera.position), far = d > (lod.visible ? FAR_M * 0.9 : FAR_M);
     if (far !== lod.visible) { lod.visible = far; v.userData.model.visible = !far; }
   }
+  sky.trainLamps(trains, train, camera);
   const t0 = performance.now();
   renderer.render(scene, camera);
   cost += (performance.now() - t0 - cost) * 0.05;       // what drawing a frame costs the processor, smoothed
