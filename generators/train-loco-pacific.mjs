@@ -503,6 +503,7 @@ for(const s of sides){
 }
 await save(id,'Pacific express steam locomotive with tender',input,
   {role:'locomotive',service:'passenger',gaugeM:1.435,lengthM:23.5,widthM:3,heightM:4.515,
+    lamps:[{at:[0,4.079,10.183],kind:'electric',sizeM:.21}, ...[-1.041,1.041].map(x=>({at:[x,1.693,11.209],kind:'oil',sizeM:.248}))],
     railheadYM:0,bogieCentresZM:[-7.62,8.545],restsOnZM:[drivers[2],drivers[0]],trucks,exhausts,wheelsets,rods,animation:'rods',scaleSource:'authored'});
 
 // Share identical buffer views, retain the writer's
