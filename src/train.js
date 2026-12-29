@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GAUGE, RAIL_TOP, segFrame } from './world.js';
 import { TOP_SPEED, topSpeed, pistonPull, handPull, resistance, stepMachine, machineThrottle, partPose, takeMoving, takeGlows, derailPush, brakeHolds, restMachine, dropStored, atomicSafety, atomicPileTarget, hasDrive } from './drive.js';
+import { takeLamps } from './lamps.js';
 import { glowTarget } from './glows.js';
 import { lighter } from './scene.js';
 import { curveLimit, limited, oldTip } from './limits.js';
@@ -42,6 +43,7 @@ export function placeholderLoco() {
   for (const x of [-2.2, 0.0, 2.2]) v.add(wheelset(x, 0.95, black));
   for (const x of [4.0, 5.0]) v.add(wheelset(x, 0.48, black));
   v.userData.length = 11.6;
+  v.userData.lampSpec = [];
   return v;
 }
 
@@ -67,6 +69,7 @@ export function placeholderCrane() {
   add(jib, new THREE.BoxGeometry(0.08, 2.4, 0.08), black, 0, -1.2, 8.8);
   add(jib, new THREE.BoxGeometry(0.5, 0.5, 0.3), black, 0, -2.5, 8.8);
   v.userData.length = 10;
+  v.userData.lampSpec = [];
   v.userData.model = model;
   v.userData.crane = { slew, jib };
   v.userData.exhausts = [{ type: 'steam', at: new THREE.Vector3(0, 5.6, -2.4), beat: 0, idle: 0 }];
@@ -85,6 +88,7 @@ export function placeholderCoach(color = 0x7a2230) {
   for (const sgn of [-1, 1]) add(new THREE.BoxGeometry(17.4, 0.75, 0.04), glass, 0, 2.75, sgn * 1.36);
   for (const x of [-7.4, -5.6, 5.6, 7.4]) v.add(wheelset(x, 0.46, dark));
   v.userData.length = 19.6;
+  v.userData.lampSpec = [];
   return v;
 }
 
@@ -244,6 +248,11 @@ export function buildPackVehicle(meta, model, far) {
       if (!node) { console.warn(`${meta.id}: machine part ${p.node} left out: its node is not in the model`); return []; }
       return [{ ...p, node, rest: node.position.clone(), run: 0, at: 0 }];
     });
+  }
+  {
+    const { lamps, problems } = takeLamps(t);
+    if (problems.length) console.warn(`${meta.id}: lamps left out: ${problems.join('; ')}`);
+    v.userData.lampSpec = lamps;
   }
   // Machine-lit materials (see "Materials that glow with the machine" in the instructions): a
   // glow names a direct child of the model root; the engine clones its meshes' materials once per

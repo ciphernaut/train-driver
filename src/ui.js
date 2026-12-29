@@ -1,7 +1,7 @@
 // The menus over the 3D view: the camera list, the train list and the settings panel. Their
 // frames are in index.html (so the buttons in them are wired with every other button, by
 // `data-act`); this fills the lists, works the sliders and opens and closes things.
-import { settings, setSetting, resetSettings, voiceChoice } from './settings.js';
+import { settings, beamOverride, setSetting, resetSettings, voiceChoice } from './settings.js';
 import { DRONES, droneVariant } from './voices.js';
 
 const $ = id => document.getElementById(id);
@@ -101,6 +101,7 @@ export function buildUi(on, get) {
     for (const box of inputs) {
       const name = box.dataset.set;
       if (box.type === 'checkbox') box.checked = settings[name];
+      else if (name === 'beams' && beamOverride) { box.value = beamOverride; box.disabled = true; }
       else if (box.dataset.drive) box.value = droneVariant(box.dataset.drive, voiceChoice(box.dataset.drive));
       else { box.value = settings[name]; if (box.nextElementSibling) box.nextElementSibling.textContent = shown[name]?.(settings[name]) ?? settings[name]; }
     }

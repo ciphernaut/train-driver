@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.6.0",
   "id": "train-loco-steampunk",
   "kind": "train",
   "displayName": "Copper Kestrel • 4-4-2 express",
@@ -20,6 +20,26 @@
     "lengthM": 22,
     "widthM": 3.087,
     "heightM": 4.56,
+    "lamps": [
+      {
+        "at": [
+          -0.97,
+          2.08,
+          10.44
+        ],
+        "kind": "arc",
+        "sizeM": 0.398
+      },
+      {
+        "at": [
+          0.97,
+          2.08,
+          10.44
+        ],
+        "kind": "arc",
+        "sizeM": 0.398
+      }
+    ],
     "railheadYM": 0,
     "bogieCentresZM": [
       -7.29,

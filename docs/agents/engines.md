@@ -136,7 +136,7 @@ separate catalogue rows. `tools/voice-render.sh`'s `BLOW=1` sends `&blow=1` to
 `tools/voice-test.html`, which sets `safetyOpen` on the driven stand-in for that render without
 adding a `Math.random` call before the voices are fitted.
 
-Radium Queen (`train-loco-atomic`, `generators/train-loco-atomic.mjs`, schema 1.4.0) is the
+Radium Queen (`train-loco-atomic`, `generators/train-loco-atomic.mjs`, schema 1.6.0) is the
 atomic 6-8-6: an invented engine and name with no `kinId` or voice pin, but `facts` of her own
 (`6-8-6`, one unit, two outside cylinders, 1,800 mm drivers, 1,435 mm gauge) so the nearest
 catalogue entry gives her piston-side voice. The figures are from the 1954 University of Utah
@@ -205,9 +205,11 @@ disused track it stands: `oldTip` in `src/limits.js`; `docs/agents/track.md`, "D
 Gadfly and Brass Halcyon both have 3, and their cards say "Rail explorer". `steady: true`
 (Halcyon) makes its rocking on disused track 0.3 of the usual.
 
-Every new engine has a head lamp to drive by and seats for people later
-(`memory/night-driving-lights.md`; `generators/INSTRUCTIONS.md`, "Head lamp and seats"): a pack's
-`headlamp` and `seats`. The engine does nothing with `seats` yet.
+Every new engine has at least one driving lamp and seats for people later
+(`memory/night-driving-lights.md` and "Driving lamps and seats" in `generators/INSTRUCTIONS.md`).
+Brass Halcyon's `lamps` list (schema 1.6.0) names one carbon arc with a 0.322 m lens.
+`src/train.js` reads the list or a legacy `headlamp` into `userData.lampSpec`, warning once
+and skipping faulty entries. The engine does nothing with `seats` yet.
 
 Brass Halcyon changes gauge (its pack's `gaugesM`, 2026-12-28): four wheels on two axles, 3.4 m apart,
 that slide in at a changer, and four sprung guide wheels, 0.16 m clear of the rail top, that move in
@@ -217,6 +219,34 @@ train does: back over a changer it is driven, or turned.
 
 A vehicle that changes gauge is built as `generators/INSTRUCTIONS.md`, "Wheels that change gauge", says
 (schema 1.5.0); how it runs is in `docs/agents/track.md`, "Gauge".
+
+## Driving lamps on engines
+
+Surveyed from the front and three-quarters, then checked on straight track at 22:00 from
+three-quarters and the desk. The kinds describe the game lighting. Where the model leaves
+the source open, the choice follows the design and the period of its roster counterpart.
+
+| Engine | Forward lamps | Kind | Reason |
+|---|---|---|---|
+| Radium Queen (`train-loco-atomic`) | 1 above the prow | arc | The large brass projector suits the Victorian scientific romance behind the atomic design. |
+| Millbrook Mammoth (`train-loco-garratt`) | 1 above the water tank, 2 above the buffers | electric | The hooded headlight and matching pair suit a 1927 heavy freight engine. See the curve limit in `known-gaps.md`. |
+| Ashby Belle (`train-loco-pacific`) | 1 above the smokebox door, 2 above the buffers | electric above, oil below | The high lamp suits a 1926 express engine. The generator identifies the lower pair as oil lanterns. |
+| Gadfly (`train-loco-prop`) | 1 on the fixed spindle ahead of the propeller | electric | A compact bulb fits the hub of this 1931 petrol trolley. |
+| Cinder (`train-loco-saddle`) | 2 on the front footplate | oil | The small works shunter carries a pair of capped oil lanterns. |
+| Copper Kestrel (`train-loco-steampunk`) | 2 flanking the pointed nose | arc | The broad brass projectors suit the steampunk express. |
+| Spindle (`train-loco-turbine`) | 2 above the buffers | oil | The generator specifies oil lanterns even on this 1935 turbine design. The grille houses a fan. |
+| Old Samson (`train-crane-steam`) | 0 | — | No lamp on the deck or jib. |
+| Brass Halcyon (`train-loco-gyro`) | 1 on the glazed nose | arc | The inspection saloon was designed with a carbon arc in a brass drum. |
+| Red Marten (`train-loco-soviet`) | 1 high on the smokebox door | electric | The hooded lamp suits the 1932 Soviet IS used for this fictional engine’s figures. The lower fittings connect to pipes. |
+| Brindle (`train-loco-works-tank`) | 0 | — | The brass centre on the smokebox door is the fastening. The front footplate is bare. |
+| Harrow Vale (`train-br01`) | 1 high on the smokebox door, 2 above the buffer beam | electric | The three matching bulbs suit a 1926 Class 01 express Pacific. Their centres and widths come from the emission mesh, with depth at the front of each round bulb. |
+| Transit train 01 (`train-cc0-transit-01`) | 1 above the windscreen | sealed | The forward LED on this stylised cab suits a modern unit. The lights on the desk and the rear LED face elsewhere. |
+| Placeholder tank engine (`train-placeholder`) | 0 | — | The procedural model has a plain black smokebox and a bare front beam. The gold dome is on top of the boiler. |
+
+**Dark engines:** Old Samson (`train-crane-steam`). The front deck carries
+packing timbers under a hook and a white-painted jib tip. There is no forward lamp.
+Brindle (`train-loco-works-tank`) has no lamp on the door or footplate.
+The placeholder tank engine (`train-placeholder`) has a blank smokebox face and no lantern.
 
 ## Engines to be found
 

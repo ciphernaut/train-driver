@@ -14,14 +14,31 @@ generated building and coach alike), each mesh of `Molten` gets a soft glow that
 and three point lamps stand at the fires that count for most from the camera. A material with
 no name is left alone (signal and point lamps set their own, and a train pack's `glows` clone
 their materials and clear the clones' names so Sky leaves their face emission to the machine).
-The train the player is with throws a beam down the line at dark (`Sky.beam`, one spot light
-always in the scene; `trainLamps(trains, mine)`): a short yellow one (`BEAM_OIL`, 70 m) from the
-middle of its front, or what its pack's `headlamp` says (`BEAM_ARC` for a carbon arc, with a
-flicker). No other train has a beam, and it casts no shadows.
-Each train shows a white lamp at its head and a red one at its tail (`trainLamps`: glows that
-light nothing). A pack glow with an optional `halo` radius gets one private soft additive sprite
+
+**Driving lamps.** At dark, `Sky.trainLamps(trains, mine, camera)` draws the plan from
+`src/lamps.js`. The first vehicle with driving lamps supplies them all. If it is pushing,
+they burn at half strength and a copy of the first lamp burns at half strength on the
+leading vehicle, 1.3 m up. A train with no driving lamps has only the red tail on its
+last vehicle, 1.25 m up. Derailment or `train.lampsOut` puts out both ends until cleared.
+The model's own emissive glass, windows and machine glows are independent.
+
+Each glass carries a depth-tested sprite three times its width, at vehicle-local (z, y, −x)
+for pack [x, y, z]. It fades as the camera comes round behind it (`glowFade`), unlike the
+0.54 m tail sprite. Both ride with the vehicle even on the far stand-in. Sky keeps the
+sprites until the train leaves the list, changes consist or the beam setting changes.
+
+Only the followed train throws light. `Sky.beams` keeps three shadowless spots in the scene.
+Daylight turns their intensities to zero. Below 0.08 darkness the driving lamps and tail are
+off, above it their strength rises with darkness × 1.6 up to full. Oil wavers slowly and the
+carbon arc flickers. Each beam aims at rail height 45% of its reach ahead of its own glass.
+The Daylight panel's Driving lamps choice (`Sky.setBeams`) defaults to `each`: one beam
+per lamp, merging nearest pairs on the same vehicle down to three. With `one` two spots are
+hidden and one shines from the middle of the foremost lit vehicle's lamps, at combined
+power capped at 170. Only a mode change alters the count seen by the shaders.
+
+A pack glow with an optional `halo` radius gets one private soft additive sprite
 on each of its meshes, centred on the mesh's local bounding-sphere centre and twice the radius
-across, at opacity `level × dark`; `trainLamps` visits them before its daylight early return so
+across, at opacity `level × dark`; `trainLamps` visits them even by day so
 noon still hides them, they ride inside the full model (out of Sky's `glowing` and `fires` lists,
 the three fire lamps and the far stand-in) and fade by day while the face stays lit. Weather and
 seasons are wanted later.
@@ -40,7 +57,7 @@ they are what lights the engines, and the shed has no lights of its own.
 camera is (`depthAt` in `src/mine.js`: 0 at the mouth, 1 from 25 m on). In the open it gives back the
 very same object, so nothing changes there; on the way in the sun, the sky's light and its
 reflections go to nothing, the haze to black and close by (`UNDER`: from 6 to 70 m, against `HAZE`'s
-300 to 1,700), and `dark` to 1, which turns up the lamps, the head lamp's beam and the exposure as
+300 to 1,700), and `dark` to 1, which turns up the lamps, the driving beams and the exposure as
 nightfall does. A mine whose lamps burn (`lit`, false until something lights it) keeps a low warm
 light and is seen further. Only a hill marked `mine` is dark: a plain tunnel is lit as before.
 The reflections go out by the scene's own strength (`environmentIntensity`), for rock, timbers and trains alike;
