@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.6.0",
   "id": "train-loco-saddle",
   "kind": "train",
   "displayName": "Saddle tank 0-6-0",
@@ -20,6 +20,26 @@
     "lengthM": 9.2,
     "widthM": 2.971,
     "heightM": 3.94,
+    "lamps": [
+      {
+        "at": [
+          -0.884,
+          1.575,
+          4.084
+        ],
+        "kind": "oil",
+        "sizeM": 0.148
+      },
+      {
+        "at": [
+          0.884,
+          1.575,
+          4.084
+        ],
+        "kind": "oil",
+        "sizeM": 0.148
+      }
+    ],
     "railheadYM": 0,
     "restsOnZM": [
       1.75,
