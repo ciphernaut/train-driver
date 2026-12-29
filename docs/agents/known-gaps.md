@@ -671,6 +671,13 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     the foundry; neither with wagons on plain track). Never driven by hand: the Y key not pressed, the buttons clicked only by
     script, nothing watched moving, nothing heard. No world of the three has wagons standing on plain track; the only way one
     comes to stand there is out of a yard.
+  - Wagons met with the front on a running line shut the player's own train in: it couples only at its tail, and once a train
+    (or the crane) has come up to the signal behind, backing is refused (`held: a train behind`) for good. Seen at Thornfield with
+    wagons stood by script 45 m ahead (8 of 8, 2026-12-29) and in Node after a gentle stop, on the code before the crane's fix
+    too. The way out is to take the train behind in hand and back it off, which gives only that much room. Not mended.
+  - A short train wrecked wholly on points, with wagons in the section beyond, gets no crane: the crane from the toe asks for
+    the points and that section together, and its gang does not walk. It rights itself at 600 s (35 s before the crane's fix).
+    A mend was tried on a scratch copy only (`scratch/rereview-p2/cand/`, 2026-12-29), not put in.
   - On a running line they stop every train with its own driver behind them for good: nothing clears them but the
     player. The breakdown crane goes into no section with wagons in it either: it waits at the signal. Where they stand in the
     wreck's own section, or the one the crane would work from, its gang walks from there; wagons in a section before that hold
