@@ -466,24 +466,32 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   none either. Harrow Vale's model is git-ignored, so its lamps require the local model.
   Checked at 22:00 in stills from front three-quarters and the desk. No motion or
   flicker watched, no tablet timing.
-  Only the followed train casts beams. They light surfaces without shadows or a cone in
-  the air. `train.lampsOut` leaves windows and emissive lamp-glass faces lit. The tail and the
-  temporary lamp on a propelled wagon use fixed heights at the ends over buffers.
+  Five spots serve the followed and passing trains (two in *one beam*). They light surfaces without shadows or a cone in
+  the air. The tail and the temporary lamp on a propelled wagon use fixed heights at the ends
+  over buffers.
   In 22:00 stills on an R144 curve, all three glows sat on Mammoth’s front glasses
   and the overlapping beams lit the rails and the verge from the desk. The distant
   stand-in shows the truck and its lamps straight.
-  A passing train (2026-12-29, stills rendered on the CPU, nothing watched moving): Cinder, with Radium
-  Queen followed, seen from 300 m, 150 m and 40 m ahead and 150 m behind: a light and her own pool on
-  the line at each distance ahead, two glows on the glass at 40 m, a small red tail and no white from
-  behind. Only an oil-lamp engine was looked at; a spot changing from one train to another was not seen.
-  At 23:00 in Thornfield, the median frame interval over 300 frames from Ashby Belle's
-  cab was 16.7 ms with `beams=each`, 16.7 ms with `beams=one` and 16.7 ms with
-  `lampsout=1` (headless Chrome on this machine's shared GPU, 2026-12-29).
-  `tools/lamp-frames.js` holds the view still and checks for three, one and zero active
-  beams respectively. Browser refresh timing can hide differences in GPU work: all three figures are
-  the refresh cap, so the cost of three spot lights (counted by every lit material by day too, in
-  the default `each` mode) is not measured. The tail lamp's glow sits on the end plane of the
-  last vehicle and was not looked at from behind. A followed engine still on shed is lit (a test; not seen).
+  In 22:00 Thornfield stills with Ashby Belle followed, Mammoth showed a white light at
+  800 m, her own pool at 300 m, and distinct lamps at 150, 100 and 60 m. At 300 m
+  Kestrel’s arcs were brighter than Cinder’s oil lamps. The stand-in was active at
+  both longer distances. A change of beam between passing trains was tested in Node.
+  In the same world at 22:00 the waiting park and foundry engines showed unlit glass.
+  Opening Kestrel’s regulator lit her cab and both arcs. On shed, Spindle’s windows were
+  lit (material check), her lamps dark until selected, then lighting the turntable road.
+  The roundhouse lights still fall on the engines. These were scripted stills.
+  All 11 daytime pictures differed from the saved reference on the CPU (0.028–0.241%
+  of pixels beyond tolerance). Rendering the same views from 5a20a89 on that CPU gave
+  pixel-identical pictures to this change in all 11. States and 16 sound checks passed.
+  Thornfield at 23:00, Ashby Belle's cab held still, 300 frame intervals after 30 warm-up
+  frames per run (2026-12-29, headless Chrome, CPU rendering, frame limit and GPU vsync
+  disabled). Three visible spots gave a median of 30.45 ms and a mean of 739.66 ms.
+  Five gave 30.00 ms and 1066.43 ms. Three actually shone in both runs. This measures
+  the extra shader lights at zero intensity in that view. These were not the old 16.7 ms
+  refresh-capped results. Long stalls dominated elapsed time and other CPU work varied
+  (including tests during the five-spot run). The difference cannot isolate the cost of
+  two lights or predict performance on a GPU. The tail lamp's glow sits on the end plane of the
+  last vehicle and was not looked at from behind.
 
 - The gyroscope drive and seats (2026-12-27): the law is tested in Node. Its three voices have been neither heard nor measured. A pack's `seats` are recorded and checked but nothing sits in them.
 - Passing a signal at danger (2026-12-27): checked by script in the page only (held 335 m behind a standing train and told whose; passed at 6.7 m/s; off the rails on reaching it; and, with the train ahead moving off, free again and then held at the next red). Tests: `tests/wagons.test.mjs`. The desk's button and its wording not seen, no key pressed by hand. Met at 4 m/s or less nobody is harmed, above it both come off. Points set against a train passing at danger were not tried, and backing past a train behind has no such leave.

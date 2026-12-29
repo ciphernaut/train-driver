@@ -15,12 +15,21 @@ and three point lamps stand at the fires that count for most from the camera. A 
 no name is left alone (signal and point lamps set their own, and a train pack's `glows` clone
 their materials and clear the clones' names so Sky leaves their face emission to the machine).
 
-**Driving lamps.** At dark, `Sky.trainLamps(trains, mine, camera)` draws the plan from
+**Driving lamps.** At dark, `Sky.trainLamps(trains, mine, camera, shed)` draws the plan from
 `src/lamps.js`. The first vehicle with driving lamps supplies them all. If it is pushing,
 they burn at half strength and a copy of the first lamp burns at half strength on the
 leading vehicle, 1.3 m up. A train with no driving lamps has only the red tail on its
-last vehicle, 1.25 m up. Derailment or `train.lampsOut` puts out both ends until cleared.
-The model's own emissive glass, windows and machine glows are independent.
+last vehicle, 1.25 m up. Derailment puts out both ends until cleared.
+
+`lampState` decides which lights burn. A waiting engine (`waits` and no `hasDriven`)
+and every train with `lampsOut` are dark. The first movement or opening the regulator
+by hand ends the wait for lighting, even if the engine returns to park. Discovery and
+selection alone do nothing. Sky gives a dark consist private unlit copies of its
+clock-lit materials, including the stand-in's, hides fires and halos and masks machine
+emission without changing machine state. The shared originals follow the clock and
+return when the train lights or a vehicle leaves it. A derailed train or an unfollowed
+engine in `yard.engines` keeps its windows and fire, with lamp glass, driving lights
+and tail off. Following a shed engine or leaving for the line lights it normally.
 
 Each glass carries a depth-tested sprite three times its width, at vehicle-local (z, y, −x)
 for pack [x, y, z]. It fades as the camera comes round behind it (`glowFade`), unlike the
@@ -30,20 +39,20 @@ stronger lamp's mount on that vehicle. The temporary wagon lamp stays on the wag
 Beyond 300 m the stand-in has trucks at rest and the lamps sit at their rest positions. Sky keeps the
 sprites until the train leaves the list, changes consist or the beam setting changes.
 
-The followed train has first use of the three shadowless spots `Sky.beams` keeps in the scene. Those it
-does not use (it has fewer than three lamps, is dark, derailed or has its lamps out) go to the
-nearest other lit trains within 400 m of the camera, one beam a train as *one beam* would make it;
+Sky keeps five shadowless spots in the scene. The followed train takes up to three.
+All remaining spots go to the nearest other lit trains within 400 m of the camera, one beam a train as *one beam* would make it;
 a train keeps its spot until it leaves that range or another has been nearer for a second
-(`spareBeams`). With the setting at *one beam* only one spot is in the scene, so no other train gets one.
-Seen from more than 40 m a glow is drawn larger, never under 0.45 degrees of view across and never
-over 6 m (`glareSize` in `src/lamps.js`), and by 150 m as much brighter as its kind is stronger
+(`spareBeams`). With the setting at *one beam* two spots stay visible, one reserved for the followed train
+and one for the nearest other train. The shunting pilot joins the line trains for lighting.
+Seen from more than 40 m a glow is drawn larger, easing up to a floor of 0.9 degrees of view
+by 60 m, capped at 14 m (`glareSize` in `src/lamps.js`), and by 150 m as much brighter as its kind is stronger
 than an oil lamp; the red tail has the same floor at a third of the strength. Within 40 m a glow
 is its size on the glass.
 Daylight turns their intensities to zero. Below 0.08 darkness the driving lamps and tail are
 off, above it their strength rises with darkness × 1.6 up to full. Oil wavers slowly and the
 carbon arc flickers. Each beam aims at rail height 45% of its reach ahead of its own glass.
 The Daylight panel's Driving lamps choice (`Sky.setBeams`) defaults to `each`: one beam
-per lamp, merging nearest pairs on the same vehicle down to three. With `one` two spots are
+per lamp, merging nearest pairs on the same vehicle down to three. With `one` three spots are
 hidden and one shines from the middle of the foremost lit vehicle's lamps, at combined
 power capped at 170. Only a mode change alters the count seen by the shaders.
 

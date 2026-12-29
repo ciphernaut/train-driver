@@ -250,6 +250,12 @@ The placeholder tank engine (`train-placeholder`) has a blank smokebox face and 
 
 ## Engines to be found
 
+A waiting engine starts completely dark. Copper Kestrel is a listed park train with
+`waits`, while Brass Halcyon is made from `find` and also waits. The first movement or
+manual regulator opening sets `hasDriven` for the run. Finding or following alone leaves
+them dark. An engine on shed shows only windows and fire until followed or sent out.
+The mission switch `train.lampsOut` darkens the entire consist (see `daylight.md`).
+
 A layout's `find: [{ loco, name, at, alongM, facing }]` leaves an engine standing to be found
 (the user, 2026-12-27: "hidden from the list of trains to operate until it has been discovered;
 once found, it starts in the engine shed on future game starts"). `src/main.js` makes it a

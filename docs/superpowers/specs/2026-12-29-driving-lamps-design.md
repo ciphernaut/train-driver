@@ -148,3 +148,18 @@ degrees of view, a cap of 6 m), brighter for a stronger kind of lamp; from behin
 shows. The spots the followed train does not use go to the nearest other lit trains within 400 m,
 one beam each, held until a nearer train has been nearer for a second. In *one beam* there is no
 spare. (Astra wrote this and its tests; Claude finished the checks when Astra's allowance ran out.)
+
+> it seems the other running trains lamps dont light up yet
+
+With three lamps Ashby Belle used every spot. Now the scene keeps five, with up to three
+for the followed train and all remaining spots for other trains, including the shunting pilot.
+In *one beam* one spot serves the followed train and a second serves the nearest other train.
+The 400 m and one-second rules still apply. The glare floor is now 0.9 degrees, capped at 14 m.
+
+> certain trains, like the kestral in the park and the gyro explorer, should really be totally dark until its starting to drive. unselected shed engines that are just moving between bays or resting should have cabin lights on (if applicable) but dont need their head lamps unless selected by the player.
+
+Copper Kestrel is a listed park train and Brass Halcyon starts hidden. Both have
+`waits`. Neither discovery nor selection lights them. First movement or opening the
+regulator by hand lights them for the rest of the run. A mission's `lampsOut` darkens
+the whole consist until cleared. Engines on shed keep cab lights and fire, gaining
+running lights on selection or departure. All other trains run lit unless derailed.

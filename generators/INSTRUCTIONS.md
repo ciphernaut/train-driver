@@ -419,7 +419,11 @@ these features together:
 
 Every new engine gets at least one working forward driving lamp and seats for people later
 (`memory/night-driving-lights.md`). In the `train` block, list every forward driving lamp.
-An engine without the field is dark. Leave it out on an existing model with no driving lamp.
+Omit the field on an existing engine without forward lamps. It can still show windows, fire and a tail.
+A waiting engine is wholly dark until first movement or the player opens the regulator.
+A shed engine shows windows and fire only until followed or sent out. At runtime
+`train.lampsOut` darkens every vehicle, including windows, fire, lamp glass and halos.
+It is a mission switch outside the pack. Use the named finishes above for these lights.
 Even an empty `lamps` list needs `"schemaVersion": "1.6.0"`. Only the loader reads the old
 `headlamp` field. The pack check refuses it.
 

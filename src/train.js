@@ -433,6 +433,7 @@ export class Train {
     this.claims = new Set();   // blocks set for this train that it has yet to enter
     this.owned = new Set();    // every block this train holds, entered or not
     this.behind = new Set();   // blocks taken behind the tail while the player backs the train
+    this.hasDriven = false;    // latched even during a warp, before Sky sees the train
     this.waits = null;         // an engine that waits to be taken out: the service that brings it home again (a layout train's `waits`)
     this.parked = false;       // and whether it is standing there now, until the player takes the regulator
     this.waiting = false;      // standing at a signal
@@ -1611,6 +1612,7 @@ export class Train {
   update(dt) {
     if (this.turning) { this._turn(dt); return; }
     if (this.waits) {
+      if (this.speed !== 0 || (!this.auto && this.throttle > 0)) this.hasDriven = true;
       // Taken out by the player it calls nowhere; left to itself it makes for home (the stop
       // that serves `waits`), the way it happens to be facing, and waits there again.
       if (this.parked && !this.auto) this.parked = false;
@@ -1674,6 +1676,7 @@ export class Train {
     if (to > this.s) to = Math.min(to, this.s + Math.max(0, this._railsLeft(1) - 0.5));
     else if (to < this.s) to = Math.max(to, this.s - Math.max(0, this._railsLeft(-1) - 0.5));
     const ds = to - this.s;
+    if (this.waits && ds !== 0) this.hasDriven = true;
     if (Math.abs(ds - this.speed * dt) > 1e-9) {
       // The end of a siding, or of some vehicle's rails. Into the buffers at more than a walking pace and it comes off.
       const hard = Math.abs(this.speed) > MEET.bump && this.accidents && !this.derailed;
