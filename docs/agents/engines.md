@@ -220,6 +220,9 @@ train does: back over a changer it is driven, or turned.
 A vehicle that changes gauge is built as `generators/INSTRUCTIONS.md`, "Wheels that change gauge", says
 (schema 1.5.0); how it runs is in `docs/agents/track.md`, "Gauge".
 
+**Dark among the generated engines:** Old Samson (`train-crane-steam`). The front deck carries
+packing timbers under a hook and a white-painted jib tip. There is no forward lamp.
+
 ## Engines to be found
 
 A layout's `find: [{ loco, name, at, alongM, facing }]` leaves an engine standing to be found
