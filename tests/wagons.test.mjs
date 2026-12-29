@@ -411,23 +411,82 @@ test('wagons set back on the rails stand as before: their status says so, and th
   assert.deepEqual([cut.derailed, cut.status, cut.auto, cut.speed], [null, 'standing', false, 0]);
   near(cut.lead.position.distanceTo(stood), 0, 'where it stood', 1e-3);
 });
-test('the breakdown crane on its errand claims the points before a section that holds only wagons, and stops ten metres short of them', () => {
+/** The breakdown crane, sent to `P` from `start` as `breakdown` in src/main.js sends it. */
+function sendCrane(w, P) {
+  const crane = train(w.track, 'Crane', 'start', 60, [STD, STD], { auto: true });
+  return Object.assign(crane, { accidents: false, service: 'breakdown', errand: { train: P, pos: P.lead.position.clone(), stop: { name: 'the derailment' }, arrived: false, work: 0 } });
+}
+/** The rest of its errand: it arrives, works its time, the train is set back on the rails, and the crane is sent home. */
+function craneWorks(w, P, crane) {
+  for (let i = 0; i < 300 && !crane.errand.arrived; i++) run(w, [P, crane], 1);
+  assert.equal(crane.errand.arrived, true, 'it has arrived');
+  run(w, [P, crane], crane.errand.far ? 30 : 6);
+  P.derailed.lift = true;
+  for (let i = 0; i < 1200 && P.derailed; i++) step(w, [P, crane]);
+  assert.equal(P.derailed, null);
+  crane.errand = null; crane.reroute();
+}
+test('the crane\'s errand done, it holds nothing of the section the wagons stand in: the train comes back for them, takes them away, and the crane goes home', () => {
   const w = world(200), { track, wagons } = w;
-  const cut = wagons.stand([stock()], locate(track, 'mid', 60)), P = train(track, 'P', 'east', 60), yd = blockFor(points(track, 'yd').legs.straight[0]), pts = blockFor(points(track, 'in').legs.straight[0]);
+  const cut = wagons.stand([stock(), stock()], locate(track, 'mid', 60)), P = train(track, 'P', 'mid', 110), section = blocksOf(cut)[0];
+  creep(w, P, -1, 6);
+  assert.ok(P.derailed && cut.derailed && blocksOf(P)[0] === section);
+  const crane = sendCrane(w, P);
+  craneWorks(w, P, crane);
+  P.auto = true;                                                          // the train drives itself away, out of the section
+  for (let i = 0; i < 6000 && P.standsOn().some(seg => blockFor(seg) === section); i++) step(w, [P, crane]);
+  P.auto = false; P.throttle = 0; P.brake = 1;
+  run(w, [P, crane], 20);
+  assert.notEqual(section.owner?.name, 'Crane');
+  assert.ok(!crane.standsOn().some(seg => blockFor(seg) === section), 'it stands in the wagons\' section');
+  Object.assign(P, { dir: -1, brake: 0 });
+  for (let i = 0; i < 6000 && !P.picked; i++) { P.throttle = Math.abs(P.speed) < 1.5 ? 0.4 : 0; step(w, [P, crane]); }
+  assert.equal(P.picked, 2, `the train was let in: ${P.status}`);
+  assert.equal(crane.speed, 0);
+  const stoodAt = crane.s;
+  P.auto = true; P.dir = 1;
+  for (let i = 0; i < 6000 && crane.s < stoodAt + 100; i++) {
+    step(w, [P, crane]);
+    const on = new Set(P.standsOn());
+    assert.ok(!crane.standsOn().some(seg => on.has(seg)), 'they stand on one piece of track');
+  }
+  assert.ok(crane.s >= stoodAt + 100, `the crane is on its way: ${crane.status}`);
+});
+test('a train that ran into wagons with its front: the crane, come up behind it, does not go into their section, nor on into the train', () => {
+  const w = world(200), { track, wagons } = w;
+  const cut = wagons.stand([stock(), stock()], locate(track, 'mid', 72)), P = train(track, 'P', 'mid', -10), section = blocksOf(cut)[0];
+  creep(w, P, 1, 6);
+  assert.ok(P.derailed && blocksOf(P)[0] === section);
+  const crane = sendCrane(w, P);
+  craneWorks(w, P, crane);
+  for (let i = 0; i < 1200; i++) {
+    step(w, [P, crane]);
+    assert.ok(!crane.spanOf(P) || gapAhead(crane, P) > 5, 'it ran on into the train');
+  }
+  assert.ok(!crane.standsOn().some(seg => blockFor(seg) === section) && section.owner !== crane);
+});
+test('a train off the rails on the next track, and wagons on the crane\'s own beside it: its gang walks from the signal, and it is not left in the wagons\' section', () => {
+  const w = world(200), { track, wagons } = w;
+  const P = train(track, 'P', 'siding', 0);
+  P.derail(1); run(w, [P], 10);
+  const cut = wagons.stand([stock()], locate(track, 'west', 85)), section = blocksOf(cut)[0], crane = sendCrane(w, P);
+  assert.notEqual(blocksOf(P)[0], section);
+  craneWorks(w, P, crane);
+  run(w, [P, crane], 60);
+  assert.ok(!crane.standsOn().some(seg => blockFor(seg) === section) && section.owner !== crane, crane.status);
+});
+test('the breakdown crane on its errand waits at the signal of a section that holds only wagons, short of the points before it, and holds neither', () => {
+  const w = world(200), { track, wagons } = w;
+  const cut = wagons.stand([stock()], locate(track, 'mid', 60)), P = train(track, 'P', 'east', 60), pts = blockFor(points(track, 'in').legs.straight[0]);
   P.derail(1);
   assert.notEqual(blocksOf(P)[0], blocksOf(cut)[0]);                     // the wreck lies in a section beyond the wagons'
-  const crane = train(track, 'Crane', 'start', 60, [STD, STD], { auto: true });
-  Object.assign(crane, { accidents: false, service: 'breakdown', errand: { train: P, pos: P.lead.position.clone(), stop: { name: 'the derailment' }, arrived: false, work: 0 } });
-  let claimed = false;
+  const crane = sendCrane(w, P);
   for (let t = 0; t < 120; t += 0.05) {
     step(w, [P, crane]);
-    const on = crane.standsOn().map(blockFor);
-    claimed ||= pts.owner === crane && !on.includes(pts);
-    for (const b of on) if (b === yd || b === pts || b === blocksOf(cut)[0]) assert.equal(b.owner?.name, 'Crane', 'it is on a section it has not claimed');
+    for (const b of [pts, blocksOf(cut)[0]]) assert.notEqual(b.owner?.name, 'Crane', 'it has what it is not to have');
+    for (const b of crane.standsOn().map(blockFor)) assert.equal(b.owner?.name, 'Crane', 'it is on a section it has not claimed');
   }
-  assert.equal(claimed, true);                                           // before it was on them
-  near(gapAhead(crane, cut), MEET.standOff, 'how far short', 0.5);
-  assert.deepEqual([crane.speed, crane.errand.arrived, crane.derailed], [0, false, null]);
+  assert.deepEqual([crane.speed, crane.waiting, crane.errand.arrived, crane.derailed], [0, true, false, null]);
   assert.equal(crane._blocker, cut);
 });
 test('set down where the train stands: the wagons stay a coupling\'s length behind it and mark their section; drawn clear of, they can be picked up again', () => {

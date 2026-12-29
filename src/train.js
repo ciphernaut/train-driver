@@ -795,6 +795,12 @@ export class Train {
     return best;
   }
 
+  /** On an errand: the pieces of its route it will stand on where `_abeam` has it stop (none if its route never comes there). */
+  _placeAbeam() {
+    const d = this._abeam();
+    return d === null ? [] : this.path.slice(this._at(this.s + d - this.length), this._at(this.s + d) + 1).map(e => e.seg);
+  }
+
   /** Distance to the first stop this train serves going on through a connection, by whichever way at further points is nearer. */
   _stopBeyond(conn, sets, reach = 1200, gone = 0, depth = 0) {
     let { seg, end } = conn;
@@ -1102,8 +1108,10 @@ export class Train {
         }
         this._blocker = want.find(x => x.owner)?.owner || null;   // whose train shows us the red
         // Standing wagons close a section to a train with its own driver, as a train in it would (src/wagons.js marks it).
-        // (Not to the breakdown crane: it claims the section and the points before it, and stops short of the wagons: `_wagonsAhead`.)
-        if (!this._blocker && this.auto && !this.hurrying) this._blocker = want.map(x => (x.wagons?.size ? [...x.wagons][0] : null)).find(Boolean) || null;
+        // (To the breakdown crane too, even where the train in trouble holds it: let in, it would stand there when its work is
+        // done, shut in by the wagons, and hold the section against the player coming back for them. Its gang walks: `_drive`.)
+        const cut = this.auto && want.map(x => (x.wagons?.size ? [...x.wagons][0] : null)).find(Boolean) || null;
+        if (cut && (!this._blocker || (this.hurrying && this._blocker === this.errand.train))) this._blocker = cut;
         // The breakdown crane is out (`giveWay`: the sections on its road ahead, and the crane): a train with its own
         // driver takes none of them, and waits at its signal. One already on that road runs on, to clear it.
         if (this.giveWay && this.auto && !this._blocker && this.giveWay.crane.follows !== this && !this.giveWay.road.has(blockFor(path[this._at(this.s)].seg)) && want.some(x => this.giveWay.road.has(x))) this._blocker = this.giveWay.crane;
@@ -1115,7 +1123,7 @@ export class Train {
           continue;
         }
         // The breakdown crane goes into the sections the train in trouble holds (and no other train's), to work close up.
-        if (this._blocker && this.hurrying && want.every(x => !x.owner || x.owner === this.errand.train)) { cur = b; continue; }
+        if (this._blocker && !cut && this.hurrying && want.every(x => !x.owner || x.owner === this.errand.train)) { cur = b; continue; }
         if (this._blocker) { const p = path[i - 1]; return d - 10 - ((p.dir === p.seg.fwd ? p.seg.sig : p.seg.sigBack)?.back || 0); }
         for (const x of want) {
           x.owner = this; this.claims.add(x); this.owned.add(x);
@@ -1527,8 +1535,12 @@ export class Train {
       // it cannot draw up, so its gang walk forward with jacks and the job takes longer).
       let b = this.waiting ? this._blocker : null, far = false;
       for (let n = 0; n < 6 && b && b !== this.errand.train && b.waiting && Math.abs(b.speed) < 0.1; n++) { b = b._blocker; far = true; }
-      // Wagons standing in the wreck's own section are part of the wreck: the crane can draw no nearer (src/wagons.js).
-      if (b && b.service === 'wagons' && b.standsOn().some(x => this.errand.train.standsOn().some(y => y.block && y.block === x.block))) { b = this.errand.train; far = true; }
+      // Wagons standing in the wreck's own section, or in one the crane would stand in to work, are part of the wreck: the crane
+      // can draw no nearer (src/wagons.js).
+      if (b && b.service === 'wagons') {
+        const on = new Set([...this.errand.train.standsOn(), ...this._placeAbeam()].map(x => x.block).filter(Boolean));
+        if (b.standsOn().some(x => on.has(x.block))) { b = this.errand.train; far = true; }
+      }
       this.errand.stuck = b && b === this.errand.train ? (this.errand.stuck || 0) + dt : 0;
       if (this.errand.stuck > 6) { this.errand.arrived = true; this.errand.far = far; }
     }

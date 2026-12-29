@@ -376,7 +376,7 @@ The breakdown crane (a train with `home`, `outer` and an `errand`; worked by `br
 status how long the crane will be or its place in the queue (`rescue`). On its way the crane
 hurries (`hurrying`: `HURRY` 40 m/s, curves at `HURRY_CURVE` 2.8 times their limit, the shortest
 way at every points: `_seek`, a shortest-path search of the line as far as once round, never the
-branch of a way in only), passes into sections held only by the wreck, and every other train with its own
+branch of a way in only), passes into sections held only by the wreck (not one with wagons standing in it), and every other train with its own
 driver gives it the road (`giveWay`: it takes no section on the crane's way ahead unless
 already on it, "waiting for Old Samson to pass"). Once on each errand it lights a rocket (the user,
 2026-12-27: "a single use rocket boost (per journey) along a straightish stretch would be
@@ -556,7 +556,7 @@ right only where no piece comes twice on that route.
 
 - A train with its own driver waits at the signal of a section with wagons in it, as if another train held it; the cut is its
   `_blocker` (named `wagons`). In a section that is its own already, it stops `MEET.standOff` (10 m) short of wagons ahead
-  on its route (`Train._wagonsAhead`: wagons set down before it was handed back, or met by the breakdown crane).
+  on its route (`Train._wagonsAhead`: wagons set down before it was handed back). The breakdown crane is held at that signal too.
 - A plain section's signal is red while wagons stand in it, unless a train has the section set.
 - A train in the player's hand is let in as if the section were empty: the signal clears for it, and nothing slows it.
 
@@ -575,9 +575,10 @@ Trains meeting trains are judged in the same place, and only for one that has pa
   desk says why not. Met with the front, the train stops and nothing couples.
 - Faster: both come off, to opposite sides. The train waits for the breakdown crane as after any derailment; the wagons put
   themselves back after 90 s (`derailed.selfRight`). They have `accidents` off, so they are forced off (`derail(out, accident, force)`).
-- The breakdown crane, stopped by wagons that stand in the wreck's own section, takes them for part of the wreck: it has
-  arrived, and its gang walks the rest (`errand.far`). Wagons in a section before that one still hold it: it claims that
-  section and the points before it as if no wagons were there (alone among trains with their own driver), and stops 10 m short.
+- The breakdown crane waits at the signal of a section with wagons in it, even one the wreck holds. If the wreck lies in that
+  section, or the crane would have stood in it to work (`_placeAbeam`), the wagons are part of the wreck: after six seconds it
+  has arrived, and its gang walks the rest (`errand.far`). Wagons in a section before that one hold it there. (Let in, it was
+  shut in by the wagons when its work was done, and held their section against the player coming to fetch them.)
 
 Coupled wagons are part of the train (`Train.join`): they are in its length, hold its sections and change gauge with it, none of
 which the yard's towed wagons do. `Train.picked` is how many vehicles at its tail came so. A cut that faces the other way has its
