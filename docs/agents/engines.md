@@ -220,6 +220,24 @@ train does: back over a changer it is driven, or turned.
 A vehicle that changes gauge is built as `generators/INSTRUCTIONS.md`, "Wheels that change gauge", says
 (schema 1.5.0); how it runs is in `docs/agents/track.md`, "Gauge".
 
+## Driving lamps on generated engines
+
+Surveyed from the front and three-quarters, then checked on straight track at 22:00 from
+three-quarters and the desk. The kinds describe the game lighting. Where the model leaves
+the source open, the choice follows the design and the period of its roster counterpart.
+
+| Engine | Forward lamps | Kind | Reason |
+|---|---|---|---|
+| Radium Queen (`train-loco-atomic`) | 1 above the prow | arc | The large brass projector suits the Victorian scientific romance behind the atomic design. |
+| Millbrook Mammoth (`train-loco-garratt`) | 1 above the water tank, 2 above the buffers | electric | The hooded headlight and matching pair suit a 1927 heavy freight engine. See the curve limit in `known-gaps.md`. |
+| Ashby Belle (`train-loco-pacific`) | 1 above the smokebox door, 2 above the buffers | electric above, oil below | The high lamp suits a 1926 express engine. The generator identifies the lower pair as oil lanterns. |
+| Gadfly (`train-loco-prop`) | 1 on the fixed spindle ahead of the propeller | electric | A compact bulb fits the hub of this 1931 petrol trolley. |
+| Cinder (`train-loco-saddle`) | 2 on the front footplate | oil | The small works shunter carries a pair of capped oil lanterns. |
+| Copper Kestrel (`train-loco-steampunk`) | 2 flanking the pointed nose | arc | The broad brass projectors suit the steampunk express. |
+| Spindle (`train-loco-turbine`) | 2 above the buffers | oil | The generator specifies oil lanterns even on this 1935 turbine design. The grille houses a fan. |
+| Old Samson (`train-crane-steam`) | 0 | — | No lamp on the deck or jib. |
+| Brass Halcyon (`train-loco-gyro`) | 1 on the glazed nose | arc | The inspection saloon was designed with a carbon arc in a brass drum. |
+
 **Dark among the generated engines:** Old Samson (`train-crane-steam`). The front deck carries
 packing timbers under a hook and a white-painted jib tip. There is no forward lamp.
 
