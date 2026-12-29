@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.6.0",
   "id": "train-loco-garratt",
   "kind": "train",
   "displayName": "Articulated Garratt freight locomotive",
@@ -21,6 +21,35 @@
     "widthM": 3.006,
     "heightM": 4.49,
     "railheadYM": 0,
+    "lamps": [
+      {
+        "at": [
+          0,
+          3.744,
+          12.01
+        ],
+        "kind": "electric",
+        "sizeM": 0.374
+      },
+      {
+        "at": [
+          -0.879,
+          1.842,
+          12.355
+        ],
+        "kind": "electric",
+        "sizeM": 0.22
+      },
+      {
+        "at": [
+          0.879,
+          1.842,
+          12.355
+        ],
+        "kind": "electric",
+        "sizeM": 0.22
+      }
+    ],
     "bogieCentresZM": [
       -6.9,
       6.9
