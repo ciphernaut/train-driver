@@ -741,8 +741,8 @@ copies of the props on it by the rules you give. Never model track, ground, sky,
   `find: [{ "loco": <pack id>, "name", "at": <label>, "alongM", "facing" }]` leaves an engine to be found: in no list and on no map until a train the player is driving comes within 40 m of it (looking at it with a camera does not find it), and on shed at every start after that (its roster entry says `toFind: true`). Stand it where it can be driven away forwards.
   `standing: [{ "at": <label>, "alongM", "rake": [pack ids], "facing", "hidden", "gauge" }]` leaves wagons
   standing with their front `alongM` (default 0) beyond the label: real ones, that a train can couple.
-  `"facing": -1` stands them against the way the line is laid; `"hidden": true` keeps them off the map and
-  every list until a train the player is driving comes within 40 m of it (looking at it with a camera does not find it); `"gauge": "narrow"` sets those that can
+  `"facing": -1` stands them against the way the line is laid; `"hidden": true` leaves them to be found:
+  they are drawn, but the desk does not offer them until a train the player is driving comes within 40 m of them (looking at them with a camera does not find them; standing wagons are on no map and in no list, hidden or not); `"gauge": "narrow"` sets those that can
   change gauge narrow, on track that carries it. No part of them may be on points, a gauge changer, a crossing
   or a turntable, nor in a shunting yard (an entry that breaks this is left out with a warning). Where a train
   with its own driver runs, standing wagons stop it for good, so stand them in sidings; and coupling is at an

@@ -539,8 +539,8 @@ the other train, and the train struck is not moved. Each meeting is told in `gam
 ## Wagons on plain track
 
 The rules are in `src/couple.js`, which is pure: what a meeting at each speed is, who couples, where wagons may be
-set down and what finds a hidden thing. Its figures (`MEET`) are the yard's own, and the yard and the buffers read
-them from there. A meeting is a coupling at 2 m/s or less, a jolt up to 4 m/s and an accident above, and never an
+set down and what finds a hidden thing. Most of its figures (`MEET`) are the yard's own, and the yard and the
+buffers read them from there; `easy`, `standOff` and `tell` are new. A meeting is a coupling at 2 m/s or less, a jolt up to 4 m/s and an accident above, and never an
 accident with `?accidents=off`.
 
 **A cut** (`src/wagons.js`, `buildWagons`) is wagons standing on plain track: a `Train` with no engine, as `Train.split`
@@ -627,10 +627,12 @@ handle (`CUT_MAX`, 37 m: with it and the engine in the neck there is no room for
 gives it to a goods train.
 
 **A layout's own** are its `standing: [{ at, alongM, rake, facing, hidden, gauge }]`: each entry a cut with its front `alongM`
-beyond the label. `facing: -1` stands it against the way the line is laid; `hidden: true` keeps it off the map and lists until
-found (it is drawn all the same); `gauge: 'narrow'` sets those that can be narrow, on track that carries it. An entry that may
+beyond the label. `facing: -1` stands it against the way the line is laid; `hidden: true` leaves it to be found:
+until then the desk does not offer it and `wagons.shown()` leaves it out, though it is drawn all the same (no standing wagons, hidden
+or not, are on the map or in a list yet); `gauge: 'narrow'` sets those that can be narrow, on track that carries it. An entry that may
 not stand where it says is left out with a warning (`tools/run-world.mjs` throws). `game.wagons` has them in the page,
-`game.meetings` the last fifty meetings (below), and `tools/run-world.mjs` prints both.
+`game.meetings` the last fifty meetings (above), and `tools/run-world.mjs` prints both. A yard's own wagons are not in `standing`: its
+`shunt` makes them, and with `shunt: { root, pilot: false }` nobody works that yard and they stand there until a train takes them.
 
 **The coupling test line** is `generators/couple-test-line.mjs` (`?scene=scene-couple-test`, made a pack by
 `generators/scene-couple-test.mjs`: run that after changing the line, since a test compares the two; in no list of worlds):

@@ -11,8 +11,8 @@
 /** Newest first. `v` rises by one with each entry; an item is one short line. */
 export const CHANGES = [
   { v: 10, date: '2026-12-29', items: [
-    'Wagons: set a yard\'s wagons down out on the line, and back on to them',
-    'Meet a train or a yard\'s wagons gently; too hard, and both come off',
+    'Wagons: set a yard\'s wagons down on the line and pick them up again',
+    'Gentle bumps with trains do no harm; hard ones put yard wagons off too',
     'Hidden engines are found by driving up to them, not by the camera',
   ] },
   { v: 9, date: '2026-12-28', items: [

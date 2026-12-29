@@ -36,8 +36,8 @@
 //     find: [ { loco: pack id, name, at: 'label', alongM, facing } ]   an engine left to be found: hidden from lists and map till a train the player is driving comes within 40 m of it (src/main.js)
 //     standing: [ { at: 'label', alongM, rake: [pack ids], facing, hidden, gauge } ]   wagons left standing with their
 //                                  front that far beyond a label: real ones, to be coupled (src/wagons.js).
-//                                  facing -1: against the way the line is laid. hidden: on no map or list
-//                                  till a driven train comes within 40 m. gauge 'narrow': those that can
+//                                  facing -1: against the way the line is laid. hidden: to be found, and not
+//                                  offered to couple till a driven train comes within 40 m. gauge 'narrow': those that can
 //                                  are set narrow, on track that carries it
 //     trains: [ { name, service, locos: [pack ids], rake: [pack ids], at: 'label', alongM } ]
 //                                  the trains that run, the one the cameras open on first (see

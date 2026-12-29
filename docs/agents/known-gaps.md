@@ -464,7 +464,7 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
 - The engine collection's record (2026-12-28): what is kept as found, met and improved is checked by `tests/settings.test.mjs`. Amnesia and "Start new game" were worked by a script with the game in a frame of another page: twelve cards and a seal before, eleven and none after. The "Back to defaults" button has not been clicked.
 - The gyroscope drive, the head lamp beam and seats (2026-12-27): the law is tested in Node; its three voices have been neither heard nor measured; the beam was seen in one still (an oil lamp's, at 23:00), not from the desk, not in motion, and it lights the ground and models but there is no cone in the air. Only the player's train has one. A pack's `seats` are recorded and checked but nothing sits in them.
 - Passing a signal at danger (2026-12-27): checked by script in the page only (held 335 m behind a standing train and told whose; passed at 6.7 m/s; off the rails on reaching it; and, with the train ahead moving off, free again and then held at the next red). Tests: `tests/wagons.test.mjs`. The desk's button and its wording not seen, no key pressed by hand. Met at 4 m/s or less nobody is harmed, above it both come off. Points set against a train passing at danger were not tried, and backing past a train behind has no such leave.
-- Thornfield's disused line and the rebuilt Garrow Foundry (2026-12-27): driven by script only (Copper Kestrel right through at 4 m/s, into siding A to the buffers, and off the rails at 9.4 m/s; 1,200 s of the timetable with no clash), and seen in stills from the rails and the air. Nobody has driven it by hand, backed into siding B, watched the lurching ride move, or seen it at dark. The abandoned wagon and the dead engine are part of the foundry's model: they cannot be coupled to or moved (coupling exists only in Sedgeby yard). No points are seized, nothing lives there, and old track sounds as any other does (a change of sound wants variants to hear: `memory/sound-by-ear.md`). A gantry still spans the three roads at the south end, black as a new one, with relic arms on it. No footpath leads there.
+- Thornfield's disused line and the rebuilt Garrow Foundry (2026-12-27): driven by script only (Copper Kestrel right through at 4 m/s, into siding A to the buffers, and off the rails at 9.4 m/s; 1,200 s of the timetable with no clash), and seen in stills from the rails and the air. Nobody has driven it by hand, backed into siding B, watched the lurching ride move, or seen it at dark. The abandoned wagon and the dead engine are part of the foundry's model: they cannot be coupled to or moved (real wagons can be coupled: `src/wagons.js`). No points are seized, nothing lives there, and old track sounds as any other does (a change of sound wants variants to hear: `memory/sound-by-ear.md`). A gantry still spans the three roads at the south end, black as a new one, with relic arms on it. No footpath leads there.
 - Thornfield's new scenery (2026-12-27): the market street, Hollin Mill, Garrow Foundry and the old warehouses (prop packs `plant-market-street`, `plant-cotton-mill`, `plant-derelict-works`, `plant-derelict-warehouses`, by Astra and subagents), ten small props and the gates were each seen in one or two stills from the air or the path; nobody has walked round them, the mill's flywheel and smoke were not watched, and the small ruins other than the engine house (seen far off) were not looked at. No footpath leads to the four big sites yet, and no road. The ground's grain (a noise tile in the terrain's shader) was seen in one still; no frame rate was taken with it.
 
 - Gauge (2026-12-27): a player who takes a train over from the auto-driver keeps the route it had
@@ -639,7 +639,7 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     Letting `_hold` take the blocks under the wagons was tried (2026-12-28) and is not enough: it takes a block
     another train has, and then `_behind` finds the block its own and no longer holds the engine. It needs the
     wagons counted in the train's length both ways (what `_signals` and `_behind` reach from), and a block under
-    them taken only when free. For the plan that puts wagons on plain track.
+    them taken only when free. The plan that put wagons on plain track (2026-12-29) left it so.
   - A found engine that is narrow-only has no shed to go to: a shed with `spares: 'all'` tries it at every start,
     and it is refused (`NoRails`, caught, a warning in the console).
   - A pack that is narrow-only (`gaugesM: [0.861]`) is refused by `generators/pack.mjs`, though the engine would
@@ -647,6 +647,10 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   - If every train of a layout is refused its place, the plain stand-in engine is put at the layout's start
     (`src/main.js`), outside any catch: a layout whose start is on narrow-only track fails to load.
 - Wagons standing on plain track (`src/wagons.js`):
+  - What was checked (2026-12-29): tested in Node (`tests/couple.test.mjs`, `tests/wagons.test.mjs`) and worked by scripts in the page
+    on the test line, in the first world and at Thornfield's foundry. Never driven by hand: the Y key not pressed, the buttons
+    clicked only by script, nothing watched moving, nothing heard. No world of the three has wagons standing on plain track; the
+    only way one comes to stand there is out of a yard.
   - On a running line they stop every train with its own driver behind them for good: nothing clears them but the
     player. Wagons in the wreck's own section do not keep the breakdown crane from it (its gang walks the rest); wagons
     in a section before that one do, 10 m short of them, and the wreck lies until it rights itself (600 s).
@@ -673,9 +677,12 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     the one; the notes said the grave kind until this was written. Which the user wants has not been asked.
   - A yard's wagons in tow are not looked at when trains meet (nor were they before): a train runs through those at the
     end that is met until it comes to the train itself. By reading, not run.
-  - Two trains side by side at converging points are judged as on a crossing, by their vehicles' middles coming
-    within 7 m, so at some timings (both at much the same speed) one runs beside and through the other with nothing
-    told. It was so before trains met end to end.
+  - Two trains side by side at converging points are judged as on a crossing, by the middles of their vehicles coming within
+    7 m. Where no two middles ever do, one runs beside and through the other with nothing told: at equal speeds
+    staggered by about half a vehicle, with only the end vehicles overlapping, or when the other train is faster and draws
+    away. Measured in Node over 184 runs (2026-12-29); the code before wagons stood on plain track missed the same cases.
+  - With `?accidents=off` such a side-by-side meeting (and one across a crossing) is told to `onMeet` as an `accident`,
+    though nothing comes off: whatever judges accidents by `onMeet` (Plan 9) must not count it.
   - `tools/shed-checks/home-behind.js` depends on timing (it takes whichever engine goes out first, by chance, and
     allows 75 s for it to arrive behind the train), so it can fail once and pass on a re-run.
   - A hard meeting of two trains has been made by tests in Node and by one script in the page
@@ -695,6 +702,10 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   - Wagons can be set down anywhere on a running line, and nothing warns the player that the trains behind will stand
     until they are fetched.
   - Setting down has been driven by script only, on the test line.
+  - `stand` does not refuse a place where another cut stands already: a layout's mistake of that kind goes unseen. `adopt`
+    called twice for one cut lists it twice, and `release` then leaves one behind; nothing calls it so.
+  - A train handed back to its own driver with wagons already nearer than 10 m ahead: by reading it is given a red signal and
+    stands; no test has it.
   - A yard can be emptied: wagons taken out and left on the line are the line's, and the pilot has nothing to sort until
     they are brought back.
   - A cut longer than 37 m brought back into a yard is left where it is by the pilot until a train fetches it; it cannot be
