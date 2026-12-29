@@ -1220,7 +1220,7 @@ test('going on shed leaves no light behind, returning relights the lamps', () =>
   const sky = nightSky(), v = lampCar(pair), t = { vehicles: [v] };
   sky.trainLamps([t], t);
   const old = litSprites(v);
-  sky.trainLamps([], t);
+  sky.trainLamps([], null);      // on shed and not the train the player is with
   assert.equal(litSprites(v).length, 0);
   assert.ok(old.every(s => !s.parent || !s.visible));
   assert.deepEqual(powers(sky), [0, 0, 0]);
@@ -1236,6 +1236,15 @@ test('changing trains moves the beams, leaving other trains with their own glows
   assert.deepEqual(powers(sky), [80, 0, 0]);
   near(sky.beams[0].position.x, 53);
   assert.equal(litSprites(a.vehicles[0]).length, 3);
+});
+
+test('the followed train is lit though it is not in the list yet (an engine on shed), and goes out when left', () => {
+  const sky = nightSky(), v = lampCar(pair), shed = { vehicles: [v] }, other = { vehicles: [lampCar(pair)] };
+  sky.trainLamps([other], shed);
+  assert.deepEqual(powers(sky), [120, 80, 0]);
+  assert.equal(litSprites(v).length, 3);
+  sky.trainLamps([other], other);
+  assert.equal(litSprites(v).length, 0);
 });
 
 test('switching to one beam and back reuses the three lights and clears spare beams', () => {

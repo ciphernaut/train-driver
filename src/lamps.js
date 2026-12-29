@@ -25,7 +25,7 @@ function problem(lamp, legacy) {
 }
 
 /** Read a train block, reporting one problem per omitted lamp. */
-export function takeLamps(train) {
+export function takeLamps(train = {}) {
   const lamps = [], problems = [];
   const legacy = train.lamps === undefined && train.headlamp !== undefined;
   const list = legacy ? [train.headlamp] : train.lamps;

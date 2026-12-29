@@ -149,3 +149,7 @@ test('pack vehicles without lamps and all three built-in vehicles have empty lam
   for (const v of [load({}), placeholderLoco(), placeholderCoach(), placeholderCrane()])
     assert.deepEqual(v.userData.lampSpec, []);
 });
+
+test('a pack with no train block has no lamps and no problem', () => {
+  assert.deepEqual(takeLamps(undefined), { lamps: [], problems: [] });
+});

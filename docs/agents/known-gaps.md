@@ -471,7 +471,10 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   cab was 16.7 ms with `beams=each`, 16.7 ms with `beams=one` and 16.7 ms with
   `lampsout=1` (headless Chrome on this machine's shared GPU, 2026-12-29).
   `tools/lamp-frames.js` holds the view still and checks for three, one and zero active
-  beams respectively. Browser refresh timing can hide differences in GPU work.
+  beams respectively. Browser refresh timing can hide differences in GPU work: all three figures are
+  the refresh cap, so the cost of three spot lights (counted by every lit material by day too, in
+  the default `each` mode) is not measured. The tail lamp's glow sits on the end plane of the
+  last vehicle and was not looked at from behind. A followed engine still on shed is lit (a test; not seen).
 
 - The gyroscope drive and seats (2026-12-27): the law is tested in Node. Its three voices have been neither heard nor measured. A pack's `seats` are recorded and checked but nothing sits in them.
 - Passing a signal at danger (2026-12-27): checked by script in the page only (held 335 m behind a standing train and told whose; passed at 6.7 m/s; off the rails on reaching it; and, with the train ahead moving off, free again and then held at the next red). No automated test, the desk's button and its wording not seen, no key pressed by hand. The train struck stands unharmed, points set against a train passing at danger were not tried, and backing past a train behind has no such leave.

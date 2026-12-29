@@ -194,10 +194,12 @@ export class Sky {
   /** All active trains show their lamps. Only the followed train throws light. */
   trainLamps(trains, mine, camera) {
     for (const spot of this.beams) spot.intensity = 0;
+    // The train the player is with may not be in the list yet (an engine still on shed): it is lit all the same.
+    const lit = mine && !trains.includes(mine) ? [...trains, mine] : trains;
     // Consists can change in place. Release the old materials even when a train
     // goes on shed and we never visit its vehicles again.
     for (const [t, fit] of this.fitted) {
-      if (trains.includes(t) && fit.mode === this.beamMode && fit.vehicles.length === t.vehicles.length
+      if (lit.includes(t) && fit.mode === this.beamMode && fit.vehicles.length === t.vehicles.length
           && fit.vehicles.every((v, i) => v === t.vehicles[i])) continue;
       for (const { sprite } of fit.sprites) {
         sprite.removeFromParent();
@@ -207,8 +209,8 @@ export class Sky {
     }
 
     const shine = this.dark < 0.08 ? 0 : Math.min(1, this.dark * 1.6);
-    const eye = new THREE.Vector3();
-    for (const t of trains) {
+    const eye = this._eye ??= new THREE.Vector3();
+    for (const t of lit) {
       const light = t.derailed || t.lampsOut ? 0 : shine;
       let fit = this.fitted.get(t);
       if (!fit) {
