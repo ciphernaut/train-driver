@@ -238,9 +238,11 @@ the source open, the choice follows the design and the period of its roster coun
 | Old Samson (`train-crane-steam`) | 0 | — | No lamp on the deck or jib. |
 | Brass Halcyon (`train-loco-gyro`) | 1 on the glazed nose | arc | The inspection saloon was designed with a carbon arc in a brass drum. |
 | Red Marten (`train-loco-soviet`) | 1 high on the smokebox door | electric | The hooded lamp suits the 1932 Soviet IS used for this fictional engine’s figures. The lower fittings connect to pipes. |
+| Brindle (`train-loco-works-tank`) | 0 | — | The brass centre on the smokebox door is the fastening. The front footplate is bare. |
 
 **Dark engines:** Old Samson (`train-crane-steam`). The front deck carries
 packing timbers under a hook and a white-painted jib tip. There is no forward lamp.
+Brindle (`train-loco-works-tank`) has no lamp on the door or footplate.
 
 ## Engines to be found
 
