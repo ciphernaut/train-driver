@@ -2,7 +2,7 @@
 // track, and does every service call where it should?
 // Usage: node tools/run-world.mjs <scene pack id|default> <seconds> [trains]
 // Prints { clashes, clashed, calls, derailed, wagons, met } as JSON (`wagons`: the cuts standing on plain track at
-// the end; `met`: the meetings with them); exits 1 if there was a clash. `trains` is how
+// the end; `met`: the meetings with them, and of trains); exits 1 if there was a clash. `trains` is how
 // many, as the game's ?trains= (all the layout names, or two).
 //
 // Vehicles are empty groups with the length and weight of their packs, and stops have their
@@ -17,7 +17,7 @@ import { buildBlocks } from '../src/signals.js';
 import { buildStop } from '../src/stops.js';
 import { Train, placeholderLoco } from '../src/train.js';
 import { shuntNet, buildShunt } from '../src/shunt.js';
-import { buildWagons } from '../src/wagons.js';
+import { buildWagons, under } from '../src/wagons.js';
 import { engineFor, trailingT } from '../src/roster.js';
 import { planFleet, WAGONS } from '../src/fleet.js';
 import { sceneLayout } from './scene-layout.mjs';
@@ -51,7 +51,7 @@ function seeded(n) {
  * second), who first, the calls at each stop by service, the names of trains that came off, and
  * `visited`: for each train, the labelled pieces it stood on and the way it went through each set
  * of points ("highIn.branch"); `wagons`: [{ vehicles, hidden, blocks: [ids] }], one for each cut of wagons standing on
- * plain track at the end (a layout's `standing`, and what was set down); and `met`: [{ kind, by, into, kmh }], the meetings with them.
+ * plain track at the end (a layout's `standing`, and what was set down); and `met`: [{ kind, by, into, kmh }], the meetings with them, and of trains.
  */
 export async function runWorld({ layout, trains: fleet, seconds, points = {} }) {
   const track = buildTrack(layout);
@@ -99,7 +99,6 @@ export async function runWorld({ layout, trains: fleet, seconds, points = {} }) 
       return t;
     });
     for (const t of trains) t.update(0);          // take up their blocks before anything moves
-    const under = t => { const on = new Set(); for (let i = t._at(t.s - t.length); i < t.path.length && t.path[i].s0 <= t.s; i++) { on.add(t.path[i].seg); if (t.path[i].seg.crossing) on.add(t.path[i].seg.crossing); } return on; };
     const say = t => `${t.name} (${t.service}: ${t.status})`;
     const derailed = new Set();
     // Where each train has been: the labelled pieces it stood on, and which way through each set of points.

@@ -14,6 +14,7 @@ import { shuntNet, buildShunt } from '../src/shunt.js';
 import { WORLDS } from '../src/worlds.js';
 import { runWorld } from '../tools/run-world.mjs';
 import { layout as LINE } from '../generators/couple-test-line.mjs';
+import { layout as THORNFIELD } from '../generators/thornfield-line.mjs';
 
 const STD = undefined, NARROW = [0.861], BOTH = [1.435, 0.861];
 /** A stand-in vehicle: its length and the gauges it can be set to, nothing to see. */
@@ -919,4 +920,89 @@ test('with a train in the yard the pilot stands clear behind wagons that leave i
   y.go(200, P);
   assert.match(shunt.engine.status, /^standing clear/);
   assert.deepEqual(track.switches.filter(s => shunt.engine.occupies(s)).map(s => s.id), []);
+});
+test('a train taken past a signal at danger meets the train ahead: gently, buffers meet and nobody is off; too hard, both are off; with accidents off, neither', () => {
+  for (const [pace, accidents, kind] of [[3, true, 'jolt'], [6.5, true, 'accident'], [6.5, false, 'jolt']]) {
+    const w = world(200), O = train(w.track, 'O', 'east', 0, [STD, STD]), P = train(w.track, 'P', 'mid', 20);
+    O.brake = 1; P.accidents = accidents;
+    creep(w, P, 1, 3, { seconds: 300, until: () => P.waiting });
+    assert.ok(P.waiting && P._blocker === O && gapAhead(P, O) > 20, 'held at the signal behind it');
+    assert.equal(P.passDanger(), true);
+    P.dir = 1; P.brake = 0;
+    for (let i = 0; i < 4000 && !w.met.length && !P.derailed; i++) { P.throttle = P.speed < pace ? 0.6 : 0; step(w, [O, P]); }
+    assert.equal(w.met.length, 1);
+    const m = w.met[0];
+    assert.ok(m.by === P && m.into === O && m.kind === kind && m.coupled === 0 && (m.speed > MEET.bump) === (pace > MEET.bump), `${m.kind} at ${m.speed}`);
+    if (kind === 'accident') {
+      assert.ok(P.derailed?.minor && O.derailed?.minor && P.derailed.into === 'O' && O.derailed.into === 'P');
+      assert.equal(P.danger, false);
+    } else {
+      assert.deepEqual([P.derailed, O.derailed, P.speed, P.vehicles.length, O.vehicles.length], [null, null, 0, 1, 2]);
+      near(gapAhead(P, O), MEET.gap, 'buffers to buffers', 1e-3);
+      // pressing on moves nobody, and is not told again
+      for (let i = 0; i < 200; i++) { P.throttle = 0.6; step(w, [O, P]); }
+      near(gapAhead(P, O), MEET.gap, 'still', 0.05);
+      assert.ok(w.met.length === 1 && !P.derailed && !O.derailed);
+    }
+  }
+});
+test('a train standing past a signal at danger is run into, from behind and head on: a jolt at 3 m/s, both off at 6', () => {
+  for (const v of [3, 6]) for (const from of ['behind', 'ahead']) {
+    const w = world(), P = train(w.track, 'P', 'mid', 60);
+    P.brake = 1; P.danger = true; P.dangerIn.add(blockFor(P.path[P._at(P.s)].seg));
+    // (the other is moved by the test, and asks for no section: nothing else lets a second train in here)
+    const O = from === 'behind' ? train(w.track, 'O', 'mid', 30, [STD, STD]) : train(w.track, 'O', 'mid', 90, [STD, STD], { back: true });
+    O.unsignalled = true;
+    for (let i = 0; i < 400 && !w.met.length; i++) { O.speed = v; step(w, [O, P]); }
+    assert.equal(w.met.length, 1);
+    const m = w.met[0];
+    assert.ok(m.by === O && m.into === P && m.kind === (v > MEET.bump ? 'accident' : 'jolt') && Math.abs(m.speed - v) < 0.2, `${from} at ${v}: ${m.kind} at ${m.speed}`);
+    if (v > MEET.bump) assert.ok(P.derailed && O.derailed && P.derailed.into === 'O' && O.derailed.into === 'P');
+    else {
+      assert.ok(!P.derailed && !O.derailed && O.speed === 0);
+      near(from === 'behind' ? gapBehind(P, O) : gapAhead(P, O), MEET.gap, `${from}: buffers to buffers`, 1e-3);
+    }
+  }
+});
+test('the crane, which never comes off, is run into too hard: the train that passed the signal is off and the crane is not', () => {
+  const w = world(), P = train(w.track, 'P', 'mid', 60), O = train(w.track, 'Crane', 'mid', 90, [STD, STD]);
+  O.accidents = false; O.unsignalled = true; O.brake = 1;
+  P.danger = true; P.dangerIn.add(blockFor(P.path[P._at(P.s)].seg));
+  for (let i = 0; i < 400 && !w.met.length; i++) { P.speed = 6; step(w, [O, P]); }
+  assert.ok(w.met.length === 1 && w.met[0].kind === 'accident' && P.derailed?.into === 'Crane' && O.derailed === null);
+});
+test('across a crossing on the level, as before: the train that passed the signal is off, the one it struck is not moved', () => {
+  const track = buildTrack(THORNFIELD);
+  buildBlocks(track, locate(track, 'start'));
+  const met = [], w = { track, met, wagons: buildWagons(track, { onMeet: m => met.push(m) }) };
+  const O = train(track, 'O', 'crossWest', 8, [STD, STD]), stood = O.vehicles.map(v => v.position.clone());
+  O.unsignalled = true; O.brake = 1;
+  const P = train(track, 'P', 'crossSouth', -30);
+  P.danger = true; P.dangerIn.add(blockFor(locate(track, 'crossSouth').seg));
+  assert.equal(P.spanOf(O), null);
+  for (let i = 0; i < 600 && !met.length && !P.derailed; i++) { P.speed = 3; step(w, [O, P]); }
+  assert.equal(met.length, 1);
+  assert.ok(met[0].kind === 'accident' && met[0].by === P && met[0].into === O && P.derailed?.into === 'O' && O.derailed === null && P.danger === false);
+  O.vehicles.forEach((v, i) => near(v.position.distanceTo(stood[i]), 0, 'the train struck', 1e-6));
+});
+test('a hard hit in a yard puts its wagons off the rails too, and they are back on after a minute and a half, though nobody works there', () => {
+  const w = yardWorld(), { shunt } = w;
+  assert.ok(shunt.addCut([stock(), stock()]));
+  const cut = shunt.cuts[0], P = inSiding(w, cut, 'P'), go = seconds => { for (let i = 0; i < seconds / 0.05; i++) { step(w, [P]); shunt.update(0.05); } };
+  assert.equal(shunt.engine, null);
+  for (let i = 0; i < 200 && !P.derailed; i++) { P.speed = 6; go(0.05); }
+  assert.ok(P.derailed && cut.derailed, 'both off');
+  assert.deepEqual([shunt.said, cut.derailed.selfRight, shunt.cuts.length, shunt.towed(P).length], ['Too fast to couple: off the road', MEET.righted, 1, 0]);
+  go(80);
+  assert.ok(cut.derailed);
+  go(20);
+  assert.equal(cut.derailed, null);
+  // what is not the yard's own and has no accidents (the breakdown crane) stays on, as it always has
+  const v = yardWorld(), O = new Train(v.track, [stock()], []), Q = new Train(v.track, [stock()], []), road = v.shunt.net.sidings[0], { net } = v.shunt;
+  O.auto = false; O.accidents = false; O.brake = 1; Q.auto = false;
+  net.setRoad(road);
+  O.place(net.spot(road, net.roads[road].end - 6)); O.update(0);
+  Q.place(net.spot(road, net.roads[road].end - 24)); Q.update(0);
+  for (let i = 0; i < 200 && !Q.derailed; i++) { Q.speed = 6; step(v, [O, Q]); }
+  assert.ok(Q.derailed && !O.derailed);
 });

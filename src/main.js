@@ -38,7 +38,7 @@ import { buildYard, yardPlace } from './yard.js';
 import { landHole, wreckInPit } from './shed-look.js';
 import { shedClear } from './shed.js';
 import { shuntNet, buildShunt } from './shunt.js';
-import { buildWagons } from './wagons.js';
+import { buildWagons, under } from './wagons.js';
 import { planFleet, WAGONS } from './fleet.js';
 import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 import { bothUnits } from './limits.js';
@@ -812,7 +812,6 @@ function breakdown(dt) {
 }
 
 let closest = Infinity, clashes = 0, clashed = null;       // clashed: who first, and where
-const under = t => { const set = new Set(); for (let i = t._at(t.s - t.length); i < t.path.length && t.path[i].s0 <= t.s; i++) { set.add(t.path[i].seg); if (t.path[i].seg.crossing) set.add(t.path[i].seg.crossing); } return set; };
 function gap() {
   const on = trains.map(under);
   for (let i = 0; i < trains.length; i++) for (let j = i + 1; j < trains.length; j++) for (const seg of on[i]) if (on[j].has(seg)) { if (!clashes++) clashed = `${trains[i].name} (${trains[i].duty}: ${trains[i].status}) and ${trains[j].name} (${trains[j].duty}: ${trains[j].status}) on ${seg.piece}${seg.sw ? ' ' + seg.sw.id : ''}, block ${seg.block?.id} owned by ${seg.block?.owner?.name}; they hold ${[trains[i], trains[j]].map(t => [...t.owned].map(b => b.id).join(' ') + (t.unsignalled ? ' (unsignalled)' : '') + (t.auto ? '' : ' (driven)') + ' v=' + t.speed.toFixed(1) + ' s=' + t.s.toFixed(0) + ' len=' + t.length.toFixed(0) + ' path ' + t.path[0].s0.toFixed(0) + '..' + ' at ' + t.lead.position.x.toFixed(0) + ',' + t.lead.position.z.toFixed(0) + ' on ' + [...under(t)].map(g => g.block?.id).filter((v, k, l) => l.indexOf(v) === k).join('>')).join(' | ')} seg at ${seg.x.toFixed(0)},${(-seg.y).toFixed(0)}`; break; }
@@ -822,16 +821,7 @@ function gap() {
 }
 if (Number(params.get('warp'))) await stage(0.96, `Running the clocks on ${params.get('warp')} s`);
 // (Also `game.run(seconds)`, for a script in the page: tools/page-eval.sh.)
-// A train taken past a signal at danger has nothing to stop it: if it comes up against another, it is off the rails.
-function struck() {
-  for (const t of trains) if (t.danger && !t.derailed && Math.abs(t.speed) > 0.5) {
-    // (On the same piece of track, or one that crosses it: a train on the next line is only passing.)
-    const mine = under(t);
-    const hit = trains.find(o => o !== t && [...under(o)].some(seg => mine.has(seg)) && o.vehicles.some(b => t.vehicles.some(a => a.position.distanceTo(b.position) < 7)));
-    if (hit) { t.derail(Math.sin(t.s) > 0 ? 1 : -1); if (t.derailed) t.derailed.into = hit.name; t.danger = false; t.dangerIn.clear(); }
-  }
-}
-const runOn = seconds => { for (let t = seconds; t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); struck(); breakdown(0.05); yard?.update(0.05); shunt?.meet(0.05, trains); shunt?.update(0.05); wagons.meet(0.05, trains); wagons.update(0.05); gap(); } };
+const runOn = seconds => { for (let t = seconds; t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); breakdown(0.05); yard?.update(0.05); shunt?.meet(0.05, trains); shunt?.update(0.05); wagons.meet(0.05, trains); wagons.update(0.05); gap(); } };
 runOn(Number(params.get('warp') || 0));
 if (yard) for (const e of yard.engines) e.train.smoke = smoke;
 if (shunt?.engine) shunt.engine.smoke = smoke;
@@ -861,7 +851,6 @@ renderer.setAnimationLoop(() => {
   timer.update();
   const dt = params.has('step') ? Number(params.get('step')) : Math.min(timer.getDelta(), 0.1);   // ?step= holds the world still
   for (const t of trains) t.update(dt);
-  struck();
   for (const t of trains) if (t.hidden && Math.min(t.lead.position.distanceTo(camera.position), t.lead.position.distanceTo(train.lead.position)) < FIND_M) {
     markFound(t.hidden); t.hidden = false;
     cards.refresh();

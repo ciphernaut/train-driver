@@ -269,7 +269,7 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   scene draws about 1.2 million scenery triangles (the user found it looks good on a tablet).
 - Points have blades, check rails and a lamp but no modelled frog (the inner rails just cross).
   Crossings are not in the piece table.
-- Trains collide only when the player has passed a signal at danger (`struck`); otherwise a driven
+- Trains collide only when the player has passed a signal at danger (`meet` in `src/wagons.js`); otherwise a driven
   train is braked at red. Breakdown (2026-12-27): the crane reaches the farthest wrecks tried in
   just over three minutes (184 s). Where there is no track beside the wreck it comes up behind
   the train, 14 m from the last vehicle but a train's length (83 and 147 m measured) from the
@@ -458,7 +458,7 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
 - Finding Brass Halcyon and Amnesia (2026-12-27): by script in the page (hidden from the list; found by flying the camera to it; kept; driven off south at 4 m/s; with `found` set it stands on shed; Amnesia with the question answered no and yes, storage emptied, nothing stored after, the trains standing still), and the car seen at the foundry by day and at 23:00. Not done by hand: the note on finding it, the Amnesia button and its page as drawn, "Start new game", and turning the found car out of the shed. Found by coming within 40 m, even with a wall between.
 - The engine collection's record (2026-12-28): what is kept as found, met and improved is checked by `tests/settings.test.mjs`. Amnesia and "Start new game" were worked by a script with the game in a frame of another page: twelve cards and a seal before, eleven and none after. The "Back to defaults" button has not been clicked.
 - The gyroscope drive, the head lamp beam and seats (2026-12-27): the law is tested in Node; its three voices have been neither heard nor measured; the beam was seen in one still (an oil lamp's, at 23:00), not from the desk, not in motion, and it lights the ground and models but there is no cone in the air. Only the player's train has one. A pack's `seats` are recorded and checked but nothing sits in them.
-- Passing a signal at danger (2026-12-27): checked by script in the page only (held 335 m behind a standing train and told whose; passed at 6.7 m/s; off the rails on reaching it; and, with the train ahead moving off, free again and then held at the next red). No automated test, the desk's button and its wording not seen, no key pressed by hand. The train struck stands unharmed, points set against a train passing at danger were not tried, and backing past a train behind has no such leave.
+- Passing a signal at danger (2026-12-27): checked by script in the page only (held 335 m behind a standing train and told whose; passed at 6.7 m/s; off the rails on reaching it; and, with the train ahead moving off, free again and then held at the next red). Tests: `tests/wagons.test.mjs`. The desk's button and its wording not seen, no key pressed by hand. Met at 4 m/s or less nobody is harmed, above it both come off. Points set against a train passing at danger were not tried, and backing past a train behind has no such leave.
 - Thornfield's disused line and the rebuilt Garrow Foundry (2026-12-27): driven by script only (Copper Kestrel right through at 4 m/s, into siding A to the buffers, and off the rails at 9.4 m/s; 1,200 s of the timetable with no clash), and seen in stills from the rails and the air. Nobody has driven it by hand, backed into siding B, watched the lurching ride move, or seen it at dark. The abandoned wagon and the dead engine are part of the foundry's model: they cannot be coupled to or moved (coupling exists only in Sedgeby yard). No points are seized, nothing lives there, and old track sounds as any other does (a change of sound wants variants to hear: `memory/sound-by-ear.md`). A gantry still spans the three roads at the south end, black as a new one, with relic arms on it. No footpath leads there.
 - Thornfield's new scenery (2026-12-27): the market street, Hollin Mill, Garrow Foundry and the old warehouses (prop packs `plant-market-street`, `plant-cotton-mill`, `plant-derelict-works`, `plant-derelict-warehouses`, by Astra and subagents), ten small props and the gates were each seen in one or two stills from the air or the path; nobody has walked round them, the mill's flywheel and smoke were not watched, and the small ruins other than the engine house (seen far off) were not looked at. No footpath leads to the four big sites yet, and no road. The ground's grain (a noise tile in the terrain's shader) was seen in one still; no frame rate was taken with it.
 
@@ -543,9 +543,6 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   the walk from it goes nowhere. (A second such run, or a first run laid without `at`, has every piece in a block.)
 - The auto-driver never reverses, and a lever thrown to a leg that ends in buffers does not send it there: it cannot
   bring a train back from a narrow road that ends in a buffer.
-- `tools/check-alone.sh` fails one of its cases, "a hard hit on a cut is an accident as for any train" (found 2026-12-28, with the trolley): the train
-  comes off and the wagons it hit do not, since `Train.derail` does nothing to a train whose `accidents` is off (f537370) and a yard's
-  wagons have it off (`src/shunt.js`). Not settled whether the wagons should come off or the check should change.
 - Two old faults in how all track is drawn, found while drawing the gauges (2026-12-27) and left so that no
   world changed its look: the open blade of standard points lies 0.1 to 0.24 m outside its stock rail
   instead of 0.14 m inside it (`late` in `legParts`, `src/world.js`; points with narrow rails on
@@ -661,6 +658,18 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
   - Engines off an engine shed have no accidents (`accidents: false`, `addEngine` in `src/yard.js`; the breakdown crane
     has none either): in Thornfield one that meets standing wagons at 11.5 m/s couples to them and nothing comes off. It is
     the shed's own choice and was left. For Plan 9: its judgement of accidents would miss every meeting such an engine makes.
+    Nor does anything come off when one of them passes a signal at danger and meets a train, and one run into by another
+    train stays on.
+  - A hard hit on a yard's wagons or on its pilot puts them off the rails as well as the train, and the yard stands for
+    90 s (until 2026-12-28 the wagons stayed on). Anything else standing in the yard stays on if its accidents are off.
+  - A train with its own driver that has buffered up to one standing past a signal at danger keeps pressing against it:
+    it is stopped again every step, and goes on when the other draws away.
+  - Running into a train after passing a signal at danger is the small kind of derailment for both, as it always was for
+    the one; the notes said the grave kind until this was written. Which the user wants has not been asked.
+  - A yard's wagons in tow are not looked at when trains meet (nor were they before): a train runs through those at the
+    end that is met until it comes to the train itself. By reading, not run.
+  - A hard meeting of two trains has been made by tests in Node and by one script in the page
+    (`tools/couple-checks/danger.js`); nobody has watched one.
   - While a train is drawn up to wagons (the Couple button, for 40 s at most) its brake is taken off at every step, so the
     player cannot stop it by the brake; if the 40 s run out it rolls on at walking pace until braked. The yard's draw-up
     has always been so.

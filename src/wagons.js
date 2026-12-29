@@ -9,10 +9,16 @@
 // are for trains with their own driver, to which a section with wagons in it is to be as good as
 // one another train holds; a train under the player's hand is let in as if it were empty.
 // The rules of coupling are in src/couple.js.
+//
+// Trains meeting trains are judged here too (`trainsMeet`), and only for one that has passed a signal
+// at danger: the signals keep every other train out of another's way.
 import * as THREE from 'three';
 import { Train } from './train.js';
 import { blockFor, carries } from './gauge.js';
 import { MEET, meeting, canCouple, setDownFault, comesUpon } from './couple.js';
+
+/** The pieces under a train, and any crossing one of them is part of. */
+export const under = t => { const set = new Set(); for (let i = t._at(t.s - t.length); i < t.path.length && t.path[i].s0 <= t.s; i++) { set.add(t.path[i].seg); if (t.path[i].seg.crossing) set.add(t.path[i].seg.crossing); } return set; };
 
 /**
  * The cuts of wagons on a track. `shunt`: the world's yard, if one is worked; `onMeet`: told of a
@@ -129,13 +135,50 @@ export function buildWagons(track, { shunt = null, onMeet = null, onFound = null
     return done();
   }
 
-  /** What comes upon the cuts, a step of the game at a time: a hidden one is found by a train in the player's hand, and one such a train runs into is coupled, stops it, or is thrown off the road with it. */
+  /** Trains meeting trains: one that has passed a signal at danger, and whatever it comes up against or is come upon by. */
+  function trainsMeet(dt, trains) {
+    for (const P of trains) {
+      if (!P.danger || P.derailed) continue;
+      for (const O of trains) {
+        if (O === P || P.derailed) continue;
+        const span = P.spanOf(O), out = Math.sin(P.s) > 0 ? 1 : -1;
+        if (!span) {
+          // Not on its road: across it on a crossing. As it has been: off the rails, and the train struck is not moved.
+          const mine = under(P);
+          if (Math.abs(P.speed) > 0.5 && [...under(O)].some(seg => mine.has(seg)) && O.vehicles.some(b => P.vehicles.some(a => a.position.distanceTo(b.position) < 7))) {
+            const speed = Math.abs(P.speed);
+            P.derail(out); if (P.derailed) P.derailed.into = O.name; P.danger = false; P.dangerIn.clear();
+            onMeet?.({ kind: 'accident', by: P, into: O, speed, coupled: 0 });
+          }
+          continue;
+        }
+        const ahead = span.from >= P.s - 1, gapM = ahead ? span.from - P.s : P.s - P.length - span.to;
+        const vO = O.derailed ? 0 : O.speed * (span.same ? 1 : -1), closing = ahead ? P.speed - vO : vO - P.speed;
+        if (gapM < -1 || closing < 0.02 || gapM > MEET.gap + 0.3 + closing * dt) continue;
+        const kind = meeting(closing, P.accidents), mine = Math.abs(P.speed) >= Math.abs(vO), by = mine ? P : O, into = mine ? O : P;
+        if (kind === 'accident') {
+          for (const [t, o, side] of [[P, O, out], [O, P, -out]]) { if (!t.derailed) { t.speed *= 0.4; t.derail(side); } if (t.derailed && !t.derailed.into) t.derailed.into = o.name; }
+          P.danger = false; P.dangerIn.clear();
+        } else {
+          // Buffers meet: whichever was moving closes up to a coupling's length, and both stand.
+          const close = THREE.MathUtils.clamp(gapM - MEET.gap, -0.5, 0.5);
+          if (mine) P.s += close * (ahead ? 1 : -1); else O.s += close * (ahead ? -1 : 1) * (span.same ? 1 : -1);
+          P.speed = 0; P.throttle = 0; if (!O.derailed) O.speed = 0;
+          by.update(0);
+        }
+        if (closing >= MEET.tell) onMeet?.({ kind, by, into, speed: closing, coupled: 0 });
+      }
+    }
+  }
+
+  /** Trains that meet trains (`trainsMeet`), and what comes upon the cuts, a step of the game at a time: a hidden one is found by a train in the player's hand, and one such a train runs into is coupled, stops it, or is thrown off the road with it. */
   function meet(dt, trains) {
     for (const cut of cuts) {
       if (!cut.hidden) continue;
       const places = cut.vehicles.map(v => v.position);
       if (trains.some(t => comesUpon(t, places))) { cut.hidden = false; onFound?.(cut); }
     }
+    trainsMeet(dt, trains);
     for (const P of trains) {
       if (drawUp?.train === P) {                   // being drawn up to wagons: the regulator is worked for the player
         drawUp.left -= dt;

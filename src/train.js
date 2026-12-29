@@ -11,7 +11,6 @@ import { curveLimit, limited, oldTip } from './limits.js';
 import { GAUGE_M, SLIDE_M, NoRails, canSet, setFor, across, carries, slideAt, craneReaches, CHANGER_MAX, CHANGER_AUTO, blockFor } from './gauge.js';
 import { MEET } from './couple.js';
 
-const COUPLING_GAP = 0.6;
 const BY_HAND = 'no crane can reach it · press I to put it back';     // the note of a train off the rails on narrow track
 
 function wheelset(x, r, mat) {
@@ -460,10 +459,10 @@ export class Train {
     let off = 0;
     for (const v of this.vehicles) {
       v.userData.offset = off + v.userData.length / 2; // centre, measured back from the front
-      off += v.userData.length + COUPLING_GAP;
+      off += v.userData.length + MEET.gap;
       if (v.parent !== this.group) this.group.add(v);
     }
-    this.length = off - COUPLING_GAP;
+    this.length = off - MEET.gap;
     const hauled = this.vehicles.slice(1);
     if (hauled.length && hauled.every(v => v.userData.weightT)) this.trailT = hauled.reduce((sum, v) => sum + v.userData.weightT, 0);
     else if (!hauled.length) this.trailT = 0;
@@ -1242,7 +1241,7 @@ export class Train {
   derail(out, accident = false, force = false) {
     if (this.derailed || !(this.accidents || force)) return;       // (wagons struck too hard are forced off, src/wagons.js; any other train with no accidents, the breakdown crane or an engine off an engine shed, stays on)
     // A derailment (`minor`): off the rails and stopped within a few lengths of rail, still on its
-    // wheels. An accident (run into another train, or off at half as fast again as would tip it):
+    // wheels. An accident (off at half as fast again as would tip it, or into a turntable's pit):
     // over on its side after ploughing on, 45 m at most. Either waits for the breakdown crane,
     // or for the player to put it back (`recover`).
     this.derailed = accident

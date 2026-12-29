@@ -366,9 +366,10 @@ A derailment and an accident are two things (the user, 2026-12-27; `Train.derail
 A **derailment** (`derailed.minor`) is the usual one: the engine and a vehicle or two drop beside
 the rail, upright, within 8 m, "off the rails", and are set back in 3 s once lifted. An
 **accident** is coming off far too fast (a push 2.25 times the tipping one, 1.5 times the
-tipping speed on old track, or faster than `WRECK_SPEED`, 28 m/s, on any curve) or running into
-a train after passing a signal at danger: it ploughs on up to 45 m, lies on its side, "wrecked",
-and takes 7 s to set back. A train with `accidents: false` (the crane) never comes off at all.
+tipping speed on old track, or faster than `WRECK_SPEED`, 28 m/s, on any curve): it ploughs on up
+to 45 m, lies on its side, "wrecked", and takes 7 s to set back. Running into a train is judged by
+its speed (`meeting` in `src/couple.js`, from `meet` in `src/wagons.js`): buffers meet at 4 m/s or
+less, and above it both trains come off, the small kind. A train with `accidents: false` (the crane) never comes off at all.
 
 The breakdown crane (a train with `home`, `outer` and an `errand`; worked by `breakdown()` in
 `src/main.js`) comes for both. Wrecks queue, the longest there first, and each says in its
@@ -527,10 +528,12 @@ player may pass it (`Train.passDanger`: Z, or "Pass at danger" on the desk, show
 user, 2026-12-27: "a mode to ignore semaphores and risk having an accident"). The train then
 takes no section it cannot have: the other train keeps it and its points lie as that train has
 them. It goes at `DANGER_SPEED` (6.7 m/s, 15 mph) at most, and `danger` ends when it is out of
-every section it went into that way with nothing held against it ahead. While it lasts,
-`struck` in `src/main.js` puts it off the rails if it comes within 7 m of a vehicle of a train on
-the same piece of track or one crossing it (`derailed.into`, named on the desk); the train struck
-is not moved. A train with its own driver never passes a signal, and handing the train back ends it.
+every section it went into that way with nothing held against it ahead. While it lasts, `meet` in
+`src/wagons.js` judges its meeting with a train on its own route, ahead or behind, by the closing
+speed: buffers meet and both stand, or above 4 m/s both come off to opposite sides and each names
+the other (`derailed.into`, on the desk), but for one whose `accidents` are off, which stays on.
+Across a crossing on the level it comes off, at over 0.5 m/s, if it comes within 7 m of a vehicle of
+the other train, and the train struck is not moved. Each meeting is told in `game.meetings`. A train with its own driver never passes a signal, and handing the train back ends it.
 
 ## Wagons on plain track
 
@@ -561,6 +564,8 @@ the train's own route, as the points lie, up to 30 m off (none for a train going
 the desk then offers `Couple (2 wagons 11 m behind)`, on the Y key too. `wagons.couple(train)` draws the train up:
 `meet` works its reverser, brake and regulator at each step, at 1.6 m/s, until it meets something or 40 s have gone. It can
 as well be backed on by hand. In a yard that is worked, the yard's own wagons couple as they always did.
+
+Trains meeting trains are judged in the same place, and only for one that has passed a signal at danger (above).
 
 **What a meeting does** (`meet`, each step, for the end the train is moving towards):
 

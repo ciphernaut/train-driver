@@ -59,7 +59,7 @@ there runs the trains, crane, shed and yard on, as `?warp=` does; `game.clashes`
 anything the state of a still cannot say. `tools/check-alone.sh` checks that a vehicle whose
 pack says it does not couple is left alone: not booked by the yard, nothing in tow, a hard hit
 on a cut still an accident, and `?consist=` leaving it out (or leaving the wagons out behind
-it); it prints one PASS or FAIL line per case (one case has failed since f537370: see `known-gaps.md`).
+it); it prints one PASS or FAIL line per case.
 
 `tools/couple-checks/*.js` are scripts for `tools/page-eval.sh` that work wagons on plain track, on the
 coupling test line, by the player's levers and buttons (`helper.mjs` is shared by them): `tools/page-eval.sh
@@ -72,7 +72,11 @@ vehicles are left in the train and how many are in the `cut`, and the meetings. 
 tools/page-eval.sh 'scene=scene-couple-test&stand=west,-60' tools/couple-checks/yard.js`) fetches the yard's three wagons, sets
 them down on the main line, picks them up again and pushes them back into their siding, all by the desk's buttons: it returns
 `ok`, `failed`, how many `wagons` and from which `road`, how many cuts the yard and the line have at the end (1, and the scene's
-own 2), and the meetings. Run all three after changing `src/wagons.js` or `src/couple.js`, and `yard.js` after `src/shunt.js` too.
+own 2), and the meetings. `danger.js` (`PAGE_EVAL_TIMEOUT=600000 tools/page-eval.sh 'trains=2&crane=off&yard=off'
+tools/couple-checks/danger.js`, the first world) takes a train past a signal at danger on to the one ahead, gently and then too
+hard: it returns `ok`, `failed`, whose train it was `heldBy`, `gentle` (`kind`, `gapM`), `hard` (`kind`, the names of those
+`off` the rails, `speed`) and `clashes`, which is not 0 (buffer to buffer, two trains stand on one piece of track). Run all four after changing
+`src/wagons.js` or `src/couple.js`, and `yard.js` after `src/shunt.js` too.
 
 `tools/shed-checks/*.js` are scripts for `tools/page-eval.sh` that work trains over Thornfield's
 turntable, one scenario each, and return `ok` and what they saw: `PAGE_EVAL_TIMEOUT=600000

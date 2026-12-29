@@ -304,7 +304,8 @@ export function buildShunt(net) {
         said = 'Too fast to couple: off the road';
         const out = Math.random() < 0.5 ? 1 : -1, v = P.speed;
         P.speed = v * 0.4; P.derail(out);
-        if (!hit.derailed) { hit.speed = v * 0.5; hit.derail(-out); }
+        // (The yard's own, its wagons and its pilot, have no accidents of their own and are forced off here; anything else that has none, the crane or an engine off an engine shed, stays on.)
+        if (!hit.derailed) { hit.speed = v * 0.5; hit.derail(-out, false, stock.has(hit)); }
         for (const t of [P, hit]) if (t.derailed) t.derailed.selfRight = MEET.righted;
       } else {
         // Buffers meet: the train (and what it has in tow) closes up to a coupling's length.
@@ -402,7 +403,6 @@ export function buildShunt(net) {
 
   function update(dt) {
     clock += dt;
-    if (!engine) return;
     // The booking lapses once the train has gone on its way (or never came).
     if (booked && !pending && !booked.held && !inYard(booked) && (booked.service !== 'trip' || clock - bookedAt > Math.max(1500, (net.track.lapM || 0) / 5))) {
       if (booked.service === 'trip') release(booked);
@@ -412,6 +412,7 @@ export function buildShunt(net) {
     // Nor while a train under the player's hand is in the yard.
     const wrecks = [...stock].filter(t => t.derailed);
     for (const t of wrecks) t.update(dt);
+    if (!engine) return;                           // (a yard nobody works: its wrecks are righted, and that is all)
     if (wrecks.length || job?.train?.derailed || (guest && !job?.clear)) {
       // With a driven train about and nothing in hand, the pilot gets off the lead: it runs up
       // to the wagons in one of the sidings and stands there, leaving the other roads open.
