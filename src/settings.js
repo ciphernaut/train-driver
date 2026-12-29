@@ -22,6 +22,7 @@ export const DEFAULTS = {
   sndWind: 0.4,     // the wind
   sndWorks: 0.5,    // a works' plant: furnaces roaring, mills clattering, a power station's hum
   hour: 16.5,       // the time of day the world opens at (and moving it on the panel moves the clock)
+  beams: 'each',    // driving lamps: one beam per lamp, or 'one' for all of them
   dayMin: 48,       // minutes a whole day takes, the dark hours three times as fast (0: the clock stands still)
   sndHiss: 0.4,     // an engine's steady hiss of steam while it runs (its sigh on stopping is not turned down)
   voiceProp: 'putter',   // the variant of the continuous voice for the propeller drive (src/voices.js, DRONES)
@@ -40,6 +41,11 @@ try { stored = globalThis.localStorage?.getItem(KEY) ?? null; saved = JSON.parse
 export const firstVisit = stored === null;
 export const settings = { ...DEFAULTS };
 for (const k of Object.keys(DEFAULTS)) if (typeof saved[k] === typeof DEFAULTS[k] && (typeof saved[k] !== 'number' || Number.isFinite(saved[k]))) settings[k] = saved[k];
+
+const validBeams = mode => mode === 'each' || mode === 'one';
+if (!validBeams(settings.beams)) settings.beams = DEFAULTS.beams;
+const requestedBeams = new URLSearchParams(globalThis.location?.search || '').get('beams');
+export const beamOverride = validBeams(requestedBeams) ? requestedBeams : null;
 
 // A variant to try for this visit only: ?try=<drive>:<variant>[,<drive>:<variant>], read once,
 // keyed by setting name and never saved (the player's panel choice rules over it from then on).

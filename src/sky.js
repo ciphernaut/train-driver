@@ -2,12 +2,12 @@
 // by day, fading into a painted dusk and a starry night), the sun or moon and the light from
 // the sky, the haze, and lamps and fires turned up as it gets dark.
 import * as THREE from 'three';
+import { lampPlan, glowFade, MAX_BEAMS } from './lamps.js';
 
 const DOME_M = 3600;          // inside the camera's far plane (4000)
 // How much brighter a glowing material is in full dark than by day, by the name the pack
 // writer gives it (generators/pack.mjs); anything else that glows gets OTHER.
 const TURN_UP = { 'Lamp glass': 7, Molten: 2.2 }, OTHER = 2.5;
-const BEAM_OIL = 60, BEAM_ARC = 170;          // the head lamp's beam at full dark: an oil lamp's, and a carbon arc's
 const WINDOWS = 0xffc070, WINDOWS_LIT = 0.55;   // plain 'Glass' is lit from inside once it is half dark
 // Fire: whatever is made of the pack writer's 'Molten' gets a soft glow round it at dark, and
 // the few fires nearest the camera light what stands about them.
@@ -20,6 +20,38 @@ function glowTexture() {
   fill.addColorStop(0.6, 'rgba(255,255,255,0.1)'); fill.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = fill; g.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
+}
+
+// Pack +Z is vehicle +X. Both the sprite and the spot start on the lens.
+function lampPlace(p, [x, y, z]) {
+  return p.set(z, y, -x);
+}
+
+function flicker(kind, t) {
+  if (kind === 'none') return 1;
+  const arc = kind === 'arc';
+  if (!arc) t /= 4;
+  const dip = 0.08 - 0.05 * Math.sin(t * 31) - 0.03 * Math.sin(t * 73 + 1);
+  return 1 - (arc ? dip : dip / 3);
+}
+
+function fitLamps(vehicles, mode, look) {
+  const cars = vehicles.map(v => ({ lamps: v.userData.lampSpec, lengthM: v.userData.length }));
+  const { glows, beams, tail } = lampPlan(cars, { mode });
+  const sprites = [];
+  function add({ vehicle, at, sizeM, colour, level }, rear) {
+    const material = look.clone();
+    material.color.set(colour);
+    const sprite = new THREE.Sprite(material);
+    lampPlace(sprite.position, at);
+    sprite.scale.set(3 * sizeM, 3 * sizeM, 1);
+    sprite.raycast = () => {};
+    vehicles[vehicle].add(sprite);
+    sprites.push({ sprite, level, rear });
+  }
+  for (const glow of glows) add(glow, false);
+  if (tail) add({ ...tail, colour: '#ff2a1a', level: 1 }, true);
+  return { vehicles: vehicles.slice(), mode, sprites, beams };
 }
 
 export class Sky {
@@ -37,15 +69,14 @@ export class Sky {
     this.dark = 0;
     this.fires = [];
     this.fireLook = new THREE.SpriteMaterial({ map: glowTexture(), color: FIRE, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, opacity: 0 });
-    // Train lamps: a white one at the head of each train and a red one at its tail, oil lamps
-    // that show where it is and light nothing.
-    const lamp = color => new THREE.SpriteMaterial({ map: this.fireLook.map, color, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, opacity: 0 });
-    this.headLook = lamp(0xfff0c8); this.tailLook = lamp(0xff2a1a);
-    // The beam of the head lamp of the train the player is with: one spot light, always in the
-    // scene (so no shader is rebuilt when it comes on), dark by day. See `trainLamps`.
-    this.beam = new THREE.SpotLight(0xfff0c8, 0, 140, 0.38, 0.7, 0.75);
-    this._from = new THREE.Vector3(); this._to = new THREE.Vector3();
-    scene.add(this.beam, this.beam.target);
+    // Only a change of setting changes the light count. Dusk changes intensity alone.
+    this.beamMode = 'each';
+    this.beams = Array.from({ length: MAX_BEAMS }, () => {
+      const spot = new THREE.SpotLight(0xffffff, 0, 140, 0.38, 0.7, 0.75);
+      scene.add(spot, spot.target);
+      return spot;
+    });
+    this.fitted = new Map();
     this.lamps = [];
     for (let i = 0; i < FIRE_LAMPS; i++) { const l = new THREE.PointLight(FIRE, 0, 90, 1.6); this.lamps.push(l); scene.add(l); }
     this.t = 0; this.pickT = 0;
@@ -154,37 +185,65 @@ export class Sky {
     }
   }
 
-  /**
-   * Call every frame: the first vehicle of each train shows a head lamp and the last a tail lamp, at dark.
-   * `mine` is the train the player is with: its head lamp throws a beam down the line (an oil
-   * lamp's, short and yellow, unless its pack gives a `headlamp`: `{ at: [x, y, z] in the pack's
-   * axes, colour: "#rrggbb", reachM, arc: true for a carbon arc's hard light and flicker }`).
-   */
-  trainLamps(trains, mine) {
-    const lead = mine?.vehicles?.[0], hl = lead?.userData.meta?.train?.headlamp;
-    if (!this.beam) { /* a sky made without its lights (a test's) */ } else if (lead && this.dark > 0.08) {
-      const half = (lead.userData.length || 10) / 2, at = Array.isArray(hl?.at) && hl.at.every(Number.isFinite) ? hl.at : null;
-      // (A vehicle's own +X is the way it faces; a pack's is +Z.)
-      this._from.set(at ? at[2] : half + 0.12, at ? at[1] : 1.45, at ? -at[0] : 0);
-      const reach = Number.isFinite(hl?.reachM) && hl.reachM > 0 ? hl.reachM : 70;
-      this._to.set(this._from.x + reach * 0.45, 0, this._from.z);
-      lead.updateWorldMatrix(true, false);
-      this.beam.position.copy(lead.localToWorld(this._from));
-      this.beam.target.position.copy(lead.localToWorld(this._to));
-      this.beam.target.updateMatrixWorld();
-      this.beam.distance = reach;
-      this.beam.color.set(typeof hl?.colour === 'string' && /^#[0-9a-fA-F]{6}$/.test(hl.colour) ? hl.colour : '#ffe2a8');
-      const flicker = hl?.arc ? 0.92 + 0.05 * Math.sin(this.t * 31) + 0.03 * Math.sin(this.t * 73 + 1) : 1;
-      this.beam.intensity = (hl?.arc ? BEAM_ARC : BEAM_OIL) * Math.min(1, this.dark * 1.6) * flicker * (mine.derailed ? 0 : 1);
-    } else this.beam.intensity = 0;
-    const on = this.dark > 0.08, shine = Math.min(1, this.dark * 1.6);
-    this.headLook.opacity = shine; this.tailLook.opacity = shine * 0.9;
+  setBeams(mode) {
+    if (this.beamMode === mode) return;
+    this.beamMode = mode;
+    this.beams.forEach((spot, i) => { spot.visible = mode !== 'one' || i === 0; });
+  }
+
+  /** All active trains show their lamps. Only the followed train throws light. */
+  trainLamps(trains, mine, camera) {
+    for (const spot of this.beams) spot.intensity = 0;
+    // Consists can change in place. Release the old materials even when a train
+    // goes on shed and we never visit its vehicles again.
+    for (const [t, fit] of this.fitted) {
+      if (trains.includes(t) && fit.mode === this.beamMode && fit.vehicles.length === t.vehicles.length
+          && fit.vehicles.every((v, i) => v === t.vehicles[i])) continue;
+      for (const { sprite } of fit.sprites) {
+        sprite.removeFromParent();
+        sprite.material.dispose();
+      }
+      this.fitted.delete(t);
+    }
+
+    const shine = this.dark < 0.08 ? 0 : Math.min(1, this.dark * 1.6);
+    const eye = new THREE.Vector3();
+    for (const t of trains) {
+      const light = t.derailed || t.lampsOut ? 0 : shine;
+      let fit = this.fitted.get(t);
+      if (!fit) {
+        if (!light) continue;
+        fit = fitLamps(t.vehicles, this.beamMode, this.fireLook);
+        this.fitted.set(t, fit);
+      }
+      for (const { sprite, level, rear } of fit.sprites) {
+        let opacity = light * level;
+        if (opacity && camera && !rear) {
+          sprite.parent.worldToLocal(eye.copy(camera.position));
+          opacity *= glowFade(eye.sub(sprite.position).normalize().x);
+        }
+        sprite.material.opacity = opacity;
+        sprite.visible = opacity > 0;
+      }
+      if (t !== mine || !light) continue;
+      fit.beams.forEach(({ vehicle, at, reachM, colour, power, flicker: kind }, i) => {
+        const spot = this.beams[i], v = t.vehicles[vehicle];
+        const from = lampPlace(spot.position, at);
+        spot.target.position.set(from.x + reachM * 0.45, 0, from.z);
+        v.localToWorld(from);
+        v.localToWorld(spot.target.position);
+        spot.target.updateMatrixWorld();
+        spot.distance = reachM;
+        spot.color.set(colour);
+        spot.intensity = power * light * flicker(kind, this.t);
+      });
+    }
+
     let seenHalos = null;
     const touch = s => { (seenHalos ??= new Set()).add(s); };
-    for (const t of trains) t.vehicles.forEach((v, i) => {
+    for (const t of trains) t.vehicles.forEach(v => {
       // A pack's machine-lit glow may carry a halo: one private soft sprite on each of the
-      // glow's meshes, turned down by the clock and hidden with the full model. Visited before
-      // the head and tail lamps' daylight early return so noon still quiets them.
+      // glow's meshes, turned down by the clock and hidden with the full model. Visited even by day so noon still quiets them.
       if (v.userData.glows) for (const g of v.userData.glows) {
         if (!(g.halo > 0)) continue;
         if (!g.sprites) {
@@ -217,18 +276,6 @@ export class Sky {
           touch(s);
         }
       }
-      let l = v.userData.lamps;
-      if (!l) {
-        if (!on) return;
-        const half = v.userData.length / 2, head = new THREE.Sprite(this.headLook), tail = new THREE.Sprite(this.tailLook);
-        head.position.set(half + 0.12, 1.45, 0); head.scale.set(1.5, 1.5, 1);
-        tail.position.set(-half - 0.08, 1.25, 0); tail.scale.set(1.0, 1.0, 1);
-        head.raycast = tail.raycast = () => {};
-        v.add(head, tail);
-        l = v.userData.lamps = { head, tail };
-      }
-      l.head.visible = on && i === 0;
-      l.tail.visible = on && i === t.vehicles.length - 1;
     });
     // A vehicle that has left the active list (an engine gone on shed) is not visited above: its
     // last halo is quietly switched off so it cannot stay lit while out of the list.
