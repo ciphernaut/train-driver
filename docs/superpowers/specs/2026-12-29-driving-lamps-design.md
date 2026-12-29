@@ -43,7 +43,9 @@ boiler when seen from behind; a night frame rate the user feels, with no way bac
 **The pack says where its lamps are** (`generators/INSTRUCTIONS.md`, checked in
 `generators/pack.mjs` and tolerantly by the loader). Schema 1.6.0 (my call): this lands on master
 first, so the narrow-only contract that the roadmap on `radium-mission-2` also calls 1.6.0 becomes
-1.7.0 when that branch merges; a manifest with both fields takes the higher number.
+1.7.0 when that branch merges; a manifest with both fields takes the higher number. (Not 1.5.9, which the user asked about: the
+third figure is for a change that adds no field, and `pack.mjs` picks the number from the fields a
+manifest has, so a new field is a new middle figure.)
 
 ```json
 "lamps": [ { "at": [0, 3.05, 11.2], "kind": "oil", "sizeM": 0.28 },
@@ -66,9 +68,13 @@ what to draw. Starting figures, the builder's to tune by eye, keeping their orde
 | `arc` | hard blue-white | 180 m | the present `BEAM_ARC` | the present flicker |
 | `sealed` | clean white, tight beam | 220 m | as arc | steady (diesels, modern units) |
 
-**Whose lamps.** A train's lamps are those of the first vehicle in it that has any, wherever it
-stands (my call): an engine propelling wagons still lights the line, since the beams cast no
-shadow. A train with no such vehicle is dark, in a mine too.
+**Whose lamps.** A train's lamps are those of the first vehicle in it that has any. When that
+vehicle leads, they burn at full power. When it does not (an engine propelling wagons or coaches),
+the user's rule (2026-12-29): its lamps stay lit at half power, and the leading vehicle carries one
+lamp more on the middle of its front end, of the engine's first lamp's kind at half that lamp's
+power. That lamp is a glow of a lamp's size on the end of the vehicle, 1.3 m up (my call), and a
+beam like any other; the three-beam limit counts it. A train with no vehicle that has lamps is
+dark, in a mine too.
 
 **Glows.** Each of those lamps gets a soft sprite on its glass, about three
 times `sizeM` across, coloured by kind. It fades out as the camera comes round behind the lamp
@@ -102,18 +108,18 @@ dark list. The three built-in box vehicles of `src/train.js` have no lamps and a
 `driving-lamps`: first the program (format, `src/lamps.js`, `src/sky.js`, the setting, tests,
 docs), then the survey pack by pack. Claude plans, briefs, reviews each piece and looks at every
 still. `radium-mission-2` does not touch `src/sky.js` or the atomic pack today, so the two do not
-collide; Radium Queen is surveyed last, her change is the one `lamps` field, and the mission picks
-up `lampsOut` when it merges.
+collide. Radium Queen is an ordinary engine here; the dark one is another engine that the mission
+adds, which gives no `lamps` or sets `lampsOut` when that branch merges.
 
 ## Checks
 
 - Node tests of `src/lamps.js`: the kinds table, a pack's `lamps` checked, the plan for 0, 1, 2, 3
-  and 5 lamps under each setting, the old `headlamp` read, `lampsOut`.
+  and 5 lamps under each setting, an engine behind wagons (half power and the one lamp ahead), the old `headlamp` read, `lampsOut`.
 - The existing `trainLamps` tests in `tests/train-parts.test.mjs` kept passing or rewritten to the
   new behaviour, not deleted.
 - For every engine, stills at `time=22`, looked at by Claude: front three-quarters (glows on the
-  glass, none floating), from the driver's desk (no glow in the face, pools on the line), and one
-  of a dark engine. One still with `beams` at *one beam*, one with `lampsout=1`.
+  glass, none floating), from the driver's desk (no glow in the face, pools on the line), one
+  of a dark engine, and one of an engine propelling wagons. One still with `beams` at *one beam*, one with `lampsout=1`.
 - The cost: median frame time at night in Thornfield with three beams, one beam and none, by
   script on this machine. The figures are reported as they are (a shared GPU in headless Chrome is
   not the user's laptop); the default stays *each lamp* whatever they say, and the user changes it
