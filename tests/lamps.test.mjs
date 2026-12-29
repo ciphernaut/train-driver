@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from './assert.mjs';
+import { Group } from 'three';
+import { buildPackVehicle, placeholderLoco, placeholderCoach, placeholderCrane } from '../src/train.js';
 import { KINDS, takeLamps, checkLamps, lampPlan, glowFade } from '../src/lamps.js';
 
 const basic = { at: [0, 2, 4] };
@@ -118,4 +120,32 @@ test('a lone vehicle without driving lamps still has a tail', () => {
 
 test('the glow fades linearly as the camera moves behind the lamp', () => {
   assert.deepEqual([1, 0.2, 0.05, -0.1, -1].map(glowFade), [1, 1, 0.5, 0, 0]);
+});
+
+function load(train) {
+  return buildPackVehicle({ id: 'lamp-test', kind: 'train', train: { lengthM: 8, ...train } }, new Group());
+}
+
+test('the loader stores the two checked driving lamps apart from the sprites', () => {
+  const { userData } = load({ lamps: pair });
+  assert.equal(userData.lampSpec.length, 2);
+  assert.deepEqual(userData.lampSpec, checkLamps({ lamps: pair }));
+  assert.equal(userData.lamps, undefined);
+});
+
+test('the loader keeps good lamps and warns once about a bad one', t => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const v = load({ lamps: [basic, { ...basic, kind: 'gas' }, pair[1]] });
+  assert.equal(warn.mock.callCount(), 1);
+  assert.match(warn.mock.calls[0].arguments[0], /lamp-test.*lamps\[1\]/);
+  assert.deepEqual(v.userData.lampSpec, checkLamps({ lamps: pair }));
+});
+
+test('the loader still accepts an old headlamp', () => {
+  assert.deepEqual(load({ headlamp }).userData.lampSpec, takeLamps({ headlamp }).lamps);
+});
+
+test('pack vehicles without lamps and all three built-in vehicles have empty lamp lists', () => {
+  for (const v of [load({}), placeholderLoco(), placeholderCoach(), placeholderCrane()])
+    assert.deepEqual(v.userData.lampSpec, []);
 });

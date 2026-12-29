@@ -46,6 +46,8 @@ engine's entry in `src/roster.js` needs `card`: the facts its card prints.
 - Nothing below Y = 0 except wheel flanges, and those reach exactly 0.025 m below it: `pack.mjs`
   holds the lowest point of the model to Y = -0.025 (every bound is compared to five decimal places).
 - Loading gauge: at most 3.1 m wide, 4.6 m high.
+- Model at least one driving lamp on every new engine and list each in `train.lamps`
+  (schema 1.6.0). See "Driving lamps and seats".
 - Wheels must sit on the rails (tread centres at X = +-0.7175 +- 0.05).
 - Something that should turn with the wheels but is not a rail wheel (a flywheel, a gear) is
   built into the mesh of a wheelset node, on that axle (on a vehicle that changes gauge, with
@@ -92,7 +94,8 @@ listed and still checked against the rails.
 
 `"couples"`, `"tyres"` and a `moving` list (present even when empty) need `schemaVersion`
 `"1.2.0"`, unless a newer rule below applies (a jackshaft or `steam` part needs 1.3.0; a
-`pile`/`rods`/`spin` part or a `glows` list needs 1.4.0; `gaugesM` needs 1.5.0). The schema rules below give the full
+`pile`/`rods`/`spin` part or a `glows` list needs 1.4.0; `gaugesM` needs 1.5.0 and
+`lamps` needs 1.6.0). The schema rules below give the full
 precedence, newest first.
 
 ### Wheels and rods (how the engine animates them)
@@ -248,7 +251,7 @@ root
   0.91 to 1.01**, both as built and at every place on its way in. That goes for guide wheels too: **a
   guide wheel may not touch the rail top**. It runs 0.10 m or more above it.
 - No `rods` and no jackshaft: a rod would not follow a wheel that slides.
-- Schema version `"1.5.0"`, whatever else the pack has. `gaugeParts` without `gaugesM` is refused.
+- Schema version `"1.5.0"` unless a newer rule applies. `gaugeParts` without `gaugesM` is refused.
 
 `save` in `pack.mjs` checks the fields, the names, that each wheelset stands at `[0, radiusM, zM]`, that
 wheelsets, wheels and gauge parts are unturned and unscaled, that each wheel and gauge part is on its own side, and the axle's
@@ -319,7 +322,7 @@ listed in the `moving` array of the `train` block:
 - A part moved `by` `"pile"`, `"rods"` or `"spin"` needs `"1.4.0"`. A `glows` list (below) also needs
   `"1.4.0"`, even when the list is empty. A part moved `by` `"steam"` needs
   `"1.3.0"`, which also covers a jackshaft (see "Wheels and rods"). Where several rules could
-  apply, the newest wins: 1.5.0 (`gaugesM`: "Wheels that change gauge") over 1.4.0 over 1.3.0 over 1.2.0 over 1.1.0 over 1.0.0, and each says
+  apply, the newest wins: 1.6.0 (`lamps`) over 1.5.0 (`gaugesM`: "Wheels that change gauge") over 1.4.0 over 1.3.0 over 1.2.0 over 1.1.0 over 1.0.0, and each says
   nothing about the fields below it.
 
 ### Materials that glow with the machine (ports, cooling fins)
@@ -412,24 +415,34 @@ these features together:
   rate is worked out from. Keep the manifest wheel
   and roster facts equal, and list the wheelset in every rod entry that uses it.
 
-### Head lamp and seats (every new engine)
+### Driving lamps and seats (every new engine)
 
-Every new engine is designed to be driven after dark (`memory/night-driving-lights.md`) and to
-carry people later. Two optional fields of the `train` block say where:
+Every new engine gets at least one working forward driving lamp and seats for people later
+(`memory/night-driving-lights.md`). In the `train` block, list every forward driving lamp.
+An engine without the field is dark. Leave it out on an existing model with no driving lamp.
+Even an empty `lamps` list needs `"schemaVersion": "1.6.0"`. Only the loader reads the old
+`headlamp` field. The pack check refuses it.
 
 ```json
-"headlamp": { "at": [0, 2.1, 3.9], "colour": "#dfe9ff", "reachM": 180, "arc": true },
+"lamps": [ { "at": [0, 1.663, 3.75], "kind": "arc", "sizeM": 0.322 } ],
 "seats": [ { "at": [0.45, 1.25, 2.6], "faceDeg": 0, "role": "driver" },
            { "at": [-0.6, 1.25, 0.4], "faceDeg": 90, "role": "passenger" } ]
 ```
 
-- `headlamp.at` is the middle of the lamp's glass, in the pack's axes, at or just ahead of the
-  model's front. When the player is with the train at dark the engine throws one beam from
-  there down the line: `colour` (default a yellow oil lamp's), `reachM` (default 70, at most
-  300), and `"arc": true` for a carbon arc lamp: far brighter, hard and blue-white, with a
-  slight flicker. Model the lamp itself (a drum or lantern with a face of `Lamp glass`, finish
-  4) where `at` says; nothing of the model may stand in front of it within the beam. An engine
-  without the field gets a short yellow beam from the middle of its front, 1.45 m up.
+Model each drum or lantern with a face of `Lamp glass` (finish 4). Keep the beam clear of
+the model and check it after dark (`time=22`). Give `at` as the centre of the glass face in
+pack axes (three finite numbers in metres). Give its width as `sizeM` (0.05 to 1 m, default
+0.25). Choose a `kind` (default `oil`) to suit the engine. A themed lamp may override
+`colour` (`#rrggbb`) and `reachM` (greater than 0, at most 300 m). No other keys are allowed.
+
+| Kind | Colour | Reach | Suits |
+|---|---|---|---|
+| `oil` | `#ffe2a8` | 60 m | Victorian and small works engines, a warm wavering flame |
+| `acetylene` | `#f4ffe6` | 110 m | Turn-of-the-century engines, a greenish white flame |
+| `electric` | `#fff0c8` | 150 m | Later steam and turbine engines, a warm white bulb |
+| `arc` | `#dfe9ff` | 180 m | Engines like Brass Halcyon, a flickering carbon arc |
+| `sealed` | `#ffffff` | 220 m | Diesels and modern units, a steady white beam |
+
 - `seats`: one entry for each seat modelled, for figures to be sat in later (the engine does
   nothing with them yet). `at` is the middle of the seat's cushion top in the pack's axes;
   `faceDeg` the way the sitter faces, 0 forward (+Z), 90 to the right-hand side (−X), 180

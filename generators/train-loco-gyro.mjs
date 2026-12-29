@@ -269,7 +269,8 @@ Y(0,1.225,1.604,3.568,.063,brass);
 Z(0,1.663,3.419,3.708,.185,brass,3,24);
 Z(0,1.663,3.469,3.649,.19,teal,1,24);
 Z(0,1.663,3.7,3.741,.202,gold,3,24);
-Z(0,1.663,3.739,3.75,.161,0xdfe9ff,4,24);
+const lensRadius=.161;
+Z(0,1.663,3.739,3.75,lensRadius,0xdfe9ff,4,24);
 
 // A vertical boiler occupies the aft +X corner opposite the door.
 const bz=-2.094;
@@ -436,7 +437,7 @@ await save(id,'Brass Halcyon',input,{
           {node:'governor',kind:'spin',axis:'y',by:'draught',perMin:90}],
   glows:[{node:'wheel_glow',by:'spin',colour:'#ffb24a',above:.2,halo:1.1}],
   exhausts:[],
-  headlamp:{at:[0,1.663,3.75],colour:'#dfe9ff',reachM:180,arc:true}, seats
+  lamps:[{at:[0,1.663,3.75],kind:'arc',sizeM:2*lensRadius}], seats
 });
 
 // pack.mjs gives Glass its night-lighting name but defaults to opaque.

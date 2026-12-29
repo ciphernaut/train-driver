@@ -205,9 +205,11 @@ disused track it stands: `oldTip` in `src/limits.js`; `docs/agents/track.md`, "D
 Gadfly and Brass Halcyon both have 3, and their cards say "Rail explorer". `steady: true`
 (Halcyon) makes its rocking on disused track 0.3 of the usual.
 
-Every new engine has a head lamp to drive by and seats for people later
-(`memory/night-driving-lights.md`; `generators/INSTRUCTIONS.md`, "Head lamp and seats"): a pack's
-`headlamp` and `seats`. The engine does nothing with `seats` yet.
+Every new engine has at least one driving lamp and seats for people later
+(`memory/night-driving-lights.md` and "Driving lamps and seats" in `generators/INSTRUCTIONS.md`).
+Brass Halcyon's `lamps` list (schema 1.6.0) names one carbon arc with a 0.322 m lens.
+`src/train.js` reads the list or a legacy `headlamp` into `userData.lampSpec`, warning once
+and skipping faulty entries. The engine does nothing with `seats` yet.
 
 Brass Halcyon changes gauge (its pack's `gaugesM`, 2026-12-28): four wheels on two axles, 3.4 m apart,
 that slide in at a changer, and four sprung guide wheels, 0.16 m clear of the rail top, that move in
