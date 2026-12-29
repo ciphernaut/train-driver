@@ -241,10 +241,12 @@ the source open, the choice follows the design and the period of its roster coun
 | Brindle (`train-loco-works-tank`) | 0 | — | The brass centre on the smokebox door is the fastening. The front footplate is bare. |
 | Harrow Vale (`train-br01`) | 1 high on the smokebox door, 2 above the buffer beam | electric | The three matching bulbs suit a 1926 Class 01 express Pacific. Their centres and widths come from the emission mesh, with depth at the front of each round bulb. |
 | Transit train 01 (`train-cc0-transit-01`) | 1 above the windscreen | sealed | The forward LED on this stylised cab suits a modern unit. The lights on the desk and the rear LED face elsewhere. |
+| Placeholder tank engine (`train-placeholder`) | 0 | — | The procedural model has a plain black smokebox and a bare front beam. The gold dome is on top of the boiler. |
 
 **Dark engines:** Old Samson (`train-crane-steam`). The front deck carries
 packing timbers under a hook and a white-painted jib tip. There is no forward lamp.
 Brindle (`train-loco-works-tank`) has no lamp on the door or footplate.
+The placeholder tank engine (`train-placeholder`) has a blank smokebox face and no lantern.
 
 ## Engines to be found
 
