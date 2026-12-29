@@ -219,7 +219,7 @@ starting, while the drain cocks are open). Trains call only at stops that serve 
 `"couples": false`: the vehicle always runs alone, nothing is put behind it and a yard will not
 couple wagons to it (give it `"service": "light"`, which calls nowhere).
 
-Worked example (`packs/train-loco-atomic/manifest.json`, schema 1.4.0, Radium Queen; the
+Worked example (`packs/train-loco-atomic/manifest.json`, schema 1.6.0, Radium Queen; the
 manifest excerpt is also in `generators/INSTRUCTIONS.md`): `moving` has `control_rods` (slide
 `y` by `rods`, `travelM` 0.6) and `governor` (spin `y` by `pile`, `perMin` 120), both direct
 root children; `glows` has eight `port_1`..`port_8`, each its own direct root child with its own mesh (one shared material in the GLB, which the

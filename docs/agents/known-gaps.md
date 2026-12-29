@@ -456,7 +456,7 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
 
 - Finding Brass Halcyon and Amnesia (2026-12-27): by script in the page (hidden from the list; found by flying the camera to it; kept; driven off south at 4 m/s; with `found` set it stands on shed; Amnesia with the question answered no and yes, storage emptied, nothing stored after, the trains standing still), and the car seen at the foundry by day and at 23:00. Not done by hand: the note on finding it, the Amnesia button and its page as drawn, "Start new game", and turning the found car out of the shed. Found by coming within 40 m, even with a wall between.
 - The engine collection's record (2026-12-28): what is kept as found, met and improved is checked by `tests/settings.test.mjs`. Amnesia and "Start new game" were worked by a script with the game in a frame of another page: twelve cards and a seal before, eleven and none after. The "Back to defaults" button has not been clicked.
-- Driving lamps (2026-12-29): only Brass Halcyon declares driving lamps so far. Seen at 22:00
+- Driving lamps (2026-12-29): see the generated engines in `engines.md`. Seen at 22:00
   from ahead and from the desk in stills. No motion or flicker watched, no tablet timing.
   Only the followed train casts beams. They light surfaces without shadows or a cone in
   the air. Putting the lamps out leaves emissive glass and windows lit. The tail and the

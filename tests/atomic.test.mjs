@@ -498,7 +498,7 @@ const radium = ({ exhausts, coaches = 4, main = false, od = false } = {}) => {
 // The delivered pack compared with the roster, the brief and its own manifest: loaded through
 // buildPackVehicle exactly as the game does, with nothing left out by the tolerant loader.
 test("the real pack: manifest and GLB match Radium Queen's roster, brief, rods, outlets and port glows", () => {
-  assert.equal(atomicMeta.schemaVersion, '1.4.0');
+  assert.equal(atomicMeta.schemaVersion, '1.6.0');
   assert.equal(atomicMeta.id, 'train-loco-atomic');
   assert.equal(atomicMeta.kind, 'train');
   assert.equal(atomicMeta.displayName, 'Radium Queen');

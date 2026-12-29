@@ -136,7 +136,7 @@ separate catalogue rows. `tools/voice-render.sh`'s `BLOW=1` sends `&blow=1` to
 `tools/voice-test.html`, which sets `safetyOpen` on the driven stand-in for that render without
 adding a `Math.random` call before the voices are fitted.
 
-Radium Queen (`train-loco-atomic`, `generators/train-loco-atomic.mjs`, schema 1.4.0) is the
+Radium Queen (`train-loco-atomic`, `generators/train-loco-atomic.mjs`, schema 1.6.0) is the
 atomic 6-8-6: an invented engine and name with no `kinId` or voice pin, but `facts` of her own
 (`6-8-6`, one unit, two outside cylinders, 1,800 mm drivers, 1,435 mm gauge) so the nearest
 catalogue entry gives her piston-side voice. The figures are from the 1954 University of Utah

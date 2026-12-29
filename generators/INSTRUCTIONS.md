@@ -371,7 +371,7 @@ edge of a bank of cooling fins — is listed in the `glows` array of the `train`
 
 ### Worked example: the atomic 6-8-6 Radium Queen (`train-loco-atomic`)
 
-The actual manifest (`packs/train-loco-atomic/manifest.json`, schema 1.4.0) shows every one of
+The actual manifest (`packs/train-loco-atomic/manifest.json`, schema 1.6.0) shows every one of
 these features together:
 
 ```json
