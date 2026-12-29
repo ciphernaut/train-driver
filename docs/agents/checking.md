@@ -65,7 +65,10 @@ it); it prints one PASS or FAIL line per case (one case has failed since f537370
 coupling test line, by the player's levers and buttons (`helper.mjs` is shared by them): `tools/page-eval.sh
 'scene=scene-couple-test&stand=mid,20' tools/couple-checks/couple.js` backs an engine to the two wagons in the
 siding, presses Couple and draws them out. It returns `ok`, `failed` (what went wrong, in words), the button's
-words, how many vehicles the train has and how many it picked up, and the meetings. Run it after changing
+words, how many vehicles the train has and how many it picked up, and the meetings. `haul.js` (same address, with
+`PAGE_EVAL_TIMEOUT=300000`) picks up those two and a third that changes gauge, hauls them over the changer and sets
+them down on four rails: it returns `ok`, `failed`, the four vehicles' `gauges` before they were set down, how many
+vehicles are left in the train and how many are in the `cut`, and the meetings. Run both after changing
 `src/wagons.js` or `src/couple.js`.
 
 `tools/shed-checks/*.js` are scripts for `tools/page-eval.sh` that work trains over Thornfield's

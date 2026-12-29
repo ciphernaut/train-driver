@@ -665,6 +665,13 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     has always been so.
   - Wagons in tow from a yard are not looked at: an engine with some behind it runs them through wagons on plain track.
   - Picking up has been driven by script only, on the test line; no world of the three has wagons on plain track yet.
+  - Met at speed with accidents off (`?accidents=off`, or an engine off a shed), wagons jump as they couple: by 0.3 to 0.6 m at
+    11.5 m/s and up to 1.15 m at 25 m/s, since `meet` in `src/wagons.js` closes a train up by half a metre at most.
+  - Only wagons picked up on plain track can be set down there; the wagons a train came with cannot be uncoupled.
+  - Wagons can be set down anywhere on a running line, and nothing warns the player that the trains behind will stand
+    until they are fetched.
+  - A train off the rails can set its wagons down: they stand on the rails at once, while the engine lies where it fell.
+  - Setting down has been driven by script only, on the test line.
 - A failed comparison in a test, of a train, a block, a piece of track or a model, once took all the machine's
   memory (see `docs/agents/checking.md`, "A failing test must not take the machine with it"). `tests/assert.mjs`
   now keeps both sides out of the error (anything of more than a thousand values, counted as Node would write them); `assert.ok` is Node's own, so do not give it a train for a message; an error of another kind that carries such a thing (a property of a thrown

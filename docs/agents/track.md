@@ -556,7 +556,7 @@ right only where no piece comes twice on that route.
 - A train in the player's hand is let in as if the section were empty: the signal clears for it, and nothing slows it.
 
 **Picking up** is at the train's tail, by a train in the player's hand. `wagons.near(train)` is the nearest cut behind the tail on
-the train's own route, as the points lie, up to 30 m off (none for a train going faster than 4 m/s, or for a cut off the rails);
+the train's own route, as the points lie, up to 30 m off (none for a train going faster than 4 m/s, or for a cut off the rails or still hidden);
 the desk then offers `Couple (2 wagons 11 m behind)`, on the Y key too. `wagons.couple(train)` draws the train up:
 `meet` works its reverser, brake and regulator at each step, at 1.6 m/s, until it meets something or 40 s have gone. It can
 as well be backed on by hand. In a yard that is worked, the yard's own wagons couple as they always did.
@@ -577,6 +577,15 @@ which the yard's towed wagons do. `Train.picked` is how many vehicles at its tai
 vehicles put in the other order, each where it stood. Each meeting is told to `onMeet` as `{ kind, by, into, speed, coupled }`
 (`kind`: `couple`, `jolt` or `accident`; `speed` in m/s; `coupled`: how many vehicles), but not one under 0.3 m/s that couples
 nothing; `game.meetings` keeps the last fifty, with names for trains.
+
+**Setting down** is where the train stands, by `wagons.setDown(train)`: the desk's `Set down 2 wagons`, or Y with no wagons
+near enough to couple. All that was picked up on plain track is left at once, as one cut in the order it stands (the last
+`picked` vehicles); the wagons a train came with are its own and are never set down. It gives `''`, or why not: `nothing is
+coupled`, `stop first` (over 0.3 m/s), or what `setDownFault` says of the pieces under the wagons to be left (not on points, the
+gauge changer, a crossing or a turntable; what the engine stands on does not count). A wagon keeps the gauge it is set to.
+The cut marks its sections at once, so a running line is closed behind the player's train, to every train with its own
+driver, until the wagons are fetched. Buffered up to them still, the train is not offered them again until it has drawn
+clear. Wagons in tow in a yard are set down by the yard's own rule (an empty siding), and before any others.
 
 **A layout's own** are its `standing: [{ at, alongM, rake, facing, hidden, gauge }]`: each entry a cut with its front `alongM`
 beyond the label. `facing: -1` stands it against the way the line is laid; `hidden: true` keeps it off the map and lists until

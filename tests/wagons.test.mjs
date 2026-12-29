@@ -428,3 +428,100 @@ test('the breakdown crane on its errand claims the points before a section that 
   assert.deepEqual([crane.speed, crane.errand.arrived, crane.derailed], [0, false, null]);
   assert.equal(crane._blocker, cut);
 });
+test('set down where the train stands: the wagons stay a coupling\'s length behind it and mark their section; drawn clear of, they can be picked up again', () => {
+  const w = world(), { track, wagons } = w;
+  wagons.stand([stock(STD, 5), stock(STD, 8)], locate(track, 'mid', -40));
+  const P = train(track, 'P', 'mid', 20);
+  creep(w, P, -1, 1.2);
+  assert.equal(P.picked, 2);
+  const from = P.s;
+  creep(w, P, 1, 3, { until: () => P.s > from + 60 });
+  assert.equal(wagons.setDown(P), '');
+  const cut = wagons.cuts[0];
+  assert.deepEqual([P.vehicles.length, P.picked, wagons.cuts.length, cut.vehicles.map(v => v.userData.length).join(), cut.status, cut.unsignalled], [1, 0, 1, '5,8', 'standing', true]);
+  near(gapBehind(P, cut), MEET.gap, 'the gap');
+  near(cut.length, 13.6, 'their length');
+  assert.ok(cut.standsOn().every(seg => seg.wagons.has(cut)) && blocksOf(cut).every(b => b.wagons.has(cut)) && cut.group.parent === wagons.group);
+  assert.equal(wagons.near(P), null);                                    // still buffered up to them
+  assert.equal(wagons.setDown(P), 'nothing is coupled');
+  const at = P.s;
+  creep(w, P, 1, 2, { until: () => P.s > at + 8 });
+  assert.ok(wagons.near(P).cut === cut && gapBehind(P, cut) > 8);
+  creep(w, P, -1, 1.2);
+  assert.deepEqual([P.vehicles.length, P.picked, wagons.cuts.length, track.segments.filter(seg => seg.wagons?.size).length], [3, 2, 0, 0]);
+});
+test('not while moving, not on points, not on the changer; and only what was picked up', () => {
+  const { track, wagons } = world();
+  const P = train(track, 'P', 'mid', 20, [STD, STD, STD]);
+  assert.equal(wagons.setDown(P), 'nothing is coupled');                 // the wagons a train came with are not set down
+  P.picked = 2; P.speed = 1;
+  assert.equal(wagons.setDown(P), 'stop first');
+  const Q = train(track, 'Q', 'in', 14, [STD, STD, STD]);
+  Q.picked = 2;
+  assert.equal(wagons.setDown(Q), 'not on points');
+  const C = train(track, 'C', 'ch', 12, [STD, BOTH, BOTH]);
+  C.picked = 2;
+  assert.equal(wagons.setDown(C), 'not on the gauge changer');
+  assert.deepEqual([P.vehicles.length, Q.vehicles.length, Q.picked, C.vehicles.length, wagons.cuts.length], [3, 3, 2, 3, 0]);
+  // an engine standing on the points sets down wagons that stand clear of them
+  const Z = train(track, 'Z', 'in', 6, [STD, STD, STD]);
+  Z.picked = 2;
+  assert.ok(Z.standsOn().some(seg => seg.sw));
+  assert.equal(wagons.setDown(Z), '');
+  // one picked up behind a wagon the engine came with: only the last is set down
+  const R = train(track, 'R', 'east', 0, [STD, STD, STD]);
+  R.picked = 1;
+  assert.equal(wagons.setDown(R), '');
+  assert.deepEqual([R.vehicles.length, R.picked, wagons.cuts.length, wagons.cuts[1].vehicles.length], [2, 0, 2, 1]);
+});
+test('wagons set down across the end of a section close both sections to a train with its own driver', () => {
+  let w, cut = null, P;
+  for (let x = 100; x < 330 && !(cut && blocksOf(cut).length === 2); x += 3) {
+    w = world(200); P = train(w.track, 'P', 'mid', x, [STD, STD, STD]); P.picked = 2;
+    assert.equal(w.wagons.setDown(P), '');
+    cut = w.wagons.cuts[0];
+  }
+  const [a, b] = blocksOf(cut);
+  assert.ok(a && b && a.kind === 'plain' && b.kind === 'plain' && a.wagons.has(cut) && b.wagons.has(cut));
+  creep(w, P, 1, 6, { seconds: 300, until: () => !P.owned.has(a) && !P.owned.has(b) });
+  assert.ok(!P.owned.has(a) && !P.owned.has(b) && a.owner === null && b.owner === null);
+  const T = train(w.track, 'T', 'start', 20, [STD], { auto: true });
+  run(w, [T, P], 300);
+  assert.equal(T._blocker, cut);
+  assert.deepEqual([T.status, T.speed], ['waiting at a red signal', 0]);
+  assert.ok(![a, b].includes(blockFor(T.path[T._at(T.s)].seg)));
+  for (const sig of w.track.signals.filter(s => s.protects === a || s.protects === b)) assert.equal(sig.clear, false);
+  // taken away, they hold it no longer: it comes on at least a section's length
+  const stoodAt = T.s;
+  w.wagons.release(cut).group.removeFromParent();
+  run(w, [T, P], 120);
+  assert.ok(T.s > stoodAt + 100 && T._blocker !== cut);
+});
+test('a wagon set narrow is still narrow when it is set down, on the narrow road and on four rails', () => {
+  const { track, wagons } = world();
+  const N = train(track, 'N', 'deep', 5, [NARROW, BOTH]), F = train(track, 'F', 'four', 10, [NARROW, BOTH]);
+  F.vehicles[1].userData.gauge = 'narrow';
+  F.update(0);
+  for (const P of [N, F]) {
+    P.picked = 1;
+    assert.equal(P.vehicles[1].userData.gauge, 'narrow');
+    assert.equal(wagons.setDown(P), '');
+    const cut = wagons.cuts.at(-1);
+    assert.equal(cut.vehicles[0].userData.gauge, 'narrow');
+    cut.update(0); cut.update(0);
+    assert.equal(cut.vehicles[0].userData.gauge, 'narrow');
+  }
+});
+test('wagons still hidden are not offered, though a long vehicle\'s tail is within 30 m of them; found, they are', () => {
+  const w = world(), { track, wagons } = w, cut = wagons.stand([stock(STD, 8)], locate(track, 'mid'), { hidden: true });
+  const P = new Train(track, [stock(STD, 20)], []);
+  P.auto = false; P.place(locate(track, 'mid', 49)); P.update(0);        // its tail 29 m from the wagon, its middle 43 m from the wagon's
+  run(w, [P], 5);
+  near(gapBehind(P, cut), 29, 'how far off');
+  assert.equal(cut.hidden, true);
+  assert.equal(wagons.near(P), null);
+  assert.equal(wagons.couple(P), 'no wagons within 30 m behind the train');
+  P.place(locate(track, 'mid', 44));                                     // 5 m nearer
+  run(w, [P], 1);
+  assert.ok(!cut.hidden && wagons.near(P).cut === cut);
+});

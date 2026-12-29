@@ -86,18 +86,30 @@ export function buildWagons(track, { shunt = null, onMeet = null, onFound = null
   /**
    * The wagons a train in the player's hand could be drawn up to: the nearest cut behind its tail,
    * as the points lie, { cut, gapM, way: -1 }, or null. (Nearer than a coupling's length and a
-   * little it is buffered up already.)
+   * little it is buffered up already. Wagons still hidden are not told of.)
    */
   function near(P) {
     if (P.auto || P.derailed || !P.couples || Math.abs(P.speed) > MEET.bump) return null;
     const n = beyond(P, -1, MEET.near);
-    return n && n.gapM > MEET.gap + 0.35 && !n.cut.derailed ? { cut: n.cut, gapM: n.gapM, way: -1 } : null;
+    return n && n.gapM > MEET.gap + 0.35 && !n.cut.derailed && !n.cut.hidden ? { cut: n.cut, gapM: n.gapM, way: -1 } : null;
   }
 
   /** Draw a train up to the wagons behind it and couple: it creeps there by itself (`meet`). Gives '' or why not. */
   function couple(P) {
     if (!near(P)) return `no wagons within ${MEET.near} m behind the train`;
     drawUp = { train: P, left: MEET.drawUpS };
+    return '';
+  }
+
+  /** Set down the wagons a train picked up, where it stands: '' when done, or why not. */
+  function setDown(P) {
+    if (!P.picked) return 'nothing is coupled';
+    if (Math.abs(P.speed) > 0.3) return 'stop first';
+    const n = P.picked, first = P.vehicles.at(-n).userData, from = P.s - P.length, to = P.s - first.offset + first.length / 2;
+    const fault = setDownFault(P.path.filter(e => e.s0 < to && e.s0 + e.seg.len > from).map(e => e.seg));
+    if (fault) return fault;
+    adopt(P.split(n));
+    P.update(0);
     return '';
   }
 
@@ -156,7 +168,7 @@ export function buildWagons(track, { shunt = null, onMeet = null, onFound = null
   }
 
   return {
-    group, cuts, stand, adopt, release, near, couple, shown: () => cuts.filter(c => !c.hidden), update, meet,
+    group, cuts, stand, adopt, release, near, couple, setDown, shown: () => cuts.filter(c => !c.hidden), update, meet,
     /** What to tell the player, once. */
     get said() { const s = said; said = ''; return s; },
   };
