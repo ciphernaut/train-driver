@@ -142,3 +142,9 @@ glow or each.
 A lamp can name its carrying truck in schema 1.6.0. Its glass coordinates are still
 measured straight. The glow, beam and aim follow that truck on curves, including all
 three lamps on Millbrook Mammoth's front engine.
+
+A passing train is seen coming. A glow seen from more than 40 m is drawn larger (a floor of 0.45
+degrees of view, a cap of 6 m), brighter for a stronger kind of lamp; from behind only the red tail
+shows. The spots the followed train does not use go to the nearest other lit trains within 400 m,
+one beam each, held until a nearer train has been nearer for a second. In *one beam* there is no
+spare. (Astra wrote this and its tests; Claude finished the checks when Astra's allowance ran out.)

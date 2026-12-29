@@ -2,7 +2,7 @@
 // by day, fading into a painted dusk and a starry night), the sun or moon and the light from
 // the sky, the haze, and lamps and fires turned up as it gets dark.
 import * as THREE from 'three';
-import { lampPlan, glowFade, MAX_BEAMS } from './lamps.js';
+import { lampPlan, glowFade, glareSize, KINDS, MAX_BEAMS } from './lamps.js';
 
 const DOME_M = 3600;          // inside the camera's far plane (4000)
 // How much brighter a glowing material is in full dark than by day, by the name the pack
@@ -44,7 +44,7 @@ function fitLamps(vehicles, mode, look) {
   const cars = vehicles.map(v => ({ lamps: v.userData.lampSpec, lengthM: v.userData.length }));
   const { glows, beams, tail } = lampPlan(cars, { mode });
   const sprites = [];
-  function add({ vehicle, truck, at, sizeM, colour, level }, rear) {
+  function add({ vehicle, truck, at, sizeM, colour, power, level }, rear) {
     const material = look.clone();
     material.color.set(colour);
     const sprite = new THREE.Sprite(material);
@@ -53,11 +53,46 @@ function fitLamps(vehicles, mode, look) {
     sprite.raycast = () => {};
     const v = vehicles[vehicle];
     lampMount(v, truck).add(sprite);
-    sprites.push({ sprite, level, rear, v, truck });
+    const strength = rear ? 1 / 3 : power / KINDS.oil.power;
+    sprites.push({ sprite, level, rear, v, truck, sizeM, strength });
   }
   for (const glow of glows) add(glow, false);
   if (tail) add({ ...tail, colour: '#ff2a1a', level: 1 }, true);
-  return { vehicles: vehicles.slice(), mode, sprites, beams };
+  const single = mode === 'one' ? beams[0] : lampPlan(cars, { mode: 'one' }).beams[0];
+  return { vehicles: vehicles.slice(), mode, sprites, beams, single };
+}
+
+// Keep each incumbent until a particular challenger has stayed closer for a second.
+// A vacancy (including a train going dark) is filled immediately.
+function spareBeams(previous, candidates, count, now) {
+  if (!count || !candidates.length) return [];
+  const nearest = (a, b) => a.distance - b.distance;
+  candidates.sort(nearest);
+  const held = previous.filter(h => candidates.includes(h.fit))
+    .sort((a, b) => nearest(a.fit, b.fit)).slice(0, count);
+  for (const h of held) {
+    for (const fit of h.since.keys()) {
+      if (!candidates.includes(fit) || fit.distance >= h.fit.distance) h.since.delete(fit);
+    }
+  }
+  for (const fit of candidates) {
+    if (held.some(h => h.fit === fit)) continue;
+    if (held.length < count) {
+      held.push({ fit, since: new Map() });
+      continue;
+    }
+    let replace;
+    for (const h of held) {
+      if (fit.distance >= h.fit.distance) continue;
+      if (!h.since.has(fit)) h.since.set(fit, now);
+      if (now - h.since.get(fit) >= 1 && (!replace || h.fit.distance > replace.fit.distance)) replace = h;
+    }
+    if (replace) {
+      replace.fit = fit;
+      replace.since.clear();
+    }
+  }
+  return held;
 }
 
 export class Sky {
@@ -83,6 +118,7 @@ export class Sky {
       return spot;
     });
     this.fitted = new Map();
+    this.spares = [];
     this.lamps = [];
     for (let i = 0; i < FIRE_LAMPS; i++) { const l = new THREE.PointLight(FIRE, 0, 90, 1.6); this.lamps.push(l); scene.add(l); }
     this.t = 0; this.pickT = 0;
@@ -191,13 +227,32 @@ export class Sky {
     }
   }
 
+  _shine(fit, beams, start, shine) {
+    let previousMount;
+    beams.forEach(({ vehicle, truck, at, reachM, colour, power, flicker: kind }, i) => {
+      const spot = this.beams[start + i], v = lampMount(fit.vehicles[vehicle], truck);
+      if (v !== previousMount) {
+        v.updateWorldMatrix(true, false);
+        previousMount = v;
+      }
+      const from = lampPlace(spot.position, at);
+      spot.target.position.set(from.x + reachM * 0.45, 0, from.z);
+      from.applyMatrix4(v.matrixWorld);
+      spot.target.position.applyMatrix4(v.matrixWorld);
+      spot.target.updateMatrixWorld();
+      spot.distance = reachM;
+      spot.color.set(colour);
+      spot.intensity = power * shine * flicker(kind, this.t);
+    });
+  }
+
   setBeams(mode) {
     if (this.beamMode === mode) return;
     this.beamMode = mode;
     this.beams.forEach((spot, i) => { spot.visible = mode !== 'one' || i === 0; });
   }
 
-  /** All active trains show their lamps. Only the followed train throws light. */
+  /** All active trains show their lamps. The followed train gets first use of the spots. */
   trainLamps(trains, mine, camera) {
     for (const spot of this.beams) spot.intensity = 0;
     // The train the player is with may not be in the list yet (an engine still on shed): it is lit all the same.
@@ -215,6 +270,8 @@ export class Sky {
     }
 
     const shine = this.dark < 0.08 ? 0 : Math.min(1, this.dark * 1.6);
+    const candidates = [];
+    let used = 0;
     const eye = this._eye ??= new THREE.Vector3();
     for (const t of lit) {
       const light = t.derailed || t.lampsOut ? 0 : shine;
@@ -224,37 +281,34 @@ export class Sky {
         fit = fitLamps(t.vehicles, this.beamMode, this.fireLook);
         this.fitted.set(t, fit);
       }
-      for (const { sprite, level, rear, v, truck } of fit.sprites) {
+      for (const { sprite, level, rear, v, truck, sizeM, strength } of fit.sprites) {
         if (truck) {
           const mount = lampMount(v, truck);
           if (sprite.parent !== mount) mount.add(sprite);
         }
         let opacity = light * level;
-        if (opacity && camera && !rear) {
-          sprite.parent.worldToLocal(eye.copy(camera.position));
-          opacity *= glowFade(eye.sub(sprite.position).normalize().x);
+        if (opacity && camera) {
+          sprite.parent.worldToLocal(eye.copy(camera.position)).sub(sprite.position);
+          const distance = eye.length(), size = glareSize(sizeM, distance);
+          sprite.scale.set(size, size, 1);
+          const far = THREE.MathUtils.smoothstep(distance, 40, 150);
+          opacity *= 1 + far * (strength - 1);
+          if (!rear) opacity *= glowFade(eye.normalize().x);
         }
         sprite.material.opacity = opacity;
         sprite.visible = opacity > 0;
       }
-      if (t !== mine || !light) continue;
-      let previousVehicle;
-      fit.beams.forEach(({ vehicle, truck, at, reachM, colour, power, flicker: kind }, i) => {
-        const spot = this.beams[i], v = lampMount(t.vehicles[vehicle], truck);
-        if (v !== previousVehicle) {
-          v.updateWorldMatrix(true, false);
-          previousVehicle = v;
-        }
-        const from = lampPlace(spot.position, at);
-        spot.target.position.set(from.x + reachM * 0.45, 0, from.z);
-        from.applyMatrix4(v.matrixWorld);
-        spot.target.position.applyMatrix4(v.matrixWorld);
-        spot.target.updateMatrixWorld();
-        spot.distance = reachM;
-        spot.color.set(colour);
-        spot.intensity = power * light * flicker(kind, this.t);
-      });
+      if (!light || !fit.single) continue;
+      if (t === mine) {
+        this._shine(fit, fit.beams, 0, shine);
+        used = fit.beams.length;
+      } else if (camera && this.beamMode !== 'one') {
+        fit.distance = t.vehicles[0].getWorldPosition(eye).distanceTo(camera.position);
+        if (fit.distance <= 400) candidates.push(fit);
+      }
     }
+    this.spares = spareBeams(this.spares, candidates, MAX_BEAMS - used, this.t);
+    for (const { fit } of this.spares) this._shine(fit, [fit.single], used++, shine);
 
     let seenHalos = null;
     const touch = s => { (seenHalos ??= new Set()).add(s); };

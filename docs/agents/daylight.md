@@ -30,7 +30,15 @@ stronger lamp's mount on that vehicle. The temporary wagon lamp stays on the wag
 Beyond 300 m the stand-in has trucks at rest and the lamps sit at their rest positions. Sky keeps the
 sprites until the train leaves the list, changes consist or the beam setting changes.
 
-Only the followed train throws light. `Sky.beams` keeps three shadowless spots in the scene.
+The followed train has first use of the three shadowless spots `Sky.beams` keeps in the scene. Those it
+does not use (it has fewer than three lamps, is dark, derailed or has its lamps out) go to the
+nearest other lit trains within 400 m of the camera, one beam a train as *one beam* would make it;
+a train keeps its spot until it leaves that range or another has been nearer for a second
+(`spareBeams`). With the setting at *one beam* only one spot is in the scene, so no other train gets one.
+Seen from more than 40 m a glow is drawn larger, never under 0.45 degrees of view across and never
+over 6 m (`glareSize` in `src/lamps.js`), and by 150 m as much brighter as its kind is stronger
+than an oil lamp; the red tail has the same floor at a third of the strength. Within 40 m a glow
+is its size on the glass.
 Daylight turns their intensities to zero. Below 0.08 darkness the driving lamps and tail are
 off, above it their strength rises with darkness × 1.6 up to full. Oil wavers slowly and the
 carbon arc flickers. Each beam aims at rail height 45% of its reach ahead of its own glass.

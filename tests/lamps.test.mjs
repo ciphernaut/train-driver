@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from './assert.mjs';
 import { Group } from 'three';
 import { buildPackVehicle, placeholderLoco, placeholderCoach, placeholderCrane } from '../src/train.js';
-import { KINDS, takeLamps, checkLamps, lampPlan, glowFade } from '../src/lamps.js';
+import { KINDS, takeLamps, checkLamps, lampPlan, glowFade, glareSize } from '../src/lamps.js';
 
 const basic = { at: [0, 2, 4] };
 const pair = [basic, { at: [1, 1, 3], kind: 'electric', sizeM: 0.2, colour: '#abcdef', reachM: 90 }];
@@ -173,4 +173,13 @@ test('only a named truck on this vehicle can carry a lamp', () => {
   const pushed = lampPlan([oils(0), car]);
   assert.equal(pushed.glows[0].truck, undefined);
   assert.equal(pushed.beams[0].truck, undefined);
+});
+
+test('glare keeps glass scale up close, an angular floor at distance and a six metre cap', () => {
+  assert.equal(glareSize(0.05, 40), 3 * 0.05);
+  assert.equal(glareSize(0.3, 50), 3 * 0.3);
+  const angle = d => 2 * Math.atan(glareSize(0.2, d) / (2 * d)) * 180 / Math.PI;
+  assert.ok(angle(150) >= 0.349 && angle(150) < 0.6);
+  assert.ok(Math.abs(angle(150) - angle(300)) < 1e-9);
+  assert.equal(glareSize(0.2, 2000), 6);
 });

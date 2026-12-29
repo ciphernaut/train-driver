@@ -98,7 +98,7 @@ export function lampPlan(vehicles, { mode = 'each', out = false } = {}) {
   const lamps = vehicles[k].lamps;
   function add(vehicle, { at, sizeM, colour, reachM, power, flicker, truck }) {
     const mount = truck === undefined ? { vehicle } : { vehicle, truck };
-    glows.push({ ...mount, at, sizeM, colour, level });
+    glows.push({ ...mount, at, sizeM, colour, power, level });
     beams.push({ ...mount, at, colour, reachM, power: power * level, flicker });
   }
   if (k > 0) add(0, { ...lamps[0], truck: undefined, at: [0, 1.3, vehicles[0].lengthM / 2] });
@@ -110,4 +110,12 @@ export function lampPlan(vehicles, { mode = 'each', out = false } = {}) {
 
 export function glowFade(cos) {
   return cos <= -0.1 ? 0 : cos >= 0.2 ? 1 : (10 * cos + 1) / 3;
+}
+
+// Full diameter subtending 0.45 degrees. Ease in for exceptionally small lenses.
+const GLARE_PER_M = 2 * Math.tan(0.45 * Math.PI / 360);
+export function glareSize(sizeM, distanceM) {
+  const glass = 3 * sizeM;
+  const far = Math.min(6, Math.max(glass, distanceM * GLARE_PER_M));
+  return glass + (far - glass) * Math.min(1, Math.max(0, (distanceM - 40) / 20));
 }
