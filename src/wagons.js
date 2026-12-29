@@ -22,7 +22,7 @@ export const under = t => { const set = new Set(); for (let i = t._at(t.s - t.le
 
 /**
  * The cuts of wagons on a track. `shunt`: the world's yard, if one is worked; `onMeet`: told of a
- * meeting with wagons, { kind, by, into, speed, coupled } (docs/agents/track.md); `onFound(cut)`: told when a hidden cut is found.
+ * meeting with wagons or between trains, { kind, by, into, speed, coupled }, `into` a cut or a train (docs/agents/track.md); `onFound(cut)`: told when a hidden cut is found.
  */
 export function buildWagons(track, { shunt = null, onMeet = null, onFound = null } = {}) {
   const group = new THREE.Group(), cuts = [];
@@ -142,8 +142,10 @@ export function buildWagons(track, { shunt = null, onMeet = null, onFound = null
       for (const O of trains) {
         if (O === P || P.derailed) continue;
         const span = P.spanOf(O), out = Math.sin(P.s) > 0 ? 1 : -1;
-        if (!span) {
-          // Not on its road: across it on a crossing. As it has been: off the rails, and the train struck is not moved.
+        const ahead = span && span.from >= P.s - 1, gapM = span && (ahead ? span.from - P.s : P.s - P.length - span.to);
+        if (!span || gapM < -1) {
+          // Not end to end: across it on a crossing, or side by side at converging points, where the other comes on
+          // to this one's road already overlapping it. As it has been: off the rails, and the train struck is not moved.
           const mine = under(P);
           if (Math.abs(P.speed) > 0.5 && [...under(O)].some(seg => mine.has(seg)) && O.vehicles.some(b => P.vehicles.some(a => a.position.distanceTo(b.position) < 7))) {
             const speed = Math.abs(P.speed);
@@ -152,9 +154,8 @@ export function buildWagons(track, { shunt = null, onMeet = null, onFound = null
           }
           continue;
         }
-        const ahead = span.from >= P.s - 1, gapM = ahead ? span.from - P.s : P.s - P.length - span.to;
         const vO = O.derailed ? 0 : O.speed * (span.same ? 1 : -1), closing = ahead ? P.speed - vO : vO - P.speed;
-        if (gapM < -1 || closing < 0.02 || gapM > MEET.gap + 0.3 + closing * dt) continue;
+        if (closing < 0.02 || gapM > MEET.gap + 0.3 + closing * dt) continue;
         const kind = meeting(closing, P.accidents), mine = Math.abs(P.speed) >= Math.abs(vO), by = mine ? P : O, into = mine ? O : P;
         if (kind === 'accident') {
           for (const [t, o, side] of [[P, O, out], [O, P, -out]]) { if (!t.derailed) { t.speed *= 0.4; t.derail(side); } if (t.derailed && !t.derailed.into) t.derailed.into = o.name; }

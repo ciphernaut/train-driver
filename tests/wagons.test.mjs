@@ -985,6 +985,22 @@ test('across a crossing on the level, as before: the train that passed the signa
   assert.ok(met[0].kind === 'accident' && met[0].by === P && met[0].into === O && P.derailed?.into === 'O' && O.derailed === null && P.danger === false);
   O.vehicles.forEach((v, i) => near(v.position.distanceTo(stood[i]), 0, 'the train struck', 1e-6));
 });
+test('two trains that converge side by side at points, one of them past a signal at danger, meet as an accident', () => {
+  // O leaves the siding through `in` with the points its way; P is held at O's signal on the main line, passes it and drives on beside it.
+  const w = world(200), { track } = w;
+  const O = train(track, 'O', 'siding', 0, [STD, STD], { back: true }), P = train(track, 'P', 'west', 60, [STD, STD, STD]);
+  O.s += 51; O._extend(); O.brake = 1;
+  points(track, 'in').state = 'branch';
+  O.update(0);
+  const regulate = t => { t.brake = 0; t.throttle = t.speed < 6 ? 0.6 : 0; };
+  P.dir = 1;
+  for (let i = 0; i < 4000 && !(P.waiting && P.speed < 0.05); i++) { regulate(P); step(w, [O, P]); }
+  assert.ok(P.waiting && P._blocker === O, 'held at its signal');
+  assert.equal(P.passDanger(), true);
+  for (let i = 0; i < 1600 && !w.met.length && !P.derailed; i++) { regulate(P); regulate(O); step(w, [O, P]); }
+  assert.equal(w.met.length, 1);
+  assert.ok(w.met[0].kind === 'accident' && w.met[0].by === P && w.met[0].into === O && P.derailed?.into === 'O');
+});
 test('a hard hit in a yard puts its wagons off the rails too, and they are back on after a minute and a half, though nobody works there', () => {
   const w = yardWorld(), { shunt } = w;
   assert.ok(shunt.addCut([stock(), stock()]));

@@ -532,7 +532,8 @@ every section it went into that way with nothing held against it ahead. While it
 `src/wagons.js` judges its meeting with a train on its own route, ahead or behind, by the closing
 speed: buffers meet and both stand, or above 4 m/s both come off to opposite sides and each names
 the other (`derailed.into`, on the desk), but for one whose `accidents` are off, which stays on.
-Across a crossing on the level it comes off, at over 0.5 m/s, if it comes within 7 m of a vehicle of
+Across a crossing on the level, or side by side at converging points (where the other comes on to its
+road already overlapping it), it comes off, at over 0.5 m/s, if it comes within 7 m of a vehicle of
 the other train, and the train struck is not moved. Each meeting is told in `game.meetings`. A train with its own driver never passes a signal, and handing the train back ends it.
 
 ## Wagons on plain track

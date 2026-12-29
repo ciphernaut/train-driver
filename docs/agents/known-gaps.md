@@ -668,6 +668,11 @@ Moved from AGENTS.md on 2026-12-26. Read this before working on known gaps, limi
     the one; the notes said the grave kind until this was written. Which the user wants has not been asked.
   - A yard's wagons in tow are not looked at when trains meet (nor were they before): a train runs through those at the
     end that is met until it comes to the train itself. By reading, not run.
+  - Two trains side by side at converging points are judged as on a crossing, by their vehicles' middles coming
+    within 7 m, so at some timings (both at much the same speed) one runs beside and through the other with nothing
+    told. It was so before trains met end to end.
+  - `tools/shed-checks/home-behind.js` depends on timing (it takes whichever engine goes out first, by chance, and
+    allows 75 s for it to arrive behind the train), so it can fail once and pass on a re-run.
   - A hard meeting of two trains has been made by tests in Node and by one script in the page
     (`tools/couple-checks/danger.js`); nobody has watched one.
   - While a train is drawn up to wagons (the Couple button, for 40 s at most) its brake is taken off at every step, so the
