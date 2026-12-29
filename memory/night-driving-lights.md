@@ -20,3 +20,11 @@ Since 2026-12-29 the light comes from the lamps modelled on the engine, listed i
 `lamps` (none, one or several; the kind by its vintage and theme). The user: "ok if some more
 models are dark", and "having dark engine is also desirable for some missions": an engine with no
 lamp is dark, and no lamp is added to an old model to make it drivable at night.
+
+Who is lit (the user, 2026-12-29): "certain trains, like the kestral in the park and the gyro
+explorer, should really be totally dark until its starting to drive. unselected shed engines that
+are just moving between bays or resting should have cabin lights on (if applicable) but dont need
+their head lamps unless selected by the player." So: an engine waiting to be found is wholly dark
+(lamps, cab, windows, fire) until it first drives; a shed engine the player is not with shows cab
+lights only; trains running on the line are lit, and other trains' lamps should be seen and throw
+their own light as they pass.
