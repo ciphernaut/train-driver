@@ -167,7 +167,7 @@ export function buildShunt(net) {
     const some = handy(), cut = some[Math.floor(Math.random() * some.length)], free = freeSidings();
     if (!cut || !free.length) return null;
     const from = cut.road, to = free[Math.floor(Math.random() * free.length)], aim = spotIn(to);
-    return { cut, from, to, steps: [
+    return { cut, from, to, at: front(cut), steps: [
       light(() => Math.min(front(engine), lead - 3)),      // back to the lead first, if it has been standing clear in a siding
       route(from), say(`fetching wagons from road ${S.indexOf(from) + 1}`), onto(cut),
       say('drawing back along the lead'), move(cut, () => net.div(from, to) - 2), take(cut),
@@ -212,8 +212,16 @@ export function buildShunt(net) {
   // --- trains under the player's hand ---
   const endsOf = t => [t.s, t.s - t.length].map(s => { const f = t.frameAt(s, {}); return { pos: f.pos, tan: f.tan }; });
   const beyond = r => { const [sw, leg] = net.roads[r].set.at(-1); return Math.max(...sw.legs[leg].at(-1).u); };   // where road r is clear of its points
-  const NOT_HERE = 'wagons can only be set down in an empty siding, clear of its points', PILOT_THERE = 'the pilot is standing in that siding';
+  const NOT_HERE = 'wagons can only be set down in an empty siding, clear of its points', PILOT_THERE = 'the pilot is standing in that siding', PILOT_BOUND = 'the pilot is bringing wagons into that siding';
   const pilotIn = r => !!engine && net.roads[r].segs.includes(engine.path[engine._at(engine.s)].seg) && front(engine) > beyond(r);
+  // The siding the pilot's job in hand has chosen for its wagons looks empty till they are in it. If it is a sort whose
+  // cut still stands where it stood, the job can be called off and the siding given up; if not, the siding is taken.
+  const boundFor = r => !!job && job.to === r;
+  const unmoved = () => !job.train && job.cut.road === job.from && Math.abs(front(job.cut) - job.at) < 0.01;
+  const callOffSort = () => {
+    job = front(engine) <= lead - 2.9 ? null : { i: 0, steps: [say('running back to the lead'), light(() => lead - 3), say('waiting on the lead')] };     // (not left standing on the points: with every siding full there is no next job to move it)
+    wait = 20;
+  };
   let guest = false;                               // a driven train is in the yard, or has wagons of ours
   let said = '';                                   // a line for the player: what just happened to their train here
   let drawUp = null;                               // { train, way, left }: a driven train being drawn up to wagons to couple (`couple`)
@@ -250,6 +258,8 @@ export function buildShunt(net) {
     drawUp = { train: P, way: n.way, left: MEET.drawUpS };
     return '';
   }
+  /** Call off a draw-up, if this train is being drawn up to wagons: its regulator is shut. */
+  function callOff(P) { if (drawUp?.train === P) { drawUp = null; P.throttle = 0; } }
   /**
    * Call every frame after the trains have moved. `trains` are those on the line: the ones the
    * player is driving are watched for meeting yard stock (and any train standing in the yard),
@@ -334,6 +344,7 @@ export function buildShunt(net) {
     });
     if (into.includes(undefined) || new Set(into).size !== into.length) return NOT_HERE;
     if (into.some(pilotIn)) return PILOT_THERE;
+    if (into.some(boundFor)) { if (!unmoved()) return PILOT_BOUND; callOffSort(); }
     mine.forEach((c, i) => { c.towedBy = null; park(c, into[i])(); });
     tow.delete(train); train.tows = [];
     return '';
@@ -348,8 +359,9 @@ export function buildShunt(net) {
     const r = S.find(i => !net.roads[i].cut && ends.every(e => net.roads[i].segs.includes(e.seg)));
     // (How far from the root each end is: a cut pushed in ahead of its engine faces the root, and its front is the nearer end.)
     const u = r === undefined ? [] : [uAt(back, back.s), uAt(back, back.s - back.length)];
-    const why = r === undefined || Math.min(...u) < beyond(r) || Math.max(...u) > net.roads[r].end + 0.5 ? NOT_HERE : pilotIn(r) ? PILOT_THERE : '';
+    const why = r === undefined || Math.min(...u) < beyond(r) || Math.max(...u) > net.roads[r].end + 0.5 ? NOT_HERE : pilotIn(r) ? PILOT_THERE : boundFor(r) && !unmoved() ? PILOT_BOUND : '';
     if (why) { train.join(back); train.picked = n; return why; }
+    if (boundFor(r)) callOffSort();
     let cut = back;
     if (u[0] < u[1]) {
       // The yard's stock all faces away from the root (`front` and `rear` take it so): the same wagons, where they stand, as a cut that does.
@@ -403,7 +415,8 @@ export function buildShunt(net) {
     if (wrecks.length || job?.train?.derailed || (guest && !job?.clear)) {
       // With a driven train about and nothing in hand, the pilot gets off the lead: it runs up
       // to the wagons in one of the sidings and stands there, leaving the other roads open.
-      const away = cuts.find(c => c.road !== null && !c.derailed);
+      // (Wagons near the points leave it no room behind them but on the points: others are looked for first.)
+      const there = cuts.filter(c => c.road !== null && !c.derailed), away = there.find(c => rear(c) - MEET.gap - engine.length >= beyond(c.road)) || there[0];
       if (guest && !job && !wrecks.length && away && front(engine) <= lead - 2.9) {
         job = { clear: true, i: 0, steps: [route(away.road), say(`standing clear in road ${S.indexOf(away.road) + 1}`), onto(away)] };
       } else {
@@ -425,7 +438,7 @@ export function buildShunt(net) {
       if (++job.i >= job.steps.length) { if (job.clear && guest) job.i--; else { job = null; wait = 15 + Math.random() * 25; } break; }   // (standing clear lasts as long as the guest stays)
     }
   }
-  return { group, net, cuts, stock, update, addCut, addEngine, book, receive, front, rear, meet, towed, setDown, letGo, occupies, reroute, near, couple,
+  return { group, net, cuts, stock, update, addCut, addEngine, book, receive, front, rear, meet, towed, setDown, letGo, occupies, reroute, near, couple, callOff,
     get said() { const s = said; said = ''; return s; },
     get engine() { return engine; }, get job() { return job; }, get booked() { return booked; }, get pending() { return pending; },
     hurry() { wait = 0; } };

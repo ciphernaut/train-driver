@@ -110,7 +110,7 @@ export function buildWagons(track, { shunt = null, onMeet = null, onFound = null
     if (P.derailed) return 'the train is off the rails';
     if (Math.abs(P.speed) > 0.3) return 'stop first';
     // (Set down, it stands: still drifting towards them, or being drawn up to others, it would couple them again at once.)
-    const done = () => { P.speed = 0; if (drawUp?.train === P) { drawUp = null; P.throttle = 0; } return ''; };
+    const done = () => { P.speed = 0; if (drawUp?.train === P) { drawUp = null; P.throttle = 0; } shunt?.callOff(P); return ''; };
     if (tows.length) {
       const segs = tows.flatMap(c => c.standsOn());
       if (segs.some(seg => seg.yard)) return shunt.setDown(P) || done();   // any of them still in the yard: the yard's rule, and its words

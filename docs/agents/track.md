@@ -587,7 +587,7 @@ gauge changer, a crossing or a turntable; what the engine stands on does not cou
 The cut marks its sections at once, so a running line is closed behind the player's train, to every train with its own
 driver, until the wagons are fetched. Buffered up to them still, the train is not offered them again until it has drawn
 clear. A train off the rails sets nothing down (`the train is off the rails`).
-Setting down brings the train to a stand and calls off a draw-up.
+Setting down brings the train to a stand and calls off a draw-up, the yard's too (`shunt.callOff`).
 
 **The edge of the yard.** A worked yard (`src/shunt.js`) couples at either end and tows its wagons as trains of their own
 (`shunt.towed(train)`); the line couples at the tail and makes them part of the train (`train.picked`). Each way holds on its own
@@ -609,6 +609,11 @@ stays on). Nothing couples unless it was the train's own tail that met them, and
 
 An engine off an engine shed with wagons picked up on the line is, like one with a yard's in tow, a train with wagons
 (`laden` in `src/yard.js`): its own driver does not make for the shed, and it is not taken on shed.
+
+A siding the pilot has chosen for wagons it is about to bring (`job.to`) looks empty until they are in it. Wagons set down there
+call its job off if it is a sort whose cut has not moved yet (the pilot goes back to the lead); otherwise they are refused: `the
+pilot is bringing wagons into that siding`. The pilot standing clear of a driven train stands behind the first cut that leaves it
+room off the points.
 
 The yard books no train for an exchange that has wagons picked up on the line. A cut brought back may be longer than the pilot can
 handle (`CUT_MAX`, 37 m: with it and the engine in the neck there is no room for more): the yard takes it, and the pilot neither sorts it nor
