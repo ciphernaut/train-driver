@@ -39,6 +39,7 @@ import { landHole, wreckInPit } from './shed-look.js';
 import { shedClear } from './shed.js';
 import { shuntNet, buildShunt } from './shunt.js';
 import { buildWagons, under } from './wagons.js';
+import { comesUpon } from './couple.js';
 import { planFleet, WAGONS } from './fleet.js';
 import { buildBlocks, buildSignals, updateSignals } from './signals.js';
 import { bothUnits } from './limits.js';
@@ -347,9 +348,9 @@ if (params.get('crane') !== 'off' && params.get('accidents') !== 'off' && track.
   if (crane) trains.push(Object.assign(crane, { home: true, outer: track.layout.lines !== 'each-way', accidents: false }));
 }
 // Engines waiting to be found (a layout's `find`): each stands where the layout says, in no list
-// and on no map, until the player's camera or train comes within FIND_M of it. Found, it is the
-// player's from then on, and at the next start it is on shed with the others.
-const FIND_M = 40;
+// and on no map, until a train in the player's hand comes within 40 m of it (comesUpon,
+// src/couple.js): the camera finds nothing. Found, it is the player's from then on, and at the next
+// start it is on shed with the others.
 for (const f of track.layout.find || []) {
   if (hasFound(f.loco)) continue;
   try {
@@ -821,7 +822,15 @@ function gap() {
 }
 if (Number(params.get('warp'))) await stage(0.96, `Running the clocks on ${params.get('warp')} s`);
 // (Also `game.run(seconds)`, for a script in the page: tools/page-eval.sh.)
-const runOn = seconds => { for (let t = seconds; t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); breakdown(0.05); yard?.update(0.05); shunt?.meet(0.05, trains); shunt?.update(0.05); wagons.meet(0.05, trains); wagons.update(0.05); gap(); } };
+// A hidden engine is found by a train in the player's hand that comes within 40 m of it, and by nothing else.
+function find() {
+  for (const t of trains) if (t.hidden && trains.some(o => comesUpon(o, t.vehicles.map(v => v.position)))) {
+    markFound(t.hidden); t.hidden = false;
+    cards.refresh();
+    note = `You have found ${t.name}. It is yours to drive: pick it from the train list. From now on it lives at the engine shed.`; noteFor = 14;
+  }
+}
+const runOn = seconds => { for (let t = seconds; t > 0; t -= 0.05) { for (const tr of trains) tr.update(0.05); find(); breakdown(0.05); yard?.update(0.05); shunt?.meet(0.05, trains); shunt?.update(0.05); wagons.meet(0.05, trains); wagons.update(0.05); gap(); } };
 runOn(Number(params.get('warp') || 0));
 if (yard) for (const e of yard.engines) e.train.smoke = smoke;
 if (shunt?.engine) shunt.engine.smoke = smoke;
@@ -851,11 +860,7 @@ renderer.setAnimationLoop(() => {
   timer.update();
   const dt = params.has('step') ? Number(params.get('step')) : Math.min(timer.getDelta(), 0.1);   // ?step= holds the world still
   for (const t of trains) t.update(dt);
-  for (const t of trains) if (t.hidden && Math.min(t.lead.position.distanceTo(camera.position), t.lead.position.distanceTo(train.lead.position)) < FIND_M) {
-    markFound(t.hidden); t.hidden = false;
-    cards.refresh();
-    note = `You have found ${t.name}. It is yours to drive: pick it from the train list. From now on it lives at the engine shed.`; noteFor = 14;
-  }
+  find();
   breakdown(dt);
   yard?.update(dt);
   tables.update();

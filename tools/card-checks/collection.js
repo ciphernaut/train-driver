@@ -2,7 +2,8 @@
 // turned over and changed, Esc, and an engine found while the panel is up. Run with
 //   tools/page-eval.sh 'scene=scene-thornfield&found=none' tools/card-checks/collection.js
 // and returns { ok, failed: [what] }. With &yard=off too, most engines are on no train, so the card
-// kept open while the hidden engine is found is one the collection made for itself. It presses
+// kept open while the hidden engine is found is one the collection made for itself. The engine is
+// found by a train stood near it on its own road (the camera does not find it). It presses
 // "As built" on Ashby Belle at the end, whatever failed: the browser profile the tools share keeps
 // an engine's changed figures.
 const { game } = window, failed = [];
@@ -107,9 +108,14 @@ try {
   one('.big .turn').click();
   const there = game.trains.find(t => t.hidden);
   check('an engine is hidden here', !!there);
-  game.rig.setMode('free');
-  game.rig.free.pos.copy(there.lead.position);
-  game.rig.free.pos.y += 5;
+  // A train stood in the player's hand on the engine's own road, near enough to find it.
+  const { locate } = await import('/src/layout.js');
+  const t = game.train;
+  for (const b of [...t.owned, ...t.claims]) if (b.owner === t) b.owner = null;
+  t.owned.clear(); t.claims.clear();
+  Object.assign(t, { auto: false, speed: 0, throttle: 0, brake: 1, dir: 1 });
+  t.place(locate(game.track, 'halcyon', -15));
+  t.update(0);
   await wait(1000);
   check('found: a twelfth card, without opening the panel again', all('.hand .tc').length === 12 && numbers() === upTo(12));
   check('found: it is Brass Halcyon\'s', small(HIDDEN) === all('.hand .tc')[11] && small(HIDDEN)?.querySelector('.name').textContent === 'Brass Halcyon');

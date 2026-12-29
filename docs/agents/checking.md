@@ -75,7 +75,12 @@ them down on the main line, picks them up again and pushes them back into their 
 own 2), and the meetings. `danger.js` (`PAGE_EVAL_TIMEOUT=600000 tools/page-eval.sh 'trains=2&crane=off&yard=off'
 tools/couple-checks/danger.js`, the first world) takes a train past a signal at danger on to the one ahead, gently and then too
 hard: it returns `ok`, `failed`, whose train it was `heldBy`, `gentle` (`kind`, `gapM`), `hard` (`kind`, the names of those
-`off` the rails, `speed`) and `clashes`, which is not 0 (buffer to buffer, two trains stand on one piece of track). Run all four after changing
+`off` the rails, `speed`) and `clashes`, which is not 0 (buffer to buffer, two trains stand on one piece of track). `found.js` (address `'scene=scene-couple-test&stand=mid,20'`) takes the camera to the
+hidden wagon, which finds nothing, then backs a driven train towards it: it returns `ok`, `failed`, `byCamera` (must be false),
+`foundAtM` and how many cuts are `shown`. `halcyon.js` (`PAGE_EVAL_TIMEOUT=300000 tools/page-eval.sh
+'scene=scene-thornfield&found=none' tools/couple-checks/halcyon.js`) does the same for Brass Halcyon, the train driving past on
+the road beside its siding: it returns `ok`, `failed`, the `engine`'s name, `byCamera`, `cameraM`, `startM`, `foundAtM` and
+the `note`. Run all six after changing
 `src/wagons.js` or `src/couple.js`, and `yard.js` after `src/shunt.js` too.
 
 `tools/shed-checks/*.js` are scripts for `tools/page-eval.sh` that work trains over Thornfield's
@@ -88,7 +93,8 @@ behind an engine off shed as the line couples them, and returns `home`, at how m
 `tools/page-eval.sh 'scene=scene-thornfield&found=none&card=1' tools/card-checks/card.js` works the engine
 card: turning it over, the sliders, the name, every train of the same engine taking the change, and Esc.
 `tools/page-eval.sh 'scene=scene-thornfield&found=none' tools/card-checks/collection.js` works the collection
-(the Cards button): the grid, a card opened large, Esc, an engine found while it is open, and that nothing in the
+(the Cards button): the grid, a card opened large, Esc, an engine found while it is open (by a train
+stood near it), and that nothing in the
 page tells of an engine still hidden or how many there are. Run it with `&yard=off` as well: most engines are then
 on no train. `tools/card-checks/marks.js` checks the seal of an engine that can be improved, the line for what one has
 earned, and an engine only seen. It is run four times, as `tools/page-eval.sh

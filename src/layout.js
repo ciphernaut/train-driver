@@ -33,7 +33,7 @@
 //                                  `look`: 'plain' or 'works' (where an engine stands, see shed.js, and what is drawn, see shed-look.js).
 //                                  (spares: 'all': every kind of engine no train has stands on shed)
 //                                  Engines come on shed by one road and go off by the other (yard.js)
-//     find: [ { loco: pack id, name, at: 'label', alongM, facing } ]   an engine left to be found: hidden from lists and map till the player comes on it (src/main.js)
+//     find: [ { loco: pack id, name, at: 'label', alongM, facing } ]   an engine left to be found: hidden from lists and map till a train the player is driving comes within 40 m of it (src/main.js)
 //     standing: [ { at: 'label', alongM, rake: [pack ids], facing, hidden, gauge } ]   wagons left standing with their
 //                                  front that far beyond a label: real ones, to be coupled (src/wagons.js).
 //                                  facing -1: against the way the line is laid. hidden: on no map or list

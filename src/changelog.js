@@ -13,6 +13,7 @@ export const CHANGES = [
   { v: 10, date: '2026-12-29', items: [
     'Wagons: set a yard\'s wagons down out on the line, and back on to them',
     'Meet a train or a yard\'s wagons gently; too hard, and both come off',
+    'Hidden engines are found by driving up to them, not by the camera',
   ] },
   { v: 9, date: '2026-12-28', items: [
     'Settings: Back to defaults no longer forgets the engines you found',
